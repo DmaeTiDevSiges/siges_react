@@ -51,6 +51,13 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                                 subtitle="Gerenciar posições (Asset Tag Subs)"
                                 onClick={() => onNavigate?.('asset-tag-subs')}
                             />
+                            <div className="h-px bg-slate-100 dark:bg-slate-800 mx-4" />
+                            <SettingItem
+                                icon="pin_drop"
+                                title="Sub posições"
+                                subtitle="Gerenciar sub posições (ex.: SUC, REC)"
+                                onClick={() => onNavigate?.('asset-tag-sub-positions')}
+                            />
                         </div>
                     </div>
 

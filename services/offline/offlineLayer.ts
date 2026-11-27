@@ -64,6 +64,7 @@ export const OFFLINE_READ_METHODS = [
     'getAssetAlerts',
     'getAssetStatuses',
     'getAssetPriorities',
+    'getAssetTagSubPositions',
     'getClients',
     'getUnitsByClient',
     'getAssetTagsByUnit',

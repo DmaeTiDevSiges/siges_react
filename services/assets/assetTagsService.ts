@@ -1,6 +1,6 @@
 import { supabase } from '../core/supabase';
 import { r2Service } from '../media/r2Service';
-import { AssetTag, AssetTagSub, Company, UnitStructureNode } from '../../types';
+import { AssetTag, AssetTagSub, AssetTagSubPosition, Company, UnitStructureNode } from '../../types';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { formatDateTime, formatRelativeTime } from '../../utils/formatters';
@@ -143,6 +143,54 @@ export const assetTagsService = {
             .delete()
             .eq('id', id);
         if (error) throw error;
+    },
+
+    // ── Asset Tag Sub Positions (Sub posições) ───────────────────
+    async getAssetTagSubPositions(status: 'all' | 'active' | 'inactive' = 'all', search?: string): Promise<AssetTagSubPosition[]> {
+        let query = supabase.from('cfg_assets_tags_sub_positions').select('*').eq('is_deleted', false);
+        if (status === 'active') query = query.eq('is_available', true);
+        if (status === 'inactive') query = query.eq('is_available', false);
+        // Vírgula e parênteses são separadores do filtro `or` do PostgREST.
+        const term = search?.replace(/[,()]/g, ' ').trim();
+        if (term) query = query.or(`code.ilike.%${term}%,description.ilike.%${term}%`);
+
+        const { data, error } = await query.order('code');
+        if (error) throw error;
+
+        return (data || []).map(item => ({
+            id: String(item.id),
+            code: item.code || '',
+            description: item.description || '',
+            isAvailable: !!item.is_available
+        }));
+    },
+
+    async createAssetTagSubPosition(item: Omit<AssetTagSubPosition, 'id'>): Promise<AssetTagSubPosition> {
+        const { data, error } = await supabase
+            .from('cfg_assets_tags_sub_positions')
+            .insert({ code: item.code, description: item.description, is_available: item.isAvailable })
+            .select()
+            .single();
+
+        if (error) throw error;
+        return { ...item, id: String(data.id) };
+    },
+
+    async updateAssetTagSubPosition(id: string, item: Partial<AssetTagSubPosition>): Promise<AssetTagSubPosition> {
+        const dbData: { code?: string; description?: string; is_available?: boolean } = {};
+        if (item.code !== undefined) dbData.code = item.code;
+        if (item.description !== undefined) dbData.description = item.description;
+        if (item.isAvailable !== undefined) dbData.is_available = item.isAvailable;
+
+        const { data, error } = await supabase
+            .from('cfg_assets_tags_sub_positions')
+            .update(dbData)
+            .eq('id', id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        return { ...item, id: String(data.id) } as AssetTagSubPosition;
     },
 
     // ── Unit Asset Tags ──────────────────────────────────────────

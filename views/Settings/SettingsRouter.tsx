@@ -31,6 +31,7 @@ import {
   AssetTypeAttributesScreen, AssetAttributesBrandsScreen,
   AssetTagsList, AssetTagForm,
   AssetTagSubsList, AssetTagSubForm,
+  AssetTagSubPositionsList, AssetTagSubPositionForm,
   TechnicalManualsList, TechnicalManualForm, TechnicalManualDetails,
   AssetLoanChecklistTypesList, AssetLoanChecklistTypeForm,
   LoansChecklistsList, LoansChecklistForm,
@@ -60,6 +61,7 @@ type System = import('../../types').System;
 type UnitType = import('../../types').UnitType;
 type Route = import('../../types').Route;
 type AssetTagSub_ = import('../../types').AssetTagSub;
+type AssetTagSubPosition_ = import('../../types').AssetTagSubPosition;
 
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { Loading } from '../../components/ui/Loading';
@@ -232,6 +234,10 @@ export interface SettingsRouterContext {
   selectedAssetTagSub: AssetTagSub_ | null;
   handleAssetTagSubSelect: (sub: AssetTagSub_) => void;
   handleSaveAssetTagSub: (sub: Partial<AssetTagSub_>) => Promise<void>;
+  // AssetTagSubPositions
+  selectedAssetTagSubPosition: AssetTagSubPosition_ | null;
+  handleAssetTagSubPositionSelect: (item: AssetTagSubPosition_) => void;
+  handleSaveAssetTagSubPosition: (item: Partial<AssetTagSubPosition_>) => Promise<void>;
 
   // TechnicalManuals
   selectedTechnicalManual: TechnicalManual | null;
@@ -289,6 +295,7 @@ export const SETTINGS_SCREENS = new Set([
   'asset-type-attributes', 'asset-attributes-brands',
   'asset-tags', 'asset-tag-form', 'asset-tag-edit',
   'asset-tag-subs', 'asset-tag-sub-form', 'asset-tag-sub-edit',
+  'asset-tag-sub-positions', 'asset-tag-sub-position-form', 'asset-tag-sub-position-edit',
   'technical-manuals', 'technical-manual-form', 'technical-manual-edit', 'technical-manual-details',
   'asset-loan-checklist-types', 'asset-loan-checklist-type-form', 'asset-loan-checklist-type-edit',
   'loans-checklists', 'loans-checklist-form', 'loans-checklist-edit',
@@ -325,6 +332,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
     selectedAssetPriority, handleAssetPrioritySelect, handleSaveAssetPriority,
     selectedAssetTag, handleAssetTagSelect, handleSaveAssetTag,
     selectedAssetTagSub, handleAssetTagSubSelect, handleSaveAssetTagSub,
+    selectedAssetTagSubPosition, handleAssetTagSubPositionSelect, handleSaveAssetTagSubPosition,
     selectedTechnicalManual, handleTechnicalManualSelect, handleSaveTechnicalManual,
     handleDeleteTechnicalManual, handleAssetSelect,
     selectedChecklistType, setSelectedChecklistType,
@@ -588,6 +596,16 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
     case 'asset-tag-sub-edit':
       return selectedAssetTagSub
         ? <AssetTagSubForm initialTagSub={selectedAssetTagSub} onSave={handleSaveAssetTagSub} onCancel={handleBack} />
+        : null;
+
+    // ── Sub posições ──────────────────────────────────────────────────────────
+    case 'asset-tag-sub-positions':
+      return <AssetTagSubPositionsList onAdd={() => nav('asset-tag-sub-position-form')} onSelect={handleAssetTagSubPositionSelect} />;
+    case 'asset-tag-sub-position-form':
+      return <AssetTagSubPositionForm onSave={handleSaveAssetTagSubPosition} onCancel={handleBack} />;
+    case 'asset-tag-sub-position-edit':
+      return selectedAssetTagSubPosition
+        ? <AssetTagSubPositionForm initialItem={selectedAssetTagSubPosition} onSave={handleSaveAssetTagSubPosition} onCancel={handleBack} />
         : null;
 
     // ── Manuais Técnicos ──────────────────────────────────────────────────────

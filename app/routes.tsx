@@ -152,6 +152,8 @@ export const AssetTagsList = lazyWithRetry(() => import('../views/Settings/Asset
 export const AssetTagForm = lazyWithRetry(() => import('../views/Settings/Assets/AssetTags/AssetTagForm').then(m => ({ default: m.AssetTagForm })));
 export const AssetTagSubsList = lazyWithRetry(() => import('../views/Settings/Assets/AssetTagSubs/AssetTagSubsList').then(m => ({ default: m.AssetTagSubsList })));
 export const AssetTagSubForm = lazyWithRetry(() => import('../views/Settings/Assets/AssetTagSubs/AssetTagSubForm').then(m => ({ default: m.AssetTagSubForm })));
+export const AssetTagSubPositionsList = lazyWithRetry(() => import('../views/Settings/Assets/AssetTagSubPositions/AssetTagSubPositionsList').then(m => ({ default: m.AssetTagSubPositionsList })));
+export const AssetTagSubPositionForm = lazyWithRetry(() => import('../views/Settings/Assets/AssetTagSubPositions/AssetTagSubPositionForm').then(m => ({ default: m.AssetTagSubPositionForm })));
 export const TechnicalManualsList = lazyWithRetry(() => import('../views/Settings/Assets/TechnicalManuals/TechnicalManualsList').then(m => ({ default: m.TechnicalManualsList })));
 export const TechnicalManualForm = lazyWithRetry(() => import('../views/Settings/Assets/TechnicalManuals/TechnicalManualForm').then(m => ({ default: m.TechnicalManualForm })));
 export const TechnicalManualDetails = lazyWithRetry(() => import('../views/Settings/Assets/TechnicalManuals/TechnicalManualDetails').then(m => ({ default: m.TechnicalManualDetails })));

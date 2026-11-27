@@ -32,7 +32,7 @@ import { SettingsRouter, SETTINGS_SCREENS } from './views/Settings/SettingsRoute
 import { LoginScreen } from './views/Users/LoginScreen';
 import { Toaster, toast } from 'sonner';
 import { consumeReloadNotice, markReload, setDiagnosticsScreen } from './services/core/clientDiagnosticsService';
-import { Company, Client, Department, Team, User, Priority, OrderType, OrderSubType, OrderPlan, OrderObject, Contract, AssetType, AssetStatus, AssetPriority, AssetTag, AssetTagSub, Asset, UserNotification, Order, OrderVisit, OrderVisitAssetView } from './types';
+import { Company, Client, Department, Team, User, Priority, OrderType, OrderSubType, OrderPlan, OrderObject, Contract, AssetType, AssetStatus, AssetPriority, AssetTag, AssetTagSub, AssetTagSubPosition, Asset, UserNotification, Order, OrderVisit, OrderVisitAssetView } from './types';
 import {
   CompaniesList,
   CompanyDetails,
@@ -112,7 +112,7 @@ import { GamificationHistoryModal } from './components/ui/GamificationHistoryMod
 type Screen = 'ss-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-details' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-available' | 'unit-asset-tag-details' | 'activities'
   | 'asset-loan-checklist-types' | 'asset-loan-checklist-type-form' | 'asset-loan-checklist-type-edit'
   | 'loans-checklists' | 'loans-checklist-form' | 'loans-checklist-edit'
-  | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
+  | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-positions' | 'asset-tag-sub-position-form' | 'asset-tag-sub-position-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
 
 import { ActionIcon } from './components/ui/ActionIcon';
 import { imgproxyService } from './services/media/imgproxyService';
@@ -517,6 +517,7 @@ const AppContent: React.FC = () => {
   const [selectedAssetPriority, setSelectedAssetPriority] = useState<AssetPriority | null>(null);
   const [selectedAssetTag, setSelectedAssetTag] = useState<AssetTag | null>(null);
   const [selectedAssetTagSub, setSelectedAssetTagSub] = useState<AssetTagSub | null>(null);
+  const [selectedAssetTagSubPosition, setSelectedAssetTagSubPosition] = useState<AssetTagSubPosition | null>(null);
   const [selectedTechnicalManual, setSelectedTechnicalManual] = useState<import('./types').TechnicalManual | null>(null);
   const [selectedChecklistType, setSelectedChecklistType] = useState<import('./types').AssetLoanChecklistType | null>(null);
   const [selectedLoansChecklist, setSelectedLoansChecklist] = useState<import('./types').LoansChecklist | null>(null);
@@ -1371,6 +1372,25 @@ const AppContent: React.FC = () => {
     }
   };
 
+  const handleAssetTagSubPositionSelect = (item: AssetTagSubPosition) => {
+    setSelectedAssetTagSubPosition(item);
+    setCurrentScreen('asset-tag-sub-position-edit');
+  };
+
+  const handleSaveAssetTagSubPosition = async (item: Partial<AssetTagSubPosition>) => {
+    try {
+      if (selectedAssetTagSubPosition?.id && currentScreen === 'asset-tag-sub-position-edit') {
+        await dataService.updateAssetTagSubPosition(selectedAssetTagSubPosition.id, item);
+      } else {
+        await dataService.createAssetTagSubPosition(item as Omit<AssetTagSubPosition, 'id'>);
+      }
+      setCurrentScreen('asset-tag-sub-positions');
+    } catch (error) {
+      console.error("Error saving asset tag sub position", error);
+      toast.error("Erro ao salvar sub posição");
+    }
+  };
+
   const handleTechnicalManualSelect = (tm: import('./types').TechnicalManual) => {
     routeManual.cancel();
     setSelectedTechnicalManual(tm);
@@ -1448,6 +1468,10 @@ const AppContent: React.FC = () => {
       setCurrentScreen('settings');
     } else if (currentScreen === 'asset-tag-sub-form' || currentScreen === 'asset-tag-sub-edit') {
       setCurrentScreen('asset-tag-subs');
+    } else if (currentScreen === 'asset-tag-sub-positions') {
+      setCurrentScreen('settings');
+    } else if (currentScreen === 'asset-tag-sub-position-form' || currentScreen === 'asset-tag-sub-position-edit') {
+      setCurrentScreen('asset-tag-sub-positions');
     } else if (currentScreen === 'technical-manuals') {
       setCurrentScreen('settings');
     } else if (currentScreen === 'technical-manual-form' || currentScreen === 'technical-manual-edit') {
@@ -2265,6 +2289,7 @@ const AppContent: React.FC = () => {
             selectedAssetPriority, handleAssetPrioritySelect, handleSaveAssetPriority,
             selectedAssetTag, handleAssetTagSelect, handleSaveAssetTag,
             selectedAssetTagSub, handleAssetTagSubSelect, handleSaveAssetTagSub,
+            selectedAssetTagSubPosition, handleAssetTagSubPositionSelect, handleSaveAssetTagSubPosition,
             selectedTechnicalManual, handleTechnicalManualSelect, handleSaveTechnicalManual, handleDeleteTechnicalManual, handleAssetSelect,
             selectedChecklistType, setSelectedChecklistType,
             selectedLoansChecklist, setSelectedLoansChecklist,
@@ -3270,6 +3295,9 @@ const AppContent: React.FC = () => {
       case 'asset-tag-subs': return 'Posições';
       case 'asset-tag-sub-form': return 'Nova Posição';
       case 'asset-tag-sub-edit': return 'Editar Posição';
+      case 'asset-tag-sub-positions': return 'Sub posições';
+      case 'asset-tag-sub-position-form': return 'Nova Sub posição';
+      case 'asset-tag-sub-position-edit': return 'Editar Sub posição';
       case 'technical-manuals': return 'Manuais';
       case 'technical-manual-form': return 'Novo Manual';
       case 'technical-manual-edit': return 'Editar Manual';

@@ -872,6 +872,13 @@ export const dataService = {
 
     deleteAssetTagSub: (...args: Parameters<typeof assetTagsService.deleteAssetTagSub>): ReturnType<typeof assetTagsService.deleteAssetTagSub> => assetTagsService.deleteAssetTagSub(...args),
 
+    // ASSET TAG SUB POSITIONS (Sub posições)
+    getAssetTagSubPositions: (...args: Parameters<typeof assetTagsService.getAssetTagSubPositions>): ReturnType<typeof assetTagsService.getAssetTagSubPositions> => assetTagsService.getAssetTagSubPositions(...args),
+
+    createAssetTagSubPosition: (...args: Parameters<typeof assetTagsService.createAssetTagSubPosition>): ReturnType<typeof assetTagsService.createAssetTagSubPosition> => assetTagsService.createAssetTagSubPosition(...args),
+
+    updateAssetTagSubPosition: (...args: Parameters<typeof assetTagsService.updateAssetTagSubPosition>): ReturnType<typeof assetTagsService.updateAssetTagSubPosition> => assetTagsService.updateAssetTagSubPosition(...args),
+
     // -------------------------------------------------------------------------
     // UNIT ASSET TAGS (Sectors)
     // -------------------------------------------------------------------------

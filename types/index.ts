@@ -633,6 +633,14 @@ export interface AssetTagSub {
   isAvailable: boolean;
 }
 
+/** Onde o ativo está dentro de uma posição (ex.: SUC, REC). */
+export interface AssetTagSubPosition {
+  id: string;
+  code: string;
+  description: string;
+  isAvailable: boolean;
+}
+
 export interface AssetAttribute {
   id: string;
   assetTypeId: string;

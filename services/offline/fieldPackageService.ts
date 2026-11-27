@@ -146,6 +146,7 @@ export const prepareFieldPackage = async (
         () => dataService.getOrderCauseReasons(),
         () => dataService.getAssetStatuses(),
         () => dataService.getAssetPriorities(),
+        () => dataService.getAssetTagSubPositions('all'),
         () => dataService.getClients(),
         () => dataService.getUsers(),
         () => dataService.getUserPermissions(userId),
