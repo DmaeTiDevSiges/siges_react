@@ -1203,12 +1203,38 @@ export interface OrderVisit {
   hasOpenChat?: boolean;
 }
 
+/** Cargo de uma empresa (cfg_companies_jobs). */
+export interface CompanyJob {
+  id: string;
+  companyId: string;
+  code: string;
+  description: string;
+  isAvailable: boolean;
+}
+
+/** Cargos da época em cada etapa do quadro de aprovações da visita (id do cargo). */
+export interface VisitApprovalJobs {
+  reported: string | null;
+  revised: string | null;
+  disapproved: string | null;
+  approved: string | null;
+  approvedFiled: string | null;
+}
+
+/** Cargos cadastrados e o cargo atual de cada usuário (userId → jobId). */
+export interface JobDirectory {
+  jobs: CompanyJob[];
+  userJobs: Record<string, string>;
+}
+
 export interface OrderVisitTeam {
   id: string;
   ovId: string;
   userId: string;
   isLeader: boolean;
   orderId: number;
+  /** Cargo da época. `null` = sem cargo; ausente = incluído sem internet, ainda não enviado. */
+  companyJobId?: string | null;
 
   // UI Helpers
   userName?: string;

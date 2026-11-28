@@ -55,6 +55,7 @@ import type {
 import { assetAvailabilityNotificationService } from './assets/assetAvailabilityNotificationService';
 import type { AvailabilityNotificationResult } from './assets/assetAvailabilityNotificationService';
 import { companiesService } from './companies/companiesService';
+import { companyJobsService } from './companies/companyJobsService';
 import { evaluationService } from './companies/evaluationService';
 import { unitsService } from './core/unitsService';
 import { visitChatService } from './orders/visitChatService';
@@ -354,6 +355,16 @@ export const dataService = {
 
     // Private helper for mapping raw database items (v_orders) to Order type
     _mapOrder: (...args: Parameters<typeof ordersService._mapOrder>): ReturnType<typeof ordersService._mapOrder> => ordersService._mapOrder(...args),
+
+    getCompanyJobs: (...args: Parameters<typeof companyJobsService.getCompanyJobs>): ReturnType<typeof companyJobsService.getCompanyJobs> => companyJobsService.getCompanyJobs(...args),
+
+    createCompanyJob: (...args: Parameters<typeof companyJobsService.createCompanyJob>): ReturnType<typeof companyJobsService.createCompanyJob> => companyJobsService.createCompanyJob(...args),
+
+    updateCompanyJob: (...args: Parameters<typeof companyJobsService.updateCompanyJob>): ReturnType<typeof companyJobsService.updateCompanyJob> => companyJobsService.updateCompanyJob(...args),
+
+    getUserCompanyJobs: (...args: Parameters<typeof companyJobsService.getUserCompanyJobs>): ReturnType<typeof companyJobsService.getUserCompanyJobs> => companyJobsService.getUserCompanyJobs(...args),
+
+    getOrderVisitApprovalJobs: (...args: Parameters<typeof companyJobsService.getOrderVisitApprovalJobs>): ReturnType<typeof companyJobsService.getOrderVisitApprovalJobs> => companyJobsService.getOrderVisitApprovalJobs(...args),
 
     getContracts: (...args: Parameters<typeof companiesService.getContracts>): ReturnType<typeof companiesService.getContracts> => companiesService.getContracts(...args),
 

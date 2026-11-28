@@ -59,6 +59,10 @@ export const OFFLINE_READ_METHODS = [
     'getOrderCauseReasons',
     'getUsers',
     'getUserPermissions',
+    // Cargos (código abaixo do nome e no relatório da visita)
+    'getCompanyJobs',
+    'getUserCompanyJobs',
+    'getOrderVisitApprovalJobs',
     // Ativos
     'getOrderVisitAssets',
     'getOrderVisitAssetById',

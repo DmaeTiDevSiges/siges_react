@@ -57,6 +57,10 @@ async function selectInBatches<T = any>(
     return rows;
 }
 
+/** Coluna ausente (antes da migration) fica ausente; nula = registro sem cargo. */
+const toCompanyJobId = (value: unknown): string | null | undefined =>
+    value === undefined ? undefined : value === null ? null : String(value);
+
 export const visitsService = {
 
     // -------------------------------------------------------------------------
@@ -822,6 +826,7 @@ export const visitsService = {
                 userId: item.user_id,
                 isLeader: item.is_leader,
                 orderId: item.order_id,
+                companyJobId: toCompanyJobId(item.company_job_id),
                 userName: user?.name_short,
                 userIsAvailable: user?.is_available,
                 userAvatarUrl: user?.img_file_path && user?.img_file_name
@@ -877,6 +882,7 @@ export const visitsService = {
                 userId: item.user_id,
                 isLeader: item.is_leader,
                 orderId: item.order_id,
+                companyJobId: toCompanyJobId(item.company_job_id),
                 userName: user?.name_short,
                 userIsAvailable: user?.is_available,
                 userAvatarUrl: user?.img_file_path && user?.img_file_name

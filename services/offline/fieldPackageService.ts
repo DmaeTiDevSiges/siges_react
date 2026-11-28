@@ -150,6 +150,9 @@ export const prepareFieldPackage = async (
         () => dataService.getClients(),
         () => dataService.getUsers(),
         () => dataService.getUserPermissions(userId),
+        () => dataService.getCompanyJobs(),
+        () => dataService.getUserCompanyJobs(),
+        () => dataService.getOrderVisitApprovalJobs(visitId),
     ];
     if (contractId) {
         tasks.push(

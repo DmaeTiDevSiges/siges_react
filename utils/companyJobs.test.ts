@@ -1,0 +1,29 @@
+import { jobById, jobOfMember, jobOfUser, nameWithCode } from './companyJobs';
+import type { JobDirectory } from '../types';
+
+const dir: JobDirectory = {
+    jobs: [
+        { id: '1', companyId: '1', code: 'LID', description: 'Líder', isAvailable: true },
+        { id: '2', companyId: '1', code: 'TEC-II', description: 'Técnico II', isAvailable: true },
+    ],
+    userJobs: { '10': '2' },
+};
+
+describe('companyJobs', () => {
+    it('acha o cargo pelo id e pelo usuário (id numérico ou texto)', () => {
+        expect(jobById(dir, '1')?.code).toBe('LID');
+        expect(jobOfUser(dir, 10)?.code).toBe('TEC-II');
+        expect(jobOfUser(dir, '11')).toBeUndefined();
+        expect(jobOfUser(dir, undefined)).toBeUndefined();
+    });
+    it('membro usa o cargo registrado, não o atual', () =>
+        expect(jobOfMember(dir, { userId: 10, companyJobId: '1' })?.code).toBe('LID'));
+    it('registro sem cargo fica em branco', () =>
+        expect(jobOfMember(dir, { userId: 10, companyJobId: null })).toBeUndefined());
+    it('membro ainda não enviado (sem o campo) usa o atual', () =>
+        expect(jobOfMember(dir, { userId: 10 })?.code).toBe('TEC-II'));
+    it('nome sem código não ganha parênteses', () => {
+        expect(nameWithCode('Ana')).toBe('Ana');
+        expect(nameWithCode('Ana', 'LID')).toBe('Ana (LID)');
+    });
+});
