@@ -135,6 +135,13 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                                 subtitle="Gerenciar empresas e parceiros"
                                 onClick={() => onNavigate?.('companies')}
                             />
+                            <div className="h-px bg-slate-100 dark:bg-slate-800 mx-4" />
+                            <SettingItem
+                                icon="work"
+                                title="Cargos"
+                                subtitle="Cargos por empresa"
+                                onClick={() => onNavigate?.('company-jobs')}
+                            />
                         </div>
                     </div>
 

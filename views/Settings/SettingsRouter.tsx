@@ -39,6 +39,7 @@ import {
   AuditLogList,
   AuditTablesConfig,
   VehicleCostTypesList,
+  CompanyJobsList,
   AIKnowledgeAdmin,
   AllUsersList,
   UserViewScreen,
@@ -90,6 +91,7 @@ const ProfilePermissionsGate: React.FC<ProfilePermissionsGateProps> = ({ childre
   return <>{children}</>;
 };
 
+/** Gate de super admin (auditoria de tabelas e cargos). */
 interface AuditTablesConfigGateProps {
   currentUser: User | null;
   children: React.ReactNode;
@@ -304,6 +306,7 @@ export const SETTINGS_SCREENS = new Set([
   'audit-log',
   'audit-config',
   'vehicle-cost-types',
+  'company-jobs',
   'all-users', 'user-details',
   'profile-permissions',
   'route-management', 'route-form', 'route-edit',
@@ -685,6 +688,12 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
       );
 
     // ── Tipos de custo veicular (rateio de aluguel) ──────────────────────────
+    case 'company-jobs':
+      return (
+        <AuditTablesConfigGate currentUser={currentUser} onForbidden={() => nav('settings')}>
+          <CompanyJobsList />
+        </AuditTablesConfigGate>
+      );
     case 'vehicle-cost-types':
       return <VehicleCostTypesList onBack={handleBack} />;
 
