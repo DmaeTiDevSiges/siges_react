@@ -963,7 +963,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
 
                                 <div className="space-y-1.5">
                                     <Input
-                                        label="Localização Específica"
+                                        label="Complemento"
                                         type="text"
                                         value={formData.location || ''}
                                         onChange={e => setFormData({ ...formData, location: e.target.value })}

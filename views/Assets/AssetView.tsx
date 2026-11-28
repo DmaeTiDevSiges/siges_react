@@ -102,14 +102,14 @@ const AssetCardDetail: React.FC<{ asset: Asset; onMaterialSelect?: (material: Ma
                             </span>
                         </div>
 
-                        {/* Setor e Localização */}
+                        {/* Setor e Complemento */}
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex flex-col gap-[2px] flex-1">
                                 <span className="text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase leading-none">Setor - Posição</span>
                                 <span className="text-xs font-bold text-slate-900 dark:text-white uppercase leading-tight">{system}</span>
                             </div>
                             <div className="flex flex-col gap-[2px] text-right min-w-[30%]">
-                                <span className="text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase leading-none">Localização</span>
+                                <span className="text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase leading-none">Complemento</span>
                                 <span className="text-xs font-bold text-slate-900 dark:text-white uppercase leading-tight">{assetLocation}</span>
                             </div>
                         </div>

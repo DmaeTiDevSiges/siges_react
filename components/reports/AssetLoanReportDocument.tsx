@@ -463,7 +463,7 @@ export const AssetLoanReportDocument = ({
                             <Text style={styles.infoValue}>{[asset?.tagName, asset?.tagSubName].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' - ') || 'Sem Tag'}</Text>
                         </View>
                         <View style={[styles.infoCol, { flex: 1, alignItems: 'flex-end', marginRight: 0 }]}>
-                            <Text style={styles.infoLabel}>Localização</Text>
+                            <Text style={styles.infoLabel}>Complemento</Text>
                             <Text style={styles.infoValue}>{asset?.location || 'N/I'}</Text>
                         </View>
                     </View>

@@ -100,14 +100,14 @@ export const AssetMovementListItem: React.FC<AssetMovementListItemProps> = ({ as
             <p className="text-xs font-black uppercase text-white mt-0.5">{originUnit}</p>
           </div>
 
-          {/* SETOR > POSIÇÃO + LOCALIZAÇÃO */}
+          {/* SETOR > POSIÇÃO + COMPLEMENTO */}
           <div className="flex justify-between items-start mb-2">
             <div className="flex-1">
               <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">SETOR &gt; POSIÇÃO</p>
               <p className="text-xs font-black uppercase text-white mt-0.5">{originSector}</p>
             </div>
             <div className="text-right">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">LOCALIZAÇÃO</p>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">COMPLEMENTO</p>
               <p className="text-xs font-black uppercase text-white mt-0.5">{originLocation}</p>
             </div>
           </div>
@@ -139,14 +139,14 @@ export const AssetMovementListItem: React.FC<AssetMovementListItemProps> = ({ as
             <p className="text-xs font-black uppercase text-white mt-0.5">{destinationUnit}</p>
           </div>
 
-          {/* SETOR > POSIÇÃO + LOCALIZAÇÃO */}
+          {/* SETOR > POSIÇÃO + COMPLEMENTO */}
           <div className="flex justify-between items-start mb-2">
             <div className="flex-1">
               <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">SETOR &gt; POSIÇÃO</p>
               <p className="text-xs font-black uppercase text-white mt-0.5">{destinationSector}</p>
             </div>
             <div className="text-right">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">LOCALIZAÇÃO</p>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">COMPLEMENTO</p>
               <p className="text-xs font-black uppercase text-white mt-0.5">{destinationLocation}</p>
             </div>
           </div>

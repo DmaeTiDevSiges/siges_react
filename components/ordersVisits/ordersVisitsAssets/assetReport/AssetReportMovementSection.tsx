@@ -176,7 +176,7 @@ export const AssetReportMovementSection: React.FC<Props> = ({
                         <OriginDestRow label="Unidade" from={origin.unitDescription} to={dest.unit} />
                         <OriginDestRow label="Setor" from={withSubLocation(origin.tagDescription, origin.subLocationCode)} to={dest.tag} />
                         <OriginDestRow label="Situação" from={origin.statusDescription} to={dest.status} />
-                        <OriginDestRow label="Local" from={origin.location} to={values.location} />
+                        <OriginDestRow label="Complemento" from={origin.location} to={values.location} />
                     </div>
 
                     <div className="grid gap-4 @lg:grid-cols-2">
@@ -228,14 +228,14 @@ export const AssetReportMovementSection: React.FC<Props> = ({
                     </div>
 
                     <div>
-                        <label className={reportLabelClass} htmlFor={`${id}-location`}>Localização</label>
+                        <label className={reportLabelClass} htmlFor={`${id}-location`}>Complemento</label>
                         <textarea
                             id={`${id}-location`}
                             value={values.location}
                             onChange={(e) => onLocationChange(e.target.value)}
                             onBlur={onTextBlur}
                             disabled={isReadOnly}
-                            placeholder="Localização específica..."
+                            placeholder="Ex: Pavimento 2, Sala 104"
                             className={`${reportTextareaClass} min-h-[56px]`}
                         />
                     </div>

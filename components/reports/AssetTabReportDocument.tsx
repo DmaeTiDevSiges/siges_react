@@ -97,7 +97,7 @@ export const AssetTabReportDocument = ({ asset, title, subtitle, sections, orien
                             <Text style={styles.infoValue}>{system}</Text>
                         </View>
                         <View style={[styles.infoCol, { marginRight: 0 }]}>
-                            <Text style={styles.infoLabel}>Localização</Text>
+                            <Text style={styles.infoLabel}>Complemento</Text>
                             <Text style={styles.infoValue}>{asset.location || 'N/I'}</Text>
                         </View>
                     </View>

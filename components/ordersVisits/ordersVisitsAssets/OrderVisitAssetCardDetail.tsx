@@ -108,7 +108,7 @@ export const OrderVisitAssetCardDetail: React.FC<OrderVisitAssetCardDetailProps>
 
                     <div className="text-right shrink-0">
                         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">
-                            LOCALIZAÇÃO
+                            COMPLEMENTO
                         </p>
                         <p className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase">
                             {asset.location || 'N/I'}

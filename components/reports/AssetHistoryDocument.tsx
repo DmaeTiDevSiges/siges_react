@@ -367,7 +367,7 @@ export const AssetHistoryDocument = ({ asset, history, generatedAt }: AssetHisto
                             <Text style={styles.infoValue}>{system}</Text>
                         </View>
                         <View style={[styles.infoCol, { flex: 1, alignItems: 'flex-end', marginRight: 0 }]}>
-                            <Text style={styles.infoLabel}>Localização</Text>
+                            <Text style={styles.infoLabel}>Complemento</Text>
                             <Text style={styles.infoValue}>{assetLocation}</Text>
                         </View>
                     </View>

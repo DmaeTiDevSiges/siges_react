@@ -26,7 +26,7 @@ A localização é uma informação **do ativo**, escolhida no cadastro e na mov
 |---|---|---|---|
 | **A (escolhida)** | Lista única em Configurações; campo opcional no ativo e na movimentação | Cadastra uma vez, padroniza, permite filtrar | A lista aparece inteira em qualquer posição |
 | B | Lista filtrada por posição | Mostra só opções válidas | Manutenção repetida (GMB 01, GMB 02…) |
-| C | Sugestões no campo "Localização Específica" | Quase sem mudança no banco | Grafias diferentes, filtro pouco confiável |
+| C | Sugestões no campo "Complemento" | Quase sem mudança no banco | Grafias diferentes, filtro pouco confiável |
 
 Se a lista crescer demais, dá para evoluir de A para B sem perder dados.
 
@@ -56,7 +56,7 @@ Atenção ao nome: `tag_sub` já significa **Posição** no banco. Tudo que é n
 ```
 Setor / Posição   [ BOMBEAMENTO - GMB 01  ▼ ]
 Localização       [ SUC - Sucção          ▼ ]   (opcional)
-Localização       [ texto livre             ]
+Complemento       [ texto livre             ]
 ```
 
 - Opcional; habilitado só com Setor / Posição escolhido.

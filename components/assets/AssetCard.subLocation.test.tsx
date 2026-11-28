@@ -16,4 +16,10 @@ describe('AssetCard — localização', () => {
         render(<AssetCard asset={base} />);
         expect(screen.getByText('BOMBEAMENTO > GMB 01')).toBeTruthy();
     });
+
+    it('o texto livre do ativo aparece como "Complemento"', () => {
+        render(<AssetCard asset={{ ...base, location: 'Sala 104' }} />);
+        expect(screen.getByText('Complemento')).toBeTruthy();
+        expect(screen.queryByText('Localização')).toBeNull();
+    });
 });
