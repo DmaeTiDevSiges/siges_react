@@ -23,8 +23,10 @@ const photo = {} as File;
 const submit = (extra: Partial<AvailabilityReport> = {}, file: File | null = photo) =>
     unitAvailabilityService.submitUnitAvailability({ ...report, ...extra }, file);
 
+let sequence = 0;
 beforeEach(() => {
     jest.clearAllMocks();
+    report.offlineUuid = `u-${++sequence}`;
     mockRpc.mockResolvedValue({ data: { id: 55, applied: true }, error: null });
     mockTags.uploadAssetAvailableImageAfterInsert.mockResolvedValue({ path: 'companies/1/units/13/assets_available', filename: '55.webp' });
     mockTags.updateUnitAssetTagImageRefs.mockResolvedValue(undefined);
@@ -35,7 +37,7 @@ describe('submitUnitAvailability', () => {
     it('grava pela função nova, sobe a foto, vincula e envia a mensagem', async () => {
         await expect(submit()).resolves.toEqual({ id: 55, applied: true });
         expect(mockRpc).toHaveBeenCalledWith('assets_available_offline', {
-            p_offline_uuid: 'u-1', p_is_offline: false,
+            p_offline_uuid: report.offlineUuid, p_is_offline: false,
             p_payload: expect.objectContaining({ p_unit_asset_tag_id: 8, p_is_available: false, p_reason_id: 2, p_reported_at: '2026-11-28 10:00:00', p_reported_by_id: 5, p_is_web: false }),
         });
         expect(mockRpc.mock.calls[0][1].p_payload).not.toHaveProperty('p_created_at');
@@ -93,4 +95,18 @@ describe('submitUnitAvailability', () => {
         mockSend.mockRejectedValue(new Error('n8n'));
         await expect(submit()).resolves.toMatchObject({ id: 55 });
     });
+
+    it('reenvio do mesmo informe não repete a mensagem', async () => {
+        await submit({ offlineUuid: 'repetido' }, null);
+        await submit({ offlineUuid: 'repetido', queued: true }, null);
+        expect(mockSend).toHaveBeenCalledTimes(1);
+    });
+
+    it('mensagem que falhou pode sair no reenvio', async () => {
+        mockSend.mockRejectedValueOnce(new Error('n8n'));
+        await submit({ offlineUuid: 'falhou' }, null);
+        await submit({ offlineUuid: 'falhou', queued: true }, null);
+        expect(mockSend).toHaveBeenCalledTimes(2);
+    });
+
 });

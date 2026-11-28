@@ -9,8 +9,8 @@
 --    NÃO é alterada.
 --      · created_at = hora de chegada no servidor; reported_at = hora do aparelho
 --        (nunca no futuro);
---      · há informe mais recente no setor (ou, num "indisponível", em algum setor
---        filho) → grava só no histórico;
+--      · informe da fila quando já há um mais recente no setor (ou, num
+--        "indisponível", em algum setor filho) → grava só no histórico;
 --      · p_is_offline marca o informe e as linhas geradas pela cascata.
 --
 -- Conferido no banco vivo em 2026-11-28: nenhuma view/função calcula
@@ -57,7 +57,10 @@ BEGIN
         RAISE EXCEPTION 'Informe de disponibilidade incompleto';
     END IF;
 
-    -- Trava o setor: reenvios simultâneos e informes concorrentes entram em fila.
+    -- Informes da mesma unidade (setor, pais e filhos) entram em fila, inclusive
+    -- o reenvio que chega com a chamada original ainda rodando.
+    PERFORM pg_advisory_xact_lock(hashtextextended('assets_available_unit:' || COALESCE(p_payload->>'p_unit_id', ''), 0));
+
     SELECT n.last_reported_at INTO v_node_last
     FROM public.cfg_units_assets_tags n
     WHERE n.id = v_node_id
@@ -76,8 +79,10 @@ BEGIN
     -- O horário do aparelho não pode estar no futuro (relógio errado).
     v_reported := LEAST(COALESCE((p_payload->>'p_reported_at')::timestamp, v_now), v_now);
 
-    v_older := COALESCE(v_node_last > v_reported, false);
-    IF NOT v_older AND NOT v_is_available THEN
+    -- "Antigo" só vale para o que veio da fila: o informe com internet é o de
+    -- agora, mesmo com o relógio do aparelho atrasado (como sempre foi).
+    v_older := COALESCE(p_is_offline AND v_node_last > v_reported, false);
+    IF p_is_offline AND NOT v_older AND NOT v_is_available THEN
         WITH RECURSIVE edges AS (
             SELECT d.parent_id, d.id AS child_id
             FROM public.cfg_units_assets_tags d

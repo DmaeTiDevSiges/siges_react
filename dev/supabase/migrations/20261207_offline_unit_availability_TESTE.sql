@@ -42,15 +42,21 @@ BEGIN
     SELECT count(*) INTO v_count FROM public.assets_available WHERE offline_uuid = v_uuid;
     IF r2->>'id' <> r1->>'id' OR v_count <> 1 THEN RAISE EXCEPTION 'TESTE falhou (reenvio): % / %', r2, v_count; END IF;
 
-    -- 3) informe antigo: só histórico; sem a marca quando veio com internet
+    -- 3) informe antigo vindo da fila: só histórico
     SELECT last_reported_at INTO v_before FROM public.cfg_units_assets_tags WHERE id = n.id;
     r3 := public.assets_available_offline(
-        gen_random_uuid(), false, v_base || jsonb_build_object('p_reported_at', '2000-01-01T00:00:00-03:00'));
+        gen_random_uuid(), true, v_base || jsonb_build_object('p_reported_at', '2000-01-01T00:00:00-03:00'));
     SELECT * INTO v_row FROM public.assets_available WHERE id = (r3->>'id')::bigint;
-    IF (r3->>'applied')::boolean OR v_row.is_offline THEN RAISE EXCEPTION 'TESTE falhou (antigo): %', r3; END IF;
+    IF (r3->>'applied')::boolean OR NOT v_row.is_offline THEN RAISE EXCEPTION 'TESTE falhou (antigo): %', r3; END IF;
     IF (SELECT last_reported_at FROM public.cfg_units_assets_tags WHERE id = n.id) IS DISTINCT FROM v_before THEN
         RAISE EXCEPTION 'TESTE falhou: informe antigo mudou o setor';
     END IF;
 
-    RAISE EXCEPTION 'TESTE OK (setor %): nada foi gravado', n.id;
+    -- 4) com internet o informe é aplicado (mesmo com o relógio atrasado) e sem a marca
+    r3 := public.assets_available_offline(
+        gen_random_uuid(), false, v_base || jsonb_build_object('p_reported_at', '2000-01-01T00:00:00-03:00'));
+    SELECT * INTO v_row FROM public.assets_available WHERE id = (r3->>'id')::bigint;
+    IF NOT (r3->>'applied')::boolean OR v_row.is_offline THEN RAISE EXCEPTION 'TESTE falhou (com internet): %', r3; END IF;
+
+    RAISE EXCEPTION 'TESTE 2 OK (setor %): nada foi gravado', n.id;
 END $$;

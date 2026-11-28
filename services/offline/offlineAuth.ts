@@ -1,3 +1,4 @@
+import { forgetAvailabilityBase } from './availabilityStore';
 import { readStoredSessionUserId } from '../core/supabase';
 import { getOfflineStore, isOfflineSupported, isOnline } from './offlineConfig';
 import { networkFailureCount } from './networkFailures';
@@ -88,6 +89,7 @@ export const clearOfflineData = async (): Promise<void> => {
         // store) fica — igual ao APK, onde ela está no Preferences.
         const store = getOfflineStore();
         await Promise.all(Object.values(OFFLINE_COLLECTIONS).map(c => store.clear(c)));
+        forgetAvailabilityBase();
     } catch (e) {
         console.warn('[offline] falha ao limpar dados offline:', e);
     }

@@ -17,6 +17,9 @@ jest.mock('../../components/ui/OptimizedImage', () => ({ OptimizedImage: () => n
 
 import { UnitAssetTagAvailableForm } from './UnitAssetTagAvailableForm';
 
+// O 1º teste carrega a tela inteira: com a suíte completa em paralelo passa de 5 s.
+jest.setTimeout(20000);
+
 const onBack = jest.fn();
 const open = async () => {
     render(<UnitAssetTagAvailableForm unitId="13" assetTagId="8" onBack={onBack} />);
@@ -70,5 +73,22 @@ describe('UnitAssetTagAvailableForm — envio', () => {
         save();
         await waitFor(() => expect(onBack).toHaveBeenCalled());
         expect(mockToast.success).not.toHaveBeenCalled();
+    });
+
+    it('leva o nome da unidade, setor e situação para a tela de pendências', async () => {
+        await open();
+        fireEvent.click(screen.getByRole('button', { name: 'Disponível' }));
+        save();
+        await waitFor(() => expect(mockData.submitUnitAvailability).toHaveBeenCalled());
+        expect(sent().label).toBe('EBAP 10 · AUTOMACAO > TELEMETRIA · Disponível');
+    });
+
+    it('informe que ficou só no histórico não é anunciado como atualização', async () => {
+        mockData.submitUnitAvailability.mockResolvedValue({ id: 55, applied: false });
+        await open();
+        fireEvent.click(screen.getByRole('button', { name: 'Disponível' }));
+        save();
+        await waitFor(() => expect(onBack).toHaveBeenCalled());
+        expect(mockToast.success).toHaveBeenCalledWith('Registrado no histórico: já existe um informe mais recente neste setor.');
     });
 });

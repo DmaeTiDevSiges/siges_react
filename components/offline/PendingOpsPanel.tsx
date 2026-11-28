@@ -200,6 +200,9 @@ export const PendingOpsPanel: React.FC = () => {
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
                                                 <p className="font-bold text-slate-800 dark:text-white">{opLabel(op.method)}</p>
+                                                {typeof (op.args[0] as { label?: unknown } | null)?.label === 'string' && (
+                                                    <p className="text-slate-500 dark:text-slate-400">{(op.args[0] as { label: string }).label}</p>
+                                                )}
                                                 {op.ovaId && (
                                                     <p className="text-slate-500 dark:text-slate-400 truncate">{labels.assets[op.ovaId] || 'Ativo'}</p>
                                                 )}

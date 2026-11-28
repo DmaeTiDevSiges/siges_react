@@ -33,6 +33,8 @@ export interface SyncDeps {
     classifyError: (error: unknown, networkFailed: boolean) => ErrorKind;
     /** Registro que a operação altera (ex.: "updateMaterialInAsset:12"). */
     entityKey?: (op: OutboxOp) => string;
+    /** Recusada (conflito) desta operação não segura as seguintes do mesmo registro. */
+    releasesOnConflict?: (op: OutboxOp) => boolean;
     /**
      * F4 — barreira: a operação só vai depois de TODAS as anteriores do mesmo
      * ativo ('ova', ex.: Relatar ativo) ou da mesma visita ('visit', ex.:
@@ -75,7 +77,8 @@ export const runSync = async (deps: SyncDeps): Promise<SyncResult> => {
     const pending = all.filter(o => o.status === 'pending');
     if (!pending.length) return result;
     // Registros com erro/conflito ainda na fila: as pendentes seguintes esperam.
-    const blocked = new Set(all.filter(o => o.status !== 'pending').map(keyOf));
+    const releases = (op: OutboxOp) => !!deps.releasesOnConflict?.(op);
+    const blocked = new Set(all.filter(o => o.status !== 'pending' && !(o.status === 'conflict' && releases(o))).map(keyOf));
     // F4: ativos/visitas com operação que não chegou ao servidor (barreiras).
     const unsentScopes = new Set<string>();
     const markUnsent = (op: OutboxOp) => {
@@ -191,7 +194,7 @@ export const runSync = async (deps: SyncDeps): Promise<SyncResult> => {
             });
             if (kind === 'conflict') result.conflicts++;
             else result.errors++;
-            blocked.add(keyOf(op));
+            if (!(kind === 'conflict' && releases(op))) blocked.add(keyOf(op));
             markUnsent(op);
         }
     }

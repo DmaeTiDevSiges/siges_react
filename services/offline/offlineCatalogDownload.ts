@@ -3,7 +3,7 @@ import { getOfflineStore } from './offlineConfig';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { materialsCatalogKey, vehiclesCatalogKey } from './offlineFlowOps';
 import { MATERIALS_CATALOG_LIMIT, VEHICLES_CATALOG_LIMIT } from './offlineCatalog';
-import { readAvailabilityBase, saveAvailabilityBase } from './offlineAvailabilityReads';
+import { readAvailabilityBase, saveAvailabilityBase } from './availabilityStore';
 
 /**
  * Download dos catálogos usados sem internet (busca local), com a data do
@@ -101,15 +101,19 @@ export const downloadUnitSearchBase = async (): Promise<void> => {
     ]);
 };
 
+const STATUS_MIN_INTERVAL_MS = 30 * 60 * 1000;
+
 /**
  * Base das telas de unidade e disponibilidade (todas as unidades e setores).
  * `statusOnly`: atualiza só a situação dos setores, mantendo o restante.
  */
 export const downloadAvailabilityBase = async (statusOnly = false): Promise<void> => {
     const current = statusOnly ? await readAvailabilityBase() : null;
+    // Reconexões seguidas (sinal oscilando) não baixam tudo de novo.
+    if (current?.statusAt && Date.now() - current.statusAt < STATUS_MIN_INTERVAL_MS) return;
     const base = current
         ? { ...current, ...(await dataService.getUnitAvailabilityStatus()) }
         : await dataService.getUnitAvailabilityBase();
     if (!base.nodes?.length || !base.units?.length) throw new Error('Dados de disponibilidade não baixados');
-    await saveAvailabilityBase(base);
+    await saveAvailabilityBase({ ...base, statusAt: Date.now() });
 };

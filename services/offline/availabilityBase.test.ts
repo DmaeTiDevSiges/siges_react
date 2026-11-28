@@ -1,7 +1,7 @@
 // Cascata no aparelho: mesmas regras de report_unit_asset_tag_availability (20261001).
 jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: () => 'img' }));
 
-import { applyReportToBase, cascadeInfoFromBase, type AvailabilityBase } from './availabilityBase';
+import { applyReportToBase, cascadeInfoFromBase, unitTagItemsFromBase, type AvailabilityBase } from './availabilityBase';
 import type { AvailabilityReport } from '../../types';
 
 const node = (id: number, extra: Record<string, unknown> = {}) => ({
@@ -85,4 +85,19 @@ describe('cascata no aparelho', () => {
         const b = base({ [B]: { last_reported_at: '2026-11-28 11:00:00' } });
         expect(applyReportToBase(b, report(A, false))).toEqual(b);
     });
+
+    it('com milhares de setores continua rápido (todas as unidades no aparelho)', () => {
+        const nodes: any[] = [];
+        for (let unit = 100; unit < 600; unit++) {
+            for (let i = 0; i < 20; i++) nodes.push(node(unit * 100 + i, { unit_id: unit, parent_id: i === 0 || i > 9 ? null : unit * 100 }));
+        }
+        const big: AvailabilityBase = { ...base(), nodes, links: [] };
+        const started = Date.now();
+        let current = big;
+        for (let i = 0; i < 10; i++) current = applyReportToBase(current, { ...report(10000, i % 2 === 1, `2026-11-28 1${i}:00:00`), unitId: 100 });
+        unitTagItemsFromBase(current, '100', '3');
+        expect(Date.now() - started).toBeLessThan(1500);
+        expect(current.nodes).toHaveLength(10000);
+    });
+
 });

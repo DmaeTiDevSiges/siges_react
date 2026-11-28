@@ -39,7 +39,7 @@ O técnico informa a disponibilidade de setores sem internet (situação, motivo
 - `assets_available_offline(p_offline_uuid, <mesmos parâmetros da atual>)`:
   1. Já existe esse `offline_uuid` → devolve o id existente, sem fazer nada.
   2. Trava a linha do setor.
-  3. Se o setor tem informe **mais recente** que `p_reported_at` (ou, num informe de indisponível, algum setor filho tem) → grava **só no histórico** (situação, cascata e "último informe" não mudam).
+  3. Só para o informe vindo da fila: se o setor tem informe **mais recente** que `p_reported_at` (ou, num informe de indisponível, algum setor filho tem) → grava **só no histórico** (situação, cascata e "último informe" não mudam).
   4. Senão → chama `report_unit_asset_tag_availability` (mesmo processamento do online) e grava o `offline_uuid` na linha criada.
   5. Devolve `{ id, aplicado }`.
 - `p_created_at` não vem do aparelho: a função usa `timezone('America/Sao_Paulo', now())`. Assim `created_at`
@@ -55,7 +55,7 @@ O técnico informa a disponibilidade de setores sem internet (situação, motivo
 
 - Em lote, paginado (limite de 1.000 linhas por consulta): unidades, setores de todas as unidades (`v_units_assets_tags`), vínculos pai/filho e motivos de indisponibilidade.
 - A camada offline monta a partir desses lotes as respostas que as telas pedem (detalhe da unidade, setores, formulário e bloqueio por cascata). Não há uma chamada por unidade.
-- Roda no download automático (Meu Painel): unidades no máximo a cada 6 horas; situação dos setores também a cada reconexão.
+- Roda no download automático (Meu Painel): unidades no máximo a cada 6 horas; situação dos setores também nas reconexões (no máximo a cada 30 minutos).
 
 ## No aparelho
 
@@ -74,6 +74,7 @@ Para cada informe, na ordem da fila: função nova → envio da foto → víncul
 | Rede cai no meio | Reenvia; não duplica o informe; a foto é sobrescrita |
 | Há informe mais recente de outra pessoa | Entra no histórico com a foto; **não** muda a situação e **não** envia mensagem |
 | Setor bloqueado pelo pai | "Recusado" na tela de pendências |
+| Informe recusado | Não segura os seguintes; fica nas pendências com unidade e setor até ser descartado |
 | Erro em um informe | Os seguintes **da mesma unidade** esperam (preserva a ordem da cascata); outras unidades seguem |
 
 - A mensagem usa o horário do registro, não o do envio.

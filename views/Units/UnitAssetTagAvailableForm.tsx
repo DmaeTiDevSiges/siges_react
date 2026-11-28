@@ -226,6 +226,8 @@ export const UnitAssetTagAvailableForm: React.FC<UnitAssetTagAvailableFormProps>
             const result = await dataService.submitUnitAvailability({
                 offlineUuid: newOfflineUuid(),
                 reportedAt,
+                label: [assetTag.unit_description, assetTag.asset_tag_tag_sub_description, isAvailable ? 'Disponível' : 'Indisponível']
+                    .map(v => String(v ?? '').trim()).filter(Boolean).join(' · '),
                 unitAssetTagId: assetTagId,
                 unitId: assetTag.unit_id,
                 assetTagId: assetTag.asset_tag_id,
@@ -245,7 +247,11 @@ export const UnitAssetTagAvailableForm: React.FC<UnitAssetTagAvailableFormProps>
             }, selectedImage);
 
             // Guardado no aparelho: o aviso é o da própria fila.
-            if (!result.queued) toast.success('Disponibilidade atualizada com sucesso!');
+            if (!result.queued) {
+                toast.success(result.applied
+                    ? 'Disponibilidade atualizada com sucesso!'
+                    : 'Registrado no histórico: já existe um informe mais recente neste setor.');
+            }
             if (onSave) onSave();
             onBack();
         } catch (error: any) {

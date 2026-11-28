@@ -645,6 +645,8 @@ export interface AssetTagSubLocation {
 export interface AvailabilityReport {
   /** Identifica o informe: reenviar não duplica. */
   offlineUuid: string;
+  /** Texto que identifica o informe na tela de pendências. */
+  label?: string;
   /** Passou pela fila do aparelho (marca `is_offline` no banco). */
   queued?: boolean;
   /** Horário do aparelho no toque, em São Paulo. */

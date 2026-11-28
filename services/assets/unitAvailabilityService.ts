@@ -3,6 +3,7 @@ import { r2PublicUrl } from '../media/r2PublicUrl';
 import type { AvailabilityReport, AvailabilitySubmitResult } from '../../types';
 import { assetTagsService } from './assetTagsService';
 import { assetAvailabilityNotificationService } from './assetAvailabilityNotificationService';
+import { markNoticeSent, noticeAlreadySent } from './sentAvailabilityNotices';
 
 const MISSING_FUNCTION_MESSAGE =
     'O banco ainda não tem a função de disponibilidade sem internet (migration 20261207).';
@@ -93,9 +94,10 @@ export const unitAvailabilityService = {
             imageUrl = r2PublicUrl(path, filename);
         }
 
-        if (result.applied && report.notification) {
+        if (result.applied && report.notification && !noticeAlreadySent(report.offlineUuid)) {
             try {
                 await assetAvailabilityNotificationService.sendAvailabilityMessage({ ...report.notification, imageUrl });
+                markNoticeSent(report.offlineUuid);
             } catch (error) {
                 console.error('Falha ao enviar notificação WhatsApp:', error);
             }

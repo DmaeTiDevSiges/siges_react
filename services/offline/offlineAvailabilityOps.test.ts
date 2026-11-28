@@ -30,8 +30,9 @@ import { installOfflineLayer } from './offlineLayer';
 import { OFFLINE_OPS, opEntityKey } from './offlineOps';
 import { createMemoryOutboxStorage, createOutbox } from './outbox';
 import { runSync, type SyncDeps } from './syncEngine';
-import { readAvailabilityBase, saveAvailabilityBase } from './offlineAvailabilityReads';
+import { readAvailabilityBase, saveAvailabilityBase } from './availabilityStore';
 import { opLabel } from './pendingOps';
+import { toast } from 'sonner';
 
 const online = jest.fn(async () => ({ id: 1, applied: true }));
 const api: any = { submitUnitAvailability: online };
@@ -45,6 +46,7 @@ const sync = (execute: SyncDeps['execute']) => runSync({
     outbox: mockOutbox, isOnline: () => true, sessionUserUuid: async () => 'uuid-1', execute, checkLock: async () => 'ok',
     failureCount: () => 0, classifyError: e => ((e as any).code === 'SG409' ? 'conflict' : 'error'),
     entityKey: op => opEntityKey(op.method, op.args),
+    releasesOnConflict: op => !!OFFLINE_OPS[op.method]?.releasesOnConflict,
 });
 
 beforeEach(() => { mockOutbox = createOutbox(createMemoryOutboxStorage()); mockState.online = false; mockFiles.length = 0; online.mockClear(); });
@@ -92,7 +94,42 @@ describe('informe de disponibilidade na fila', () => {
             units: [], tagViews: [], links: [], reasons: [], companies: [], users: [],
             nodes: [{ id: 8, unit_id: 13, is_active: true, last_is_available: true, last_reported_at: '2026-11-28 08:00:00' }],
         });
-        await OFFLINE_OPS.submitUnitAvailability.afterSync!([report('a'), null], { unlockOva: async () => {} });
+        await OFFLINE_OPS.submitUnitAvailability.afterSync!([report('a'), null], { unlockOva: async () => {}, result: { id: 1, applied: true } });
         expect((await readAvailabilityBase())!.nodes[0].last_is_available).toBe(false);
+    });
+
+    const savedBase = () => saveAvailabilityBase({
+        units: [], tagViews: [], links: [], reasons: [], companies: [], users: [],
+        nodes: [{ id: 8, unit_id: 13, is_active: true, last_is_available: true, last_reported_at: '2026-11-28 08:00:00' }],
+    });
+
+    it('informe que ficou só no histórico avisa o técnico e não altera a base', async () => {
+        await savedBase();
+        await OFFLINE_OPS.submitUnitAvailability.afterSync!([report('a'), null], { unlockOva: async () => {}, result: { id: 1, applied: false } });
+        expect((await readAvailabilityBase())!.nodes[0].last_is_available).toBe(true);
+        expect(toast.info).toHaveBeenCalledWith('Um informe de disponibilidade ficou só no histórico: já havia um informe mais recente.', { duration: 8000 });
+    });
+
+    it('informe enviado com internet atualiza a base do aparelho', async () => {
+        await savedBase();
+        mockState.online = true;
+        await api.submitUnitAvailability(report('online'), null);
+        await new Promise(r => setTimeout(r, 10));
+        expect((await readAvailabilityBase())!.nodes[0].last_is_available).toBe(false);
+    });
+
+    it('recusado não segura os informes seguintes da unidade', async () => {
+        await api.submitUnitAvailability(report('a'), null);
+        await api.submitUnitAvailability(report('b'), null);
+        const sent: string[] = [];
+        const execute: SyncDeps['execute'] = async op => {
+            const id = (op.args[0] as any).offlineUuid; sent.push(id);
+            if (id === 'a') throw Object.assign(new Error('cascata'), { code: 'SG409' });
+        };
+        await sync(execute);
+        await api.submitUnitAvailability(report('c'), null);
+        await sync(execute);
+        expect(sent).toEqual(['a', 'b', 'c']);
+        expect((await ops()).map((o: any) => o.status)).toEqual(['conflict']);
     });
 });

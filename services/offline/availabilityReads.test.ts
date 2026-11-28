@@ -72,7 +72,9 @@ describe('disponibilidade sem internet', () => {
 
     it('atualização só da situação mantém as unidades', async () => {
         mockState.online = true;
+        jest.useFakeTimers({ now: Date.now() + 31 * 60 * 1000 });
         await downloadAvailabilityBase(true);
+        jest.useRealTimers();
         mockState.online = false;
         expect(await api.getUnitById('13')).toMatchObject({ id: '13' });
     });
@@ -83,5 +85,36 @@ describe('disponibilidade sem internet', () => {
         await expect(downloadAvailabilityBase()).rejects.toThrow('Dados de disponibilidade não baixados');
         mockState.online = false;
         expect(await item()).toMatchObject({ id: '8' });
+    });
+
+    it('lista de unidades respeita situação, busca e clientes', async () => {
+        server.getUnitAvailabilityBase.mockResolvedValueOnce({
+            ...(await server.getUnitAvailabilityStatus()), reasons: [], companies: [], users: [],
+            units: [
+                { id: 1, description_full: 'EBAP Ativa', is_available: true, clients_ids: [4] },
+                { id: 2, description_full: 'EBAP Inativa', is_available: false, clients_ids: [4] },
+                { id: 3, description_full: 'ETA Outra', is_available: true, clients_ids: [9] },
+            ],
+        } as any);
+        mockState.online = true;
+        await downloadAvailabilityBase();
+        mockState.online = false;
+        const ids = async (...args: unknown[]) => (await api.getUnits(...args)).map((u: any) => u.id);
+        expect(await ids('active')).toEqual(['1', '3']);
+        expect(await ids('all')).toEqual(['1', '2', '3']);
+        expect(await ids('all', '', [4])).toEqual(['1', '2']);
+        expect(await ids('all', 'eta')).toEqual(['3']);
+        expect(await ids('all', '', [])).toEqual([]);
+    });
+
+    it('situação dos setores baixada há pouco não é baixada de novo', async () => {
+        server.getUnitAvailabilityStatus.mockClear();
+        mockState.online = true;
+        await downloadAvailabilityBase(true);
+        expect(server.getUnitAvailabilityStatus).not.toHaveBeenCalled();
+        jest.useFakeTimers({ now: Date.now() + 31 * 60 * 1000 });
+        await downloadAvailabilityBase(true);
+        jest.useRealTimers();
+        expect(server.getUnitAvailabilityStatus).toHaveBeenCalledTimes(1);
     });
 });

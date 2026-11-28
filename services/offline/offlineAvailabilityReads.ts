@@ -1,27 +1,20 @@
 import type { AvailabilityReport } from '../../types';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { applyReportToBase, cascadeInfoFromBase, unitTagDetailFromBase, unitTagGroupsFromBase, unitTagItemsFromBase, type AvailabilityBase } from './availabilityBase';
-import { getOfflineStore, isOfflineSupported, isOnline } from './offlineConfig';
+import { readAvailabilityBase } from './availabilityStore';
+import { isOfflineSupported, isOnline } from './offlineConfig';
 import { getLocalOfflineFileUrl } from './offlineFileUrls';
 import { getOutbox } from './offlineSync';
 import { OfflineCacheMissError } from './readCache';
-import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 
 /**
  * Telas de unidade e disponibilidade sem internet (ou com informe ainda não
  * enviado): saem da base baixada em lote, com os informes da fila aplicados na
  * hora da leitura — descartar um informe desfaz sozinho o efeito dele.
  */
-export const AVAILABILITY_BASE_KEY = 'availability:base';
 export const AVAILABILITY_METHOD = 'submitUnitAvailability';
 
 type AnyFn = (...args: any[]) => any;
-
-export const readAvailabilityBase = async (): Promise<AvailabilityBase | null> =>
-    (await getOfflineStore().get<AvailabilityBase>(OFFLINE_COLLECTIONS.catalog, AVAILABILITY_BASE_KEY).catch(() => null)) || null;
-
-export const saveAvailabilityBase = (base: AvailabilityBase) =>
-    getOfflineStore().put(OFFLINE_COLLECTIONS.catalog, AVAILABILITY_BASE_KEY, base);
 
 /** Informes ainda não enviados, na ordem em que foram feitos (recusados não contam). */
 const pendingReports = async (): Promise<{ report: AvailabilityReport; photo?: string }[]> => {
@@ -31,8 +24,29 @@ const pendingReports = async (): Promise<{ report: AvailabilityReport; photo?: s
         .map(o => ({ report: o.args[0] as AvailabilityReport, photo: (o.args[1] as { name?: string } | null)?.name }));
 };
 
-const withPending = (base: AvailabilityBase, pending: { report: AvailabilityReport; photo?: string }[]) =>
-    pending.reduce((current, p) => applyReportToBase(current, p.report, p.photo ? getLocalOfflineFileUrl(p.photo) || undefined : undefined), base);
+/** Última combinação base + fila: as telas pedem várias leituras seguidas. */
+let lastApplied: { base: AvailabilityBase; key: string; result: AvailabilityBase } | null = null;
+
+const withPending = (base: AvailabilityBase, pending: { report: AvailabilityReport; photo?: string }[]) => {
+    if (!pending.length) return base;
+    const key = pending.map(p => `${p.report.offlineUuid}:${p.photo ?? ''}:${p.photo ? getLocalOfflineFileUrl(p.photo) ?? '' : ''}`).join('|');
+    if (lastApplied?.base === base && lastApplied.key === key) return lastApplied.result;
+    const result = pending.reduce((current, p) => applyReportToBase(current, p.report, p.photo ? getLocalOfflineFileUrl(p.photo) || undefined : undefined), base);
+    lastApplied = { base, key, result };
+    return result;
+};
+
+/** Mesmos filtros de `getUnits`: situação, busca e clientes do usuário. */
+const unitsFromBase = (base: AvailabilityBase, filter: string = 'active', search: string = '', scope?: Array<string | number> | null) => {
+    if (Array.isArray(scope) && !scope.length) return [];
+    const allowed = scope ? new Set(scope.map(String)) : null;
+    const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
+    return base.units
+        .filter(u => (filter === 'active' ? u.is_available !== false : filter === 'inactive' ? u.is_available === false : true))
+        .filter(u => !allowed || (u.clients_ids || []).some((id: unknown) => allowed.has(String(id))))
+        .filter(u => terms.every(t => String(u.description_full ?? '').toLowerCase().includes(t)))
+        .map(u => unitFromBase(base, String(u.id)));
+};
 
 const unitFromBase = (base: AvailabilityBase, id: string) => {
     const u = base.units.find(x => String(x.id) === String(id));
@@ -65,7 +79,7 @@ interface BaseRead {
 
 const BASE_READS: Record<string, BaseRead> = {
     getUnitById: { unit: () => '', read: (b, a) => unitFromBase(b, a[0]) },
-    getUnits: { unit: () => '', read: b => b.units.map(u => unitFromBase(b, String(u.id))) },
+    getUnits: { unit: () => '', read: (b, a) => unitsFromBase(b, a[0], a[1], a[2]) },
     getAssetsUnavailableReasons: { unit: () => '', read: b => b.reasons },
     getUnitAssetTags: { unit: (_b, a) => String(a[0]), read: (b, a) => unitTagGroupsFromBase(b, String(a[0])) },
     getUnitAssetTagsItems: { unit: (_b, a) => String(a[0]), read: (b, a) => unitTagItemsFromBase(b, String(a[0]), String(a[1])) },
