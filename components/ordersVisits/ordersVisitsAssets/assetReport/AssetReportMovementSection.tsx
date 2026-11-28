@@ -5,6 +5,8 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { dataService } from '../../../../services/dataService';
+import { subPositionOptions } from '../../../../utils/assetSubPosition';
+import type { AssetTagSubPosition } from '../../../../types';
 import { Select } from '../../../ui/Select';
 import { ReportEmptyState, ReportSection, ReportSwitch, reportLabelClass, reportTextareaClass } from './assetReportShared';
 
@@ -21,6 +23,7 @@ export interface MovementOrigin {
     clientName?: string;
     unitDescription?: string;
     tagDescription?: string;
+    subPositionCode?: string;
     statusDescription?: string;
     location?: string;
 }
@@ -29,6 +32,7 @@ export interface MovementValues {
     clientId: string;
     unitId: string;
     unitAssetTagId: string;
+    subPositionId: string;
     statusId: string;
     priorityId?: number;
     location: string;
@@ -48,6 +52,7 @@ interface Props {
     onClientChange: (clientId: string) => void;
     onUnitChange: (unitId: string) => void;
     onUnitAssetTagChange: (tag: UnitAssetTagOption | null) => void;
+    onSubPositionChange: (subPositionId: string) => void;
     onStatusChange: (statusId: string) => void;
     onPriorityChange: (priorityId: number | undefined) => void;
     onLocationChange: (value: string) => void;
@@ -74,7 +79,7 @@ const OriginDestRow: React.FC<{ label: string; from?: string; to?: string }> = (
 
 export const AssetReportMovementSection: React.FC<Props> = ({
     id, className, isMoved, isReadOnly, origin, values, showMissing,
-    onToggle, onClientChange, onUnitChange, onUnitAssetTagChange, onStatusChange, onPriorityChange,
+    onToggle, onClientChange, onUnitChange, onUnitAssetTagChange, onSubPositionChange, onStatusChange, onPriorityChange,
     onLocationChange, onCommentsChange, onTextBlur,
 }) => {
     const [clients, setClients] = useState<Option[]>([]);
@@ -82,10 +87,17 @@ export const AssetReportMovementSection: React.FC<Props> = ({
     const [priorities, setPriorities] = useState<Option[]>([]);
     const [units, setUnits] = useState<Option[]>([]);
     const [tags, setTags] = useState<UnitAssetTagOption[]>([]);
+    const [subPositions, setSubPositions] = useState<AssetTagSubPosition[]>([]);
 
     useEffect(() => {
         if (!isMoved) return;
         let active = true;
+        dataService.getAssetTagSubPositions('all')
+            .then(list => { if (active) setSubPositions(list); })
+            .catch(error => {
+                console.error('Error loading sub positions:', error);
+                if (active) toast.error('Erro ao carregar sub posições');
+            });
         Promise.all([dataService.getClients(), dataService.getAssetStatuses(), dataService.getAssetPriorities()])
             .then(([c, s, p]) => {
                 if (!active) return;
@@ -132,10 +144,12 @@ export const AssetReportMovementSection: React.FC<Props> = ({
     }, [values.unitId, isMoved]);
 
     const tagOptions = tags.map(t => ({ value: t.id, label: t.description }));
+    const subPositionCode = subPositions.find(s => s.id === values.subPositionId)?.code;
+    const withSubPosition = (tag?: string, code?: string) => [tag, code].filter(Boolean).join(' / ') || undefined;
     const dest = {
         client: labelOf(clients, values.clientId),
         unit: labelOf(units, values.unitId),
-        tag: labelOf(tagOptions, values.unitAssetTagId),
+        tag: withSubPosition(labelOf(tagOptions, values.unitAssetTagId), subPositionCode),
         status: labelOf(statuses, values.statusId),
     };
 
@@ -160,7 +174,7 @@ export const AssetReportMovementSection: React.FC<Props> = ({
                         </div>
                         <OriginDestRow label="Cliente" from={origin.clientName} to={dest.client} />
                         <OriginDestRow label="Unidade" from={origin.unitDescription} to={dest.unit} />
-                        <OriginDestRow label="Setor" from={origin.tagDescription} to={dest.tag} />
+                        <OriginDestRow label="Setor" from={withSubPosition(origin.tagDescription, origin.subPositionCode)} to={dest.tag} />
                         <OriginDestRow label="Situação" from={origin.statusDescription} to={dest.status} />
                         <OriginDestRow label="Local" from={origin.location} to={values.location} />
                     </div>
@@ -189,6 +203,13 @@ export const AssetReportMovementSection: React.FC<Props> = ({
                             value={values.unitAssetTagId}
                             onChange={(e) => onUnitAssetTagChange(tags.find(t => t.id === e.target.value) || null)}
                             disabled={isReadOnly || !values.unitId}
+                        />
+                        <Select
+                            label="Sub posição"
+                            options={subPositionOptions(subPositions, { id: values.subPositionId })}
+                            value={values.subPositionId}
+                            onChange={(e) => onSubPositionChange(e.target.value)}
+                            disabled={isReadOnly || !values.unitAssetTagId}
                         />
                         <Select
                             label="Situação *"
