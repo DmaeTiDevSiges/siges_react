@@ -25,6 +25,7 @@ import { readStoredSessionUserId } from '../core/supabase';
 import { networkService } from '../core/networkService';
 import { createOfflineSavedNotice } from './offlineSavedNotice';
 import { installAvailabilityReads } from './offlineAvailabilityReads';
+import { OFFLINE_AVAILABILITY_OPS } from './offlineAvailabilityOps';
 
 /**
  * Camada offline instalada sobre o dataService (F1).
@@ -112,6 +113,7 @@ export const OFFLINE_READ_METHODS = [
 /** Grupos B–F — gravações da visita (B vai para a fila; C–F, ver acima). */
 export const OFFLINE_WRITE_METHODS = [
     // B — simples
+    'submitUnitAvailability', // informe de disponibilidade (offlineAvailabilityOps)
     'updateOrderVisitAsset',
     'updateOrderVisitAssetPlan',
     'updateOrderVisitAssetProgress',
@@ -388,6 +390,7 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
     registerOfflineOps(OFFLINE_FILE_OPS);
     registerOfflineOps(OFFLINE_FLOW_OPS);
     registerOfflineOps(OFFLINE_FUEL_OPS);
+    registerOfflineOps(OFFLINE_AVAILABILITY_OPS);
 
     // F4: busca de materiais sem internet → catálogo baixado no preparo.
     const originalSearch = target.getAvailableMaterials as AnyFn | undefined;
