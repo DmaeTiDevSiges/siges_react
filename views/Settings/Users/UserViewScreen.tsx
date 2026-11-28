@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { UserJobCode } from '../../../components/ui/UserJobCode';
 import { formatDateInBrazil } from '../../../utils/formatters';
 
 import { User, Team, Profile as ProfileType } from '../../../types';
@@ -51,6 +52,7 @@ export const UserViewScreen: React.FC<UserViewScreenProps> = ({ user, onBack, on
                     <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
                         {user.nameFull || 'Sem nome'}
                     </h2>
+                    <UserJobCode userId={user.id} className="mb-2 text-xs" />
                     <div className="flex items-center gap-2 mb-2">
                         <StatusBadge
                             status={

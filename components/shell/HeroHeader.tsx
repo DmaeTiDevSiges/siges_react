@@ -1,4 +1,5 @@
 import React from 'react';
+import { UserJobCode } from '../ui/UserJobCode';
 import { User } from '../../types';
 import { UserAvatar } from '../ui/UserAvatar';
 import { DataQualityIndicator } from '../ui/DataQualityIndicator';
@@ -133,6 +134,7 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
                     <span className={`w-2 h-2 rounded-full ${STATUS_DOT[status]}`} />
                     {STATUS_LABEL[status]}
                 </div>
+                <UserJobCode userId={currentUser?.id} className="mt-1 text-on-hero! dark:text-on-hero!" />
             </div>
 
             <ConnectionStrip isConnected={isConnected} />

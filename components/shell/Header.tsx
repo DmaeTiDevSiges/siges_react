@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { UserJobCode } from '../ui/UserJobCode';
 import { IconButton } from '../ui/IconButton';
 import { User } from '../../types';
 import { useState } from 'react';
@@ -119,7 +120,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <>
                         <button
                             onClick={onProfileClick}
-                            className="relative hover:opacity-80 transition-opacity active:scale-95"
+                            className="relative flex flex-col items-center hover:opacity-80 transition-opacity active:scale-95"
                         >
                             <UserAvatar
                                 src={currentUser.avatarUrl}
@@ -129,6 +130,7 @@ export const Header: React.FC<HeaderProps> = ({
                                 isOvInProgress={currentUser.isOvInProgress}
                                 className="shadow-sm w-[48px] h-[48px]"
                             />
+                            <UserJobCode userId={currentUser.id} className="max-w-[56px] text-center text-[9px]" />
                         </button>
                         {userLeftElement}
 

@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { UserJobCode } from '../../components/ui/UserJobCode';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { Layout } from '../../components/shell/Layout';
@@ -982,6 +983,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
                             {user?.nameFull || 'Nome do Usuário'}
                         </h2>
+                        <UserJobCode userId={user?.id} className="mb-2 text-xs" />
 
                         <div className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-primary dark:text-blue-300 text-xs font-semibold mb-2">
                             {user?.profileName || 'Cargo/Função'}
@@ -1221,6 +1223,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                                                     <UserAvatar src={result.avatarUrl} name={result.nameFull || ''} size="xs" status={result.isAvailable ? (result.ovIdInProgress ? 'busy' : 'available') : 'unavailable'} className="w-8 h-8 rounded-full" />
                                                                     <div className="text-sm">
                                                                         <div className="font-bold text-slate-900 dark:text-white">{result.nameFull}</div>
+                                                                        <UserJobCode userId={result.id} />
                                                                         <div className="text-xs text-slate-500">{result.email}</div>
                                                                     </div>
                                                                 </div>
@@ -1243,6 +1246,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                                                     <UserAvatar src={member.avatarUrl} name={member.nameFull || member.nameShort || ''} size="xs" status={member.isAvailable ? (member.ovIdInProgress ? 'busy' : 'available') : 'unavailable'} className="w-8 h-8 rounded-full shadow-sm" />
                                                                     <div className="text-sm">
                                                                         <div className="font-medium text-slate-900 dark:text-white">{member.nameShort || member.nameFull}</div>
+                                                                        <UserJobCode userId={member.id} />
                                                                     </div>
                                                                 </div>
                                                                 {canEditTeamAndVehicle && <button onClick={() => setMemberToRemove(member)} className="w-8 h-8 flex items-center justify-center rounded-full border border-red-500/50 text-red-500 hover:bg-red-500 hover:text-white transition-colors" title="Remover da equipe">

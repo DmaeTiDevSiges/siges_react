@@ -1,11 +1,18 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockUi = { isV2: false };
-const mockData = { getUsers: jest.fn() };
+const mockData = { getUsers: jest.fn(), getCompanyJobs: jest.fn(), getUserCompanyJobs: jest.fn() };
 const mockToast = { error: jest.fn() };
 jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: mockUi.isV2 }) }));
-jest.mock('../../services/dataService', () => ({ dataService: { getUsers: (...a: unknown[]) => mockData.getUsers(...a) } }));
+jest.mock('../../services/dataService', () => ({
+    dataService: {
+        getUsers: (...a: unknown[]) => mockData.getUsers(...a),
+        getCompanyJobs: (...a: unknown[]) => mockData.getCompanyJobs(...a),
+        getUserCompanyJobs: (...a: unknown[]) => mockData.getUserCompanyJobs(...a),
+    },
+}));
 jest.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => mockToast.error(...a) } }));
 jest.mock('./OrderVisitProcessingButton', () => ({
     OrderVisitProcessingButton: (p: { processingId?: number }) => <div data-testid="processing" data-id={p.processingId} />,
@@ -44,6 +51,8 @@ beforeEach(() => {
     mockUi.isV2 = false;
     mockData.getUsers.mockReset().mockResolvedValue([]);
     mockToast.error.mockReset();
+    mockData.getCompanyJobs.mockReset().mockResolvedValue([]);
+    mockData.getUserCompanyJobs.mockReset().mockResolvedValue({});
 });
 
 describe('OrderVisitCardDetail — dados (visual atual, v1)', () => {
@@ -464,5 +473,24 @@ describe.each([[false, 'visual atual (v1)'], [true, 'visual novo (v2)']])('Order
     it('sem onEditVisit o botão não aparece', () => {
         renderCard();
         expect(screen.queryByRole('button', { name: /Editar horários/ })).not.toBeInTheDocument();
+    });
+});
+
+describe.each([['v1', false], ['v2', true]])('OrderVisitCardDetail — cargo da equipe (%s)', (_name, isV2) => {
+    it('equipe mostra o cargo registrado na visita', async () => {
+        mockUi.isV2 = isV2;
+        mockData.getCompanyJobs.mockResolvedValue([
+            { id: '1', companyId: '1', code: 'LID', description: 'Líder', isAvailable: true },
+            { id: '2', companyId: '1', code: 'TEC-II', description: 'Técnico II', isAvailable: true },
+        ]);
+        mockData.getUserCompanyJobs.mockResolvedValue({ u2: '2' });
+        const members = [{ userId: 'u2', userName: 'João Lima', isLeader: false, companyJobId: '1' }] as never;
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <OrderVisitCardDetail visit={visit()} team={members} />
+            </QueryClientProvider>,
+        );
+        expect(await screen.findByText('LID')).toBeInTheDocument();
+        expect(screen.queryByText('TEC-II')).not.toBeInTheDocument();
     });
 });
