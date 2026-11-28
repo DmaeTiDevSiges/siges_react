@@ -330,7 +330,7 @@ export const AssetHistoryDocument = ({ asset, history, generatedAt }: AssetHisto
     const system = [asset.tagName, asset.tagSubName, asset.tagSubLocationCode]
         .filter(Boolean)
         .filter((item, index, self) => self.indexOf(item) === index)
-        .join(' - ') || 'Sem Tag';
+        .join(' > ') || 'Sem Tag';
     const assetLocation = asset.location || 'N/I';
     const clientName = asset.clientName || '(CLIENTE NÃO INFORMADO)';
 
@@ -363,7 +363,7 @@ export const AssetHistoryDocument = ({ asset, history, generatedAt }: AssetHisto
                             <Text style={styles.infoValue}>{unitDesc}</Text>
                         </View>
                         <View style={[styles.infoCol, { flex: 2 }]}>
-                            <Text style={styles.infoLabel}>Setor - Posição</Text>
+                            <Text style={styles.infoLabel}>Setor &gt; Posição &gt; Localização</Text>
                             <Text style={styles.infoValue}>{system}</Text>
                         </View>
                         <View style={[styles.infoCol, { flex: 1, alignItems: 'flex-end', marginRight: 0 }]}>

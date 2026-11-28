@@ -104,7 +104,7 @@ export const OrderVisitAssetCardListItem: React.FC<OrderVisitAssetCardDetailProp
                 <div className="flex justify-between items-end">
                     <div className="flex-1 pr-4">
                         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">
-                            SETOR {'>'} POSIÇÃO
+                            SETOR {'>'} POSIÇÃO {'>'} LOCALIZAÇÃO
                         </p>
                         <p className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase truncate">
                             {asset.beforeTagDescription || 'Sem Setor'}

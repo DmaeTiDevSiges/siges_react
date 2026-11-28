@@ -73,10 +73,10 @@ const cell = (col: AssetTabColumn) => ({ flex: col.flex ?? 1, textAlign: col.ali
 export const AssetTabReportDocument = ({ asset, title, subtitle, sections, orientation = 'portrait', generatedAt }: AssetTabReportDocumentProps) => {
     const genStr = generatedAt || formatDateTime(new Date());
     const unitDesc = asset.unitDescriptionFull || asset.location || 'Não informada';
-    const system = [asset.tagName, asset.tagSubName]
+    const system = [asset.tagName, asset.tagSubName, asset.tagSubLocationCode]
         .filter(Boolean)
         .filter((item, index, self) => self.indexOf(item) === index)
-        .join(' - ') || 'Sem Tag';
+        .join(' > ') || 'Sem Tag';
 
     return (
         <Document title={`${title} - ${asset.code || asset.id}`}>
@@ -93,7 +93,7 @@ export const AssetTabReportDocument = ({ asset, title, subtitle, sections, orien
                             <Text style={styles.infoValue}>{unitDesc}</Text>
                         </View>
                         <View style={[styles.infoCol, { flex: 2 }]}>
-                            <Text style={styles.infoLabel}>Setor - Posição</Text>
+                            <Text style={styles.infoLabel}>Setor &gt; Posição &gt; Localização</Text>
                             <Text style={styles.infoValue}>{system}</Text>
                         </View>
                         <View style={[styles.infoCol, { marginRight: 0 }]}>

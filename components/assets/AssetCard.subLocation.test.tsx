@@ -22,4 +22,9 @@ describe('AssetCard — localização', () => {
         expect(screen.getByText('Complemento')).toBeTruthy();
         expect(screen.queryByText('Localização')).toBeNull();
     });
+
+    it('o título do campo cita os três níveis', () => {
+        render(<AssetCard asset={{ ...base, tagSubLocationCode: 'SUC' }} />);
+        expect(screen.getByText('Setor > Posição > Localização')).toBeTruthy();
+    });
 });

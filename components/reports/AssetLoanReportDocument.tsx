@@ -459,8 +459,8 @@ export const AssetLoanReportDocument = ({
                             <Text style={styles.infoValue}>{asset?.unitDescriptionFull || asset?.location || 'Não informada'}</Text>
                         </View>
                         <View style={[styles.infoCol, { flex: 2 }]}>
-                            <Text style={styles.infoLabel}>Setor - Posição</Text>
-                            <Text style={styles.infoValue}>{[asset?.tagName, asset?.tagSubName].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' - ') || 'Sem Tag'}</Text>
+                            <Text style={styles.infoLabel}>Setor &gt; Posição &gt; Localização</Text>
+                            <Text style={styles.infoValue}>{[asset?.tagName, asset?.tagSubName, asset?.tagSubLocationCode].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' > ') || 'Sem Tag'}</Text>
                         </View>
                         <View style={[styles.infoCol, { flex: 1, alignItems: 'flex-end', marginRight: 0 }]}>
                             <Text style={styles.infoLabel}>Complemento</Text>

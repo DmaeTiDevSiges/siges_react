@@ -741,10 +741,10 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
                                             </span>
                                         </div>
                                         <div className="flex flex-col gap-0.5 text-right">
-                                            <span className="text-[9px] text-slate-400 font-black uppercase tracking-widest">Setor - Posição</span>
+                                            <span className="text-[9px] text-slate-400 font-black uppercase tracking-widest">Setor &gt; Posição &gt; Localização</span>
                                             <span className="text-[10px] font-bold text-slate-900 dark:text-white truncate uppercase">
                                                 {unitTags.find(t => t.id === formData.unitAssetTagId)?.description || '---'}
-                                                {currentSubLocationCode ? ` / ${currentSubLocationCode}` : ''}
+                                                {currentSubLocationCode ? ` > ${currentSubLocationCode}` : ''}
                                             </span>
                                             {formData.location && (
                                                 <span className="text-[10px] font-bold text-slate-900 dark:text-white truncate uppercase">

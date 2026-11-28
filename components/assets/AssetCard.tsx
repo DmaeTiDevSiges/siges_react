@@ -72,7 +72,7 @@ export const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, isFavorite
 
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex flex-col gap-[2px] flex-1">
-                                <span className="text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase leading-none">Setor &gt; Posição</span>
+                                <span className="text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase leading-none">Setor &gt; Posição &gt; Localização</span>
                                 <span className="text-xs font-bold text-slate-900 dark:text-white uppercase leading-tight">{system}</span>
                             </div>
                             <div className="flex flex-col gap-[2px] text-right min-w-[30%]">

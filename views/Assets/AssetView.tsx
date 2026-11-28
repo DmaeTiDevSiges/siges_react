@@ -53,7 +53,7 @@ const AssetCardDetail: React.FC<{ asset: Asset; onMaterialSelect?: (material: Ma
     const system = [asset.tagName, asset.tagSubName, asset.tagSubLocationCode]
         .filter(Boolean)
         .filter((item, index, self) => self.indexOf(item) === index)
-        .join(' - ') || "Sem Tag";
+        .join(' > ') || "Sem Tag";
 
     return (
         <div className="group relative bg-white dark:bg-card-dark rounded-[12px] border border-slate-100 dark:border-slate-800 shadow-xl dark:shadow-2xl/20 mt-[-90px] z-10 mx-1 overflow-hidden p-4 border-l-4" style={{ borderLeftColor: asset.statusColor || '#149185' }}>
@@ -105,7 +105,7 @@ const AssetCardDetail: React.FC<{ asset: Asset; onMaterialSelect?: (material: Ma
                         {/* Setor e Complemento */}
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex flex-col gap-[2px] flex-1">
-                                <span className="text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase leading-none">Setor - Posição</span>
+                                <span className="text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase leading-none">Setor &gt; Posição &gt; Localização</span>
                                 <span className="text-xs font-bold text-slate-900 dark:text-white uppercase leading-tight">{system}</span>
                             </div>
                             <div className="flex flex-col gap-[2px] text-right min-w-[30%]">
