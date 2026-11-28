@@ -22,6 +22,8 @@ import {
     syncNow,
 } from './offlineSync';
 import { readStoredSessionUserId } from '../core/supabase';
+import { networkService } from '../core/networkService';
+import { createOfflineSavedNotice } from './offlineSavedNotice';
 
 /**
  * Camada offline instalada sobre o dataService (F1).
@@ -301,6 +303,8 @@ const behindBarrier = async (spec: OfflineOpSpec, args: any[]): Promise<boolean>
     return !!scope && hasUnsentForScope(scope);
 };
 
+const savedNotice = createOfflineSavedNotice();
+
 /** Guarda a gravação na fila, atualiza o cache e devolve o que a tela espera. */
 const enqueueWrite = async (name: string, rawArgs: any[]): Promise<unknown> => {
     const spec = OFFLINE_OPS[name];
@@ -333,7 +337,7 @@ const enqueueWrite = async (name: string, rawArgs: any[]): Promise<unknown> => {
     } catch (e) {
         console.warn(`[offline] ${name}: alteração na fila, mas o cache local não foi atualizado:`, e);
     }
-    notifyOnce('Sem internet: alteração salva no aparelho. Ela será enviada quando a conexão voltar.');
+    savedNotice.show();
     scheduleSync();
     return value;
 };
@@ -342,6 +346,7 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
     if ((target as any).__offlineLayerInstalled) return;
     Object.defineProperty(target, '__offlineLayerInstalled', { value: true });
     setOfflineOpsStore(getOfflineStore());
+    networkService.subscribe(s => savedNotice.connectionChanged(s.isConnected));
     registerOfflineOps(OFFLINE_FILE_OPS);
     registerOfflineOps(OFFLINE_FLOW_OPS);
     registerOfflineOps(OFFLINE_FUEL_OPS);

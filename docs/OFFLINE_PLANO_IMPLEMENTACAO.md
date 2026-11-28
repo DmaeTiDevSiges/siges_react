@@ -162,7 +162,7 @@ Ao reconectar (networkService), ao voltar para o app (`App` resume), a cada 60 s
 
 ### Como testar (além da F1)
 
-1. Visita preparada → modo avião → marcar atividades, checklist, comentários, status "depois", qtd. de material, km → aviso "alteração salva no aparelho".
+1. Visita preparada → modo avião → marcar atividades, checklist, comentários, status "depois", qtd. de material, km → aviso "alterações salvas no aparelho" (uma vez).
 2. Fechar e reabrir o app offline → as alterações continuam na tela.
 3. Voltar a internet → em segundos o painel zera; conferir no banco.
 4. Conflito: técnico offline edita; gestor libera o ativo no relatório; técnico volta → "Recusadas: N" → Descartar.
@@ -384,7 +384,7 @@ piloto, custa dados de campo e confiança dos técnicos.
 - [ ] 2º técnico abre ativo reservado → "Em uso por Fulano", só consulta; gestor toca "Liberar" → 2º técnico consegue editar
 
 **F2 — edição e sincronização**
-- [ ] Offline: atividades, checklist (status/comentário), comentários, status/unidade/tag "depois", horímetro, qtd. de material/serviço, Km → aviso "alteração salva no aparelho"
+- [ ] Offline: atividades, checklist (status/comentário), comentários, status/unidade/tag "depois", horímetro, qtd. de material/serviço, Km → aviso "alterações salvas no aparelho" (uma vez)
 - [ ] Fechar/reabrir offline: alterações continuam na tela
 - [ ] Reconectar: painel "Aguardando envio" zera sozinho; valores conferidos no banco
 - [ ] Forçar parada do app no meio do envio → reabrir → termina sem duplicar
