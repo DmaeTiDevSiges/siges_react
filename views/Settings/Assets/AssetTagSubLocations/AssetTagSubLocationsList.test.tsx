@@ -5,25 +5,25 @@ const mockGet = jest.fn();
 const mockUpdate = jest.fn();
 jest.mock('../../../../services/dataService', () => ({
     dataService: {
-        getAssetTagSubPositions: (...a: unknown[]) => mockGet(...a),
-        updateAssetTagSubPosition: (...a: unknown[]) => mockUpdate(...a),
+        getAssetTagSubLocations: (...a: unknown[]) => mockGet(...a),
+        updateAssetTagSubLocation: (...a: unknown[]) => mockUpdate(...a),
     },
 }));
 
-import { AssetTagSubPositionsList } from './AssetTagSubPositionsList';
+import { AssetTagSubLocationsList } from './AssetTagSubLocationsList';
 
 const renderList = (props: { onSelect?: jest.Mock; onAdd?: jest.Mock } = {}) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={client}>
-            <AssetTagSubPositionsList onSelect={props.onSelect || jest.fn()} onAdd={props.onAdd || jest.fn()} />
+            <AssetTagSubLocationsList onSelect={props.onSelect || jest.fn()} onAdd={props.onAdd || jest.fn()} />
         </QueryClientProvider>,
     );
 };
 
 beforeEach(() => { mockGet.mockReset(); mockUpdate.mockReset(); });
 
-describe('AssetTagSubPositionsList', () => {
+describe('AssetTagSubLocationsList', () => {
     it('lista código e descrição e abre o item', async () => {
         mockGet.mockResolvedValue([{ id: '1', code: 'SUC', description: 'Sucção', isAvailable: true }]);
         const onSelect = jest.fn();
@@ -36,6 +36,6 @@ describe('AssetTagSubPositionsList', () => {
     it('sem itens mostra o aviso', async () => {
         mockGet.mockResolvedValue([]);
         renderList();
-        expect(await screen.findByText('Nenhuma sub posição cadastrada')).toBeTruthy();
+        expect(await screen.findByText('Nenhuma localização cadastrada')).toBeTruthy();
     });
 });

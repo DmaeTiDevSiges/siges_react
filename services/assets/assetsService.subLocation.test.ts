@@ -29,22 +29,22 @@ const written = (op: 'insert' | 'update') => mockWrites.find(w => w.table === 'a
 
 beforeEach(() => { mockWrites.length = 0; mockRow = {}; jest.restoreAllMocks(); });
 
-describe('assetsService — sub posição', () => {
+describe('assetsService — localização', () => {
     const update = async (changes: Record<string, unknown>) => {
         jest.spyOn(assetsService, 'getAssetById').mockResolvedValue(null);
         await assetsService.updateAsset('1', changes);
         return written('update');
     };
 
-    it('grava a sub posição escolhida', async () => {
-        expect(await update({ tagSubPositionId: '2' })).toMatchObject({ tag_sub_location_id: 2 });
+    it('grava a localização escolhida', async () => {
+        expect(await update({ tagSubLocationId: '2' })).toMatchObject({ tag_sub_location_id: 2 });
     });
 
-    it('vazio limpa a sub posição', async () => {
-        expect(await update({ tagSubPositionId: '' })).toMatchObject({ tag_sub_location_id: null });
+    it('vazio limpa a localização', async () => {
+        expect(await update({ tagSubLocationId: '' })).toMatchObject({ tag_sub_location_id: null });
     });
 
-    it('atualização parcial (foto) não mexe na sub posição', async () => {
+    it('atualização parcial (foto) não mexe na localização', async () => {
         expect(await update({ imgFileName: 'a.webp' })).not.toHaveProperty('tag_sub_location_id');
     });
 
@@ -55,17 +55,17 @@ describe('assetsService — sub posição', () => {
         return written('insert');
     };
 
-    it('inclui com a sub posição quando há Setor / Posição', async () => {
-        expect(await create({ unitAssetTagId: '8', tagSubPositionId: '2' })).toMatchObject({ tag_sub_location_id: 2 });
+    it('inclui com a localização quando há Setor / Posição', async () => {
+        expect(await create({ unitAssetTagId: '8', tagSubLocationId: '2' })).toMatchObject({ tag_sub_location_id: 2 });
     });
 
-    it('inclui sem sub posição quando não há Setor / Posição', async () => {
-        expect(await create({ tagSubPositionId: '2' })).toMatchObject({ tag_sub_location_id: null });
+    it('inclui sem localização quando não há Setor / Posição', async () => {
+        expect(await create({ tagSubLocationId: '2' })).toMatchObject({ tag_sub_location_id: null });
     });
 
     it('lê id, código e descrição no detalhe', async () => {
         mockRow = { id: 1, tag_sub_location_id: 2, tag_sub_location_code: 'SUC', tag_sub_location_description: 'Sucção' };
         const asset = await assetsService.getAssetById('1');
-        expect(asset).toMatchObject({ tagSubPositionId: '2', tagSubPositionCode: 'SUC', tagSubPositionDescription: 'Sucção' });
+        expect(asset).toMatchObject({ tagSubLocationId: '2', tagSubLocationCode: 'SUC', tagSubLocationDescription: 'Sucção' });
     });
 });

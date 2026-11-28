@@ -50,7 +50,7 @@ const AssetCardDetail: React.FC<{ asset: Asset; onMaterialSelect?: (material: Ma
     const date = formatDateTime(asset.statusAt);
     const unitDesc = asset.unitDescriptionFull || asset.location || "Não informada";
     const assetLocation = asset.location || "N/I";
-    const system = [asset.tagName, asset.tagSubName, asset.tagSubPositionCode]
+    const system = [asset.tagName, asset.tagSubName, asset.tagSubLocationCode]
         .filter(Boolean)
         .filter((item, index, self) => self.indexOf(item) === index)
         .join(' - ') || "Sem Tag";

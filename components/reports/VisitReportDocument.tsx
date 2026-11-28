@@ -527,8 +527,8 @@ export interface VisitReportData {
         afterTagDescription?: string;
         beforeTagSubDescription?: string;
         afterTagSubDescription?: string;
-        beforeTagSubPositionCode?: string;
-        afterTagSubPositionCode?: string;
+        beforeTagSubLocationCode?: string;
+        afterTagSubLocationCode?: string;
         beforeComments?: string;
         afterComments?: string;
         isMoved?: boolean;
@@ -837,7 +837,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                             <View style={{ flexDirection: 'row', gap: 2 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.beforeTagDescription)}</Text>
                                                 <Text style={styles.tdCell}>({fmt(asset.beforeTagSubDescription, 'SEM POSICAO')})</Text>
-                                                {asset.beforeTagSubPositionCode ? <Text style={styles.tdCell}>/ {fmt(asset.beforeTagSubPositionCode)}</Text> : null}
+                                                {asset.beforeTagSubLocationCode ? <Text style={styles.tdCell}>/ {fmt(asset.beforeTagSubLocationCode)}</Text> : null}
                                             </View>
                                             <View style={{ flexDirection: 'row', gap: 5 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.beforeStatusDescription)}</Text>
@@ -853,7 +853,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                             <View style={{ flexDirection: 'row', gap: 2 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.afterTagDescription)}</Text>
                                                 <Text style={styles.tdCell}>({fmt(asset.afterTagSubDescription, 'SEM POSICAO')})</Text>
-                                                {asset.afterTagSubPositionCode ? <Text style={styles.tdCell}>/ {fmt(asset.afterTagSubPositionCode)}</Text> : null}
+                                                {asset.afterTagSubLocationCode ? <Text style={styles.tdCell}>/ {fmt(asset.afterTagSubLocationCode)}</Text> : null}
                                             </View>
                                             <View style={{ flexDirection: 'row', gap: 5 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.afterStatusDescription)}</Text>

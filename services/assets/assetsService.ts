@@ -81,9 +81,9 @@ export const assetsService = {
                 tagSubId: item.tag_sub_id?.toString(),
                 tagSubName: item.tag_sub_description || item.asset_tag_sub_description || '',
                 unitAssetTagId: item.unit_asset_tag_id?.toString(),
-                tagSubPositionId: item.tag_sub_location_id?.toString(),
-                tagSubPositionCode: item.tag_sub_location_code,
-                tagSubPositionDescription: item.tag_sub_location_description,
+                tagSubLocationId: item.tag_sub_location_id?.toString(),
+                tagSubLocationCode: item.tag_sub_location_code,
+                tagSubLocationDescription: item.tag_sub_location_description,
                 statusAt: item.status_at,
                 acquisitionAt: item.acquisition_at,
                 typeId: item.type_id?.toString(),
@@ -237,9 +237,9 @@ export const assetsService = {
                 tagSubId: item.tag_sub_id?.toString(),
                 tagSubName: item.tag_sub_description || item.asset_tag_sub_description || '',
                 unitAssetTagId: item.unit_asset_tag_id?.toString(),
-                tagSubPositionId: item.tag_sub_location_id?.toString(),
-                tagSubPositionCode: item.tag_sub_location_code,
-                tagSubPositionDescription: item.tag_sub_location_description,
+                tagSubLocationId: item.tag_sub_location_id?.toString(),
+                tagSubLocationCode: item.tag_sub_location_code,
+                tagSubLocationDescription: item.tag_sub_location_description,
                 statusAt: item.status_at,
                 acquisitionAt: item.acquisition_at,
                 typeId: item.type_id?.toString(),
@@ -310,9 +310,9 @@ export const assetsService = {
             tagSubId: data.tag_sub_id?.toString(),
             tagSubName: data.tag_sub_description || data.asset_tag_sub_description || '',
             unitAssetTagId: data.unit_asset_tag_id?.toString(),
-            tagSubPositionId: data.tag_sub_location_id?.toString(),
-            tagSubPositionCode: data.tag_sub_location_code,
-            tagSubPositionDescription: data.tag_sub_location_description,
+            tagSubLocationId: data.tag_sub_location_id?.toString(),
+            tagSubLocationCode: data.tag_sub_location_code,
+            tagSubLocationDescription: data.tag_sub_location_description,
             statusAt: data.status_at,
             typeId: data.type_id?.toString(),
             comments: data.comments,
@@ -415,7 +415,7 @@ export const assetsService = {
             acquisition_value: asset.acquisitionValue,
             type_id: asset.typeId ? parseInt(asset.typeId) : null,
             unit_asset_tag_id: asset.unitAssetTagId ? parseInt(asset.unitAssetTagId) : null,
-            tag_sub_location_id: asset.unitAssetTagId && asset.tagSubPositionId ? parseInt(asset.tagSubPositionId) : null,
+            tag_sub_location_id: asset.unitAssetTagId && asset.tagSubLocationId ? parseInt(asset.tagSubLocationId) : null,
             img_file_path: asset.imgFilePath,
             img_file_name: asset.imgFileName,
             updated_at: new Date().toISOString()
@@ -499,7 +499,7 @@ export const assetsService = {
         if (asset.imgFileName !== undefined) dbData.img_file_name = asset.imgFileName;
         if (asset.typeId !== undefined) dbData.type_id = asset.typeId ? parseInt(asset.typeId) : null;
         if (asset.unitAssetTagId !== undefined) dbData.unit_asset_tag_id = asset.unitAssetTagId ? parseInt(asset.unitAssetTagId) : null;
-        if (asset.tagSubPositionId !== undefined) dbData.tag_sub_location_id = asset.tagSubPositionId ? parseInt(asset.tagSubPositionId) : null;
+        if (asset.tagSubLocationId !== undefined) dbData.tag_sub_location_id = asset.tagSubLocationId ? parseInt(asset.tagSubLocationId) : null;
 
         if (dbData.unit_asset_tag_id) {
             const { data: tagMaster } = await supabase

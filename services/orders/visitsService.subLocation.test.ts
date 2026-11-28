@@ -50,8 +50,8 @@ beforeEach(() => {
     jest.spyOn(visitsService, 'updateVisitAssetsAmount').mockResolvedValue(undefined);
 });
 
-describe('visitsService — sub posição', () => {
-    it('aprovar movimentação SUC → nenhuma limpa a sub posição do ativo', async () => {
+describe('visitsService — localização', () => {
+    it('aprovar movimentação SUC → nenhuma limpa a localização do ativo', async () => {
         mockOva = moved;
         await visitsService.updateOrderVisitAssetProcessingStatus('5', 5, '2');
         expect(written('assets')).toMatchObject({ tag_sub_location_id: null });
@@ -84,13 +84,13 @@ describe('visitsService — sub posição', () => {
     it('lista de ativos da visita traz os códigos (cartões e PDF da visita)', async () => {
         mockViewRows = [viewRow];
         const [item] = await visitsService.getOrderVisitAssets('70');
-        expect(item).toMatchObject({ beforeTagSubPositionCode: 'SUC', afterTagSubPositionCode: 'REC', afterTagSubPositionId: '2' });
+        expect(item).toMatchObject({ beforeTagSubLocationCode: 'SUC', afterTagSubLocationCode: 'REC', afterTagSubLocationId: '2' });
     });
 
     it('lista de ativos movimentados do painel traz os códigos', async () => {
         mockViewRows = [viewRow];
         const [item] = await visitsService.getOrdersVisitsAssetsMovedMerged(['70']);
-        expect(item).toMatchObject({ beforeTagSubPositionCode: 'SUC', afterTagSubPositionCode: 'REC' });
+        expect(item).toMatchObject({ beforeTagSubLocationCode: 'SUC', afterTagSubLocationCode: 'REC' });
     });
 
     const copy = async (source: Record<string, unknown>, target: Record<string, unknown> = {}) => {
@@ -102,15 +102,15 @@ describe('visitsService — sub posição', () => {
         return written('orders_visits_assets');
     };
 
-    it('copiar relatório sem troca de sub posição mantém a do ativo de destino', async () => {
+    it('copiar relatório sem troca de localização mantém a do ativo de destino', async () => {
         expect(await copy({ before_tag_sub_location_id: 1, after_tag_sub_location_id: 1 })).toMatchObject({ after_tag_sub_location_id: 2 });
     });
 
-    it('copiar relatório antigo (sem sub posição) não limpa a do destino', async () => {
+    it('copiar relatório antigo (sem localização) não limpa a do destino', async () => {
         expect(await copy({ before_tag_sub_location_id: null, after_tag_sub_location_id: null })).toMatchObject({ after_tag_sub_location_id: 2 });
     });
 
-    it('troca de sub posição feita na origem é copiada', async () => {
+    it('troca de localização feita na origem é copiada', async () => {
         expect(await copy({ before_tag_sub_location_id: 1, after_tag_sub_location_id: 3 })).toMatchObject({ after_tag_sub_location_id: 3 });
     });
 

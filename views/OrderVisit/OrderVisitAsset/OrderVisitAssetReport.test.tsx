@@ -10,7 +10,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const mockData = {
-    getAssetTagSubPositions: jest.fn().mockResolvedValue([]),
+    getAssetTagSubLocations: jest.fn().mockResolvedValue([]),
     getOrderVisitAssetById: jest.fn(),
     getOrderVisitAssetActivities: jest.fn(),
     getOrderVisitAssetMaterials: jest.fn(),
@@ -887,10 +887,10 @@ describe('OrderVisitAssetReport — movimentação', () => {
     });
 
     it('carga: destino gravado tem prioridade sobre a origem', async () => {
-        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ ...origin, ...movedTo, afterTagSubPositionId: '2', isMoved: true, movedComments: 'mudou' }));
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ ...origin, ...movedTo, afterTagSubLocationId: '2', isMoved: true, movedComments: 'mudou' }));
         await setup();
         expect(attr('moved')).toBe('true');
-        expect(values()).toEqual({ clientId: 'C2', unitId: 'U2', unitAssetTagId: 'T2', statusId: 'S2', priorityId: 1, location: 'Sala 8', comments: 'mudou', subPositionId: '2' });
+        expect(values()).toEqual({ clientId: 'C2', unitId: 'U2', unitAssetTagId: 'T2', statusId: 'S2', priorityId: 1, location: 'Sala 8', comments: 'mudou', subLocationId: '2' });
     });
 
     it('origem exibida: cliente, unidade, setor / posição, situação e local', async () => {
@@ -942,7 +942,7 @@ describe('OrderVisitAssetReport — movimentação', () => {
         });
         expect(mockToast.info).toHaveBeenCalledWith('Movimentação desativada e dados de destino resetados');
         expect(attr('moved')).toBe('false');
-        expect(values()).toEqual({ clientId: '', unitId: '', unitAssetTagId: '', statusId: '', location: '', comments: '', subPositionId: '' });
+        expect(values()).toEqual({ clientId: '', unitId: '', unitAssetTagId: '', statusId: '', location: '', comments: '', subLocationId: '' });
         expect(screen.queryByRole('dialog', { name: 'Desligar movimentação' })).not.toBeInTheDocument();
     });
 

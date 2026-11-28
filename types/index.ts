@@ -634,7 +634,7 @@ export interface AssetTagSub {
 }
 
 /** Onde o ativo está dentro de uma posição (ex.: SUC, REC). */
-export interface AssetTagSubPosition {
+export interface AssetTagSubLocation {
   id: string;
   code: string;
   description: string;
@@ -781,9 +781,9 @@ export interface Asset {
   tagName?: string;
   tagSubId?: string;
   tagSubName?: string;
-  tagSubPositionId?: string;
-  tagSubPositionCode?: string;
-  tagSubPositionDescription?: string;
+  tagSubLocationId?: string;
+  tagSubLocationCode?: string;
+  tagSubLocationDescription?: string;
   statusAt?: string;
   typeId?: string;
   searchable?: string;
@@ -1245,8 +1245,8 @@ export interface OrderVisitAsset {
   afterTagId?: string;
   beforeTagSubId?: string;
   afterTagSubId?: string;
-  beforeTagSubPositionId?: string;
-  afterTagSubPositionId?: string;
+  beforeTagSubLocationId?: string;
+  afterTagSubLocationId?: string;
   beforePriorityId?: number;
   afterPriorityId?: number;
   isFiled?: boolean;
@@ -1292,8 +1292,8 @@ export interface OrderVisitAssetView extends OrderVisitAsset {
   afterComments?: string;
   afterTagDescription?: string;
   afterTagSubDescription?: string;
-  beforeTagSubPositionCode?: string;
-  afterTagSubPositionCode?: string;
+  beforeTagSubLocationCode?: string;
+  afterTagSubLocationCode?: string;
   afterUnitAssetTagDescription?: string;
   afterStatusAt?: string;
   beforeStatusAt?: string;

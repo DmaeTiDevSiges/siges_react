@@ -872,12 +872,12 @@ export const dataService = {
 
     deleteAssetTagSub: (...args: Parameters<typeof assetTagsService.deleteAssetTagSub>): ReturnType<typeof assetTagsService.deleteAssetTagSub> => assetTagsService.deleteAssetTagSub(...args),
 
-    // ASSET TAG SUB POSITIONS (Sub posições)
-    getAssetTagSubPositions: (...args: Parameters<typeof assetTagsService.getAssetTagSubPositions>): ReturnType<typeof assetTagsService.getAssetTagSubPositions> => assetTagsService.getAssetTagSubPositions(...args),
+    // ASSET TAG SUB LOCATIONS (Localizações)
+    getAssetTagSubLocations: (...args: Parameters<typeof assetTagsService.getAssetTagSubLocations>): ReturnType<typeof assetTagsService.getAssetTagSubLocations> => assetTagsService.getAssetTagSubLocations(...args),
 
-    createAssetTagSubPosition: (...args: Parameters<typeof assetTagsService.createAssetTagSubPosition>): ReturnType<typeof assetTagsService.createAssetTagSubPosition> => assetTagsService.createAssetTagSubPosition(...args),
+    createAssetTagSubLocation: (...args: Parameters<typeof assetTagsService.createAssetTagSubLocation>): ReturnType<typeof assetTagsService.createAssetTagSubLocation> => assetTagsService.createAssetTagSubLocation(...args),
 
-    updateAssetTagSubPosition: (...args: Parameters<typeof assetTagsService.updateAssetTagSubPosition>): ReturnType<typeof assetTagsService.updateAssetTagSubPosition> => assetTagsService.updateAssetTagSubPosition(...args),
+    updateAssetTagSubLocation: (...args: Parameters<typeof assetTagsService.updateAssetTagSubLocation>): ReturnType<typeof assetTagsService.updateAssetTagSubLocation> => assetTagsService.updateAssetTagSubLocation(...args),
 
     // -------------------------------------------------------------------------
     // UNIT ASSET TAGS (Sectors)

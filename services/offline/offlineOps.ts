@@ -86,7 +86,7 @@ const OVA_FIELD_MAP: Record<string, string> = {
     after_unit_id: 'afterUnitId',
     after_tag_id: 'afterTagId',
     after_tag_sub_id: 'afterTagSubId',
-    after_tag_sub_location_id: 'afterTagSubPositionId',
+    after_tag_sub_location_id: 'afterTagSubLocationId',
     after_priority_id: 'afterPriorityId',
     moved_comments: 'movedComments',
     after_unit_asset_tag_id: 'afterUnitAssetTagId',

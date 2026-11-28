@@ -1,4 +1,4 @@
-# Plano — Sub posição de ativos (3º nível de tagueamento)
+# Plano — Localização de ativos (3º nível de tagueamento)
 
 Data: 2026-11-27 · Situação: **desenho aprovado** · [plano de implementação](PLANO_SUB_POSICAO_ATIVOS_IMPLEMENTACAO.md)
 
@@ -11,14 +11,14 @@ BOMBEAMENTO / GMB 01 / SUC
 BOMBEAMENTO / GMB 01 / REC
 ```
 
-A sub posição é uma informação **do ativo**, escolhida no cadastro e na movimentação feita durante a visita.
+A localização é uma informação **do ativo**, escolhida no cadastro e na movimentação feita durante a visita.
 
 ## Fora do escopo
 
-- A sub posição não cria setores em `cfg_units_assets_tags`.
+- A localização não cria setores em `cfg_units_assets_tags`.
 - Disponibilidade, rateio, medições, OS, solicitações, organograma e integrações continuam no nível Setor / Posição.
-- Não há restrição de quais sub posições cada posição aceita.
-- Não há preenchimento automático dos ativos existentes; começam sem sub posição.
+- Não há restrição de quais localizações cada posição aceita.
+- Não há preenchimento automático dos ativos existentes; começam sem localização.
 
 ## Alternativas consideradas
 
@@ -44,9 +44,9 @@ Nas views, usar `CREATE OR REPLACE VIEW` com as colunas novas **no final** (há 
 
 Atenção ao nome: `tag_sub` já significa **Posição** no banco. Tudo que é novo usa `tag_sub_location`.
 
-## Cadastro de sub posições
+## Cadastro de localizações
 
-- Tela de lista e formulário no padrão de `views/Settings/Assets/AssetTagSubs/`, com entrada "Sub posições" ao lado de "Posições" em Configurações e as mesmas permissões.
+- Tela de lista e formulário no padrão de `views/Settings/Assets/AssetTagSubs/`, com entrada "Localizações" ao lado de "Posições" em Configurações e as mesmas permissões.
 - Campos: código (ex.: `SUC`), descrição (ex.: `Sucção`) e disponível.
 - Como em Posições, a tela não tem botão de excluir: usa-se Ativo/Inativo (`is_deleted` fica para exclusão lógica no banco). Item inativo ou excluído some das opções, mas continua aparecendo nos ativos e no histórico que o usam.
 - Serviço em `services/assets/assetTagsService.ts`, com proxy no `dataService`; leitura com `useQuery`.
@@ -55,18 +55,18 @@ Atenção ao nome: `tag_sub` já significa **Posição** no banco. Tudo que é n
 
 ```
 Setor / Posição   [ BOMBEAMENTO - GMB 01  ▼ ]
-Sub posição       [ SUC - Sucção          ▼ ]   (opcional)
+Localização       [ SUC - Sucção          ▼ ]   (opcional)
 Localização       [ texto livre             ]
 ```
 
 - Opcional; habilitado só com Setor / Posição escolhido.
-- Trocar cliente, unidade ou Setor / Posição limpa a sub posição.
+- Trocar cliente, unidade ou Setor / Posição limpa a localização.
 - `assetsService` grava e lê o campo (incluir, alterar, listar, detalhe).
-- Assistente de clonagem: o clone herda a sub posição junto com o Setor / Posição.
+- Assistente de clonagem: o clone herda a localização junto com o Setor / Posição.
 
 ## Associação na visita
 
-Na seção Movimentação (`AssetReportMovementSection`), campo opcional **Sub posição** abaixo de "Setor / Posição *"; a linha "Setor" de origem → destino passa a mostrar `GMB 01 / SUC`.
+Na seção Movimentação (`AssetReportMovementSection`), campo opcional **Localização** abaixo de "Setor / Posição *"; a linha "Setor" de origem → destino passa a mostrar `GMB 01 / SUC`.
 
 | Ponto | Mudança |
 |---|---|
@@ -74,24 +74,24 @@ Na seção Movimentação (`AssetReportMovementSection`), campo opcional **Sub p
 | Importação IA (`manusIntegrationService`) | Idem |
 | `useReportMovement` | Ligar a chave pré-preenche com a origem; trocar cliente, unidade ou Setor / Posição limpa; desligar descarta |
 | `utils/assetReportRules` | Não é obrigatória; entra na comparação "destino igual à origem" |
-| Gravação e "copiar relatório" | Incluir `after_tag_sub_location_id`. Na cópia, se a origem não trocou a sub posição e o destino fica no Setor / Posição atual do ativo, ele mantém a própria |
+| Gravação e "copiar relatório" | Incluir `after_tag_sub_location_id`. Na cópia, se a origem não trocou a localização e o destino fica no Setor / Posição atual do ativo, ele mantém a própria |
 | Aplicação no ativo (`updateOrderVisitAssetProcessingStatus`, status 5) | Ver regra abaixo |
 
-**Regra de aplicação.** Hoje os valores nulos são descartados antes de atualizar o ativo. A sub posição é exceção: se a movimentação está marcada e a sub posição de destino **difere da origem**, ou o **Setor / Posição de destino mudou**, grava o destino, inclusive vazio (ativo saiu de SUC para uma posição sem sub posição). Caso contrário, não toca no ativo. Assim, relatórios antigos que não mudam o setor não apagam nada.
+**Regra de aplicação.** Hoje os valores nulos são descartados antes de atualizar o ativo. A localização é exceção: se a movimentação está marcada e a localização de destino **difere da origem**, ou o **Setor / Posição de destino mudou**, grava o destino, inclusive vazio (ativo saiu de SUC para uma posição sem localização). Caso contrário, não toca no ativo. Assim, relatórios antigos que não mudam o setor não apagam nada.
 
 Trocar apenas de SUC para REC conta como movimentação.
 
 ## Modo offline
 
-- Leitura da lista de sub posições incluída no cache (`offlineLayer`) e no pacote de campo (`fieldPackageService`).
+- Leitura da lista de localizações incluída no cache (`offlineLayer`) e no pacote de campo (`fieldPackageService`).
 - `offlineFlowOps`: preencher origem e destino ao montar o relatório no aparelho.
 - `offlineOps`: mapear `after_tag_sub_location_id`.
 
 ## Exibição
 
-**Fase 1:** cartão, detalhe e visualização do ativo; cartões e relatório do ativo na visita; histórico de movimentações; PDF da visita, PDF de detalhes e de histórico do ativo. Formato: `Setor / Posição / SUC` (só o código); sem sub posição, fica como hoje.
+**Fase 1:** cartão, detalhe e visualização do ativo; cartões e relatório do ativo na visita; histórico de movimentações; PDF da visita, PDF de detalhes e de histórico do ativo. Formato: `Setor / Posição / SUC` (só o código); sem localização, fica como hoje.
 
-**Fase 2 (depois de usar em campo):** filtro por sub posição na busca de ativos, busca textual, listas em PDF e Excel e demais relatórios.
+**Fase 2 (depois de usar em campo):** filtro por localização na busca de ativos, busca textual, listas em PDF e Excel e demais relatórios.
 
 ## Implantação
 
@@ -99,7 +99,7 @@ Trocar apenas de SUC para REC conta como movimentação.
 2. Publicar o app.
 3. Cadastrar SUC, REC etc.
 
-Limitação conhecida: um aparelho ainda na versão antiga pode mudar o Setor / Posição de um ativo sem limpar a sub posição. Corrige-se no cadastro; não justifica gatilho no banco.
+Limitação conhecida: um aparelho ainda na versão antiga pode mudar o Setor / Posição de um ativo sem limpar a localização. Corrige-se no cadastro; não justifica gatilho no banco.
 
 ## Verificação
 

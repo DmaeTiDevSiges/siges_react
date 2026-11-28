@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
-import { AssetTagSubPosition } from '../../../../types';
+import { AssetTagSubLocation } from '../../../../types';
 import { Input } from '../../../../components/ui/Input';
 import { Select } from '../../../../components/ui/Select';
 import { Button } from '../../../../components/ui/Button';
 
-interface AssetTagSubPositionFormProps {
-    initialItem?: AssetTagSubPosition;
-    onSave: (item: Omit<AssetTagSubPosition, 'id'>) => Promise<void>;
+interface AssetTagSubLocationFormProps {
+    initialItem?: AssetTagSubLocation;
+    onSave: (item: Omit<AssetTagSubLocation, 'id'>) => Promise<void>;
     onCancel: () => void;
 }
 
-export const AssetTagSubPositionForm: React.FC<AssetTagSubPositionFormProps> = ({ initialItem, onSave, onCancel }) => {
+export const AssetTagSubLocationForm: React.FC<AssetTagSubLocationFormProps> = ({ initialItem, onSave, onCancel }) => {
     const [code, setCode] = useState(initialItem?.code || '');
     const [description, setDescription] = useState(initialItem?.description || '');
     const [isAvailable, setIsAvailable] = useState(initialItem?.isAvailable ?? true);

@@ -1,4 +1,4 @@
-# Sub posição de ativos — Plano de implementação
+# Localização de ativos — Plano de implementação
 
 > **Para agentes:** SUB-SKILL OBRIGATÓRIA: `superpowers:executing-plans` (ou `superpowers:subagent-driven-development`), tarefa por tarefa. Os passos usam caixas (`- [ ]`).
 
@@ -12,22 +12,22 @@
 
 ## Restrições globais
 
-- `tag_sub` já significa **Posição**. Tudo que é novo usa `tag_sub_location` (banco) e `TagSubPosition` / `SubPosition` (código).
-- Texto de tela: **"Sub posição"** / **"Sub posições"**. Opção vazia: **"Nenhuma"**.
-- Exibição: `Setor / Posição / SUC`, só o código, mantendo o separador que cada tela já usa. Sem sub posição, a tela fica como hoje.
+- `tag_sub` já significa **Posição**. Tudo que é novo usa `tag_sub_location` (banco) e `TagSubLocation` / `SubLocation` (código).
+- Texto de tela: **"Localização"** / **"Localizações"**. Opção vazia: **"Nenhuma"**.
+- Exibição: `Setor / Posição / SUC`, só o código, mantendo o separador que cada tela já usa. Sem localização, a tela fica como hoje.
 - Campo sempre opcional; habilitado só com Setor / Posição escolhido.
 - Não alterar `cfg_units_assets_tags`.
 - `dataService` é só fachada, no formato `nome: (...args: Parameters<…>): ReturnType<…> => svc.nome(...args)`.
-- Ler a lista sempre como `getAssetTagSubPositions('all')` no ativo e na visita (a chave do cache offline inclui os argumentos).
+- Ler a lista sempre como `getAssetTagSubLocations('all')` no ativo e na visita (a chave do cache offline inclui os argumentos).
 - Imports relativos no app.
 - Migration aplicada pelo usuário **antes** de publicar o app; o app novo falha sem as colunas.
 - Trabalhar na branch `feat/sub-posicao-ativos`. Antes de cada commit: `npx tsc --noEmit && npm test && npm run lint:eslint`.
 
 ## Pontos de atenção da revisão
 
-1. Visita muda o Setor / Posição e o ativo tinha sub posição antiga: ela não pode sobrar no ativo (Tarefa 4).
-2. Aprovar relatório anterior à funcionalidade não pode apagar a sub posição do ativo (Tarefa 4).
-3. Ativo com sub posição inativa ou excluída continua mostrando e preservando o valor ao salvar (Tarefa 3).
+1. Visita muda o Setor / Posição e o ativo tinha localização antiga: ela não pode sobrar no ativo (Tarefa 4).
+2. Aprovar relatório anterior à funcionalidade não pode apagar a localização do ativo (Tarefa 4).
+3. Ativo com localização inativa ou excluída continua mostrando e preservando o valor ao salvar (Tarefa 3).
 4. Sem internet, a lista aparece e a escolha vai para a fila (Tarefas 2 e 4).
 5. Mover só de SUC para REC não pode ser recusado como "destino igual à origem" (Tarefa 5).
 
@@ -83,22 +83,22 @@ SELECT id, before_tag_sub_location_code, after_tag_sub_location_code FROM public
 ```
 Esperado: as duas consultas rodam; valores nulos.
 
-- [ ] **Passo 5: commit** — `feat(db): sub posição de ativos`
+- [ ] **Passo 5: commit** — `feat(db): localização de ativos`
 
 ---
 
-### Task 2: Cadastro de sub posições
+### Task 2: Cadastro de localizações
 
 **Arquivos:**
-- Criar: `views/Settings/Assets/AssetTagSubPositions/AssetTagSubPositionsList.tsx`, `AssetTagSubPositionForm.tsx`, `AssetTagSubPositionsList.test.tsx`
+- Criar: `views/Settings/Assets/AssetTagSubLocations/AssetTagSubLocationsList.tsx`, `AssetTagSubLocationForm.tsx`, `AssetTagSubLocationsList.test.tsx`
 - Modificar: `types/index.ts`, `services/assets/assetTagsService.ts`, `services/dataService.ts`, `services/offline/offlineLayer.ts`, `services/offline/fieldPackageService.ts`, `app/routes.tsx`, `views/Settings/SettingsRouter.tsx`, `views/Settings/AppSettings.tsx`, `App.tsx`
 
 **Produz:**
-- `interface AssetTagSubPosition { id: string; code: string; description: string; isAvailable: boolean }`
-- `getAssetTagSubPositions(status: 'all'|'active'|'inactive' = 'all', search?: string): Promise<AssetTagSubPosition[]>` — `is_deleted = false`, ordenado por `code`; `search` em `code` ou `description`
-- `createAssetTagSubPosition(item: Omit<AssetTagSubPosition,'id'>): Promise<AssetTagSubPosition>`
-- `updateAssetTagSubPosition(id: string, item: Partial<AssetTagSubPosition>): Promise<AssetTagSubPosition>`
-- Telas `asset-tag-sub-positions`, `asset-tag-sub-position-form`, `asset-tag-sub-position-edit`
+- `interface AssetTagSubLocation { id: string; code: string; description: string; isAvailable: boolean }`
+- `getAssetTagSubLocations(status: 'all'|'active'|'inactive' = 'all', search?: string): Promise<AssetTagSubLocation[]>` — `is_deleted = false`, ordenado por `code`; `search` em `code` ou `description`
+- `createAssetTagSubLocation(item: Omit<AssetTagSubLocation,'id'>): Promise<AssetTagSubLocation>`
+- `updateAssetTagSubLocation(id: string, item: Partial<AssetTagSubLocation>): Promise<AssetTagSubLocation>`
+- Telas `asset-tag-sub-locations`, `asset-tag-sub-location-form`, `asset-tag-sub-location-edit`
 
 - [ ] **Passo 1: teste da lista** (`QueryClientProvider` com `retry: false`; `dataService` simulado):
 
@@ -114,33 +114,33 @@ it('lista código e descrição e abre o item', async () => {
 it('sem itens mostra o aviso', async () => {
     mockGet.mockResolvedValue([]);
     renderList();
-    expect(await screen.findByText('Nenhuma sub posição cadastrada')).toBeTruthy();
+    expect(await screen.findByText('Nenhuma localização cadastrada')).toBeTruthy();
 });
 ```
 
-- [ ] **Passo 2:** `npx jest --config jest.config.cjs AssetTagSubPositionsList` → falha (componente não existe).
+- [ ] **Passo 2:** `npx jest --config jest.config.cjs AssetTagSubLocationsList` → falha (componente não existe).
 
-- [ ] **Passo 3: implementar** tipo, serviço e proxies. Lista: `useQuery` com chave `['asset-tag-sub-positions', status, search]` e `refetchOnMount: 'always'`; visual, busca, filtro Todos/Ativos/Inativos e alternância de situação como em `AssetTagSubsList`, sem o filtro por setor e sem o cache em módulo. Formulário: Código (`Ex: SUC`), Descrição (`Ex: Sucção`), Situação; sem Setor e sem botão excluir. Mesmas props de `AssetTagSubForm` (`initialItem`, `onSave`, `onCancel`).
+- [ ] **Passo 3: implementar** tipo, serviço e proxies. Lista: `useQuery` com chave `['asset-tag-sub-locations', status, search]` e `refetchOnMount: 'always'`; visual, busca, filtro Todos/Ativos/Inativos e alternância de situação como em `AssetTagSubsList`, sem o filtro por setor e sem o cache em módulo. Formulário: Código (`Ex: SUC`), Descrição (`Ex: Sucção`), Situação; sem Setor e sem botão excluir. Mesmas props de `AssetTagSubForm` (`initialItem`, `onSave`, `onCancel`).
 
-- [ ] **Passo 4: navegação**, repetindo cada ocorrência de `asset-tag-sub` / `AssetTagSub` em `App.tsx` (tipo de tela, estado selecionado, abrir, salvar, voltar, títulos "Sub posições" / "Nova Sub posição" / "Editar Sub posição", erro "Erro ao salvar sub posição"), `SettingsRouter.tsx` e `app/routes.tsx`. Em `AppSettings.tsx`, item logo após "Posições": título "Sub posições", subtítulo "Gerenciar sub posições (ex.: SUC, REC)".
+- [ ] **Passo 4: navegação**, repetindo cada ocorrência de `asset-tag-sub` / `AssetTagSub` em `App.tsx` (tipo de tela, estado selecionado, abrir, salvar, voltar, títulos "Localizações" / "Nova Localização" / "Editar Localização", erro "Erro ao salvar localização"), `SettingsRouter.tsx` e `app/routes.tsx`. Em `AppSettings.tsx`, item logo após "Posições": título "Localizações", subtítulo "Gerenciar localizações (ex.: SUC, REC)".
 
-- [ ] **Passo 5: offline** — `'getAssetTagSubPositions'` na lista de leituras de `offlineLayer.ts`; `() => dataService.getAssetTagSubPositions('all')` junto de `getAssetPriorities` em `fieldPackageService.ts`.
+- [ ] **Passo 5: offline** — `'getAssetTagSubLocations'` na lista de leituras de `offlineLayer.ts`; `() => dataService.getAssetTagSubLocations('all')` junto de `getAssetPriorities` em `fieldPackageService.ts`.
 
-- [ ] **Passo 6:** teste passa; verificação completa; commit — `feat(ativos): cadastro de sub posições`
+- [ ] **Passo 6:** teste passa; verificação completa; commit — `feat(ativos): cadastro de localizações`
 
 ---
 
 ### Task 3: Ativo (leitura, gravação e formulário)
 
 **Arquivos:**
-- Criar: `utils/assetSubPosition.ts`, `utils/assetSubPosition.test.ts`, `services/assets/assetsService.subPosition.test.ts`
+- Criar: `utils/assetSubLocation.ts`, `utils/assetSubLocation.test.ts`, `services/assets/assetsService.subLocation.test.ts`
 - Modificar: `types/index.ts` (`Asset`), `services/assets/assetsService.ts`, `views/Assets/AssetForm.tsx`
 
-**Consome:** `AssetTagSubPosition`, `getAssetTagSubPositions`.
+**Consome:** `AssetTagSubLocation`, `getAssetTagSubLocations`.
 
 **Produz:**
-- `Asset.tagSubPositionId?`, `tagSubPositionCode?`, `tagSubPositionDescription?` (strings)
-- `subPositionOptions(list: AssetTagSubPosition[], selected?: { id?: string; code?: string }): { value: string; label: string }[]`
+- `Asset.tagSubLocationId?`, `tagSubLocationCode?`, `tagSubLocationDescription?` (strings)
+- `subLocationOptions(list: AssetTagSubLocation[], selected?: { id?: string; code?: string }): { value: string; label: string }[]`
 
 - [ ] **Passo 1: testes**
 
@@ -151,48 +151,48 @@ const list = [
     { id: '3', code: 'OLD', description: 'Antiga', isAvailable: false },
 ];
 it('Nenhuma + ativas por código', () => {
-    expect(subPositionOptions(list)).toEqual([
+    expect(subLocationOptions(list)).toEqual([
         { value: '', label: 'Nenhuma' },
         { value: '1', label: 'REC - Recalque' },
         { value: '2', label: 'SUC - Sucção' },
     ]);
 });
 it('mantém a escolhida inativa', () => {
-    expect(subPositionOptions(list, { id: '3' })).toContainEqual({ value: '3', label: 'OLD - Antiga' });
+    expect(subLocationOptions(list, { id: '3' })).toContainEqual({ value: '3', label: 'OLD - Antiga' });
 });
 it('mantém a escolhida que não está na lista (excluída), pelo código', () => {
-    expect(subPositionOptions(list, { id: '9', code: 'XYZ' })).toContainEqual({ value: '9', label: 'XYZ' });
+    expect(subLocationOptions(list, { id: '9', code: 'XYZ' })).toContainEqual({ value: '9', label: 'XYZ' });
 });
 ```
 
 No teste do serviço (Supabase simulado como em `visitsService.markRevised.test.ts`, capturando o que é gravado em `assets`; `getAssetById` com `jest.spyOn`):
-- `updateAsset('1', { tagSubPositionId: '2' })` grava `tag_sub_location_id: 2`
-- `updateAsset('1', { tagSubPositionId: '' })` grava `tag_sub_location_id: null`
+- `updateAsset('1', { tagSubLocationId: '2' })` grava `tag_sub_location_id: 2`
+- `updateAsset('1', { tagSubLocationId: '' })` grava `tag_sub_location_id: null`
 - `updateAsset('1', { imgFileName: 'a.webp' })` não envia a chave `tag_sub_location_id`
-- `createAsset` com `unitAssetTagId` e `tagSubPositionId: '2'` insere `2`; sem `unitAssetTagId` insere `null`
+- `createAsset` com `unitAssetTagId` e `tagSubLocationId: '2'` insere `2`; sem `unitAssetTagId` insere `null`
 
 - [ ] **Passo 2:** rodar os dois arquivos → falham.
 
 - [ ] **Passo 3: implementar** a função, os campos e o serviço: mapear as três colunas em `getAssets`, `getFilteredAssets` e `getAssetById`; gravar em `createAsset` e `updateAsset`.
 
-- [ ] **Passo 4: `AssetForm`** — `Select` "Sub posição" entre "Setor / Posição" e "Localização Específica", opções de `subPositionOptions(lista, { id: formData.tagSubPositionId, code: formData.tagSubPositionCode })`, desabilitado sem `unitAssetTagId`; lista carregada em `fetchLists` (falha dela não pode impedir as demais listas). Incluir o campo no estado inicial e no efeito de `initialAsset`; zerar em `handleClientChange`, `handleUnitChange` e `handleTagChange`. Na prévia "Setor - Posição", acrescentar ` / <código>`. A duplicação e o `AssetCloneWizard` herdam o valor pelos dados do formulário — conferir.
+- [ ] **Passo 4: `AssetForm`** — `Select` "Localização" entre "Setor / Posição" e "Localização Específica", opções de `subLocationOptions(lista, { id: formData.tagSubLocationId, code: formData.tagSubLocationCode })`, desabilitado sem `unitAssetTagId`; lista carregada em `fetchLists` (falha dela não pode impedir as demais listas). Incluir o campo no estado inicial e no efeito de `initialAsset`; zerar em `handleClientChange`, `handleUnitChange` e `handleTagChange`. Na prévia "Setor - Posição", acrescentar ` / <código>`. A duplicação e o `AssetCloneWizard` herdam o valor pelos dados do formulário — conferir.
 
-- [ ] **Passo 5:** testes passam; verificação completa; commit — `feat(ativos): sub posição no cadastro do ativo`
+- [ ] **Passo 5:** testes passam; verificação completa; commit — `feat(ativos): localização no cadastro do ativo`
 
 ---
 
 ### Task 4: Visita — dados, aplicação e offline
 
 **Arquivos:**
-- Criar: `services/orders/visitsService.subPosition.test.ts`
-- Modificar: `utils/assetSubPosition.ts` (+ teste), `types/index.ts`, `services/orders/visitsService.ts`, `services/ai/manusIntegrationService.ts`, `services/offline/offlineOps.ts`, `services/offline/offlineFlowOps.ts` (+ `offlineFlowOps.test.ts`)
+- Criar: `services/orders/visitsService.subLocation.test.ts`
+- Modificar: `utils/assetSubLocation.ts` (+ teste), `types/index.ts`, `services/orders/visitsService.ts`, `services/ai/manusIntegrationService.ts`, `services/offline/offlineOps.ts`, `services/offline/offlineFlowOps.ts` (+ `offlineFlowOps.test.ts`)
 
-**Consome:** colunas da Tarefa 1; `Asset.tagSubPositionId/Code`.
+**Consome:** colunas da Tarefa 1; `Asset.tagSubLocationId/Code`.
 
 **Produz:**
-- `OrderVisitAsset.beforeTagSubPositionId?`, `afterTagSubPositionId?`; `OrderVisitAssetView.beforeTagSubPositionCode?`, `afterTagSubPositionCode?`
+- `OrderVisitAsset.beforeTagSubLocationId?`, `afterTagSubLocationId?`; `OrderVisitAssetView.beforeTagSubLocationCode?`, `afterTagSubLocationCode?`
 - `updateOrderVisitAsset` aceita `after_tag_sub_location_id: string | null`
-- `subPositionMovementUpdate(r: SubPositionMovementRow): { tag_sub_location_id?: number | null }`, com `SubPositionMovementRow` = os campos `before_`/`after_` de `tag_sub_location_id` e `unit_asset_tag_id` (`number | string | null`)
+- `subLocationMovementUpdate(r: SubLocationMovementRow): { tag_sub_location_id?: number | null }`, com `SubLocationMovementRow` = os campos `before_`/`after_` de `tag_sub_location_id` e `unit_asset_tag_id` (`number | string | null`)
 
 - [ ] **Passo 1: testes da regra**
 
@@ -201,31 +201,31 @@ const row = (b: number | null, a: number | null, bt = 10, at: number | null = 10
     before_tag_sub_location_id: b, after_tag_sub_location_id: a,
     before_unit_asset_tag_id: bt, after_unit_asset_tag_id: at,
 });
-it('SUC → REC grava REC', () => expect(subPositionMovementUpdate(row(1, 2))).toEqual({ tag_sub_location_id: 2 }));
-it('SUC → nenhuma grava nulo', () => expect(subPositionMovementUpdate(row(1, null))).toEqual({ tag_sub_location_id: null }));
-it('iguais no mesmo setor: não toca', () => expect(subPositionMovementUpdate(row(1, 1))).toEqual({}));
-it('relatório antigo (vazios, mesmo setor): não toca', () => expect(subPositionMovementUpdate(row(null, null))).toEqual({}));
-it('mudou o setor: grava o destino, mesmo vazio', () => expect(subPositionMovementUpdate(row(null, null, 10, 11))).toEqual({ tag_sub_location_id: null }));
-it('destino sem setor informado: não conta como mudança', () => expect(subPositionMovementUpdate(row(null, null, 10, null))).toEqual({}));
+it('SUC → REC grava REC', () => expect(subLocationMovementUpdate(row(1, 2))).toEqual({ tag_sub_location_id: 2 }));
+it('SUC → nenhuma grava nulo', () => expect(subLocationMovementUpdate(row(1, null))).toEqual({ tag_sub_location_id: null }));
+it('iguais no mesmo setor: não toca', () => expect(subLocationMovementUpdate(row(1, 1))).toEqual({}));
+it('relatório antigo (vazios, mesmo setor): não toca', () => expect(subLocationMovementUpdate(row(null, null))).toEqual({}));
+it('mudou o setor: grava o destino, mesmo vazio', () => expect(subLocationMovementUpdate(row(null, null, 10, 11))).toEqual({ tag_sub_location_id: null }));
+it('destino sem setor informado: não conta como mudança', () => expect(subLocationMovementUpdate(row(null, null, 10, null))).toEqual({}));
 ```
 
 No teste do serviço, `updateOrderVisitAssetProcessingStatus('5', 5, '2')` com `is_moved: true` e SUC → nenhuma grava em `assets` `tag_sub_location_id: null`; com `is_moved: false` não grava em `assets`.
 
-No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `tagSubPositionCode: 'SUC'`, incluído sem internet, gera `before…` e `after…` iguais a `'1'` / `'SUC'`; `updateOrderVisitAsset` com `{ after_tag_sub_location_id: 2 }` deixa `afterTagSubPositionId: '2'` no cache.
+No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubLocationId: '1'`, `tagSubLocationCode: 'SUC'`, incluído sem internet, gera `before…` e `after…` iguais a `'1'` / `'SUC'`; `updateOrderVisitAsset` com `{ after_tag_sub_location_id: 2 }` deixa `afterTagSubLocationId: '2'` no cache.
 
 - [ ] **Passo 2:** rodar → falham.
 
-- [ ] **Passo 3: implementar a regra**: grava quando a sub posição difere (comparar como texto) **ou** quando o destino tem `unit_asset_tag_id` diferente da origem; senão `{}`.
+- [ ] **Passo 3: implementar a regra**: grava quando a localização difere (comparar como texto) **ou** quando o destino tem `unit_asset_tag_id` diferente da origem; senão `{}`.
 
 - [ ] **Passo 4: `visitsService`**
   - Mapear os quatro campos em `getOrderVisitAssets` e `getOrderVisitAssetById`.
   - `addAssetToOrderVisit` e `changeOrderVisitAsset`: `before_` e `after_` = `asset.tag_sub_location_id`.
   - `after_tag_sub_location_id` no tipo de `updateOrderVisitAsset` e em `REPORT_FIELDS` de `copyOrderVisitAssetReport`.
-  - Status 5: incluir no `select` os dois campos de sub posição e `before_unit_asset_tag_id`; aplicar `Object.assign(assetUpdates, subPositionMovementUpdate(ovaData))` **depois** do laço que remove nulos.
+  - Status 5: incluir no `select` os dois campos de localização e `before_unit_asset_tag_id`; aplicar `Object.assign(assetUpdates, subLocationMovementUpdate(ovaData))` **depois** do laço que remove nulos.
 
-- [ ] **Passo 5:** `manusIntegrationService`: `before_`/`after_tag_sub_location_id` = `vAssetData.tag_sub_location_id`. `offlineOps`: `after_tag_sub_location_id: 'afterTagSubPositionId'` em `OVA_FIELD_MAP`. `offlineFlowOps`: ids e códigos no item criado por `addAssetToOrderVisit` (e em `changeOrderVisitAsset`, se houver cópia local equivalente).
+- [ ] **Passo 5:** `manusIntegrationService`: `before_`/`after_tag_sub_location_id` = `vAssetData.tag_sub_location_id`. `offlineOps`: `after_tag_sub_location_id: 'afterTagSubLocationId'` em `OVA_FIELD_MAP`. `offlineFlowOps`: ids e códigos no item criado por `addAssetToOrderVisit` (e em `changeOrderVisitAsset`, se houver cópia local equivalente).
 
-- [ ] **Passo 6:** testes passam; verificação completa; commit — `feat(visita): grava e aplica a sub posição`
+- [ ] **Passo 6:** testes passam; verificação completa; commit — `feat(visita): grava e aplica a localização`
 
 ---
 
@@ -233,37 +233,37 @@ No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `ta
 
 **Arquivos:** modificar `utils/assetReportRules.ts` (+ teste), `hooks/useReportMovement.ts` (+ teste), `components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportMovementSection.tsx`, `views/OrderVisit/OrderVisitAsset/OrderVisitAssetReport.tsx` (+ teste)
 
-**Consome:** `subPositionOptions`, `getAssetTagSubPositions`, campos da Tarefa 4.
+**Consome:** `subLocationOptions`, `getAssetTagSubLocations`, campos da Tarefa 4.
 
-**Produz:** `MovementDestination.afterSubPositionId: string`; no hook, `afterSubPositionId`, `setAfterSubPositionId`, `handleAfterSubPositionChange(id: string)`; `MovementValues.subPositionId: string`; `MovementOrigin.subPositionCode?: string`; prop `onSubPositionChange(id: string)`.
+**Produz:** `MovementDestination.afterSubLocationId: string`; no hook, `afterSubLocationId`, `setAfterSubLocationId`, `handleAfterSubLocationChange(id: string)`; `MovementValues.subLocationId: string`; `MovementOrigin.subLocationCode?: string`; prop `onSubLocationChange(id: string)`.
 
 - [ ] **Passo 1: testes**
-  - Regras: acrescentar `['afterSubPositionId', '2']` ao `it.each` de diferenças; `afterSubPositionId: ''` nos destinos existentes; origem com `beforeTagSubPositionId: '1'` e destino `'1'` é igual; sem sub posição continua completa.
-  - Hook, com `origin.beforeTagSubPositionId: 'P1'`:
+  - Regras: acrescentar `['afterSubLocationId', '2']` ao `it.each` de diferenças; `afterSubLocationId: ''` nos destinos existentes; origem com `beforeTagSubLocationId: '1'` e destino `'1'` é igual; sem localização continua completa.
+  - Hook, com `origin.beforeTagSubLocationId: 'P1'`:
     - ligar grava também `after_tag_sub_location_id: 'P1'`
-    - ligar com destino já em outro setor não pré-preenche a sub posição
-    - `handleAfterSubPositionChange('P2')` grava `{ after_tag_sub_location_id: 'P2' }`; com `''` grava `null`
+    - ligar com destino já em outro setor não pré-preenche a localização
+    - `handleAfterSubLocationChange('P2')` grava `{ after_tag_sub_location_id: 'P2' }`; com `''` grava `null`
     - trocar cliente, unidade ou setor grava `after_tag_sub_location_id: null`
     - descartar grava `null` e zera o estado
-  - Tela: acrescentar `getAssetTagSubPositions` (resolve `[]`) ao `mockData`.
+  - Tela: acrescentar `getAssetTagSubLocations` (resolve `[]`) ao `mockData`.
 
 - [ ] **Passo 2:** rodar → falham.
 
 - [ ] **Passo 3: implementar** regras e hook.
 
-- [ ] **Passo 4: seção** — carregar `getAssetTagSubPositions('all')` junto das listas existentes, com `.catch` próprio (toast "Erro ao carregar sub posições"); `Select` "Sub posição" logo após "Setor / Posição *", desabilitado se somente leitura ou sem `unitAssetTagId`; na linha "Setor", origem e destino acrescentam ` / <código>`.
+- [ ] **Passo 4: seção** — carregar `getAssetTagSubLocations('all')` junto das listas existentes, com `.catch` próprio (toast "Erro ao carregar localizações"); `Select` "Localização" logo após "Setor / Posição *", desabilitado se somente leitura ou sem `unitAssetTagId`; na linha "Setor", origem e destino acrescentam ` / <código>`.
 
-- [ ] **Passo 5: tela** — preencher o estado com `data.afterTagSubPositionId || ''` na carga e passar origem (`beforeTagSubPositionCode`), valor e handler à seção.
+- [ ] **Passo 5: tela** — preencher o estado com `data.afterTagSubLocationId || ''` na carga e passar origem (`beforeTagSubLocationCode`), valor e handler à seção.
 
-- [ ] **Passo 6:** testes passam; verificação completa; commit — `feat(visita): campo sub posição na movimentação`
+- [ ] **Passo 6:** testes passam; verificação completa; commit — `feat(visita): campo localização na movimentação`
 
 ---
 
 ### Task 6: Exibição (fase 1)
 
-**Consome:** `tagSubPositionCode`, `beforeTagSubPositionCode`, `afterTagSubPositionCode`.
+**Consome:** `tagSubLocationCode`, `beforeTagSubLocationCode`, `afterTagSubLocationCode`.
 
-- [ ] **Passo 1: teste** — criar `components/assets/AssetCard.subPosition.test.tsx`: ativo com `tagName: 'BOMBEAMENTO'`, `tagSubName: 'GMB 01'`, `tagSubPositionCode: 'SUC'` mostra `BOMBEAMENTO - GMB 01 - SUC`; sem código, `BOMBEAMENTO - GMB 01`. Rodar → falha.
+- [ ] **Passo 1: teste** — criar `components/assets/AssetCard.subLocation.test.tsx`: ativo com `tagName: 'BOMBEAMENTO'`, `tagSubName: 'GMB 01'`, `tagSubLocationCode: 'SUC'` mostra `BOMBEAMENTO - GMB 01 - SUC`; sem código, `BOMBEAMENTO - GMB 01`. Rodar → falha.
 
 - [ ] **Passo 2: acrescentar o código** onde hoje aparece a posição:
 
@@ -277,7 +277,7 @@ No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `ta
 | `AssetReportSwapPage.tsx`, `AssetReportCopyFromModal.tsx` | resumo do setor |
 | `components/reports/VisitReportPDFButton.tsx` e `VisitReportDocument.tsx` | passar os códigos; antes/depois do ativo (sem código, nada a mais) |
 
-- [ ] **Passo 3:** teste passa; verificação completa; commit — `feat(ativos): exibe a sub posição`
+- [ ] **Passo 3:** teste passa; verificação completa; commit — `feat(ativos): exibe a localização`
 
 ---
 

@@ -1,8 +1,8 @@
 -- ==============================================================================
 -- Reverte 20261206_add_assets_tags_subs_locations.sql
 -- Sem DROP VIEW: as colunas das views continuam existindo, sempre nulas (há
--- funções RETURNS SETOF v_assets). APAGA os dados de sub posição.
--- Publique antes uma versão do app sem a sub posição.
+-- funções RETURNS SETOF v_assets). APAGA os dados de localização.
+-- Publique antes uma versão do app sem a localização.
 -- ==============================================================================
 
 BEGIN;

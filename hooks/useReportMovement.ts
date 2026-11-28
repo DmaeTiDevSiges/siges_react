@@ -26,7 +26,7 @@ export const useReportMovement = (
     const [afterStatusId, setAfterStatusId] = useState('');
     const [afterPriorityId, setAfterPriorityId] = useState<number | undefined>(undefined);
     const [afterLocation, setAfterLocation] = useState('');
-    const [afterSubPositionId, setAfterSubPositionId] = useState('');
+    const [afterSubLocationId, setAfterSubLocationId] = useState('');
     const [movedComments, setMovedComments] = useState(initialAsset?.movedComments || '');
 
     const clearMovement = async () => {
@@ -38,7 +38,7 @@ export const useReportMovement = (
         setAfterStatusId('');
         setAfterPriorityId(undefined);
         setAfterLocation('');
-        setAfterSubPositionId('');
+        setAfterSubLocationId('');
         setMovedComments('');
         await saveNow({
             is_moved: false,
@@ -89,9 +89,9 @@ export const useReportMovement = (
         }
         // Só quando o destino continua no Setor / Posição de origem.
         const destinationTagId = afterUnitAssetTagId || asset?.beforeUnitAssetTagId;
-        if (!afterSubPositionId && asset?.beforeTagSubPositionId && destinationTagId === asset.beforeUnitAssetTagId) {
-            setAfterSubPositionId(asset.beforeTagSubPositionId);
-            updates.after_tag_sub_location_id = asset.beforeTagSubPositionId;
+        if (!afterSubLocationId && asset?.beforeTagSubLocationId && destinationTagId === asset.beforeUnitAssetTagId) {
+            setAfterSubLocationId(asset.beforeTagSubLocationId);
+            updates.after_tag_sub_location_id = asset.beforeTagSubLocationId;
         }
         await saveNow(updates);
     };
@@ -100,7 +100,7 @@ export const useReportMovement = (
         setAfterClientId(clientId);
         setAfterUnitId('');
         setAfterUnitAssetTagId('');
-        setAfterSubPositionId('');
+        setAfterSubLocationId('');
         saveNow({
             after_client_id: clientId,
             after_unit_id: null,
@@ -114,13 +114,13 @@ export const useReportMovement = (
     const handleAfterUnitChange = (unitId: string) => {
         setAfterUnitId(unitId);
         setAfterUnitAssetTagId('');
-        setAfterSubPositionId('');
+        setAfterSubLocationId('');
         saveNow({ after_unit_id: unitId, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
     };
 
     const handleUnitAssetTagChange = (tag: UnitAssetTagOption | null) => {
         setAfterUnitAssetTagId(tag?.id || '');
-        setAfterSubPositionId('');
+        setAfterSubLocationId('');
         saveNow({
             after_unit_asset_tag_id: tag?.id || null,
             after_tag_id: tag?.asset_tag_id?.toString() || null,
@@ -129,12 +129,12 @@ export const useReportMovement = (
         });
     };
 
-    const handleAfterSubPositionChange = (subPositionId: string) => {
-        setAfterSubPositionId(subPositionId);
-        saveNow({ after_tag_sub_location_id: subPositionId || null });
+    const handleAfterSubLocationChange = (subLocationId: string) => {
+        setAfterSubLocationId(subLocationId);
+        saveNow({ after_tag_sub_location_id: subLocationId || null });
     };
 
-    const movementDestination = { afterClientId, afterUnitId, afterUnitAssetTagId, afterPriorityId, afterStatusId, afterLocation, afterSubPositionId };
+    const movementDestination = { afterClientId, afterUnitId, afterUnitAssetTagId, afterPriorityId, afterStatusId, afterLocation, afterSubLocationId };
     const isMovementComplete = destinationIsComplete(movementDestination);
 
     return {
@@ -142,7 +142,7 @@ export const useReportMovement = (
         isMoved, setIsMoved, afterClientId, setAfterClientId, afterUnitId, setAfterUnitId,
         afterUnitAssetTagId, setAfterUnitAssetTagId, afterStatusId, setAfterStatusId,
         afterPriorityId, setAfterPriorityId, afterLocation, setAfterLocation, movedComments, setMovedComments,
-        afterSubPositionId, setAfterSubPositionId, handleAfterSubPositionChange,
+        afterSubLocationId, setAfterSubLocationId, handleAfterSubLocationChange,
         clearMovement, handleToggleMoved, handleAfterClientChange, handleAfterUnitChange, handleUnitAssetTagChange,
         movementDestination, isMovementComplete,
     };

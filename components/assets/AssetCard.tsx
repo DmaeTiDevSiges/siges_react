@@ -19,7 +19,7 @@ export const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, isFavorite
     const date = asset.statusAt ? formatDateInBrazil(asset.statusAt, 'date', 'pt-BR') : "";
     const unitDesc = asset.unitDescriptionFull || asset.location || "Não informada";
     const assetLocation = asset.location || "N/I";
-    const system = [asset.tagName, asset.tagSubName, asset.tagSubPositionCode]
+    const system = [asset.tagName, asset.tagSubName, asset.tagSubLocationCode]
         .filter(Boolean)
         .filter((item, index, self) => self.indexOf(item) === index)
         .join(' > ') || "Sem Tag";

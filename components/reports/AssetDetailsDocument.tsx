@@ -192,7 +192,7 @@ export const AssetDetailsDocument = ({ asset, attributes, attributeValues, gener
     const genStr = generatedAt || `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getFullYear()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 
     const unitDesc = asset.unitDescriptionFull || asset.location || "Não informada";
-    const system = [asset.tagName, asset.tagSubName, asset.tagSubPositionCode]
+    const system = [asset.tagName, asset.tagSubName, asset.tagSubLocationCode]
         .filter(Boolean)
         .filter((item, index, self) => self.indexOf(item) === index)
         .join(' - ') || "Sem Tag";

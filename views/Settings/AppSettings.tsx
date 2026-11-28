@@ -54,9 +54,9 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                             <div className="h-px bg-slate-100 dark:bg-slate-800 mx-4" />
                             <SettingItem
                                 icon="pin_drop"
-                                title="Sub posições"
-                                subtitle="Gerenciar sub posições (ex.: SUC, REC)"
-                                onClick={() => onNavigate?.('asset-tag-sub-positions')}
+                                title="Localizações"
+                                subtitle="Gerenciar localizações (ex.: SUC, REC)"
+                                onClick={() => onNavigate?.('asset-tag-sub-locations')}
                             />
                         </div>
                     </div>

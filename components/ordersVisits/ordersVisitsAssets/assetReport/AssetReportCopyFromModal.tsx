@@ -88,7 +88,7 @@ export const AssetReportCopyFromModal: React.FC<Props> = ({ isOpen, visitId, cur
                     <div className="flex flex-col gap-2 max-h-[55vh] overflow-y-auto pr-1">
                         {filteredSources.map(source => {
                             const badge = PROCESSING_BADGE[Number(source.processingId)] || { label: source.processingDescription || '—', className: 'bg-slate-500/10 text-slate-500' };
-                            const sector = [source.beforeTagDescription, source.beforeTagSubDescription, source.beforeTagSubPositionCode].filter(Boolean).join(' > ');
+                            const sector = [source.beforeTagDescription, source.beforeTagSubDescription, source.beforeTagSubLocationCode].filter(Boolean).join(' > ');
                             return (
                                 <button
                                     key={source.id}

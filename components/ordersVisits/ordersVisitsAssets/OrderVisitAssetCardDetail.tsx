@@ -102,7 +102,7 @@ export const OrderVisitAssetCardDetail: React.FC<OrderVisitAssetCardDetailProps>
                         <p className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase truncate">
                             {asset.beforeTagDescription || 'Sem Setor'}
                             {asset.beforeTagSubDescription ? ` > ${asset.beforeTagSubDescription}` : ''}
-                            {asset.beforeTagSubPositionCode ? ` > ${asset.beforeTagSubPositionCode}` : ''}
+                            {asset.beforeTagSubLocationCode ? ` > ${asset.beforeTagSubLocationCode}` : ''}
                         </p>
                     </div>
 

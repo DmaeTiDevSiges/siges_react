@@ -21,8 +21,8 @@ const formatDate = (value?: string) => {
   }
 };
 
-const buildSectorPosition = (label?: string, subLabel?: string, subPositionCode?: string) => {
-  const items = [label, subLabel, subPositionCode].filter(Boolean);
+const buildSectorPosition = (label?: string, subLabel?: string, subLocationCode?: string) => {
+  const items = [label, subLabel, subLocationCode].filter(Boolean);
   return items.length ? items.join(' > ') : 'Sem setor';
 };
 
@@ -34,12 +34,12 @@ export const AssetMovementListItem: React.FC<AssetMovementListItemProps> = ({ as
   const originClient = asset.beforeClientName || 'Cliente não informado';
   const originUnit = asset.beforeUnitDescription || 'N/I';
   const originLocation = asset.beforeLocation || asset.location || 'N/I';
-  const originSector = buildSectorPosition(asset.beforeTagDescription, asset.beforeTagSubDescription, asset.beforeTagSubPositionCode);
+  const originSector = buildSectorPosition(asset.beforeTagDescription, asset.beforeTagSubDescription, asset.beforeTagSubLocationCode);
 
   const destinationClient = asset.afterClientName || 'Cliente não informado';
   const destinationUnit = asset.afterUnitDescription || 'N/I';
   const destinationLocation = asset.afterLocation || 'N/I';
-  const destinationSector = buildSectorPosition(asset.afterTagDescription, asset.afterTagSubDescription || asset.afterUnitAssetTagDescription, asset.afterTagSubPositionCode);
+  const destinationSector = buildSectorPosition(asset.afterTagDescription, asset.afterTagSubDescription || asset.afterUnitAssetTagDescription, asset.afterTagSubLocationCode);
 
   const imageUrl = asset.afterImgUrl || asset.imgUrl;
   const badgeColor = asset.afterStatusColor || asset.beforeStatusColor || '#22c55e';

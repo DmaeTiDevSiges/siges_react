@@ -464,7 +464,7 @@ export const OrderVisitAssetsList: React.FC<OrderVisitAssetsListProps> = ({
                                                     {asset.description}
                                                 </p>
                                                 <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase truncate">
-                                                    {asset.code} • {asset.tagName || asset.location || 'Sem Setor'}{asset.tagSubName ? ` > ${asset.tagSubName}` : ''}{asset.tagSubPositionCode ? ` > ${asset.tagSubPositionCode}` : ''}
+                                                    {asset.code} • {asset.tagName || asset.location || 'Sem Setor'}{asset.tagSubName ? ` > ${asset.tagSubName}` : ''}{asset.tagSubLocationCode ? ` > ${asset.tagSubLocationCode}` : ''}
                                                 </p>
                                                 <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase truncate">
                                                     {asset.statusCode || 'Não informada'}

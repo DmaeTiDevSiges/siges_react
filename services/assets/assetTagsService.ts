@@ -1,6 +1,6 @@
 import { supabase } from '../core/supabase';
 import { r2Service } from '../media/r2Service';
-import { AssetTag, AssetTagSub, AssetTagSubPosition, Company, UnitStructureNode } from '../../types';
+import { AssetTag, AssetTagSub, AssetTagSubLocation, Company, UnitStructureNode } from '../../types';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { formatDateTime, formatRelativeTime } from '../../utils/formatters';
@@ -145,8 +145,8 @@ export const assetTagsService = {
         if (error) throw error;
     },
 
-    // ── Asset Tag Sub Positions (Sub posições) ───────────────────
-    async getAssetTagSubPositions(status: 'all' | 'active' | 'inactive' = 'all', search?: string): Promise<AssetTagSubPosition[]> {
+    // ── Asset Tag Sub Locations (Localizações) ───────────────────
+    async getAssetTagSubLocations(status: 'all' | 'active' | 'inactive' = 'all', search?: string): Promise<AssetTagSubLocation[]> {
         let query = supabase.from('cfg_assets_tags_subs_locations').select('*').eq('is_deleted', false);
         if (status === 'active') query = query.eq('is_available', true);
         if (status === 'inactive') query = query.eq('is_available', false);
@@ -165,7 +165,7 @@ export const assetTagsService = {
         }));
     },
 
-    async createAssetTagSubPosition(item: Omit<AssetTagSubPosition, 'id'>): Promise<AssetTagSubPosition> {
+    async createAssetTagSubLocation(item: Omit<AssetTagSubLocation, 'id'>): Promise<AssetTagSubLocation> {
         const { data, error } = await supabase
             .from('cfg_assets_tags_subs_locations')
             .insert({ code: item.code, description: item.description, is_available: item.isAvailable })
@@ -176,7 +176,7 @@ export const assetTagsService = {
         return { ...item, id: String(data.id) };
     },
 
-    async updateAssetTagSubPosition(id: string, item: Partial<AssetTagSubPosition>): Promise<AssetTagSubPosition> {
+    async updateAssetTagSubLocation(id: string, item: Partial<AssetTagSubLocation>): Promise<AssetTagSubLocation> {
         const dbData: { code?: string; description?: string; is_available?: boolean } = {};
         if (item.code !== undefined) dbData.code = item.code;
         if (item.description !== undefined) dbData.description = item.description;
@@ -190,7 +190,7 @@ export const assetTagsService = {
             .single();
 
         if (error) throw error;
-        return { ...item, id: String(data.id) } as AssetTagSubPosition;
+        return { ...item, id: String(data.id) } as AssetTagSubLocation;
     },
 
     // ── Unit Asset Tags ──────────────────────────────────────────

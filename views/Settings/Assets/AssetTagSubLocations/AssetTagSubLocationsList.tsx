@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AssetTagSubPosition } from '../../../../types';
+import { AssetTagSubLocation } from '../../../../types';
 import { dataService } from '../../../../services/dataService';
 import { SearchInput } from '../../../../components/ui/SearchInput';
 import { StatusBadge } from '../../../../components/ui/StatusBadge';
 import { IconButton } from '../../../../components/ui/IconButton';
 
-interface AssetTagSubPositionsListProps {
-    onSelect: (item: AssetTagSubPosition) => void;
+interface AssetTagSubLocationsListProps {
+    onSelect: (item: AssetTagSubLocation) => void;
     onAdd: () => void;
 }
 
@@ -20,7 +20,7 @@ const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
     { id: 'inactive', label: 'Inativos' },
 ];
 
-export const AssetTagSubPositionsList: React.FC<AssetTagSubPositionsListProps> = ({ onSelect, onAdd }) => {
+export const AssetTagSubLocationsList: React.FC<AssetTagSubLocationsListProps> = ({ onSelect, onAdd }) => {
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -32,15 +32,15 @@ export const AssetTagSubPositionsList: React.FC<AssetTagSubPositionsListProps> =
     }, [search]);
 
     const { data: items = [], isPending, isError } = useQuery({
-        queryKey: ['asset-tag-sub-positions', statusFilter, debouncedSearch],
-        queryFn: () => dataService.getAssetTagSubPositions(statusFilter, debouncedSearch),
+        queryKey: ['asset-tag-sub-locations', statusFilter, debouncedSearch],
+        queryFn: () => dataService.getAssetTagSubLocations(statusFilter, debouncedSearch),
         refetchOnMount: 'always',
     });
 
-    const toggleStatus = async (item: AssetTagSubPosition) => {
+    const toggleStatus = async (item: AssetTagSubLocation) => {
         try {
-            await dataService.updateAssetTagSubPosition(item.id, { isAvailable: !item.isAvailable });
-            await queryClient.invalidateQueries({ queryKey: ['asset-tag-sub-positions'] });
+            await dataService.updateAssetTagSubLocation(item.id, { isAvailable: !item.isAvailable });
+            await queryClient.invalidateQueries({ queryKey: ['asset-tag-sub-locations'] });
         } catch (error) {
             console.error('Error updating status:', error);
             toast.error('Erro ao alterar a situação');
@@ -52,9 +52,9 @@ export const AssetTagSubPositionsList: React.FC<AssetTagSubPositionsListProps> =
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-4">
                 <div className="flex gap-3">
                     <div className="flex-1">
-                        <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar sub posições..." />
+                        <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar localizações..." />
                     </div>
-                    <IconButton icon="add" variant="primary" size="lg" onClick={onAdd} title="Nova Sub posição" />
+                    <IconButton icon="add" variant="primary" size="lg" onClick={onAdd} title="Nova Localização" />
                 </div>
 
                 <div className="flex gap-2 overflow-x-auto no-scrollbar">
@@ -74,7 +74,7 @@ export const AssetTagSubPositionsList: React.FC<AssetTagSubPositionsListProps> =
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 pb-32 space-y-3 no-scrollbar">
-                {isPending && <div className="p-8 text-center text-slate-500">Carregando sub posições...</div>}
+                {isPending && <div className="p-8 text-center text-slate-500">Carregando localizações...</div>}
                 {isError && <div className="p-8 text-center text-red-500">Erro ao carregar dados. Verifique sua conexão.</div>}
 
                 {items.map(item => (
@@ -98,7 +98,7 @@ export const AssetTagSubPositionsList: React.FC<AssetTagSubPositionsListProps> =
 
                 {!isPending && !isError && items.length === 0 && (
                     <div className="text-center py-12 text-slate-500">
-                        {debouncedSearch ? 'Nenhuma sub posição encontrada' : 'Nenhuma sub posição cadastrada'}
+                        {debouncedSearch ? 'Nenhuma localização encontrada' : 'Nenhuma localização cadastrada'}
                     </div>
                 )}
             </div>

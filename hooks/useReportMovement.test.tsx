@@ -23,7 +23,7 @@ describe('useReportMovement', () => {
         expect(result.current.isMoved).toBe(true);
         expect(result.current.movedComments).toBe('obs');
         expect(result.current.movementDestination).toEqual({
-            afterClientId: '', afterUnitId: '', afterUnitAssetTagId: '', afterPriorityId: undefined, afterStatusId: '', afterLocation: '', afterSubPositionId: '',
+            afterClientId: '', afterUnitId: '', afterUnitAssetTagId: '', afterPriorityId: undefined, afterStatusId: '', afterLocation: '', afterSubLocationId: '',
         });
         expect(result.current.isMovementComplete).toBe(false);
     });
@@ -77,7 +77,7 @@ describe('useReportMovement', () => {
         expect(result.current.showUnmoveConfirmModal).toBe(false);
         expect(result.current.isMoved).toBe(false);
         expect(result.current.movementDestination).toEqual({
-            afterClientId: '', afterUnitId: '', afterUnitAssetTagId: '', afterPriorityId: undefined, afterStatusId: '', afterLocation: '', afterSubPositionId: '',
+            afterClientId: '', afterUnitId: '', afterUnitAssetTagId: '', afterPriorityId: undefined, afterStatusId: '', afterLocation: '', afterSubLocationId: '',
         });
         expect(result.current.movedComments).toBe('');
         expect(saveNow).toHaveBeenCalledWith({
@@ -123,49 +123,49 @@ describe('useReportMovement', () => {
         expect(result.current.isMovementComplete).toBe(true);
     });
 
-    const originWithSub = { ...(origin as object), beforeTagSubPositionId: 'P1' };
+    const originWithSub = { ...(origin as object), beforeTagSubLocationId: 'P1' };
 
-    it('ligar pré-preenche a sub posição da origem', async () => {
+    it('ligar pré-preenche a localização da origem', async () => {
         const { result, saveNow } = setup(originWithSub);
         await act(async () => { await result.current.handleToggleMoved(true); });
         expect(saveNow.mock.calls[0][0]).toMatchObject({ after_tag_sub_location_id: 'P1' });
-        expect(result.current.afterSubPositionId).toBe('P1');
+        expect(result.current.afterSubLocationId).toBe('P1');
     });
 
-    it('ligar com destino já em outro setor não pré-preenche a sub posição', async () => {
+    it('ligar com destino já em outro setor não pré-preenche a localização', async () => {
         const { result, saveNow } = setup(originWithSub);
         act(() => result.current.setAfterUnitAssetTagId('T9'));
         await act(async () => { await result.current.handleToggleMoved(true); });
         expect(saveNow.mock.calls[0][0]).not.toHaveProperty('after_tag_sub_location_id');
-        expect(result.current.afterSubPositionId).toBe('');
+        expect(result.current.afterSubLocationId).toBe('');
     });
 
-    it('escolher a sub posição grava; "Nenhuma" grava nulo', () => {
+    it('escolher a localização grava; "Nenhuma" grava nulo', () => {
         const { result, saveNow } = setup();
-        act(() => result.current.handleAfterSubPositionChange('P2'));
-        expect(result.current.afterSubPositionId).toBe('P2');
+        act(() => result.current.handleAfterSubLocationChange('P2'));
+        expect(result.current.afterSubLocationId).toBe('P2');
         expect(saveNow).toHaveBeenLastCalledWith({ after_tag_sub_location_id: 'P2' });
-        act(() => result.current.handleAfterSubPositionChange(''));
+        act(() => result.current.handleAfterSubLocationChange(''));
         expect(saveNow).toHaveBeenLastCalledWith({ after_tag_sub_location_id: null });
     });
 
-    it('trocar cliente, unidade ou setor limpa a sub posição na tela', () => {
+    it('trocar cliente, unidade ou setor limpa a localização na tela', () => {
         const { result } = setup();
         for (const change of [
             () => result.current.handleAfterClientChange('C2'),
             () => result.current.handleAfterUnitChange('U2'),
             () => result.current.handleUnitAssetTagChange(null),
         ]) {
-            act(() => result.current.setAfterSubPositionId('P2'));
+            act(() => result.current.setAfterSubLocationId('P2'));
             act(() => { change(); });
-            expect(result.current.afterSubPositionId).toBe('');
+            expect(result.current.afterSubLocationId).toBe('');
         }
     });
 
-    it('descartar a movimentação zera a sub posição', async () => {
+    it('descartar a movimentação zera a localização', async () => {
         const { result } = setup();
-        act(() => result.current.setAfterSubPositionId('P2'));
+        act(() => result.current.setAfterSubLocationId('P2'));
         await act(async () => { await result.current.clearMovement(); });
-        expect(result.current.afterSubPositionId).toBe('');
+        expect(result.current.afterSubLocationId).toBe('');
     });
 });

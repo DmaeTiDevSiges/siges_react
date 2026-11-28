@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- Migration: 20261206_add_assets_tags_subs_locations.sql
--- Sub posição de ativos (3º nível: Setor / Posição / Sub posição, ex.: GMB 01 / SUC).
+-- Localização de ativos (3º nível: Setor / Posição / Localização, ex.: GMB 01 / SUC).
 -- Plano: docs/PLANO_SUB_POSICAO_ATIVOS.md
 --
 -- 1. Tabela cfg_assets_tags_subs_locations (lista única), com RLS e auditoria.
@@ -8,7 +8,7 @@
 -- 3. v_assets e v_orders_visits_assets com as colunas novas NO FINAL
 --    (definições copiadas do banco vivo em 2026-11-27; sem DROP).
 --
--- APLICAR ANTES de publicar a versão do app que usa a sub posição.
+-- APLICAR ANTES de publicar a versão do app que usa a localização.
 -- Idempotente: pode rodar de novo. Para voltar: arquivo _DOWN.
 -- ==============================================================================
 
