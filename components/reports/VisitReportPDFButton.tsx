@@ -252,6 +252,8 @@ export const VisitReportPDFButton = ({
                     afterTagDescription: a.afterTagDescription,
                     beforeTagSubDescription: a.beforeTagSubDescription,
                     afterTagSubDescription: a.afterTagSubDescription,
+                    beforeTagSubPositionCode: a.beforeTagSubPositionCode,
+                    afterTagSubPositionCode: a.afterTagSubPositionCode,
                     beforeComments: a.beforeComments,
                     afterComments: a.afterComments,
                     isMoved: a.isMoved,

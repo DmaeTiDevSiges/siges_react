@@ -155,6 +155,7 @@ export const AssetReportSwapPage: React.FC<Props> = ({ currentAssetId, initialCl
                                     beforeUnitDescription: res.unitDescriptionFull,
                                     beforeTagDescription: res.tagName,
                                     beforeTagSubDescription: res.tagSubName,
+                                    beforeTagSubPositionCode: res.tagSubPositionCode,
                                     beforeStatusDescription: res.statusCode,
                                     beforeStatusColor: res.statusColor,
                                 };

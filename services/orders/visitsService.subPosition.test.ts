@@ -1,20 +1,23 @@
 const mockWrites: { table: string; op: string; payload: any }[] = [];
 let mockOva: any = {};
 let mockAsset: any = {};
+let mockViewRows: any[] = [];
 
 jest.mock('../core/supabase', () => ({
     supabase: {
         from: (table: string) => {
             let columns = '';
             const result = () => {
+                if (table === 'orders_visits_assets' && columns.startsWith('id, before_img')) return { data: [], error: null };
                 if (table === 'orders_visits_assets') return { data: columns.includes('is_moved') ? mockOva : { ov_id: 70, asset_id: 1 }, error: null };
                 if (table === 'v_assets' || table === 'assets') return { data: mockAsset, error: null };
                 if (table === 'v_orders_visits') return { data: { o_id: 40, op_id: 99, ov_ended_at: '2026-11-20T17:00:00' }, error: null };
+                if (table === 'v_orders_visits_assets') return { data: mockViewRows, error: null };
                 return { data: [], error: null };
             };
             const write = (op: string) => (payload: any) => { mockWrites.push({ table, op, payload }); return q; };
             const q: any = {
-                select: (c = '') => { columns = c; return q; }, eq: () => q, single: () => q,
+                select: (c = '') => { columns = c; return q; }, eq: () => q, in: () => q, order: () => q, range: () => q, single: () => q,
                 insert: write('insert'), update: write('update'),
                 then: (ok: any, fail: any) => Promise.resolve(result()).then(ok, fail),
             };
@@ -38,7 +41,7 @@ const moved = {
 };
 
 beforeEach(() => {
-    mockWrites.length = 0; mockInsert.mockReset(); mockOva = {}; mockAsset = {};
+    mockWrites.length = 0; mockInsert.mockReset(); mockOva = {}; mockAsset = {}; mockViewRows = [];
     jest.restoreAllMocks();
     jest.spyOn(visitsService, 'getOrderVisitIdByAssetId').mockResolvedValue(null);
     jest.spyOn(visitsService, 'updateVisitAssetsAmount').mockResolvedValue(undefined);
@@ -67,5 +70,23 @@ describe('visitsService — sub posição', () => {
         mockAsset = { tag_sub_position_id: 2 };
         await visitsService.changeOrderVisitAsset('5', '1', '2');
         expect(written('orders_visits_assets')).toMatchObject({ before_tag_sub_position_id: 2, after_tag_sub_position_id: 2 });
+    });
+
+    const viewRow = {
+        id: 5, ov_id: 70, asset_id: 1, is_moved: true,
+        before_tag_sub_position_id: 1, after_tag_sub_position_id: 2,
+        before_tag_sub_position_code: 'SUC', after_tag_sub_position_code: 'REC',
+    };
+
+    it('lista de ativos da visita traz os códigos (cartões e PDF da visita)', async () => {
+        mockViewRows = [viewRow];
+        const [item] = await visitsService.getOrderVisitAssets('70');
+        expect(item).toMatchObject({ beforeTagSubPositionCode: 'SUC', afterTagSubPositionCode: 'REC', afterTagSubPositionId: '2' });
+    });
+
+    it('lista de ativos movimentados do painel traz os códigos', async () => {
+        mockViewRows = [viewRow];
+        const [item] = await visitsService.getOrdersVisitsAssetsMovedMerged(['70']);
+        expect(item).toMatchObject({ beforeTagSubPositionCode: 'SUC', afterTagSubPositionCode: 'REC' });
     });
 });

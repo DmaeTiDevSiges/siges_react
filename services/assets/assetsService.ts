@@ -658,7 +658,7 @@ export const assetsService = {
                 isMoved: !!h.is_moved,
                 beforeStatus: h.before_status_description,
                 beforeUnit: h.before_unit_description,
-                beforeTag: [h.before_tag_description, h.before_tag_sub_description].filter(Boolean).join(' > '),
+                beforeTag: [h.before_tag_description, h.before_tag_sub_description, h.before_tag_sub_position_code].filter(Boolean).join(' > '),
                 beforePriority: h.before_priority_description,
                 beforeComments: h.before_comments,
                 beforeImg: h.before_img_files_names && h.before_img_files_names.length > 0
@@ -666,7 +666,7 @@ export const assetsService = {
                     : undefined,
                 afterStatus: h.after_status_description,
                 afterUnit: h.after_unit_description,
-                afterTag: [h.after_tag_description, h.after_tag_sub_description].filter(Boolean).join(' > '),
+                afterTag: [h.after_tag_description, h.after_tag_sub_description, h.after_tag_sub_position_code].filter(Boolean).join(' > '),
                 afterPriority: h.after_priority_description,
                 afterComments: h.after_comments,
                 afterImg: h.after_img_files_names && h.after_img_files_names.length > 0
