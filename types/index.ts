@@ -781,6 +781,9 @@ export interface Asset {
   tagName?: string;
   tagSubId?: string;
   tagSubName?: string;
+  tagSubPositionId?: string;
+  tagSubPositionCode?: string;
+  tagSubPositionDescription?: string;
   statusAt?: string;
   typeId?: string;
   searchable?: string;

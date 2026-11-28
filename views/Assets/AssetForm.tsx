@@ -3,7 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { toast } from 'sonner';
-import { Asset, Client, Unit, AssetStatus, AssetTag, AssetTagSub, AssetType, AssetAttribute, Material } from '../../types';
+import { Asset, Client, Unit, AssetStatus, AssetTag, AssetTagSub, AssetTagSubPosition, AssetType, AssetAttribute, Material } from '../../types';
+import { subPositionOptions } from '../../utils/assetSubPosition';
 import { dataService } from '../../services/dataService';
 import { ButtonSave } from '../../components/ui/ButtonSave';
 import { Avatar } from '../../components/ui/Avatar';
@@ -44,6 +45,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
         tagId: '',
         tagSubId: '',
         unitAssetTagId: '',
+        tagSubPositionId: '',
         comments: '',
         materialId: '',
         location: '',
@@ -86,6 +88,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
     const [tags, setTags] = useState<AssetTag[]>([]);
     const [unitTags, setUnitTags] = useState<AssetTag[]>([]);
     const [tagSubs, setTagSubs] = useState<AssetTagSub[]>([]);
+    const [subPositions, setSubPositions] = useState<AssetTagSubPosition[]>([]);
     const [materialSearch, setMaterialSearch] = useState('');
     const [materialResults, setMaterialResults] = useState<Material[]>([]);
     const [materialLoading, setMaterialLoading] = useState(false);
@@ -120,6 +123,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
                 tagId: initialAsset.tagId || '',
                 tagSubId: initialAsset.tagSubId || '',
                 unitAssetTagId: initialAsset.unitAssetTagId || '',
+                tagSubPositionId: initialAsset.tagSubPositionId || '',
                 acquisitionAt: initialAsset.acquisitionAt || '',
                 acquisitionValue: initialAsset.acquisitionValue ?? 0,
                 statusAt: initialAsset.statusAt || '',
@@ -162,6 +166,11 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
     }, [initialAsset, isDuplicate]);
 
     useEffect(() => {
+        // Fora do Promise.all: falha aqui não pode impedir as demais listas.
+        dataService.getAssetTagSubPositions('all')
+            .then(setSubPositions)
+            .catch(error => console.error('Error fetching asset sub positions:', error));
+
         const fetchLists = async () => {
             try {
                 const [clientsList, statusesList, typesList] = await Promise.all([
@@ -203,7 +212,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
 
 
     const handleClientChange = async (clientId: string) => {
-        setFormData(prev => ({ ...prev, clientId, unitId: '', tagId: '', tagSubId: '' }));
+        setFormData(prev => ({ ...prev, clientId, unitId: '', tagId: '', tagSubId: '', tagSubPositionId: '' }));
         setUnitTags([]);
         setTagSubs([]);
         if (clientId) {
@@ -217,7 +226,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
     const handleUnitChange = async (unitId: string) => {
         const cleanUnitId = (unitId === 'null' || !unitId) ? '' : unitId;
 
-        setFormData(prev => ({ ...prev, unitId: cleanUnitId, tagId: '', tagSubId: '' }));
+        setFormData(prev => ({ ...prev, unitId: cleanUnitId, tagId: '', tagSubId: '', tagSubPositionId: '' }));
         setTagSubs([]);
 
         if (cleanUnitId) {
@@ -238,6 +247,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
             setFormData(prev => ({
                 ...prev,
                 unitAssetTagId: unitTagId,
+                tagSubPositionId: '',
                 tagId: (selectedTag as any).asset_tag_id?.toString() || '',
                 tagSubId: (selectedTag as any).asset_tag_sub_id?.toString() || ''
             }));
@@ -245,6 +255,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
             setFormData(prev => ({
                 ...prev,
                 unitAssetTagId: '',
+                tagSubPositionId: '',
                 tagId: '',
                 tagSubId: ''
             }));
@@ -615,6 +626,10 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
     const currentUnit = units.find(u => u.id === formData.unitId);
     const currentTag = tags.find(t => t.id === formData.tagId);
     const currentSubTag = tagSubs.find(s => s.id === formData.tagSubId);
+    const currentSubPositionCode = formData.tagSubPositionId
+        ? subPositions.find(s => s.id === formData.tagSubPositionId)?.code
+            || (formData.tagSubPositionId === initialAsset?.tagSubPositionId ? initialAsset?.tagSubPositionCode : '')
+        : '';
 
     if (!hasAccess) {
         return (
@@ -726,6 +741,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
                                             <span className="text-[9px] text-slate-400 font-black uppercase tracking-widest">Setor - Posição</span>
                                             <span className="text-[10px] font-bold text-slate-900 dark:text-white truncate uppercase">
                                                 {unitTags.find(t => t.id === formData.unitAssetTagId)?.description || '---'}
+                                                {currentSubPositionCode ? ` / ${currentSubPositionCode}` : ''}
                                             </span>
                                             {formData.location && (
                                                 <span className="text-[10px] font-bold text-slate-900 dark:text-white truncate uppercase">
@@ -932,6 +948,16 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
                                         onChange={e => handleTagChange(e.target.value)}
                                         options={unitTags.map(t => ({ value: t.id, label: t.description }))}
                                         placeholder={isTagDisabled ? "Selecione a unidade primeiro" : "Selecione o setor..."}
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Select
+                                        label="Sub posição"
+                                        value={formData.tagSubPositionId || ''}
+                                        disabled={isTagDisabled || !formData.unitAssetTagId}
+                                        onChange={e => setFormData(prev => ({ ...prev, tagSubPositionId: e.target.value }))}
+                                        options={subPositionOptions(subPositions, { id: formData.tagSubPositionId, code: initialAsset?.tagSubPositionCode })}
                                     />
                                 </div>
 
