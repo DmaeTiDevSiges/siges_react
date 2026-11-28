@@ -33,7 +33,7 @@
 
 ---
 
-### Tarefa 1: Banco
+### Task 1: Banco
 
 **Arquivos:**
 - Criar: `dev/supabase/migrations/20261206_add_assets_tags_sub_positions.sql` e `_DOWN.sql`
@@ -87,7 +87,7 @@ Esperado: as duas consultas rodam; valores nulos.
 
 ---
 
-### Tarefa 2: Cadastro de sub posições
+### Task 2: Cadastro de sub posições
 
 **Arquivos:**
 - Criar: `views/Settings/Assets/AssetTagSubPositions/AssetTagSubPositionsList.tsx`, `AssetTagSubPositionForm.tsx`, `AssetTagSubPositionsList.test.tsx`
@@ -130,7 +130,7 @@ it('sem itens mostra o aviso', async () => {
 
 ---
 
-### Tarefa 3: Ativo (leitura, gravação e formulário)
+### Task 3: Ativo (leitura, gravação e formulário)
 
 **Arquivos:**
 - Criar: `utils/assetSubPosition.ts`, `utils/assetSubPosition.test.ts`, `services/assets/assetsService.subPosition.test.ts`
@@ -181,7 +181,7 @@ No teste do serviço (Supabase simulado como em `visitsService.markRevised.test.
 
 ---
 
-### Tarefa 4: Visita — dados, aplicação e offline
+### Task 4: Visita — dados, aplicação e offline
 
 **Arquivos:**
 - Criar: `services/orders/visitsService.subPosition.test.ts`
@@ -229,7 +229,7 @@ No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `ta
 
 ---
 
-### Tarefa 5: Visita — tela de movimentação
+### Task 5: Visita — tela de movimentação
 
 **Arquivos:** modificar `utils/assetReportRules.ts` (+ teste), `hooks/useReportMovement.ts` (+ teste), `components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportMovementSection.tsx`, `views/OrderVisit/OrderVisitAsset/OrderVisitAssetReport.tsx` (+ teste)
 
@@ -259,7 +259,7 @@ No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `ta
 
 ---
 
-### Tarefa 6: Exibição (fase 1)
+### Task 6: Exibição (fase 1)
 
 **Consome:** `tagSubPositionCode`, `beforeTagSubPositionCode`, `afterTagSubPositionCode`.
 
@@ -281,7 +281,7 @@ No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `ta
 
 ---
 
-### Tarefa 7: Verificação final
+### Task 7: Verificação final
 
 - [ ] `npx tsc --noEmit && npm test && npm run lint:eslint && npm run build` — tudo sem erros.
 - [ ] No app, com a migration aplicada: cadastrar SUC e REC → associar SUC a um ativo → na visita, mover só para REC → aprovar → conferir ativo, histórico e PDF da visita.
