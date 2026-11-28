@@ -2556,6 +2556,7 @@ const AppContent: React.FC = () => {
             onSelectUser={handleUserSelect}
             onSelectContract={handleContractSelect}
             onAddContract={() => setCurrentScreen('contract-form')}
+            canManageJobs={currentUser?.isAdminSuper === true}
           />
         ) : null;
       case 'company-form':

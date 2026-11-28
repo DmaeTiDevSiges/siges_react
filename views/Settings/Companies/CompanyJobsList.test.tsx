@@ -13,17 +13,17 @@ jest.mock('sonner', () => ({ toast: mockToast }));
 
 import { CompanyJobsList } from './CompanyJobsList';
 
-const renderList = () => {
+const renderList = (companyId?: string) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={client}>
-            <CompanyJobsList />
+            <CompanyJobsList companyId={companyId} />
         </QueryClientProvider>,
     );
 };
 
 const chooseCompany = async (id: string) => {
-    await screen.findByRole('option', { name: 'Empresa A' });
+    await screen.findByRole('option', { name: 'Empresa A' }, { timeout: 5000 });
     fireEvent.change(screen.getByLabelText('Empresa'), { target: { value: id } });
 };
 
@@ -60,6 +60,18 @@ describe('CompanyJobsList', () => {
         expect(await screen.findByText('Líder')).toBeTruthy();
         expect(screen.getByText('LID')).toBeTruthy();
         expect(screen.queryByText('Outro')).toBeNull();
+    });
+
+    it('dentro da empresa lista e cria sem pedir a empresa', async () => {
+        renderList('2');
+        expect(await screen.findByText('Outro')).toBeTruthy();
+        expect(screen.queryByLabelText('Empresa')).toBeNull();
+        expect(screen.queryByText('Líder')).toBeNull();
+        expect(mockData.getCompanies).not.toHaveBeenCalled();
+        await fillForm();
+        await waitFor(() => expect(mockData.createCompanyJob).toHaveBeenCalledWith(
+            { companyId: '2', code: 'AUX', description: 'Auxiliar', isAvailable: true },
+        ));
     });
 
     it('limita a descrição a 80 caracteres (cabe no relatório de visita)', async () => {

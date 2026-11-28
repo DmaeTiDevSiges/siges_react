@@ -6,6 +6,7 @@ import { DepartmentsList } from '../../Departments/DepartmentsList';
 import { UsersList } from '../../Users/UsersList';
 import { ProfilesList } from '../../Users/ProfilesList';
 import { ContractsList } from '../../Contracts/ContractsList';
+import { CompanyJobsList } from './CompanyJobsList';
 import { TabsBar } from '../../../components/ui/TabsBar';
 
 interface CompanyDetailsProps {
@@ -22,6 +23,8 @@ interface CompanyDetailsProps {
   onSelectUser?: (user: User) => void;
   onSelectContract?: (contract: Contract) => void;
   onAddContract?: () => void;
+  /** Mostra a aba Cargos (o banco só deixa super admin cadastrar). */
+  canManageJobs?: boolean;
 }
 
 export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
@@ -37,9 +40,10 @@ export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
   onAddUser,
   onSelectUser,
   onSelectContract,
-  onAddContract
+  onAddContract,
+  canManageJobs = false
 }) => {
-  const [activeTab, setActiveTab] = useState<string>(() => {
+  const [savedTab, setActiveTab] = useState<string>(() => {
     return localStorage.getItem(`activeTab_${company.id}`) || 'Departamentos';
   });
 
@@ -56,6 +60,9 @@ export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
     else setActiveTab('Departamentos');
   }, [company.id]);
 
+  const tabs = ['Departamentos', 'Usuários', 'Permissões', 'Contratos', ...(canManageJobs ? ['Cargos'] : [])];
+  // Aba lembrada no aparelho que este usuário não tem volta para a primeira.
+  const activeTab = tabs.includes(savedTab) ? savedTab : 'Departamentos';
 
   return (
     <div className="flex flex-col">
@@ -127,7 +134,7 @@ export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
 
 
       <TabsBar
-        tabs={['Departamentos', 'Usuários', 'Permissões', 'Contratos']}
+        tabs={tabs}
         activeTab={activeTab}
         onTabChange={handleTabChange}
       />
@@ -162,6 +169,10 @@ export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
             onAdd={onAddContract}
           />
         </div>
+      )}
+
+      {activeTab === 'Cargos' && (
+        <CompanyJobsList key={company.id} companyId={company.id} />
       )}
 
       {activeTab === 'Permissões' && (

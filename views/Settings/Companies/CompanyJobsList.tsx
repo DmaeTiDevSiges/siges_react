@@ -11,10 +11,16 @@ import { CompanyJobFormModal, CompanyJobFormInput } from './CompanyJobFormModal'
 const errorMessage = (error: unknown): string =>
     error instanceof Error ? error.message : 'Erro ao salvar o cargo';
 
-/** Ajustes › Empresas › Cargos: cadastro por empresa selecionada. */
-export const CompanyJobsList: React.FC = () => {
+interface CompanyJobsListProps {
+    /** Empresa já aberta (aba Cargos); ausente = o usuário escolhe no seletor. */
+    companyId?: string;
+}
+
+/** Cadastro de cargos por empresa: Ajustes › Empresas › Cargos e aba da empresa. */
+export const CompanyJobsList: React.FC<CompanyJobsListProps> = ({ companyId: fixedCompanyId }) => {
     const queryClient = useQueryClient();
-    const [companyId, setCompanyId] = useState('');
+    const [selectedCompanyId, setSelectedCompanyId] = useState('');
+    const companyId = fixedCompanyId || selectedCompanyId;
     const [search, setSearch] = useState('');
     /** `null` = formulário fechado; `'new'` = novo cargo. */
     const [editing, setEditing] = useState<CompanyJob | 'new' | null>(null);
@@ -22,6 +28,7 @@ export const CompanyJobsList: React.FC = () => {
     const { data: companies = [] } = useQuery({
         queryKey: ['companies', 'for-jobs'],
         queryFn: () => dataService.getCompanies(),
+        enabled: !fixedCompanyId,
     });
     const { data: jobs = [], isPending, isError } = useQuery({
         queryKey: ['company-jobs', 'list'],
@@ -71,17 +78,19 @@ export const CompanyJobsList: React.FC = () => {
     return (
         <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
-                <select
-                    aria-label="Empresa"
-                    value={companyId}
-                    onChange={(e) => setCompanyId(e.target.value)}
-                    className="w-full h-12 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"
-                >
-                    <option value="">Selecione uma empresa...</option>
-                    {companies.map(company => (
-                        <option key={company.id} value={company.id}>{company.name}</option>
-                    ))}
-                </select>
+                {!fixedCompanyId && (
+                    <select
+                        aria-label="Empresa"
+                        value={companyId}
+                        onChange={(e) => setSelectedCompanyId(e.target.value)}
+                        className="w-full h-12 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"
+                    >
+                        <option value="">Selecione uma empresa...</option>
+                        {companies.map(company => (
+                            <option key={company.id} value={company.id}>{company.name}</option>
+                        ))}
+                    </select>
+                )}
                 {companyId && (
                     <div className="flex gap-3">
                         <div className="flex-1">
