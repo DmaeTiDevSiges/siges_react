@@ -12,7 +12,7 @@
 
 ## Restrições globais
 
-- `tag_sub` já significa **Posição**. Tudo que é novo usa `tag_sub_position` (banco) e `TagSubPosition` / `SubPosition` (código).
+- `tag_sub` já significa **Posição**. Tudo que é novo usa `tag_sub_location` (banco) e `TagSubPosition` / `SubPosition` (código).
 - Texto de tela: **"Sub posição"** / **"Sub posições"**. Opção vazia: **"Nenhuma"**.
 - Exibição: `Setor / Posição / SUC`, só o código, mantendo o separador que cada tela já usa. Sem sub posição, a tela fica como hoje.
 - Campo sempre opcional; habilitado só com Setor / Posição escolhido.
@@ -38,7 +38,7 @@
 **Arquivos:**
 - Criar: `dev/supabase/migrations/20261206_add_assets_tags_subs_locations.sql` e `_DOWN.sql`
 
-**Produz:** tabela `cfg_assets_tags_subs_locations(id, company_id, code, description, is_available, is_deleted)`; `assets.tag_sub_position_id`; `orders_visits_assets.before_tag_sub_position_id` / `after_tag_sub_position_id`; em `v_assets`: `tag_sub_position_id`, `tag_sub_position_code`, `tag_sub_position_description`; em `v_orders_visits_assets`: o mesmo trio com prefixos `before_` e `after_`.
+**Produz:** tabela `cfg_assets_tags_subs_locations(id, company_id, code, description, is_available, is_deleted)`; `assets.tag_sub_location_id`; `orders_visits_assets.before_tag_sub_location_id` / `after_tag_sub_location_id`; em `v_assets`: `tag_sub_location_id`, `tag_sub_location_code`, `tag_sub_location_description`; em `v_orders_visits_assets`: o mesmo trio com prefixos `before_` e `after_`.
 
 - [ ] **Passo 1: obter as definições do banco vivo** de `v_assets` e `v_orders_visits_assets` (`SELECT pg_get_viewdef('public.v_assets'::regclass, true);` e a equivalente), pelo MCP `supabase-ro` (túnel em `docs/SUPABASE_MCP_LEITURA.md`) ou pedindo ao usuário. Não usar `schema.sql` como base. Anotar também as `reloptions` (`security_invoker`).
 
@@ -62,24 +62,24 @@ GRANT SELECT, INSERT, UPDATE ON public.cfg_assets_tags_subs_locations TO authent
 GRANT ALL ON public.cfg_assets_tags_subs_locations TO service_role;
 GRANT SELECT ON public.cfg_assets_tags_subs_locations TO claude_ro;
 
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS tag_sub_position_id bigint
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS tag_sub_location_id bigint
     REFERENCES public.cfg_assets_tags_subs_locations(id);
 ALTER TABLE public.orders_visits_assets
-    ADD COLUMN IF NOT EXISTS before_tag_sub_position_id bigint REFERENCES public.cfg_assets_tags_subs_locations(id),
-    ADD COLUMN IF NOT EXISTS after_tag_sub_position_id bigint REFERENCES public.cfg_assets_tags_subs_locations(id);
-CREATE INDEX IF NOT EXISTS idx_assets_tag_sub_position_id ON public.assets (tag_sub_position_id);
-CREATE INDEX IF NOT EXISTS idx_ova_before_tag_sub_position_id ON public.orders_visits_assets (before_tag_sub_position_id);
-CREATE INDEX IF NOT EXISTS idx_ova_after_tag_sub_position_id ON public.orders_visits_assets (after_tag_sub_position_id);
+    ADD COLUMN IF NOT EXISTS before_tag_sub_location_id bigint REFERENCES public.cfg_assets_tags_subs_locations(id),
+    ADD COLUMN IF NOT EXISTS after_tag_sub_location_id bigint REFERENCES public.cfg_assets_tags_subs_locations(id);
+CREATE INDEX IF NOT EXISTS idx_assets_tag_sub_location_id ON public.assets (tag_sub_location_id);
+CREATE INDEX IF NOT EXISTS idx_ova_before_tag_sub_location_id ON public.orders_visits_assets (before_tag_sub_location_id);
+CREATE INDEX IF NOT EXISTS idx_ova_after_tag_sub_location_id ON public.orders_visits_assets (after_tag_sub_location_id);
 ```
 
-Depois: gatilho de auditoria na tabela nova, do mesmo jeito que `20261047` / `20261050` fazem para `cfg_assets_tags_subs`; e `CREATE OR REPLACE VIEW … WITH (security_invoker='true')` das duas views, com a definição do Passo 1, os `LEFT JOIN` novos (aliases `sub_positions`, `before_sub_positions`, `after_sub_positions`) e as colunas novas **no final**. Sem `DROP VIEW`.
+Depois: gatilho de auditoria na tabela nova, do mesmo jeito que `20261047` / `20261050` fazem para `cfg_assets_tags_subs`; e `CREATE OR REPLACE VIEW … WITH (security_invoker='true')` das duas views, com a definição do Passo 1, os `LEFT JOIN` novos (aliases `sub_locations`, `before_sub_locations`, `after_sub_locations`) e as colunas novas **no final**. Sem `DROP VIEW`.
 
 - [ ] **Passo 3: escrever o `_DOWN`** sem `DROP … CASCADE`: recriar as views com as colunas novas como `NULL::bigint` / `NULL::character varying` (mesmos nomes e posições), depois remover as três colunas e a tabela.
 
 - [ ] **Passo 4: pedir ao usuário que aplique** no SQL Editor e conferir:
 ```sql
-SELECT id, tag_sub_position_id, tag_sub_position_code FROM public.v_assets LIMIT 1;
-SELECT id, before_tag_sub_position_code, after_tag_sub_position_code FROM public.v_orders_visits_assets LIMIT 1;
+SELECT id, tag_sub_location_id, tag_sub_location_code FROM public.v_assets LIMIT 1;
+SELECT id, before_tag_sub_location_code, after_tag_sub_location_code FROM public.v_orders_visits_assets LIMIT 1;
 ```
 Esperado: as duas consultas rodam; valores nulos.
 
@@ -166,9 +166,9 @@ it('mantém a escolhida que não está na lista (excluída), pelo código', () =
 ```
 
 No teste do serviço (Supabase simulado como em `visitsService.markRevised.test.ts`, capturando o que é gravado em `assets`; `getAssetById` com `jest.spyOn`):
-- `updateAsset('1', { tagSubPositionId: '2' })` grava `tag_sub_position_id: 2`
-- `updateAsset('1', { tagSubPositionId: '' })` grava `tag_sub_position_id: null`
-- `updateAsset('1', { imgFileName: 'a.webp' })` não envia a chave `tag_sub_position_id`
+- `updateAsset('1', { tagSubPositionId: '2' })` grava `tag_sub_location_id: 2`
+- `updateAsset('1', { tagSubPositionId: '' })` grava `tag_sub_location_id: null`
+- `updateAsset('1', { imgFileName: 'a.webp' })` não envia a chave `tag_sub_location_id`
 - `createAsset` com `unitAssetTagId` e `tagSubPositionId: '2'` insere `2`; sem `unitAssetTagId` insere `null`
 
 - [ ] **Passo 2:** rodar os dois arquivos → falham.
@@ -191,27 +191,27 @@ No teste do serviço (Supabase simulado como em `visitsService.markRevised.test.
 
 **Produz:**
 - `OrderVisitAsset.beforeTagSubPositionId?`, `afterTagSubPositionId?`; `OrderVisitAssetView.beforeTagSubPositionCode?`, `afterTagSubPositionCode?`
-- `updateOrderVisitAsset` aceita `after_tag_sub_position_id: string | null`
-- `subPositionMovementUpdate(r: SubPositionMovementRow): { tag_sub_position_id?: number | null }`, com `SubPositionMovementRow` = os campos `before_`/`after_` de `tag_sub_position_id` e `unit_asset_tag_id` (`number | string | null`)
+- `updateOrderVisitAsset` aceita `after_tag_sub_location_id: string | null`
+- `subPositionMovementUpdate(r: SubPositionMovementRow): { tag_sub_location_id?: number | null }`, com `SubPositionMovementRow` = os campos `before_`/`after_` de `tag_sub_location_id` e `unit_asset_tag_id` (`number | string | null`)
 
 - [ ] **Passo 1: testes da regra**
 
 ```ts
 const row = (b: number | null, a: number | null, bt = 10, at: number | null = 10) => ({
-    before_tag_sub_position_id: b, after_tag_sub_position_id: a,
+    before_tag_sub_location_id: b, after_tag_sub_location_id: a,
     before_unit_asset_tag_id: bt, after_unit_asset_tag_id: at,
 });
-it('SUC → REC grava REC', () => expect(subPositionMovementUpdate(row(1, 2))).toEqual({ tag_sub_position_id: 2 }));
-it('SUC → nenhuma grava nulo', () => expect(subPositionMovementUpdate(row(1, null))).toEqual({ tag_sub_position_id: null }));
+it('SUC → REC grava REC', () => expect(subPositionMovementUpdate(row(1, 2))).toEqual({ tag_sub_location_id: 2 }));
+it('SUC → nenhuma grava nulo', () => expect(subPositionMovementUpdate(row(1, null))).toEqual({ tag_sub_location_id: null }));
 it('iguais no mesmo setor: não toca', () => expect(subPositionMovementUpdate(row(1, 1))).toEqual({}));
 it('relatório antigo (vazios, mesmo setor): não toca', () => expect(subPositionMovementUpdate(row(null, null))).toEqual({}));
-it('mudou o setor: grava o destino, mesmo vazio', () => expect(subPositionMovementUpdate(row(null, null, 10, 11))).toEqual({ tag_sub_position_id: null }));
+it('mudou o setor: grava o destino, mesmo vazio', () => expect(subPositionMovementUpdate(row(null, null, 10, 11))).toEqual({ tag_sub_location_id: null }));
 it('destino sem setor informado: não conta como mudança', () => expect(subPositionMovementUpdate(row(null, null, 10, null))).toEqual({}));
 ```
 
-No teste do serviço, `updateOrderVisitAssetProcessingStatus('5', 5, '2')` com `is_moved: true` e SUC → nenhuma grava em `assets` `tag_sub_position_id: null`; com `is_moved: false` não grava em `assets`.
+No teste do serviço, `updateOrderVisitAssetProcessingStatus('5', 5, '2')` com `is_moved: true` e SUC → nenhuma grava em `assets` `tag_sub_location_id: null`; com `is_moved: false` não grava em `assets`.
 
-No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `tagSubPositionCode: 'SUC'`, incluído sem internet, gera `before…` e `after…` iguais a `'1'` / `'SUC'`; `updateOrderVisitAsset` com `{ after_tag_sub_position_id: 2 }` deixa `afterTagSubPositionId: '2'` no cache.
+No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `tagSubPositionCode: 'SUC'`, incluído sem internet, gera `before…` e `after…` iguais a `'1'` / `'SUC'`; `updateOrderVisitAsset` com `{ after_tag_sub_location_id: 2 }` deixa `afterTagSubPositionId: '2'` no cache.
 
 - [ ] **Passo 2:** rodar → falham.
 
@@ -219,11 +219,11 @@ No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `ta
 
 - [ ] **Passo 4: `visitsService`**
   - Mapear os quatro campos em `getOrderVisitAssets` e `getOrderVisitAssetById`.
-  - `addAssetToOrderVisit` e `changeOrderVisitAsset`: `before_` e `after_` = `asset.tag_sub_position_id`.
-  - `after_tag_sub_position_id` no tipo de `updateOrderVisitAsset` e em `REPORT_FIELDS` de `copyOrderVisitAssetReport`.
+  - `addAssetToOrderVisit` e `changeOrderVisitAsset`: `before_` e `after_` = `asset.tag_sub_location_id`.
+  - `after_tag_sub_location_id` no tipo de `updateOrderVisitAsset` e em `REPORT_FIELDS` de `copyOrderVisitAssetReport`.
   - Status 5: incluir no `select` os dois campos de sub posição e `before_unit_asset_tag_id`; aplicar `Object.assign(assetUpdates, subPositionMovementUpdate(ovaData))` **depois** do laço que remove nulos.
 
-- [ ] **Passo 5:** `manusIntegrationService`: `before_`/`after_tag_sub_position_id` = `vAssetData.tag_sub_position_id`. `offlineOps`: `after_tag_sub_position_id: 'afterTagSubPositionId'` em `OVA_FIELD_MAP`. `offlineFlowOps`: ids e códigos no item criado por `addAssetToOrderVisit` (e em `changeOrderVisitAsset`, se houver cópia local equivalente).
+- [ ] **Passo 5:** `manusIntegrationService`: `before_`/`after_tag_sub_location_id` = `vAssetData.tag_sub_location_id`. `offlineOps`: `after_tag_sub_location_id: 'afterTagSubPositionId'` em `OVA_FIELD_MAP`. `offlineFlowOps`: ids e códigos no item criado por `addAssetToOrderVisit` (e em `changeOrderVisitAsset`, se houver cópia local equivalente).
 
 - [ ] **Passo 6:** testes passam; verificação completa; commit — `feat(visita): grava e aplica a sub posição`
 
@@ -240,10 +240,10 @@ No `offlineFlowOps.test.ts`: ativo do catálogo com `tagSubPositionId: '1'`, `ta
 - [ ] **Passo 1: testes**
   - Regras: acrescentar `['afterSubPositionId', '2']` ao `it.each` de diferenças; `afterSubPositionId: ''` nos destinos existentes; origem com `beforeTagSubPositionId: '1'` e destino `'1'` é igual; sem sub posição continua completa.
   - Hook, com `origin.beforeTagSubPositionId: 'P1'`:
-    - ligar grava também `after_tag_sub_position_id: 'P1'`
+    - ligar grava também `after_tag_sub_location_id: 'P1'`
     - ligar com destino já em outro setor não pré-preenche a sub posição
-    - `handleAfterSubPositionChange('P2')` grava `{ after_tag_sub_position_id: 'P2' }`; com `''` grava `null`
-    - trocar cliente, unidade ou setor grava `after_tag_sub_position_id: null`
+    - `handleAfterSubPositionChange('P2')` grava `{ after_tag_sub_location_id: 'P2' }`; com `''` grava `null`
+    - trocar cliente, unidade ou setor grava `after_tag_sub_location_id: null`
     - descartar grava `null` e zera o estado
   - Tela: acrescentar `getAssetTagSubPositions` (resolve `[]`) ao `mockData`.
 

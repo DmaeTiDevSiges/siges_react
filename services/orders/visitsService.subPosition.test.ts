@@ -40,7 +40,7 @@ import { visitsService } from './visitsService';
 const written = (table: string) => mockWrites.find(w => w.table === table)?.payload;
 const moved = {
     is_moved: true, asset_id: 1, ov_id: 70, before_unit_asset_tag_id: 10, after_unit_asset_tag_id: 10,
-    before_tag_sub_position_id: 1, after_tag_sub_position_id: null,
+    before_tag_sub_location_id: 1, after_tag_sub_location_id: null,
 };
 
 beforeEach(() => {
@@ -54,7 +54,7 @@ describe('visitsService — sub posição', () => {
     it('aprovar movimentação SUC → nenhuma limpa a sub posição do ativo', async () => {
         mockOva = moved;
         await visitsService.updateOrderVisitAssetProcessingStatus('5', 5, '2');
-        expect(written('assets')).toMatchObject({ tag_sub_position_id: null });
+        expect(written('assets')).toMatchObject({ tag_sub_location_id: null });
     });
 
     it('sem movimentação não altera o ativo', async () => {
@@ -64,21 +64,21 @@ describe('visitsService — sub posição', () => {
     });
 
     it('incluir ativo na visita grava origem e destino', async () => {
-        mockAsset = { tag_sub_position_id: 1 };
+        mockAsset = { tag_sub_location_id: 1 };
         await visitsService.addAssetToOrderVisit('70', '1', '2');
-        expect(mockInsert.mock.calls[0][1]).toMatchObject({ before_tag_sub_position_id: 1, after_tag_sub_position_id: 1 });
+        expect(mockInsert.mock.calls[0][1]).toMatchObject({ before_tag_sub_location_id: 1, after_tag_sub_location_id: 1 });
     });
 
     it('trocar o ativo do relatório grava origem e destino do novo', async () => {
-        mockAsset = { tag_sub_position_id: 2 };
+        mockAsset = { tag_sub_location_id: 2 };
         await visitsService.changeOrderVisitAsset('5', '1', '2');
-        expect(written('orders_visits_assets')).toMatchObject({ before_tag_sub_position_id: 2, after_tag_sub_position_id: 2 });
+        expect(written('orders_visits_assets')).toMatchObject({ before_tag_sub_location_id: 2, after_tag_sub_location_id: 2 });
     });
 
     const viewRow = {
         id: 5, ov_id: 70, asset_id: 1, is_moved: true,
-        before_tag_sub_position_id: 1, after_tag_sub_position_id: 2,
-        before_tag_sub_position_code: 'SUC', after_tag_sub_position_code: 'REC',
+        before_tag_sub_location_id: 1, after_tag_sub_location_id: 2,
+        before_tag_sub_location_code: 'SUC', after_tag_sub_location_code: 'REC',
     };
 
     it('lista de ativos da visita traz os códigos (cartões e PDF da visita)', async () => {
@@ -95,7 +95,7 @@ describe('visitsService — sub posição', () => {
 
     const copy = async (source: Record<string, unknown>, target: Record<string, unknown> = {}) => {
         mockCopy = {
-            target: { id: 1, processing_id: 1, before_unit_asset_tag_id: 10, before_tag_sub_position_id: 2, ...target },
+            target: { id: 1, processing_id: 1, before_unit_asset_tag_id: 10, before_tag_sub_location_id: 2, ...target },
             source: { id: 9, processing_id: 3, is_moved: true, before_unit_asset_tag_id: 10, after_unit_asset_tag_id: 10, ...source },
         };
         await visitsService.copyOrderVisitAssetReport('1', '9', '3');
@@ -103,25 +103,25 @@ describe('visitsService — sub posição', () => {
     };
 
     it('copiar relatório sem troca de sub posição mantém a do ativo de destino', async () => {
-        expect(await copy({ before_tag_sub_position_id: 1, after_tag_sub_position_id: 1 })).toMatchObject({ after_tag_sub_position_id: 2 });
+        expect(await copy({ before_tag_sub_location_id: 1, after_tag_sub_location_id: 1 })).toMatchObject({ after_tag_sub_location_id: 2 });
     });
 
     it('copiar relatório antigo (sem sub posição) não limpa a do destino', async () => {
-        expect(await copy({ before_tag_sub_position_id: null, after_tag_sub_position_id: null })).toMatchObject({ after_tag_sub_position_id: 2 });
+        expect(await copy({ before_tag_sub_location_id: null, after_tag_sub_location_id: null })).toMatchObject({ after_tag_sub_location_id: 2 });
     });
 
     it('troca de sub posição feita na origem é copiada', async () => {
-        expect(await copy({ before_tag_sub_position_id: 1, after_tag_sub_position_id: 3 })).toMatchObject({ after_tag_sub_position_id: 3 });
+        expect(await copy({ before_tag_sub_location_id: 1, after_tag_sub_location_id: 3 })).toMatchObject({ after_tag_sub_location_id: 3 });
     });
 
     it('destino em outro Setor / Posição: vale o que a origem informou', async () => {
-        expect(await copy({ before_tag_sub_position_id: null, after_tag_sub_position_id: null, after_unit_asset_tag_id: 11 }))
-            .toMatchObject({ after_tag_sub_position_id: null });
+        expect(await copy({ before_tag_sub_location_id: null, after_tag_sub_location_id: null, after_unit_asset_tag_id: 11 }))
+            .toMatchObject({ after_tag_sub_location_id: null });
     });
 
     it('a origem do destino (before_*) não é sobrescrita', async () => {
-        const update = await copy({ before_tag_sub_position_id: 1, after_tag_sub_position_id: 3 });
-        expect(update).not.toHaveProperty('before_tag_sub_position_id');
+        const update = await copy({ before_tag_sub_location_id: 1, after_tag_sub_location_id: 3 });
+        expect(update).not.toHaveProperty('before_tag_sub_location_id');
         expect(update).not.toHaveProperty('before_unit_asset_tag_id');
     });
 });

@@ -22,8 +22,8 @@ export const subPositionOptions = (
 type DbId = number | string | null | undefined;
 
 export interface SubPositionMovementRow {
-    before_tag_sub_position_id?: DbId;
-    after_tag_sub_position_id?: DbId;
+    before_tag_sub_location_id?: DbId;
+    after_tag_sub_location_id?: DbId;
     before_unit_asset_tag_id?: DbId;
     after_unit_asset_tag_id?: DbId;
 }
@@ -33,12 +33,12 @@ export interface SubPositionMovementRow {
  * destino (inclusive vazio) se ela mudou ou se o Setor / Posição mudou; senão
  * não toca — relatório anterior à funcionalidade não apaga o valor do ativo.
  */
-export const subPositionMovementUpdate = (r: SubPositionMovementRow): { tag_sub_position_id?: number | null } => {
+export const subPositionMovementUpdate = (r: SubPositionMovementRow): { tag_sub_location_id?: number | null } => {
     const text = (v: DbId) => (v === null || v === undefined ? '' : String(v));
-    const after = text(r.after_tag_sub_position_id);
+    const after = text(r.after_tag_sub_location_id);
     const tagChanged = !!text(r.after_unit_asset_tag_id) && text(r.after_unit_asset_tag_id) !== text(r.before_unit_asset_tag_id);
-    if (!tagChanged && after === text(r.before_tag_sub_position_id)) return {};
-    return { tag_sub_position_id: after ? Number(after) : null };
+    if (!tagChanged && after === text(r.before_tag_sub_location_id)) return {};
+    return { tag_sub_location_id: after ? Number(after) : null };
 };
 
 /**
@@ -49,8 +49,8 @@ export const subPositionMovementUpdate = (r: SubPositionMovementRow): { tag_sub_
  */
 export const copiedSubPosition = (source: SubPositionMovementRow, target: SubPositionMovementRow): DbId => {
     const text = (v: DbId) => (v === null || v === undefined ? '' : String(v));
-    const sourceChanged = text(source.after_tag_sub_position_id) !== text(source.before_tag_sub_position_id);
+    const sourceChanged = text(source.after_tag_sub_location_id) !== text(source.before_tag_sub_location_id);
     const destinationTag = text(source.after_unit_asset_tag_id);
     const staysInPlace = !destinationTag || destinationTag === text(target.before_unit_asset_tag_id);
-    return !sourceChanged && staysInPlace ? target.before_tag_sub_position_id : source.after_tag_sub_position_id;
+    return !sourceChanged && staysInPlace ? target.before_tag_sub_location_id : source.after_tag_sub_location_id;
 };

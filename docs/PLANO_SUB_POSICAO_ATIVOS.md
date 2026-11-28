@@ -35,14 +35,14 @@ Se a lista crescer demais, dá para evoluir de A para B sem perder dados.
 Uma migration nova (e o `_DOWN`), aplicada manualmente no SQL Editor.
 
 1. Tabela `cfg_assets_tags_subs_locations`, com as colunas de `cfg_assets_tags_subs`: `id` (identity), `company_id`, `code`, `description`, `is_available` (padrão `true`), `is_deleted` (padrão `false`). RLS e grants iguais aos da tabela de Posições.
-2. `assets.tag_sub_position_id bigint` (nulo permitido, FK para a nova tabela, com índice).
-3. `orders_visits_assets.before_tag_sub_position_id` e `after_tag_sub_position_id` (mesmas regras).
-4. `v_assets`: acrescentar `tag_sub_position_id`, `tag_sub_position_code`, `tag_sub_position_description`.
+2. `assets.tag_sub_location_id bigint` (nulo permitido, FK para a nova tabela, com índice).
+3. `orders_visits_assets.before_tag_sub_location_id` e `after_tag_sub_location_id` (mesmas regras).
+4. `v_assets`: acrescentar `tag_sub_location_id`, `tag_sub_location_code`, `tag_sub_location_description`.
 5. `v_orders_visits_assets`: acrescentar o mesmo trio para `before_` e `after_`.
 
 Nas views, usar `CREATE OR REPLACE VIEW` com as colunas novas **no final** (há funções `RETURNS SETOF v_assets`). Partir da definição do **banco vivo**, não do `schema.sql`.
 
-Atenção ao nome: `tag_sub` já significa **Posição** no banco. Tudo que é novo usa `tag_sub_position`.
+Atenção ao nome: `tag_sub` já significa **Posição** no banco. Tudo que é novo usa `tag_sub_location`.
 
 ## Cadastro de sub posições
 
@@ -74,7 +74,7 @@ Na seção Movimentação (`AssetReportMovementSection`), campo opcional **Sub p
 | Importação IA (`manusIntegrationService`) | Idem |
 | `useReportMovement` | Ligar a chave pré-preenche com a origem; trocar cliente, unidade ou Setor / Posição limpa; desligar descarta |
 | `utils/assetReportRules` | Não é obrigatória; entra na comparação "destino igual à origem" |
-| Gravação e "copiar relatório" | Incluir `after_tag_sub_position_id`. Na cópia, se a origem não trocou a sub posição e o destino fica no Setor / Posição atual do ativo, ele mantém a própria |
+| Gravação e "copiar relatório" | Incluir `after_tag_sub_location_id`. Na cópia, se a origem não trocou a sub posição e o destino fica no Setor / Posição atual do ativo, ele mantém a própria |
 | Aplicação no ativo (`updateOrderVisitAssetProcessingStatus`, status 5) | Ver regra abaixo |
 
 **Regra de aplicação.** Hoje os valores nulos são descartados antes de atualizar o ativo. A sub posição é exceção: se a movimentação está marcada e a sub posição de destino **difere da origem**, ou o **Setor / Posição de destino mudou**, grava o destino, inclusive vazio (ativo saiu de SUC para uma posição sem sub posição). Caso contrário, não toca no ativo. Assim, relatórios antigos que não mudam o setor não apagam nada.
@@ -85,7 +85,7 @@ Trocar apenas de SUC para REC conta como movimentação.
 
 - Leitura da lista de sub posições incluída no cache (`offlineLayer`) e no pacote de campo (`fieldPackageService`).
 - `offlineFlowOps`: preencher origem e destino ao montar o relatório no aparelho.
-- `offlineOps`: mapear `after_tag_sub_position_id`.
+- `offlineOps`: mapear `after_tag_sub_location_id`.
 
 ## Exibição
 

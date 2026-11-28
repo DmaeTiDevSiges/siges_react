@@ -82,7 +82,7 @@ describe('useReportMovement', () => {
         expect(result.current.movedComments).toBe('');
         expect(saveNow).toHaveBeenCalledWith({
             is_moved: false, after_client_id: null, after_unit_id: null, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null,
-            after_tag_sub_position_id: null, after_status_id: null, after_priority_id: null, after_location: null, moved_comments: null,
+            after_tag_sub_location_id: null, after_status_id: null, after_priority_id: null, after_location: null, moved_comments: null,
         });
         expect(mockToast.info).toHaveBeenCalledWith('Movimentação desativada e dados de destino resetados');
     });
@@ -93,23 +93,23 @@ describe('useReportMovement', () => {
         act(() => result.current.handleAfterUnitChange('U9'));
         expect(result.current.afterUnitId).toBe('U9');
         expect(result.current.afterUnitAssetTagId).toBe('');
-        expect(saveNow).toHaveBeenLastCalledWith({ after_unit_id: 'U9', after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_position_id: null });
+        expect(saveNow).toHaveBeenLastCalledWith({ after_unit_id: 'U9', after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
         act(() => result.current.handleAfterClientChange('C9'));
         expect(result.current.afterClientId).toBe('C9');
         expect(result.current.afterUnitId).toBe('');
-        expect(saveNow).toHaveBeenLastCalledWith({ after_client_id: 'C9', after_unit_id: null, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_position_id: null });
+        expect(saveNow).toHaveBeenLastCalledWith({ after_client_id: 'C9', after_unit_id: null, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
     });
 
     it('setor: grava vínculo e ids de tag/subtag como texto; sem subtag ou nulo grava nulos', () => {
         const { result, saveNow } = setup();
         act(() => result.current.handleUnitAssetTagChange({ id: 'T9', description: 'S', asset_tag_id: 4, asset_tag_sub_id: 8 }));
         expect(result.current.afterUnitAssetTagId).toBe('T9');
-        expect(saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: 'T9', after_tag_id: '4', after_tag_sub_id: '8', after_tag_sub_position_id: null });
+        expect(saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: 'T9', after_tag_id: '4', after_tag_sub_id: '8', after_tag_sub_location_id: null });
         act(() => result.current.handleUnitAssetTagChange({ id: 'T8', description: 'S' }));
-        expect(saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: 'T8', after_tag_id: null, after_tag_sub_id: null, after_tag_sub_position_id: null });
+        expect(saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: 'T8', after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
         act(() => result.current.handleUnitAssetTagChange(null));
         expect(result.current.afterUnitAssetTagId).toBe('');
-        expect(saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_position_id: null });
+        expect(saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
     });
 
     it('destino completo exige cliente, unidade, setor, prioridade e situação (local é opcional)', () => {
@@ -128,7 +128,7 @@ describe('useReportMovement', () => {
     it('ligar pré-preenche a sub posição da origem', async () => {
         const { result, saveNow } = setup(originWithSub);
         await act(async () => { await result.current.handleToggleMoved(true); });
-        expect(saveNow.mock.calls[0][0]).toMatchObject({ after_tag_sub_position_id: 'P1' });
+        expect(saveNow.mock.calls[0][0]).toMatchObject({ after_tag_sub_location_id: 'P1' });
         expect(result.current.afterSubPositionId).toBe('P1');
     });
 
@@ -136,7 +136,7 @@ describe('useReportMovement', () => {
         const { result, saveNow } = setup(originWithSub);
         act(() => result.current.setAfterUnitAssetTagId('T9'));
         await act(async () => { await result.current.handleToggleMoved(true); });
-        expect(saveNow.mock.calls[0][0]).not.toHaveProperty('after_tag_sub_position_id');
+        expect(saveNow.mock.calls[0][0]).not.toHaveProperty('after_tag_sub_location_id');
         expect(result.current.afterSubPositionId).toBe('');
     });
 
@@ -144,9 +144,9 @@ describe('useReportMovement', () => {
         const { result, saveNow } = setup();
         act(() => result.current.handleAfterSubPositionChange('P2'));
         expect(result.current.afterSubPositionId).toBe('P2');
-        expect(saveNow).toHaveBeenLastCalledWith({ after_tag_sub_position_id: 'P2' });
+        expect(saveNow).toHaveBeenLastCalledWith({ after_tag_sub_location_id: 'P2' });
         act(() => result.current.handleAfterSubPositionChange(''));
-        expect(saveNow).toHaveBeenLastCalledWith({ after_tag_sub_position_id: null });
+        expect(saveNow).toHaveBeenLastCalledWith({ after_tag_sub_location_id: null });
     });
 
     it('trocar cliente, unidade ou setor limpa a sub posição na tela', () => {

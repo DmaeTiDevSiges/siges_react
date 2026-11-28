@@ -1583,10 +1583,10 @@ export const visitsService = {
                 beforeTagDescription: item.before_tag_description,
                 beforeTagSubDescription: item.before_tag_sub_description,
                 afterTagSubDescription: item.after_tag_sub_description,
-                beforeTagSubPositionId: item.before_tag_sub_position_id?.toString(),
-                afterTagSubPositionId: item.after_tag_sub_position_id?.toString(),
-                beforeTagSubPositionCode: item.before_tag_sub_position_code,
-                afterTagSubPositionCode: item.after_tag_sub_position_code,
+                beforeTagSubPositionId: item.before_tag_sub_location_id?.toString(),
+                afterTagSubPositionId: item.after_tag_sub_location_id?.toString(),
+                beforeTagSubPositionCode: item.before_tag_sub_location_code,
+                afterTagSubPositionCode: item.after_tag_sub_location_code,
                 beforeComments: item.before_comments,
                 afterComments: item.after_comments,
                 isMoved: item.is_moved,
@@ -1671,10 +1671,10 @@ export const visitsService = {
             movedComments: item.moved_comments,
             afterTagDescription: item.after_tag_description,
             afterTagSubDescription: item.after_tag_sub_description,
-            beforeTagSubPositionId: item.before_tag_sub_position_id?.toString(),
-            afterTagSubPositionId: item.after_tag_sub_position_id?.toString(),
-            beforeTagSubPositionCode: item.before_tag_sub_position_code,
-            afterTagSubPositionCode: item.after_tag_sub_position_code,
+            beforeTagSubPositionId: item.before_tag_sub_location_id?.toString(),
+            afterTagSubPositionId: item.after_tag_sub_location_id?.toString(),
+            beforeTagSubPositionCode: item.before_tag_sub_location_code,
+            afterTagSubPositionCode: item.after_tag_sub_location_code,
             imgUrl: item.before_img_files_names && item.before_img_files_names.length > 0
                 ? getPublicImageUrl(item.before_img_file_path || `companies/${item.o_company_id || item.company_id}/assets/${item.asset_id}`, item.before_img_files_names[0])
                 : undefined
@@ -1830,10 +1830,10 @@ export const visitsService = {
             afterTagId: data.after_tag_id?.toString(),
             beforeTagSubId: data.before_tag_sub_id?.toString(),
             afterTagSubId: data.after_tag_sub_id?.toString(),
-            beforeTagSubPositionId: data.before_tag_sub_position_id?.toString(),
-            afterTagSubPositionId: data.after_tag_sub_position_id?.toString(),
-            beforeTagSubPositionCode: data.before_tag_sub_position_code,
-            afterTagSubPositionCode: data.after_tag_sub_position_code,
+            beforeTagSubPositionId: data.before_tag_sub_location_id?.toString(),
+            afterTagSubPositionId: data.after_tag_sub_location_id?.toString(),
+            beforeTagSubPositionCode: data.before_tag_sub_location_code,
+            afterTagSubPositionCode: data.after_tag_sub_location_code,
             afterPriorityId: data.after_priority_id,
             clientId: data.client_id?.toString(),
             orderTypeId: orderTypeId,
@@ -1861,7 +1861,7 @@ export const visitsService = {
         after_unit_id: string;
         after_tag_id: string;
         after_tag_sub_id: string;
-        after_tag_sub_position_id: string | null;
+        after_tag_sub_location_id: string | null;
         after_priority_id: number;
         moved_comments: string;
         after_unit_asset_tag_id: string;
@@ -1900,13 +1900,13 @@ export const visitsService = {
             'before_comments', 'after_comments', 'has_recorder', 'before_recorder', 'after_recorder',
             'is_moved', 'moved_comments', 'after_status_id', 'after_status_at', 'after_priority_id',
             'after_client_id', 'after_unit_id', 'after_unit_asset_tag_id', 'after_tag_id', 'after_tag_sub_id',
-            'after_tag_sub_position_id',
+            'after_tag_sub_location_id',
             'after_location', 'maintenance_plan_id', 'maintenance_plan_progress',
         ];
 
         const [{ data: target, error: targetError }, { data: source, error: sourceError }] = await Promise.all([
-            supabase.from('orders_visits_assets').select('id, ov_id, asset_id, processing_id, before_unit_asset_tag_id, before_tag_sub_position_id').eq('id', targetId).single(),
-            supabase.from('orders_visits_assets').select(['id', 'processing_id', 'before_tag_sub_position_id', ...REPORT_FIELDS].join(', ')).eq('id', sourceId).single(),
+            supabase.from('orders_visits_assets').select('id, ov_id, asset_id, processing_id, before_unit_asset_tag_id, before_tag_sub_location_id').eq('id', targetId).single(),
+            supabase.from('orders_visits_assets').select(['id', 'processing_id', 'before_tag_sub_location_id', ...REPORT_FIELDS].join(', ')).eq('id', sourceId).single(),
         ]);
         if (targetError || !target) throw new Error('Relatório de destino não encontrado.');
         if (sourceError || !source) throw new Error('Relatório de origem não encontrado.');
@@ -1916,7 +1916,7 @@ export const visitsService = {
         // 1. Campos do relatório (sem fotos)
         const reportUpdate: Record<string, any> = { updated_at: now, updated_user_id: uid };
         REPORT_FIELDS.forEach(field => { reportUpdate[field] = (source as any)[field]; });
-        reportUpdate.after_tag_sub_position_id = copiedSubPosition(source as any, target);
+        reportUpdate.after_tag_sub_location_id = copiedSubPosition(source as any, target);
         const { error: updateError } = await supabase.from('orders_visits_assets').update(reportUpdate).eq('id', targetId);
         if (updateError) throw updateError;
 
@@ -2123,7 +2123,7 @@ export const visitsService = {
             // Verificamos a movimentação
             const { data: ovaData } = await supabase
                 .from('orders_visits_assets')
-                .select('is_moved, asset_id, ov_id, before_unit_asset_tag_id, before_tag_sub_position_id, after_tag_sub_position_id, after_status_id, after_unit_id, after_tag_id, after_tag_sub_id, after_unit_asset_tag_id, after_priority_id, moved_comments')
+                .select('is_moved, asset_id, ov_id, before_unit_asset_tag_id, before_tag_sub_location_id, after_tag_sub_location_id, after_status_id, after_unit_id, after_tag_id, after_tag_sub_id, after_unit_asset_tag_id, after_priority_id, moved_comments')
                 .eq('id', parseInt(id))
                 .single();
 
@@ -2421,7 +2421,7 @@ export const visitsService = {
             after_unit_asset_tag_id: asset.unit_asset_tag_id,
             after_tag_id: asset.tag_id,
             after_tag_sub_id: asset.tag_sub_id,
-            after_tag_sub_position_id: asset.tag_sub_position_id,
+            after_tag_sub_location_id: asset.tag_sub_location_id,
             after_status_id: asset.status_id,
             after_status_at: asset.status_at,
             after_priority_id: asset.priority_id,
@@ -2433,7 +2433,7 @@ export const visitsService = {
             before_unit_asset_tag_id: asset.unit_asset_tag_id,
             before_tag_id: asset.tag_id,
             before_tag_sub_id: asset.tag_sub_id,
-            before_tag_sub_position_id: asset.tag_sub_position_id,
+            before_tag_sub_location_id: asset.tag_sub_location_id,
             before_status_id: asset.status_id,
             before_status_at: asset.status_at,
             before_priority_id: asset.priority_id,
@@ -2595,7 +2595,7 @@ export const visitsService = {
             before_unit_id: asset.unit_id,
             before_tag_id: asset.tag_id,
             before_tag_sub_id: asset.tag_sub_id,
-            before_tag_sub_position_id: asset.tag_sub_position_id,
+            before_tag_sub_location_id: asset.tag_sub_location_id,
             before_status_id: asset.status_id,
             before_status_at: asset.status_at,
             before_priority_id: asset.priority_id,
@@ -2609,7 +2609,7 @@ export const visitsService = {
             after_unit_id: asset.unit_id,
             after_tag_id: asset.tag_id,
             after_tag_sub_id: asset.tag_sub_id,
-            after_tag_sub_position_id: asset.tag_sub_position_id,
+            after_tag_sub_location_id: asset.tag_sub_location_id,
             after_status_id: asset.status_id,
             after_status_at: asset.status_at,
             after_priority_id: asset.priority_id,
@@ -3342,10 +3342,10 @@ export const visitsService = {
                 afterTagDescription: item.after_tag_description || '',
                 beforeTagSubDescription: item.before_tag_sub_description || '',
                 afterTagSubDescription: item.after_tag_sub_description || '',
-                beforeTagSubPositionId: item.before_tag_sub_position_id?.toString(),
-                afterTagSubPositionId: item.after_tag_sub_position_id?.toString(),
-                beforeTagSubPositionCode: item.before_tag_sub_position_code,
-                afterTagSubPositionCode: item.after_tag_sub_position_code,
+                beforeTagSubPositionId: item.before_tag_sub_location_id?.toString(),
+                afterTagSubPositionId: item.after_tag_sub_location_id?.toString(),
+                beforeTagSubPositionCode: item.before_tag_sub_location_code,
+                afterTagSubPositionCode: item.after_tag_sub_location_code,
                 beforeStatusDescription: item.before_status_description || '',
                 afterStatusDescription: item.after_status_description || '',
                 beforeStatusAt: item.before_status_at,

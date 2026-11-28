@@ -938,7 +938,7 @@ describe('OrderVisitAssetReport — movimentação', () => {
         await click('confirmar Desligar movimentação');
         expect(mockAutosave.saveNow).toHaveBeenCalledWith({
             is_moved: false, after_client_id: null, after_unit_id: null, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null,
-            after_tag_sub_position_id: null, after_status_id: null, after_priority_id: null, after_location: null, moved_comments: null,
+            after_tag_sub_location_id: null, after_status_id: null, after_priority_id: null, after_location: null, moved_comments: null,
         });
         expect(mockToast.info).toHaveBeenCalledWith('Movimentação desativada e dados de destino resetados');
         expect(attr('moved')).toBe('false');
@@ -952,7 +952,7 @@ describe('OrderVisitAssetReport — movimentação', () => {
         await click('trocar cliente');
         expect(values()).toMatchObject({ clientId: 'C9', unitId: '', unitAssetTagId: '' });
         expect(mockAutosave.saveNow).toHaveBeenCalledWith({
-            after_client_id: 'C9', after_unit_id: null, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_position_id: null,
+            after_client_id: 'C9', after_unit_id: null, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null,
         });
     });
 
@@ -961,7 +961,7 @@ describe('OrderVisitAssetReport — movimentação', () => {
         await setup();
         await click('trocar unidade');
         expect(values()).toMatchObject({ clientId: 'C2', unitId: 'U9', unitAssetTagId: '' });
-        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ after_unit_id: 'U9', after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_position_id: null });
+        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ after_unit_id: 'U9', after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
     });
 
     it('escolher setor: grava o vínculo e os ids de tag e subtag como texto; limpar grava nulos', async () => {
@@ -969,10 +969,10 @@ describe('OrderVisitAssetReport — movimentação', () => {
         await setup();
         await click('escolher setor');
         expect(values().unitAssetTagId).toBe('T9');
-        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ after_unit_asset_tag_id: 'T9', after_tag_id: '4', after_tag_sub_id: '8', after_tag_sub_position_id: null });
+        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ after_unit_asset_tag_id: 'T9', after_tag_id: '4', after_tag_sub_id: '8', after_tag_sub_location_id: null });
         await click('limpar setor');
         expect(values().unitAssetTagId).toBe('');
-        expect(mockAutosave.saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_position_id: null });
+        expect(mockAutosave.saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
     });
 
     it('situação, prioridade, local e observação: situação/prioridade gravam na hora; local/observação entram na fila do autosave', async () => {

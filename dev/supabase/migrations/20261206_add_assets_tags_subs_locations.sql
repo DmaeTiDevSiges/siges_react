@@ -4,7 +4,7 @@
 -- Plano: docs/PLANO_SUB_POSICAO_ATIVOS.md
 --
 -- 1. Tabela cfg_assets_tags_subs_locations (lista única), com RLS e auditoria.
--- 2. assets.tag_sub_position_id e orders_visits_assets.before_/after_tag_sub_position_id.
+-- 2. assets.tag_sub_location_id e orders_visits_assets.before_/after_tag_sub_location_id.
 -- 3. v_assets e v_orders_visits_assets com as colunas novas NO FINAL
 --    (definições copiadas do banco vivo em 2026-11-27; sem DROP).
 --
@@ -51,21 +51,21 @@ ON CONFLICT (table_name) DO NOTHING;
 
 -- 2) Colunas --------------------------------------------------------------------
 ALTER TABLE public.assets
-    ADD COLUMN IF NOT EXISTS tag_sub_position_id bigint
+    ADD COLUMN IF NOT EXISTS tag_sub_location_id bigint
         REFERENCES public.cfg_assets_tags_subs_locations(id);
 
 ALTER TABLE public.orders_visits_assets
-    ADD COLUMN IF NOT EXISTS before_tag_sub_position_id bigint
+    ADD COLUMN IF NOT EXISTS before_tag_sub_location_id bigint
         REFERENCES public.cfg_assets_tags_subs_locations(id),
-    ADD COLUMN IF NOT EXISTS after_tag_sub_position_id bigint
+    ADD COLUMN IF NOT EXISTS after_tag_sub_location_id bigint
         REFERENCES public.cfg_assets_tags_subs_locations(id);
 
-CREATE INDEX IF NOT EXISTS idx_assets_tag_sub_position_id
-    ON public.assets (tag_sub_position_id);
-CREATE INDEX IF NOT EXISTS idx_ova_before_tag_sub_position_id
-    ON public.orders_visits_assets (before_tag_sub_position_id);
-CREATE INDEX IF NOT EXISTS idx_ova_after_tag_sub_position_id
-    ON public.orders_visits_assets (after_tag_sub_position_id);
+CREATE INDEX IF NOT EXISTS idx_assets_tag_sub_location_id
+    ON public.assets (tag_sub_location_id);
+CREATE INDEX IF NOT EXISTS idx_ova_before_tag_sub_location_id
+    ON public.orders_visits_assets (before_tag_sub_location_id);
+CREATE INDEX IF NOT EXISTS idx_ova_after_tag_sub_location_id
+    ON public.orders_visits_assets (after_tag_sub_location_id);
 
 -- 3) Views ----------------------------------------------------------------------
 CREATE OR REPLACE VIEW public.v_assets WITH (security_invoker = true) AS
@@ -137,9 +137,9 @@ CREATE OR REPLACE VIEW public.v_assets WITH (security_invoker = true) AS
     materials.code AS material_code,
     materials.description AS material_description,
     materials.unit AS material_unit,
-    assets.tag_sub_position_id,
-    sub_positions.code AS tag_sub_position_code,
-    sub_positions.description AS tag_sub_position_description
+    assets.tag_sub_location_id,
+    sub_locations.code AS tag_sub_location_code,
+    sub_locations.description AS tag_sub_location_description
    FROM public.assets
      LEFT JOIN public.units ON assets.unit_id = units.id
      LEFT JOIN public.clients ON assets.client_id = clients.id
@@ -152,7 +152,7 @@ CREATE OR REPLACE VIEW public.v_assets WITH (security_invoker = true) AS
      LEFT JOIN public.cfg_assets_priorities ON assets.priority_id = cfg_assets_priorities.id
      LEFT JOIN public.cfg_assets_couplings_models ON assets.coupling_model_id = cfg_assets_couplings_models.id
      LEFT JOIN public.materials ON assets.material_id = materials.id
-     LEFT JOIN public.cfg_assets_tags_subs_locations sub_positions ON assets.tag_sub_position_id = sub_positions.id
+     LEFT JOIN public.cfg_assets_tags_subs_locations sub_locations ON assets.tag_sub_location_id = sub_locations.id
   WHERE assets.is_deleted = false;
 
 CREATE OR REPLACE VIEW public.v_orders_visits_assets WITH (security_invoker = true) AS
@@ -259,12 +259,12 @@ CREATE OR REPLACE VIEW public.v_orders_visits_assets WITH (security_invoker = tr
     orders_visits_assets.maintenance_plan_progress,
     orders_visits_assets.has_recorder,
     cfg_assets_types.description AS asset_type_description,
-    orders_visits_assets.before_tag_sub_position_id,
-    before_sub_positions.code AS before_tag_sub_position_code,
-    before_sub_positions.description AS before_tag_sub_position_description,
-    orders_visits_assets.after_tag_sub_position_id,
-    after_sub_positions.code AS after_tag_sub_position_code,
-    after_sub_positions.description AS after_tag_sub_position_description
+    orders_visits_assets.before_tag_sub_location_id,
+    before_sub_locations.code AS before_tag_sub_location_code,
+    before_sub_locations.description AS before_tag_sub_location_description,
+    orders_visits_assets.after_tag_sub_location_id,
+    after_sub_locations.code AS after_tag_sub_location_code,
+    after_sub_locations.description AS after_tag_sub_location_description
    FROM public.orders_visits_assets
      LEFT JOIN public.v_orders_visits ON orders_visits_assets.ov_id = v_orders_visits.id
      LEFT JOIN public.v_orders ON orders_visits_assets.o_id = v_orders.id
@@ -286,8 +286,8 @@ CREATE OR REPLACE VIEW public.v_orders_visits_assets WITH (security_invoker = tr
      LEFT JOIN public.cfg_assets_priorities after_priorities ON orders_visits_assets.after_priority_id = after_priorities.id
      LEFT JOIN public.clients before_clients ON orders_visits_assets.before_client_id = before_clients.id
      LEFT JOIN public.clients after_clients ON orders_visits_assets.after_client_id = after_clients.id
-     LEFT JOIN public.cfg_assets_tags_subs_locations before_sub_positions ON orders_visits_assets.before_tag_sub_position_id = before_sub_positions.id
-     LEFT JOIN public.cfg_assets_tags_subs_locations after_sub_positions ON orders_visits_assets.after_tag_sub_position_id = after_sub_positions.id
+     LEFT JOIN public.cfg_assets_tags_subs_locations before_sub_locations ON orders_visits_assets.before_tag_sub_location_id = before_sub_locations.id
+     LEFT JOIN public.cfg_assets_tags_subs_locations after_sub_locations ON orders_visits_assets.after_tag_sub_location_id = after_sub_locations.id
   WHERE orders_visits_assets.is_deleted = false;
 
 NOTIFY pgrst, 'reload schema';
@@ -295,5 +295,5 @@ NOTIFY pgrst, 'reload schema';
 COMMIT;
 
 -- Conferência (rodar depois): as duas devem responder, com valores nulos.
---   SELECT id, tag_sub_position_id, tag_sub_position_code FROM public.v_assets LIMIT 1;
---   SELECT id, before_tag_sub_position_code, after_tag_sub_position_code FROM public.v_orders_visits_assets LIMIT 1;
+--   SELECT id, tag_sub_location_id, tag_sub_location_code FROM public.v_assets LIMIT 1;
+--   SELECT id, before_tag_sub_location_code, after_tag_sub_location_code FROM public.v_orders_visits_assets LIMIT 1;

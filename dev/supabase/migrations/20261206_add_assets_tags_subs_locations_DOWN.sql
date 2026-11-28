@@ -76,9 +76,9 @@ CREATE OR REPLACE VIEW public.v_assets WITH (security_invoker = true) AS
     materials.code AS material_code,
     materials.description AS material_description,
     materials.unit AS material_unit,
-    NULL::bigint AS tag_sub_position_id,
-    NULL::character varying AS tag_sub_position_code,
-    NULL::character varying AS tag_sub_position_description
+    NULL::bigint AS tag_sub_location_id,
+    NULL::character varying AS tag_sub_location_code,
+    NULL::character varying AS tag_sub_location_description
    FROM public.assets
      LEFT JOIN public.units ON assets.unit_id = units.id
      LEFT JOIN public.clients ON assets.client_id = clients.id
@@ -197,12 +197,12 @@ CREATE OR REPLACE VIEW public.v_orders_visits_assets WITH (security_invoker = tr
     orders_visits_assets.maintenance_plan_progress,
     orders_visits_assets.has_recorder,
     cfg_assets_types.description AS asset_type_description,
-    NULL::bigint AS before_tag_sub_position_id,
-    NULL::character varying AS before_tag_sub_position_code,
-    NULL::character varying AS before_tag_sub_position_description,
-    NULL::bigint AS after_tag_sub_position_id,
-    NULL::character varying AS after_tag_sub_position_code,
-    NULL::character varying AS after_tag_sub_position_description
+    NULL::bigint AS before_tag_sub_location_id,
+    NULL::character varying AS before_tag_sub_location_code,
+    NULL::character varying AS before_tag_sub_location_description,
+    NULL::bigint AS after_tag_sub_location_id,
+    NULL::character varying AS after_tag_sub_location_code,
+    NULL::character varying AS after_tag_sub_location_description
    FROM public.orders_visits_assets
      LEFT JOIN public.v_orders_visits ON orders_visits_assets.ov_id = v_orders_visits.id
      LEFT JOIN public.v_orders ON orders_visits_assets.o_id = v_orders.id
@@ -227,9 +227,9 @@ CREATE OR REPLACE VIEW public.v_orders_visits_assets WITH (security_invoker = tr
   WHERE orders_visits_assets.is_deleted = false;
 
 ALTER TABLE public.orders_visits_assets
-    DROP COLUMN IF EXISTS before_tag_sub_position_id,
-    DROP COLUMN IF EXISTS after_tag_sub_position_id;
-ALTER TABLE public.assets DROP COLUMN IF EXISTS tag_sub_position_id;
+    DROP COLUMN IF EXISTS before_tag_sub_location_id,
+    DROP COLUMN IF EXISTS after_tag_sub_location_id;
+ALTER TABLE public.assets DROP COLUMN IF EXISTS tag_sub_location_id;
 
 DELETE FROM public.cfg_audits_tables WHERE table_name = 'cfg_assets_tags_subs_locations';
 DROP TABLE IF EXISTS public.cfg_assets_tags_subs_locations;

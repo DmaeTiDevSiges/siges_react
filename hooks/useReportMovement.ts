@@ -47,7 +47,7 @@ export const useReportMovement = (
             after_unit_asset_tag_id: null,
             after_tag_id: null,
             after_tag_sub_id: null,
-            after_tag_sub_position_id: null,
+            after_tag_sub_location_id: null,
             after_status_id: null,
             after_priority_id: null,
             after_location: null,
@@ -91,7 +91,7 @@ export const useReportMovement = (
         const destinationTagId = afterUnitAssetTagId || asset?.beforeUnitAssetTagId;
         if (!afterSubPositionId && asset?.beforeTagSubPositionId && destinationTagId === asset.beforeUnitAssetTagId) {
             setAfterSubPositionId(asset.beforeTagSubPositionId);
-            updates.after_tag_sub_position_id = asset.beforeTagSubPositionId;
+            updates.after_tag_sub_location_id = asset.beforeTagSubPositionId;
         }
         await saveNow(updates);
     };
@@ -107,7 +107,7 @@ export const useReportMovement = (
             after_unit_asset_tag_id: null,
             after_tag_id: null,
             after_tag_sub_id: null,
-            after_tag_sub_position_id: null
+            after_tag_sub_location_id: null
         });
     };
 
@@ -115,7 +115,7 @@ export const useReportMovement = (
         setAfterUnitId(unitId);
         setAfterUnitAssetTagId('');
         setAfterSubPositionId('');
-        saveNow({ after_unit_id: unitId, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_position_id: null });
+        saveNow({ after_unit_id: unitId, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
     };
 
     const handleUnitAssetTagChange = (tag: UnitAssetTagOption | null) => {
@@ -125,13 +125,13 @@ export const useReportMovement = (
             after_unit_asset_tag_id: tag?.id || null,
             after_tag_id: tag?.asset_tag_id?.toString() || null,
             after_tag_sub_id: tag?.asset_tag_sub_id?.toString() || null,
-            after_tag_sub_position_id: null
+            after_tag_sub_location_id: null
         });
     };
 
     const handleAfterSubPositionChange = (subPositionId: string) => {
         setAfterSubPositionId(subPositionId);
-        saveNow({ after_tag_sub_position_id: subPositionId || null });
+        saveNow({ after_tag_sub_location_id: subPositionId || null });
     };
 
     const movementDestination = { afterClientId, afterUnitId, afterUnitAssetTagId, afterPriorityId, afterStatusId, afterLocation, afterSubPositionId };

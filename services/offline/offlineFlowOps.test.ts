@@ -465,7 +465,7 @@ describe('sub posição do ativo sem internet', () => {
     it('a escolha feita na movimentação aparece no relatório em cache', async () => {
         const store = createMemoryStore();
         await put(store, 'getOrderVisitAssetById', ['7'], { id: '7', ovId: '70' });
-        await OFFLINE_OPS.updateOrderVisitAsset.applyLocal(ctxOf(store), ['7', { after_tag_sub_position_id: 2 }]);
+        await OFFLINE_OPS.updateOrderVisitAsset.applyLocal(ctxOf(store), ['7', { after_tag_sub_location_id: 2 }]);
         expect(await read(store, 'getOrderVisitAssetById', ['7'])).toMatchObject({ afterTagSubPositionId: '2' });
     });
 });

@@ -37,15 +37,15 @@ describe('assetsService — sub posição', () => {
     };
 
     it('grava a sub posição escolhida', async () => {
-        expect(await update({ tagSubPositionId: '2' })).toMatchObject({ tag_sub_position_id: 2 });
+        expect(await update({ tagSubPositionId: '2' })).toMatchObject({ tag_sub_location_id: 2 });
     });
 
     it('vazio limpa a sub posição', async () => {
-        expect(await update({ tagSubPositionId: '' })).toMatchObject({ tag_sub_position_id: null });
+        expect(await update({ tagSubPositionId: '' })).toMatchObject({ tag_sub_location_id: null });
     });
 
     it('atualização parcial (foto) não mexe na sub posição', async () => {
-        expect(await update({ imgFileName: 'a.webp' })).not.toHaveProperty('tag_sub_position_id');
+        expect(await update({ imgFileName: 'a.webp' })).not.toHaveProperty('tag_sub_location_id');
     });
 
     const create = async (asset: Record<string, unknown>) => {
@@ -56,15 +56,15 @@ describe('assetsService — sub posição', () => {
     };
 
     it('inclui com a sub posição quando há Setor / Posição', async () => {
-        expect(await create({ unitAssetTagId: '8', tagSubPositionId: '2' })).toMatchObject({ tag_sub_position_id: 2 });
+        expect(await create({ unitAssetTagId: '8', tagSubPositionId: '2' })).toMatchObject({ tag_sub_location_id: 2 });
     });
 
     it('inclui sem sub posição quando não há Setor / Posição', async () => {
-        expect(await create({ tagSubPositionId: '2' })).toMatchObject({ tag_sub_position_id: null });
+        expect(await create({ tagSubPositionId: '2' })).toMatchObject({ tag_sub_location_id: null });
     });
 
     it('lê id, código e descrição no detalhe', async () => {
-        mockRow = { id: 1, tag_sub_position_id: 2, tag_sub_position_code: 'SUC', tag_sub_position_description: 'Sucção' };
+        mockRow = { id: 1, tag_sub_location_id: 2, tag_sub_location_code: 'SUC', tag_sub_location_description: 'Sucção' };
         const asset = await assetsService.getAssetById('1');
         expect(asset).toMatchObject({ tagSubPositionId: '2', tagSubPositionCode: 'SUC', tagSubPositionDescription: 'Sucção' });
     });
