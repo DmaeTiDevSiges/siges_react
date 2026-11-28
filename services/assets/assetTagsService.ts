@@ -147,7 +147,7 @@ export const assetTagsService = {
 
     // ── Asset Tag Sub Positions (Sub posições) ───────────────────
     async getAssetTagSubPositions(status: 'all' | 'active' | 'inactive' = 'all', search?: string): Promise<AssetTagSubPosition[]> {
-        let query = supabase.from('cfg_assets_tags_sub_positions').select('*').eq('is_deleted', false);
+        let query = supabase.from('cfg_assets_tags_subs_locations').select('*').eq('is_deleted', false);
         if (status === 'active') query = query.eq('is_available', true);
         if (status === 'inactive') query = query.eq('is_available', false);
         // Vírgula e parênteses são separadores do filtro `or` do PostgREST.
@@ -167,7 +167,7 @@ export const assetTagsService = {
 
     async createAssetTagSubPosition(item: Omit<AssetTagSubPosition, 'id'>): Promise<AssetTagSubPosition> {
         const { data, error } = await supabase
-            .from('cfg_assets_tags_sub_positions')
+            .from('cfg_assets_tags_subs_locations')
             .insert({ code: item.code, description: item.description, is_available: item.isAvailable })
             .select()
             .single();
@@ -183,7 +183,7 @@ export const assetTagsService = {
         if (item.isAvailable !== undefined) dbData.is_available = item.isAvailable;
 
         const { data, error } = await supabase
-            .from('cfg_assets_tags_sub_positions')
+            .from('cfg_assets_tags_subs_locations')
             .update(dbData)
             .eq('id', id)
             .select()

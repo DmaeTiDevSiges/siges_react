@@ -1,5 +1,5 @@
 -- ==============================================================================
--- Reverte 20261206_add_assets_tags_sub_positions.sql
+-- Reverte 20261206_add_assets_tags_subs_locations.sql
 -- Sem DROP VIEW: as colunas das views continuam existindo, sempre nulas (há
 -- funções RETURNS SETOF v_assets). APAGA os dados de sub posição.
 -- Publique antes uma versão do app sem a sub posição.
@@ -231,8 +231,8 @@ ALTER TABLE public.orders_visits_assets
     DROP COLUMN IF EXISTS after_tag_sub_position_id;
 ALTER TABLE public.assets DROP COLUMN IF EXISTS tag_sub_position_id;
 
-DELETE FROM public.cfg_audits_tables WHERE table_name = 'cfg_assets_tags_sub_positions';
-DROP TABLE IF EXISTS public.cfg_assets_tags_sub_positions;
+DELETE FROM public.cfg_audits_tables WHERE table_name = 'cfg_assets_tags_subs_locations';
+DROP TABLE IF EXISTS public.cfg_assets_tags_subs_locations;
 
 NOTIFY pgrst, 'reload schema';
 

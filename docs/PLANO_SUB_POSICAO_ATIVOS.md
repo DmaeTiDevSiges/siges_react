@@ -34,7 +34,7 @@ Se a lista crescer demais, dá para evoluir de A para B sem perder dados.
 
 Uma migration nova (e o `_DOWN`), aplicada manualmente no SQL Editor.
 
-1. Tabela `cfg_assets_tags_sub_positions`, com as colunas de `cfg_assets_tags_subs`: `id` (identity), `company_id`, `code`, `description`, `is_available` (padrão `true`), `is_deleted` (padrão `false`). RLS e grants iguais aos da tabela de Posições.
+1. Tabela `cfg_assets_tags_subs_locations`, com as colunas de `cfg_assets_tags_subs`: `id` (identity), `company_id`, `code`, `description`, `is_available` (padrão `true`), `is_deleted` (padrão `false`). RLS e grants iguais aos da tabela de Posições.
 2. `assets.tag_sub_position_id bigint` (nulo permitido, FK para a nova tabela, com índice).
 3. `orders_visits_assets.before_tag_sub_position_id` e `after_tag_sub_position_id` (mesmas regras).
 4. `v_assets`: acrescentar `tag_sub_position_id`, `tag_sub_position_code`, `tag_sub_position_description`.
