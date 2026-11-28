@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 
 const mockCalls: { method: string; args: unknown[] }[] = [];
 jest.mock('../../services/dataService', () => ({
@@ -65,12 +65,18 @@ describe.each([
         expect(saved('advancedOrdersFilters').responsibleTeamId).toEqual(['7']);
     });
 
-    it('passar pela aba de OS não apaga a equipe nem a aplica nas consultas de OS', async () => {
+    it('a aba de OS mostra o filtro EQ.RESPONSAVEL e mantém a equipe', async () => {
         const view = open('OS');
-        await waitFor(() => expect(mockCalls.length).toBeGreaterThan(0));
+        expect(await screen.findByText('EQ.RESPONSAVEL')).toBeInTheDocument();
+        expect(screen.queryByText('EQ.SOLICITANTE')).not.toBeInTheDocument();
         view.unmount();
         expect(saved('appliedOrdersFilters').responsibleTeamId).toEqual(['7']);
-        expect(JSON.stringify(mockCalls.map(c => c.args))).not.toContain('"responsibleTeamId":["7"]');
+        expect(saved('advancedOrdersFilters').responsibleTeamId).toEqual(['7']);
+    });
+
+    it('a aba de OS aplica a equipe escolhida nas consultas', async () => {
+        open('OS');
+        await waitFor(() => expect(JSON.stringify(mockCalls.map(c => c.args))).toContain('"responsibleTeamId":["7"]'));
     });
 
     it('filtros ocultos para prestador continuam sendo limpos', async () => {

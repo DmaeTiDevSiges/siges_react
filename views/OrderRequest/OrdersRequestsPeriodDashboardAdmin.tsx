@@ -17,7 +17,6 @@ import { OrderRequestCardListItem } from '../../components/orderRequests/OrderRe
 import { Avatar } from '../../components/ui/Avatar';
 import { useOrderFollow } from '../../hooks/useOrderFollow';
 import { OrdersVisitsDashboardAdmin } from '../Dashboards/OrdersVisitsDashboardAdmin';
-import { withoutVisitTeamFilter } from '../../utils/providerFilters';
 import { OrderVisit, OrderVisitTeam } from '../../types';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
 import { OrdersListPDFButton } from '../../components/reports/OrdersListPDFButton';
@@ -37,7 +36,7 @@ const PROVIDER_HIDDEN_FILTERS = [
     'systemParentId', 'systemId',
     'unitTypeParentId', 'unitTypeId',
     'orderObjectId', 'causeReasonId', 'orderPlanId',
-    'orderTeamId', 'responsibleTeamId',
+    'orderTeamId',
 ];
 const clearProviderHiddenFilters = (filters: OrderFilters): OrderFilters => ({
     ...filters,
@@ -244,20 +243,13 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
     });
 
     // Applied Filters State (Persisted to restore view on return)
-    const [savedAppliedFilters, setAppliedFilters] = useState<OrderFilters>(() => {
+    const [appliedFilters, setAppliedFilters] = useState<OrderFilters>(() => {
         try {
             const saved = localStorage.getItem('appliedOrdersFilters');
             const filters = saved ? JSON.parse(saved) : {};
             return isProviderMode ? clearProviderHiddenFilters(filters) : filters;
         } catch (e) { return {}; }
     });
-
-    // Filtros que as consultas desta tela usam. O que é gravado (e vai para a aba
-    // Visitas) é `savedAppliedFilters`.
-    const appliedFilters = useMemo(
-        () => (isProviderMode ? withoutVisitTeamFilter(savedAppliedFilters) : savedAppliedFilters),
-        [isProviderMode, savedAppliedFilters],
-    );
 
     // Control flag (Persisted)
     const [hasAppliedFilters, setHasAppliedFilters] = useState<boolean>(() => {
@@ -351,8 +343,8 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
     }, [advancedOrdersFilters]);
 
     useEffect(() => {
-        localStorage.setItem('appliedOrdersFilters', JSON.stringify(savedAppliedFilters));
-    }, [savedAppliedFilters]);
+        localStorage.setItem('appliedOrdersFilters', JSON.stringify(appliedFilters));
+    }, [appliedFilters]);
 
     useEffect(() => {
         localStorage.setItem('hasAppliedOrdersFilters', String(hasAppliedFilters));
@@ -792,7 +784,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
             ...overrideFilters,
             statusId: statusIdFromOverride ?? undefined,
             assetTagId: statusIdFromOverride ? undefined : ssAssetTagFromOverride,
-            ...(providerCompanyId ? { providerCompanyId, responsibleTeamId: [] } : {}),
+            ...(providerCompanyId ? { providerCompanyId } : {}),
             // Página de período: só OS (parent_id not null), todos os status,
             // limitadas ao range de requested_at do card de período,
             // em ordem crescente de requested_at (mais antigas primeiro).
@@ -1008,9 +1000,9 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
 
     // Persist Applied Query State
     useEffect(() => {
-        localStorage.setItem('appliedOrdersFilters', JSON.stringify(savedAppliedFilters));
+        localStorage.setItem('appliedOrdersFilters', JSON.stringify(appliedFilters));
         localStorage.setItem('hasAppliedOrdersFilters', String(hasAppliedFilters));
-    }, [savedAppliedFilters, hasAppliedFilters]);
+    }, [appliedFilters, hasAppliedFilters]);
 
     // Recover unitSubTypes if unitTypeParentId exists on mount (first entry only; cached later)
     useEffect(() => {
@@ -1148,7 +1140,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                         onSelectVisit={onSelectVisit || (() => { })}
                         currentFilters={advancedOrdersFilters}
                         onFiltersChange={setAdvancedOrdersFilters}
-                        appliedFilters={savedAppliedFilters}
+                        appliedFilters={appliedFilters}
                         onAppliedFiltersChange={setAppliedFilters}
                         searchQuery={searchQuery}
                         onSearchQueryChange={setSearchQuery}

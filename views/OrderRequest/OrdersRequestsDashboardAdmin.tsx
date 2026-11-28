@@ -8,7 +8,6 @@ import { usePermissions } from '../../contexts/PermissionsContext';
 import { useClientScope } from '../../hooks/useClientScope';
 import { systemsScopeOption } from '../../utils/clientScope';
 import { scheduleIdleTask } from '../../utils/scheduleIdleTask';
-import { withoutVisitTeamFilter } from '../../utils/providerFilters';
 import { Select } from '../../components/ui/Select';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { IconButton } from '../../components/ui/IconButton';
@@ -45,7 +44,7 @@ const PROVIDER_HIDDEN_FILTERS = [
     'systemParentId', 'systemId',
     'unitTypeParentId', 'unitTypeId',
     'orderObjectId', 'causeReasonId', 'orderPlanId',
-    'orderTeamId', 'responsibleTeamId',
+    'orderTeamId',
 ];
 const clearProviderHiddenFilters = (filters: OrderFilters): OrderFilters => ({
     ...filters,
@@ -343,20 +342,13 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
     });
 
     // Applied Filters State (Persisted to restore view on return)
-    const [savedAppliedFilters, setAppliedFilters] = useState<OrderFilters>(() => {
+    const [appliedFilters, setAppliedFilters] = useState<OrderFilters>(() => {
         try {
             const saved = localStorage.getItem('appliedOrdersFilters');
             const filters = saved ? JSON.parse(saved) : {};
             return isProviderMode ? clearProviderHiddenFilters(filters) : filters;
         } catch (e) { return {}; }
     });
-
-    // Filtros que as consultas desta tela usam. O que é gravado (e vai para a aba
-    // Visitas) é `savedAppliedFilters`.
-    const appliedFilters = useMemo(
-        () => (isProviderMode ? withoutVisitTeamFilter(savedAppliedFilters) : savedAppliedFilters),
-        [isProviderMode, savedAppliedFilters],
-    );
 
     // Control flag (Persisted)
     const [hasAppliedFilters, setHasAppliedFilters] = useState<boolean>(() => {
@@ -450,8 +442,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
     }, [advancedOrdersFilters]);
 
     useEffect(() => {
-        localStorage.setItem('appliedOrdersFilters', JSON.stringify(savedAppliedFilters));
-    }, [savedAppliedFilters]);
+        localStorage.setItem('appliedOrdersFilters', JSON.stringify(appliedFilters));
+    }, [appliedFilters]);
 
     useEffect(() => {
         localStorage.setItem('hasAppliedOrdersFilters', String(hasAppliedFilters));
@@ -973,7 +965,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
             statusId: statusIdFromOverride ?? undefined,
             period: statusIdFromOverride ? undefined : (periodFromOverride ?? undefined),
             assetTagId: statusIdFromOverride ? undefined : ssAssetTagFromOverride,
-            ...(providerCompanyId ? { providerCompanyId, responsibleTeamId: [] } : {}),
+            ...(providerCompanyId ? { providerCompanyId } : {}),
         };
         delete ordersListFilters.osAssetTagId;
 
@@ -1346,9 +1338,9 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
 
     // Persist Applied Query State
     useEffect(() => {
-        localStorage.setItem('appliedOrdersFilters', JSON.stringify(savedAppliedFilters));
+        localStorage.setItem('appliedOrdersFilters', JSON.stringify(appliedFilters));
         localStorage.setItem('hasAppliedOrdersFilters', String(hasAppliedFilters));
-    }, [savedAppliedFilters, hasAppliedFilters]);
+    }, [appliedFilters, hasAppliedFilters]);
 
     // Recover unitSubTypes if unitTypeParentId exists on mount (first entry only; cached later)
     useEffect(() => {
@@ -1484,7 +1476,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                         onSelectVisit={onSelectVisit || (() => { })}
                         currentFilters={advancedOrdersFilters}
                         onFiltersChange={setAdvancedOrdersFilters}
-                        appliedFilters={savedAppliedFilters}
+                        appliedFilters={appliedFilters}
                         onAppliedFiltersChange={setAppliedFilters}
                         searchQuery={searchQuery}
                         onSearchQueryChange={setSearchQuery}
