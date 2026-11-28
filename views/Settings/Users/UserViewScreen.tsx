@@ -6,6 +6,8 @@ import { dataService } from '../../../services/dataService';
 import { UserAvatar, UserStatus as AvatarStatus } from '../../../components/ui/UserAvatar';
 import { IconButton } from '../../../components/ui/IconButton';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { useJobDirectory } from '../../../hooks/useJobDirectory';
+import { jobOfUser } from '../../../utils/companyJobs';
 
 interface UserViewScreenProps {
     user: User;
@@ -14,6 +16,7 @@ interface UserViewScreenProps {
 }
 
 export const UserViewScreen: React.FC<UserViewScreenProps> = ({ user, onBack, onEdit }) => {
+    const job = jobOfUser(useJobDirectory(), user.id);
     const userStatus: AvatarStatus = user.isAvailable
         ? (user.ovIdInProgress && Number(user.ovIdInProgress) > 0 ? 'busy' : 'available')
         : 'unavailable';
@@ -106,8 +109,13 @@ export const UserViewScreen: React.FC<UserViewScreenProps> = ({ user, onBack, on
                         />
                         <InfoRow
                             icon="badge"
-                            label="Perfil / Cargo"
+                            label="Perfil de Acesso"
                             value={user.profileName || 'N/A'}
+                        />
+                        <InfoRow
+                            icon="work"
+                            label="Cargo"
+                            value={job ? `${job.code} - ${job.description}` : 'N/A'}
                         />
                         <InfoRow
                             icon="supervisor_account"

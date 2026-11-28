@@ -1229,6 +1229,10 @@ export const usersService = {
             updateData.is_team_leader = user.isTeamLeader;
         }
 
+        if (user.companyJobId !== undefined) {
+            updateData.company_job_id = user.companyJobId ? parseInt(user.companyJobId) : null;
+        }
+
         const { error: updateError } = await supabase
             .from('users')
             .update(updateData)

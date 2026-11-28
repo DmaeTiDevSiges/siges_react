@@ -27,6 +27,9 @@ import { useUiVersion } from '../../contexts/UiVersionContext';
 import { ProfileRankingTab } from './components/ProfileRankingTab';
 import { ProfileSignatureTab } from './components/ProfileSignatureTab';
 import { ProfileToolsTab } from './components/ProfileToolsTab';
+import { useQueryClient } from '@tanstack/react-query';
+import { ProfileJobField } from './ProfileJobField';
+import { jobIdToSave } from '../../utils/companyJobs';
 
 const DesignKitScreen = React.lazy(() => import('../Dev/DesignKitScreen').then(m => ({ default: m.DesignKitScreen })));
 
@@ -94,6 +97,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
     const [teamId, setTeamId] = useState('');
     const [companyId, setCompanyId] = useState('');
     const [isTeamLeader, setIsTeamLeader] = useState(false);
+    // Cargo: `undefined` = não mexeu (o campo mostra o atual).
+    const queryClient = useQueryClient();
+    const [jobSelection, setJobSelection] = useState<string | undefined>(undefined);
     const [profiles, setProfiles] = useState<Profile[]>([]);
     const [companies, setCompanies] = useState<import('../../types').Company[]>([]);
     const [teams, setTeams] = useState<import('../../types').Team[]>([]);
@@ -205,6 +211,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
         };
 
         loadLoggedUserAndPermissions();
+
+        setJobSelection(undefined);
 
         if (initialUser) {
             setUser(initialUser);
@@ -341,6 +349,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
         setCompanyId(newCompanyId);
         setProfileId('');
         setTeamId('');
+        setJobSelection('');
         if (newCompanyId) {
             try {
                 const [profilesData, teamsData] = await Promise.all([
@@ -400,10 +409,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 isTeamLeader,
                 shiftStart: shiftStart,
                 shiftEnd: shiftEnd,
-                statusId: statusId ? parseInt(statusId) : undefined
+                statusId: statusId ? parseInt(statusId) : undefined,
+                companyJobId: jobIdToSave(jobSelection, isAdmin)
             }, (progress) => {
                 setUploadProgress(progress);
             });
+
+            // Cargo ou empresa podem ter mudado (o banco limpa o cargo de outra empresa).
+            await queryClient.invalidateQueries({ queryKey: ['company-jobs'] });
+            setJobSelection(undefined);
 
             if (shouldUpdateVehicle) {
                 await dataService.updateUserVehicle(user.uuid, currentVehicle?.id || null);
@@ -1107,6 +1121,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                             disabled={!isEditing || !canEditTeamAndVehicle}
                                             options={teams.map(t => ({ value: t.id, label: t.name }))}
                                         />
+                                        <ProfileJobField
+                                            userId={user?.id || ''}
+                                            companyId={companyId}
+                                            value={jobSelection}
+                                            onChange={setJobSelection}
+                                            disabled={!isEditing || !isAdmin}
+                                        />
                                         <div>
                                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide block mb-1.5">Líder de Equipe</label>
                                             <div className="flex items-center justify-between h-10">
@@ -1328,6 +1349,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         }}
                         onCancel={() => {
                             setVehicleChanged(false);
+                            setJobSelection(undefined);
                             setIsEditing(false);
                         }}
                         isSaving={saving}

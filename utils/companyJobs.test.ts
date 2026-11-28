@@ -1,5 +1,14 @@
-import { jobById, jobOfMember, jobOfUser, nameWithCode } from './companyJobs';
+import { jobById, jobIdToSave, jobOfMember, jobOfUser, nameWithCode } from './companyJobs';
 import type { JobDirectory } from '../types';
+
+describe('jobIdToSave', () => {
+    it('não envia companyJobId se o campo não foi alterado', () => expect(jobIdToSave(undefined, true)).toBeUndefined());
+    it('envia a escolha do admin, inclusive "Nenhum"', () => {
+        expect(jobIdToSave('', true)).toBe('');
+        expect(jobIdToSave('2', true)).toBe('2');
+    });
+    it('quem não é admin nunca envia', () => expect(jobIdToSave('2', false)).toBeUndefined());
+});
 
 const dir: JobDirectory = {
     jobs: [

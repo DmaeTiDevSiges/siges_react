@@ -21,3 +21,7 @@ export const jobOfMember = (
     member.companyJobId === undefined ? jobOfUser(dir, member.userId) : jobById(dir, member.companyJobId);
 
 export const nameWithCode = (name: string, code?: string): string => (code ? `${name} (${code})` : name);
+
+/** O cargo só é enviado quando um admin mexeu no campo: salvar o perfil não pode apagá-lo. */
+export const jobIdToSave = (selection: string | undefined, isAdmin: boolean): string | undefined =>
+    isAdmin ? selection : undefined;

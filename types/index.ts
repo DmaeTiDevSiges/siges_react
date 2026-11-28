@@ -220,6 +220,8 @@ export interface User {
   companyId?: string;
   departmentId?: string;
   profileId?: string;
+  /** Só na gravação do perfil: '' remove o cargo. O cargo atual vem do diretório de cargos. */
+  companyJobId?: string;
   teamIsEvaluable?: boolean;
 
   // Signature
