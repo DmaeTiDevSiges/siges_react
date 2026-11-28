@@ -183,6 +183,12 @@ export const UnitAssetTagAvailableDetails: React.FC<UnitAssetTagAvailableDetails
                                 <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-tight">
                                     {formatDateInBrazil(assetTag?.last_reported_at || Date.now(), 'dateTime', 'pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} h
                                 </span>
+                                {assetTag?.last_report_is_offline && assetTag.last_report_arrived_at && (
+                                    <span className="mt-1 inline-flex items-center gap-1 self-start rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                        <span className="material-symbols-outlined text-[12px]" aria-hidden="true">cloud_upload</span>
+                                        {`Enviado sem internet · chegou em ${formatDateInBrazil(assetTag.last_report_arrived_at, 'date', 'pt-BR', { day: '2-digit', month: '2-digit' })} às ${formatDateInBrazil(assetTag.last_report_arrived_at, 'time', 'pt-BR', { hour: '2-digit', minute: '2-digit' })}`}
+                                    </span>
+                                )}
                             </div>
                         </div>
                         

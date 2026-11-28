@@ -47,6 +47,7 @@ describe('disponibilidade sem internet', () => {
         expect(await api.getUnitAssetTagCascadeInfo('8')).toEqual({ underCascade: false, cascadeRootName: null });
         expect(await api.getAssetsUnavailableReasons()).toEqual([{ id: 2, description: 'Queimado' }]);
         expect(await api.getMovedAssetsByUnitAssetTagId('8')).toEqual([]);
+        expect(await api.getUnits('all')).toEqual([expect.objectContaining({ id: '13', description: 'EBAP 10' })]);
     });
 
     it('informe na fila aparece nas telas, inclusive depois de novo download', async () => {

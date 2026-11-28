@@ -1,10 +1,12 @@
 /** Caracterização: o que o serviço devolve para as telas de unidade/setor (online). */
 const mockTables: Record<string, any> = {};
+const mockErrors: Record<string, Error> = {};
 jest.mock('../core/supabase', () => ({
     supabase: {
         from: (table: string) => {
             let single = false;
             const result = () => {
+                if (mockErrors[table]) return { data: null, error: mockErrors[table] };
                 const rows = mockTables[table] ?? [];
                 return { data: single ? rows[0] ?? null : rows, error: null };
             };
@@ -33,6 +35,8 @@ const node = {
 };
 
 beforeEach(() => {
+    delete mockErrors.assets_available;
+    mockTables.assets_available = [];
     mockTables.cfg_units_assets_tags = [node];
     mockTables.cfg_assets_unavailable_reasons = [{ id: 2, description: 'Queimado' }];
     mockTables.users = [{ id: 5, name_short: 'José' }];
@@ -64,5 +68,17 @@ describe('dados de setor para as telas', () => {
         expect(await assetTagsService.getUnitAssetTagItemById('8')).toMatchObject({
             client_id: 4, client_name: 'DMAE', isAvailable: false, last_reported_image: 'img:p/f.webp', unit_latitude: 1, unit_longitude: 2,
         });
+    });
+
+    it('detalhe diz se o último informe foi feito sem internet', async () => {
+        mockTables.v_units_assets_tags = [{ ...node, last_asset_available_id: 55 }];
+        mockTables.assets_available = [{ is_offline: true, created_at: '2026-11-28 12:00:00' }];
+        expect(await assetTagsService.getUnitAssetTagItemById('8')).toMatchObject({ last_report_is_offline: true, last_report_arrived_at: '2026-11-28 12:00:00' });
+    });
+
+    it('banco sem a coluna (migration não aplicada): detalhe continua funcionando', async () => {
+        mockTables.v_units_assets_tags = [{ ...node, last_asset_available_id: 55 }];
+        mockErrors.assets_available = new Error('column is_offline does not exist');
+        expect(await assetTagsService.getUnitAssetTagItemById('8')).toMatchObject({ isAvailable: false, last_report_is_offline: false, last_report_arrived_at: null });
     });
 });

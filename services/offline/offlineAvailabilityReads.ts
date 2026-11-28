@@ -65,6 +65,7 @@ interface BaseRead {
 
 const BASE_READS: Record<string, BaseRead> = {
     getUnitById: { unit: () => '', read: (b, a) => unitFromBase(b, a[0]) },
+    getUnits: { unit: () => '', read: b => b.units.map(u => unitFromBase(b, String(u.id))) },
     getAssetsUnavailableReasons: { unit: () => '', read: b => b.reasons },
     getUnitAssetTags: { unit: (_b, a) => String(a[0]), read: (b, a) => unitTagGroupsFromBase(b, String(a[0])) },
     getUnitAssetTagsItems: { unit: (_b, a) => String(a[0]), read: (b, a) => unitTagItemsFromBase(b, String(a[0]), String(a[1])) },

@@ -339,7 +339,17 @@ export const assetTagsService = {
             clientName = clientData?.name ?? null;
         }
 
-        return mapUnitAssetTagDetail(item, unitData, clientName);
+        // Último informe feito sem internet (migration 20261207; sem ela, segue sem o selo).
+        const { data: lastReport, error: lastReportError } = item.last_asset_available_id
+            ? await supabase.from('assets_available').select('is_offline, created_at').eq('id', item.last_asset_available_id).single()
+            : { data: null, error: null };
+        const offline = !lastReportError && lastReport?.is_offline === true;
+
+        return {
+            ...mapUnitAssetTagDetail(item, unitData, clientName),
+            last_report_is_offline: offline,
+            last_report_arrived_at: offline ? lastReport.created_at : null,
+        };
     },
 
     async updateUnitAssetTagAvailability(id: string, payload: { 

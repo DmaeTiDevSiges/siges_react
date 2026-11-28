@@ -10,6 +10,7 @@ export const server = {
     getUnitAvailabilityBase: jest.fn(async () => base()),
     getUnitAvailabilityStatus: jest.fn(async () => { const b = base(); return { tagViews: b.tagViews, nodes: b.nodes, links: b.links }; }),
     getUnitById: jest.fn(async () => null),
+    getUnits: jest.fn(async () => []),
     getUnitAssetTags: jest.fn(async () => []),
     getUnitAssetTagsItems: jest.fn(async () => []),
     getUnitAssetTagItemById: jest.fn(async () => null),
