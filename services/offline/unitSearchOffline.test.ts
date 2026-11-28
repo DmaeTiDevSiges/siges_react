@@ -14,6 +14,7 @@ jest.mock('./offlineSync', () => ({
 jest.mock('../core/supabase', () => ({ supabase: {}, readStoredSessionUserId: async () => 'uuid-1' }));
 jest.mock('../core/networkService', () => ({ networkService: { subscribe: () => () => {}, isInitialized: () => false, isConnected: () => true } }));
 jest.mock('../media/imageCompressionService', () => ({ compressAndGenerateVariants: jest.fn() }));
+jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: () => '' }));
 jest.mock('sonner', () => ({ toast: { warning: jest.fn(), info: jest.fn(), error: jest.fn(), success: jest.fn() } }));
 jest.mock('../dataService', () => ({ dataService: require('./unitSearchOffline.fixture').api }));
 

@@ -8,7 +8,7 @@ import { getOfflineStore, isOfflineSupported, isOnline } from './offlineConfig';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { prepareFieldPackage } from './fieldPackageService';
 import { getOfflineSyncState, hasUnsentForScope, subscribeOfflineSync } from './offlineSync';
-import { downloadMaterialsCatalog, downloadUnitAssets, downloadVehiclesCatalog, removeCatalog, unitAssetsCatalogKey, downloadUnitSearchBase } from './offlineCatalogDownload';
+import { downloadMaterialsCatalog, downloadUnitAssets, downloadVehiclesCatalog, removeCatalog, unitAssetsCatalogKey, downloadUnitSearchBase, downloadAvailabilityBase } from './offlineCatalogDownload';
 import {
     assetTypesToFetch,
     emptyAutoSyncSaved,
@@ -207,6 +207,13 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
         tasks.push(async () => {
             await downloadUnitSearchBase();
             saved.unitSearchAt = Date.now();
+        });
+    }
+    const availabilityDue = saved.availabilityAt === undefined || now - saved.availabilityAt >= USERS_MAX_AGE_MS;
+    if (availabilityDue || trigger === 'reconnect') {
+        tasks.push(async () => {
+            await downloadAvailabilityBase(!availabilityDue);
+            if (availabilityDue) saved.availabilityAt = Date.now();
         });
     }
     tasks.push(

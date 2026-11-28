@@ -43,6 +43,8 @@ export interface AutoSyncSaved {
     usersAt?: number;
     /** Último download da base da pesquisa de unidades. */
     unitSearchAt?: number;
+    /** Último download completo da base de disponibilidade. */
+    availabilityAt?: number;
     versions: {
         units: Record<string, string>;
         assetTypes: Record<string, string>;

@@ -28,6 +28,7 @@ jest.mock('../core/supabase', () => ({ supabase: {}, readStoredSessionUserId: as
 jest.mock('../core/networkService', () => ({ networkService: { subscribe: () => () => {}, isInitialized: () => false, isConnected: () => true } }));
 // Compressão de imagem usa import.meta (Vite): fora destes testes.
 jest.mock('../media/imageCompressionService', () => ({ compressAndGenerateVariants: jest.fn() }));
+jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: () => '' }));
 jest.mock('sonner', () => ({ toast: { warning: jest.fn(), info: jest.fn(), error: jest.fn(), success: jest.fn() } }));
 
 import { installOfflineLayer } from './offlineLayer';

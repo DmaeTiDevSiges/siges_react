@@ -24,6 +24,7 @@ import {
 import { readStoredSessionUserId } from '../core/supabase';
 import { networkService } from '../core/networkService';
 import { createOfflineSavedNotice } from './offlineSavedNotice';
+import { installAvailabilityReads } from './offlineAvailabilityReads';
 
 /**
  * Camada offline instalada sobre o dataService (F1).
@@ -382,6 +383,7 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
     if ((target as any).__offlineLayerInstalled) return;
     Object.defineProperty(target, '__offlineLayerInstalled', { value: true });
     setOfflineOpsStore(getOfflineStore());
+    installAvailabilityReads(target);
     networkService.subscribe(s => savedNotice.connectionChanged(s.isConnected));
     registerOfflineOps(OFFLINE_FILE_OPS);
     registerOfflineOps(OFFLINE_FLOW_OPS);
