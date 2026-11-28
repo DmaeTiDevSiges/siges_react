@@ -1,0 +1,71 @@
+const mockWrites: { table: string; op: string; payload: any }[] = [];
+let mockOva: any = {};
+let mockAsset: any = {};
+
+jest.mock('../core/supabase', () => ({
+    supabase: {
+        from: (table: string) => {
+            let columns = '';
+            const result = () => {
+                if (table === 'orders_visits_assets') return { data: columns.includes('is_moved') ? mockOva : { ov_id: 70, asset_id: 1 }, error: null };
+                if (table === 'v_assets' || table === 'assets') return { data: mockAsset, error: null };
+                if (table === 'v_orders_visits') return { data: { o_id: 40, op_id: 99, ov_ended_at: '2026-11-20T17:00:00' }, error: null };
+                return { data: [], error: null };
+            };
+            const write = (op: string) => (payload: any) => { mockWrites.push({ table, op, payload }); return q; };
+            const q: any = {
+                select: (c = '') => { columns = c; return q; }, eq: () => q, single: () => q,
+                insert: write('insert'), update: write('update'),
+                then: (ok: any, fail: any) => Promise.resolve(result()).then(ok, fail),
+            };
+            return q;
+        },
+    },
+}));
+const mockInsert = jest.fn();
+jest.mock('../core/offlineUuidInsert', () => ({ insertWithOfflineUuid: (...a: unknown[]) => mockInsert(...a) }));
+jest.mock('../media/r2Service', () => ({ r2Service: {} }));
+jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: jest.fn() }));
+jest.mock('./ordersService', () => ({ ordersService: {} }));
+jest.mock('./vehicleRentalService', () => ({ vehicleRentalService: {} }));
+
+import { visitsService } from './visitsService';
+
+const written = (table: string) => mockWrites.find(w => w.table === table)?.payload;
+const moved = {
+    is_moved: true, asset_id: 1, ov_id: 70, before_unit_asset_tag_id: 10, after_unit_asset_tag_id: 10,
+    before_tag_sub_position_id: 1, after_tag_sub_position_id: null,
+};
+
+beforeEach(() => {
+    mockWrites.length = 0; mockInsert.mockReset(); mockOva = {}; mockAsset = {};
+    jest.restoreAllMocks();
+    jest.spyOn(visitsService, 'getOrderVisitIdByAssetId').mockResolvedValue(null);
+    jest.spyOn(visitsService, 'updateVisitAssetsAmount').mockResolvedValue(undefined);
+});
+
+describe('visitsService — sub posição', () => {
+    it('aprovar movimentação SUC → nenhuma limpa a sub posição do ativo', async () => {
+        mockOva = moved;
+        await visitsService.updateOrderVisitAssetProcessingStatus('5', 5, '2');
+        expect(written('assets')).toMatchObject({ tag_sub_position_id: null });
+    });
+
+    it('sem movimentação não altera o ativo', async () => {
+        mockOva = { ...moved, is_moved: false };
+        await visitsService.updateOrderVisitAssetProcessingStatus('5', 5, '2');
+        expect(written('assets')).toBeUndefined();
+    });
+
+    it('incluir ativo na visita grava origem e destino', async () => {
+        mockAsset = { tag_sub_position_id: 1 };
+        await visitsService.addAssetToOrderVisit('70', '1', '2');
+        expect(mockInsert.mock.calls[0][1]).toMatchObject({ before_tag_sub_position_id: 1, after_tag_sub_position_id: 1 });
+    });
+
+    it('trocar o ativo do relatório grava origem e destino do novo', async () => {
+        mockAsset = { tag_sub_position_id: 2 };
+        await visitsService.changeOrderVisitAsset('5', '1', '2');
+        expect(written('orders_visits_assets')).toMatchObject({ before_tag_sub_position_id: 2, after_tag_sub_position_id: 2 });
+    });
+});

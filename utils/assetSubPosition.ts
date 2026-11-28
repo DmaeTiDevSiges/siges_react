@@ -18,3 +18,25 @@ export const subPositionOptions = (
 
     return [{ value: '', label: 'Nenhuma' }, ...options];
 };
+
+type DbId = number | string | null | undefined;
+
+export interface SubPositionMovementRow {
+    before_tag_sub_position_id?: DbId;
+    after_tag_sub_position_id?: DbId;
+    before_unit_asset_tag_id?: DbId;
+    after_unit_asset_tag_id?: DbId;
+}
+
+/**
+ * O que a aprovação de uma movimentação grava na sub posição do ativo. Grava o
+ * destino (inclusive vazio) se ela mudou ou se o Setor / Posição mudou; senão
+ * não toca — relatório anterior à funcionalidade não apaga o valor do ativo.
+ */
+export const subPositionMovementUpdate = (r: SubPositionMovementRow): { tag_sub_position_id?: number | null } => {
+    const text = (v: DbId) => (v === null || v === undefined ? '' : String(v));
+    const after = text(r.after_tag_sub_position_id);
+    const tagChanged = !!text(r.after_unit_asset_tag_id) && text(r.after_unit_asset_tag_id) !== text(r.before_unit_asset_tag_id);
+    if (!tagChanged && after === text(r.before_tag_sub_position_id)) return {};
+    return { tag_sub_position_id: after ? Number(after) : null };
+};

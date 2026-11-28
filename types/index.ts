@@ -1245,6 +1245,8 @@ export interface OrderVisitAsset {
   afterTagId?: string;
   beforeTagSubId?: string;
   afterTagSubId?: string;
+  beforeTagSubPositionId?: string;
+  afterTagSubPositionId?: string;
   beforePriorityId?: number;
   afterPriorityId?: number;
   isFiled?: boolean;
@@ -1290,6 +1292,8 @@ export interface OrderVisitAssetView extends OrderVisitAsset {
   afterComments?: string;
   afterTagDescription?: string;
   afterTagSubDescription?: string;
+  beforeTagSubPositionCode?: string;
+  afterTagSubPositionCode?: string;
   afterUnitAssetTagDescription?: string;
   afterStatusAt?: string;
   beforeStatusAt?: string;

@@ -10,6 +10,7 @@ import { ordersService } from './ordersService';
 import { vehicleRentalService } from './vehicleRentalService';
 
 let processingConfigurationsCache: any[] | null = null;
+import { subPositionMovementUpdate } from '../../utils/assetSubPosition';
 import { toCompetenceClosingInstant, toCompetenceMonthStart } from '../../utils/vehicleRentalAllocation';
 import { planOrderAfterVisitDeletion, ORDER_STATUS_AUTHORIZED } from '../../utils/orderVisitRollback';
 export { competenceLabel, previousCompetenceMonth, toCompetenceClosingInstant, toCompetenceMonthStart } from '../../utils/vehicleRentalAllocation';
@@ -1666,6 +1667,10 @@ export const visitsService = {
             movedComments: item.moved_comments,
             afterTagDescription: item.after_tag_description,
             afterTagSubDescription: item.after_tag_sub_description,
+            beforeTagSubPositionId: item.before_tag_sub_position_id?.toString(),
+            afterTagSubPositionId: item.after_tag_sub_position_id?.toString(),
+            beforeTagSubPositionCode: item.before_tag_sub_position_code,
+            afterTagSubPositionCode: item.after_tag_sub_position_code,
             imgUrl: item.before_img_files_names && item.before_img_files_names.length > 0
                 ? getPublicImageUrl(item.before_img_file_path || `companies/${item.o_company_id || item.company_id}/assets/${item.asset_id}`, item.before_img_files_names[0])
                 : undefined
@@ -1821,6 +1826,10 @@ export const visitsService = {
             afterTagId: data.after_tag_id?.toString(),
             beforeTagSubId: data.before_tag_sub_id?.toString(),
             afterTagSubId: data.after_tag_sub_id?.toString(),
+            beforeTagSubPositionId: data.before_tag_sub_position_id?.toString(),
+            afterTagSubPositionId: data.after_tag_sub_position_id?.toString(),
+            beforeTagSubPositionCode: data.before_tag_sub_position_code,
+            afterTagSubPositionCode: data.after_tag_sub_position_code,
             afterPriorityId: data.after_priority_id,
             clientId: data.client_id?.toString(),
             orderTypeId: orderTypeId,
@@ -1848,6 +1857,7 @@ export const visitsService = {
         after_unit_id: string;
         after_tag_id: string;
         after_tag_sub_id: string;
+        after_tag_sub_position_id: string | null;
         after_priority_id: number;
         moved_comments: string;
         after_unit_asset_tag_id: string;
@@ -1886,6 +1896,7 @@ export const visitsService = {
             'before_comments', 'after_comments', 'has_recorder', 'before_recorder', 'after_recorder',
             'is_moved', 'moved_comments', 'after_status_id', 'after_status_at', 'after_priority_id',
             'after_client_id', 'after_unit_id', 'after_unit_asset_tag_id', 'after_tag_id', 'after_tag_sub_id',
+            'after_tag_sub_position_id',
             'after_location', 'maintenance_plan_id', 'maintenance_plan_progress',
         ];
 
@@ -2107,7 +2118,7 @@ export const visitsService = {
             // Verificamos a movimentação
             const { data: ovaData } = await supabase
                 .from('orders_visits_assets')
-                .select('is_moved, asset_id, ov_id, after_status_id, after_unit_id, after_tag_id, after_tag_sub_id, after_unit_asset_tag_id, after_priority_id, moved_comments')
+                .select('is_moved, asset_id, ov_id, before_unit_asset_tag_id, before_tag_sub_position_id, after_tag_sub_position_id, after_status_id, after_unit_id, after_tag_id, after_tag_sub_id, after_unit_asset_tag_id, after_priority_id, moved_comments')
                 .eq('id', parseInt(id))
                 .single();
 
@@ -2141,6 +2152,9 @@ export const visitsService = {
                         delete assetUpdates[k];
                     }
                 });
+
+                // Depois de remover os nulos: a sub posição pode precisar ser limpa.
+                Object.assign(assetUpdates, subPositionMovementUpdate(ovaData));
             }
         }
 
@@ -2402,6 +2416,7 @@ export const visitsService = {
             after_unit_asset_tag_id: asset.unit_asset_tag_id,
             after_tag_id: asset.tag_id,
             after_tag_sub_id: asset.tag_sub_id,
+            after_tag_sub_position_id: asset.tag_sub_position_id,
             after_status_id: asset.status_id,
             after_status_at: asset.status_at,
             after_priority_id: asset.priority_id,
@@ -2413,6 +2428,7 @@ export const visitsService = {
             before_unit_asset_tag_id: asset.unit_asset_tag_id,
             before_tag_id: asset.tag_id,
             before_tag_sub_id: asset.tag_sub_id,
+            before_tag_sub_position_id: asset.tag_sub_position_id,
             before_status_id: asset.status_id,
             before_status_at: asset.status_at,
             before_priority_id: asset.priority_id,
@@ -2574,6 +2590,7 @@ export const visitsService = {
             before_unit_id: asset.unit_id,
             before_tag_id: asset.tag_id,
             before_tag_sub_id: asset.tag_sub_id,
+            before_tag_sub_position_id: asset.tag_sub_position_id,
             before_status_id: asset.status_id,
             before_status_at: asset.status_at,
             before_priority_id: asset.priority_id,
@@ -2587,6 +2604,7 @@ export const visitsService = {
             after_unit_id: asset.unit_id,
             after_tag_id: asset.tag_id,
             after_tag_sub_id: asset.tag_sub_id,
+            after_tag_sub_position_id: asset.tag_sub_position_id,
             after_status_id: asset.status_id,
             after_status_at: asset.status_at,
             after_priority_id: asset.priority_id,
