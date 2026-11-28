@@ -8,7 +8,7 @@ import { getOfflineStore, isOfflineSupported, isOnline } from './offlineConfig';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { prepareFieldPackage } from './fieldPackageService';
 import { getOfflineSyncState, hasUnsentForScope, subscribeOfflineSync } from './offlineSync';
-import { downloadMaterialsCatalog, downloadUnitAssets, downloadVehiclesCatalog, removeCatalog, unitAssetsCatalogKey } from './offlineCatalogDownload';
+import { downloadMaterialsCatalog, downloadUnitAssets, downloadVehiclesCatalog, removeCatalog, unitAssetsCatalogKey, downloadUnitSearchBase } from './offlineCatalogDownload';
 import {
     assetTypesToFetch,
     emptyAutoSyncSaved,
@@ -201,6 +201,12 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
             await dataService.getUsers();
             saved.usersAt = Date.now();
             if (remote?.users) v.users = remote.users;
+        });
+    }
+    if (saved.unitSearchAt === undefined || now - saved.unitSearchAt >= USERS_MAX_AGE_MS) {
+        tasks.push(async () => {
+            await downloadUnitSearchBase();
+            saved.unitSearchAt = Date.now();
         });
     }
     tasks.push(

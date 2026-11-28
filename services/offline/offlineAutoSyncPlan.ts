@@ -41,6 +41,8 @@ export interface AutoSyncSaved {
     visits: Record<string, number>;
     /** Lista de usuários baixada em (ms). */
     usersAt?: number;
+    /** Último download da base da pesquisa de unidades. */
+    unitSearchAt?: number;
     versions: {
         units: Record<string, string>;
         assetTypes: Record<string, string>;

@@ -70,6 +70,13 @@ export const OFFLINE_READ_METHODS = [
     'getClients',
     'getUnitsByClient',
     'getAssetTagsByUnit',
+    // Pesquisa de unidades (downloadUnitSearchBase)
+    'getSystemsParent',
+    'getSystems',
+    'getUnitTypesParent',
+    'getUnitTypes',
+    'getUnitsStatuses',
+    'getUnitsForSearch',
     'getManualsWithFilesForAssets',
     // Checklist / planos
     'getMaintenancePlans',

@@ -78,3 +78,25 @@ export const downloadUnitAssets = async (unitId: string, maxAgeMs = 0): Promise<
     await saveCatalog(key, list || []);
     return list || [];
 };
+
+/**
+ * Tela de pesquisa de unidades sem internet: opções dos filtros, clientes e a
+ * lista completa de unidades. As chamadas têm os mesmos argumentos das da tela
+ * (o cache é por argumentos).
+ */
+export const downloadUnitSearchBase = async (): Promise<void> => {
+    const [systemsParent, typesParent, , , units] = await Promise.all([
+        dataService.getSystemsParent(),
+        dataService.getUnitTypesParent(),
+        dataService.getUnitsStatuses(),
+        dataService.getClients(),
+        dataService.getUnitsForSearch('all'),
+    ]);
+    // O serviço devolve [] quando falha: sem lista, a próxima rodada tenta de novo.
+    if (!units?.length) throw new Error('Lista de unidades não baixada');
+    await Promise.all([
+        ...(systemsParent || []).map(s => dataService.getSystems(String(s.id))),
+        ...(typesParent || []).map(t => dataService.getUnitTypes(String(t.id))),
+    ]);
+};
+
