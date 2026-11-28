@@ -1235,7 +1235,7 @@ export interface OrderVisitTeam {
   userId: string;
   isLeader: boolean;
   orderId: number;
-  /** Cargo da época. `null` = sem cargo; ausente = incluído sem internet, ainda não enviado. */
+  /** Cargo da época. Ausente em membro "tmp:" (incluído sem internet) ou em cópia antiga do aparelho. */
   companyJobId?: string | null;
 
   // UI Helpers

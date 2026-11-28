@@ -36,8 +36,10 @@ describe('companyJobs', () => {
         expect(jobOfMember(dir, { userId: 10, companyJobId: '1' })?.code).toBe('LID'));
     it('registro sem cargo fica em branco', () =>
         expect(jobOfMember(dir, { userId: 10, companyJobId: null })).toBeUndefined());
-    it('membro ainda não enviado (sem o campo) usa o atual', () =>
-        expect(jobOfMember(dir, { userId: 10 })?.code).toBe('TEC-II'));
+    it('membro incluído sem internet, ainda não enviado, usa o atual', () =>
+        expect(jobOfMember(dir, { id: 'tmp:team:10', userId: 10 })?.code).toBe('TEC-II'));
+    it('equipe de cópia antiga do aparelho (sem o campo) fica em branco', () =>
+        expect(jobOfMember(dir, { id: '55', userId: 10 })).toBeUndefined());
     it('nome sem código não ganha parênteses', () => {
         expect(nameWithCode('Ana')).toBe('Ana');
         expect(nameWithCode('Ana', 'LID')).toBe('Ana (LID)');

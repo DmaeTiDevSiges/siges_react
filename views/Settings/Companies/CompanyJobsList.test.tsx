@@ -62,6 +62,14 @@ describe('CompanyJobsList', () => {
         expect(screen.queryByText('Outro')).toBeNull();
     });
 
+    it('limita a descrição a 80 caracteres (cabe no relatório de visita)', async () => {
+        renderList();
+        await chooseCompany('1');
+        await screen.findByText('Líder');
+        fireEvent.click(screen.getByTitle('Novo Cargo'));
+        expect(await screen.findByPlaceholderText('Ex: Técnico II')).toHaveAttribute('maxlength', '80');
+    });
+
     it('cria cargo na empresa selecionada', async () => {
         renderList();
         await chooseCompany('1');

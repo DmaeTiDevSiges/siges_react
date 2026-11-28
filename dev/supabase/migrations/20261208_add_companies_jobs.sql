@@ -11,11 +11,15 @@
 --
 -- Chamador sem auth.uid() (SQL Editor / service_role) pode corrigir valores.
 --
--- APLICAR ANTES de publicar a versão do app com os cargos.
+-- APLICAR ANTES de publicar a versão do app com os cargos, fora do horário de pico.
 -- Idempotente: pode rodar de novo. Para voltar: arquivo _DOWN.
 -- ==============================================================================
 
 BEGIN;
+
+-- Altera users e orders_visits (muito usadas): se não conseguir o bloqueio em 5 s,
+-- desiste sem enfileirar o app. Nada é gravado; rode de novo em horário calmo.
+SET LOCAL lock_timeout = '5s';
 
 -- 1) Cadastro -------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.cfg_companies_jobs (
@@ -25,7 +29,9 @@ CREATE TABLE IF NOT EXISTS public.cfg_companies_jobs (
     description character varying NOT NULL,
     is_available boolean NOT NULL DEFAULT true,
     is_deleted boolean NOT NULL DEFAULT false,
-    CONSTRAINT cfg_companies_jobs_not_blank CHECK (btrim(code) <> '' AND btrim(description) <> '')
+    CONSTRAINT cfg_companies_jobs_not_blank CHECK (btrim(code) <> '' AND btrim(description) <> ''),
+    -- Limite do quadro de aprovações do relatório de visita.
+    CONSTRAINT cfg_companies_jobs_description_size CHECK (char_length(description) <= 80)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_companies_jobs_code

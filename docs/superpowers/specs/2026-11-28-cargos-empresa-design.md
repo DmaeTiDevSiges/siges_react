@@ -44,6 +44,7 @@ definida pelo usuário: o histórico fica na equipe e nas aprovações da visita
 - `id` identity, `company_id` (FK `cfg_companies`, obrigatório), `code` e `description`
   (obrigatórios), `is_available`, `is_deleted`.
 - **(proposta)** `code` único por empresa entre os não excluídos, sem diferenciar caixa.
+- `description` com no máximo 80 caracteres, para caber no quadro de aprovações.
 - Sem `DELETE` pelo app: retirada por Ativo/Inativo ou `is_deleted`.
 - **(proposta)** Leitura para autenticados; gravação só para super admin (RLS).
 - Auditoria no padrão de `20261206_add_assets_tags_subs_locations.sql`, incluindo o

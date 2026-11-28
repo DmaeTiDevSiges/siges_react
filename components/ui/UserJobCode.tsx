@@ -6,7 +6,7 @@ interface UserJobCodeProps {
     /** Cargo ATUAL do usuário. */
     userId?: string | number;
     /** Membro da equipe de uma visita: mostra o cargo registrado na época. */
-    member?: { userId: string | number; companyJobId?: string | null };
+    member?: { id?: string | number; userId: string | number; companyJobId?: string | null };
     className?: string;
 }
 

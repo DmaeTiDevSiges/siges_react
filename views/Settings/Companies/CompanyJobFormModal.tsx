@@ -3,6 +3,7 @@ import type { CompanyJob } from '../../../types';
 import { Input } from '../../../components/ui/Input';
 import { Modal } from '../../../components/ui/Modal';
 import { ButtonSave } from '../../../components/ui/ButtonSave';
+import { JOB_DESCRIPTION_MAX } from '../../../utils/companyJobs';
 
 export type CompanyJobFormInput = Pick<CompanyJob, 'code' | 'description'>;
 
@@ -46,6 +47,7 @@ export const CompanyJobFormModal: React.FC<CompanyJobFormModalProps> = ({ initia
                     <Input
                         label="Descrição"
                         placeholder="Ex: Técnico II"
+                        maxLength={JOB_DESCRIPTION_MAX}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         required
