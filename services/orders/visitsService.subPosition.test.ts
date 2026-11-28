@@ -2,12 +2,15 @@ const mockWrites: { table: string; op: string; payload: any }[] = [];
 let mockOva: any = {};
 let mockAsset: any = {};
 let mockViewRows: any[] = [];
+let mockCopy: { target: any; source: any } = { target: null, source: null };
 
 jest.mock('../core/supabase', () => ({
     supabase: {
         from: (table: string) => {
             let columns = '';
+            let id: unknown;
             const result = () => {
+                if (table === 'orders_visits_assets' && mockCopy.source && columns.includes('processing_id')) return { data: id === 1 ? mockCopy.target : mockCopy.source, error: null };
                 if (table === 'orders_visits_assets' && columns.startsWith('id, before_img')) return { data: [], error: null };
                 if (table === 'orders_visits_assets') return { data: columns.includes('is_moved') ? mockOva : { ov_id: 70, asset_id: 1 }, error: null };
                 if (table === 'v_assets' || table === 'assets') return { data: mockAsset, error: null };
@@ -17,7 +20,7 @@ jest.mock('../core/supabase', () => ({
             };
             const write = (op: string) => (payload: any) => { mockWrites.push({ table, op, payload }); return q; };
             const q: any = {
-                select: (c = '') => { columns = c; return q; }, eq: () => q, in: () => q, order: () => q, range: () => q, single: () => q,
+                select: (c = '') => { columns = c; return q; }, eq: (c: string, v: unknown) => { if (c === 'id') id = v; return q; }, in: () => q, order: () => q, range: () => q, single: () => q,
                 insert: write('insert'), update: write('update'),
                 then: (ok: any, fail: any) => Promise.resolve(result()).then(ok, fail),
             };
@@ -41,7 +44,7 @@ const moved = {
 };
 
 beforeEach(() => {
-    mockWrites.length = 0; mockInsert.mockReset(); mockOva = {}; mockAsset = {}; mockViewRows = [];
+    mockWrites.length = 0; mockInsert.mockReset(); mockOva = {}; mockAsset = {}; mockViewRows = []; mockCopy = { target: null, source: null };
     jest.restoreAllMocks();
     jest.spyOn(visitsService, 'getOrderVisitIdByAssetId').mockResolvedValue(null);
     jest.spyOn(visitsService, 'updateVisitAssetsAmount').mockResolvedValue(undefined);
@@ -88,5 +91,37 @@ describe('visitsService — sub posição', () => {
         mockViewRows = [viewRow];
         const [item] = await visitsService.getOrdersVisitsAssetsMovedMerged(['70']);
         expect(item).toMatchObject({ beforeTagSubPositionCode: 'SUC', afterTagSubPositionCode: 'REC' });
+    });
+
+    const copy = async (source: Record<string, unknown>, target: Record<string, unknown> = {}) => {
+        mockCopy = {
+            target: { id: 1, processing_id: 1, before_unit_asset_tag_id: 10, before_tag_sub_position_id: 2, ...target },
+            source: { id: 9, processing_id: 3, is_moved: true, before_unit_asset_tag_id: 10, after_unit_asset_tag_id: 10, ...source },
+        };
+        await visitsService.copyOrderVisitAssetReport('1', '9', '3');
+        return written('orders_visits_assets');
+    };
+
+    it('copiar relatório sem troca de sub posição mantém a do ativo de destino', async () => {
+        expect(await copy({ before_tag_sub_position_id: 1, after_tag_sub_position_id: 1 })).toMatchObject({ after_tag_sub_position_id: 2 });
+    });
+
+    it('copiar relatório antigo (sem sub posição) não limpa a do destino', async () => {
+        expect(await copy({ before_tag_sub_position_id: null, after_tag_sub_position_id: null })).toMatchObject({ after_tag_sub_position_id: 2 });
+    });
+
+    it('troca de sub posição feita na origem é copiada', async () => {
+        expect(await copy({ before_tag_sub_position_id: 1, after_tag_sub_position_id: 3 })).toMatchObject({ after_tag_sub_position_id: 3 });
+    });
+
+    it('destino em outro Setor / Posição: vale o que a origem informou', async () => {
+        expect(await copy({ before_tag_sub_position_id: null, after_tag_sub_position_id: null, after_unit_asset_tag_id: 11 }))
+            .toMatchObject({ after_tag_sub_position_id: null });
+    });
+
+    it('a origem do destino (before_*) não é sobrescrita', async () => {
+        const update = await copy({ before_tag_sub_position_id: 1, after_tag_sub_position_id: 3 });
+        expect(update).not.toHaveProperty('before_tag_sub_position_id');
+        expect(update).not.toHaveProperty('before_unit_asset_tag_id');
     });
 });

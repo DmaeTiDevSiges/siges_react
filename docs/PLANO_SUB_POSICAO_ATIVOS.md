@@ -74,7 +74,7 @@ Na seção Movimentação (`AssetReportMovementSection`), campo opcional **Sub p
 | Importação IA (`manusIntegrationService`) | Idem |
 | `useReportMovement` | Ligar a chave pré-preenche com a origem; trocar cliente, unidade ou Setor / Posição limpa; desligar descarta |
 | `utils/assetReportRules` | Não é obrigatória; entra na comparação "destino igual à origem" |
-| Gravação e "copiar relatório" | Incluir `after_tag_sub_position_id` nos campos aceitos e copiados |
+| Gravação e "copiar relatório" | Incluir `after_tag_sub_position_id`. Na cópia, se a origem não trocou a sub posição e o destino fica no Setor / Posição atual do ativo, ele mantém a própria |
 | Aplicação no ativo (`updateOrderVisitAssetProcessingStatus`, status 5) | Ver regra abaixo |
 
 **Regra de aplicação.** Hoje os valores nulos são descartados antes de atualizar o ativo. A sub posição é exceção: se a movimentação está marcada e a sub posição de destino **difere da origem**, ou o **Setor / Posição de destino mudou**, grava o destino, inclusive vazio (ativo saiu de SUC para uma posição sem sub posição). Caso contrário, não toca no ativo. Assim, relatórios antigos que não mudam o setor não apagam nada.

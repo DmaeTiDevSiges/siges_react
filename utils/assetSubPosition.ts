@@ -40,3 +40,17 @@ export const subPositionMovementUpdate = (r: SubPositionMovementRow): { tag_sub_
     if (!tagChanged && after === text(r.before_tag_sub_position_id)) return {};
     return { tag_sub_position_id: after ? Number(after) : null };
 };
+
+/**
+ * Sub posição de destino ao copiar o relatório de outro ativo. Ela distingue
+ * ativos da mesma posição (válvula na SUC x na REC): se a origem não a trocou e
+ * o destino da cópia é o Setor / Posição em que o ativo já está, ele mantém a
+ * própria. Troca feita na origem é copiada.
+ */
+export const copiedSubPosition = (source: SubPositionMovementRow, target: SubPositionMovementRow): DbId => {
+    const text = (v: DbId) => (v === null || v === undefined ? '' : String(v));
+    const sourceChanged = text(source.after_tag_sub_position_id) !== text(source.before_tag_sub_position_id);
+    const destinationTag = text(source.after_unit_asset_tag_id);
+    const staysInPlace = !destinationTag || destinationTag === text(target.before_unit_asset_tag_id);
+    return !sourceChanged && staysInPlace ? target.before_tag_sub_position_id : source.after_tag_sub_position_id;
+};

@@ -10,7 +10,7 @@ import { ordersService } from './ordersService';
 import { vehicleRentalService } from './vehicleRentalService';
 
 let processingConfigurationsCache: any[] | null = null;
-import { subPositionMovementUpdate } from '../../utils/assetSubPosition';
+import { copiedSubPosition, subPositionMovementUpdate } from '../../utils/assetSubPosition';
 import { toCompetenceClosingInstant, toCompetenceMonthStart } from '../../utils/vehicleRentalAllocation';
 import { planOrderAfterVisitDeletion, ORDER_STATUS_AUTHORIZED } from '../../utils/orderVisitRollback';
 export { competenceLabel, previousCompetenceMonth, toCompetenceClosingInstant, toCompetenceMonthStart } from '../../utils/vehicleRentalAllocation';
@@ -1905,8 +1905,8 @@ export const visitsService = {
         ];
 
         const [{ data: target, error: targetError }, { data: source, error: sourceError }] = await Promise.all([
-            supabase.from('orders_visits_assets').select('id, ov_id, asset_id, processing_id').eq('id', targetId).single(),
-            supabase.from('orders_visits_assets').select(['id', 'processing_id', ...REPORT_FIELDS].join(', ')).eq('id', sourceId).single(),
+            supabase.from('orders_visits_assets').select('id, ov_id, asset_id, processing_id, before_unit_asset_tag_id, before_tag_sub_position_id').eq('id', targetId).single(),
+            supabase.from('orders_visits_assets').select(['id', 'processing_id', 'before_tag_sub_position_id', ...REPORT_FIELDS].join(', ')).eq('id', sourceId).single(),
         ]);
         if (targetError || !target) throw new Error('Relatório de destino não encontrado.');
         if (sourceError || !source) throw new Error('Relatório de origem não encontrado.');
@@ -1916,6 +1916,7 @@ export const visitsService = {
         // 1. Campos do relatório (sem fotos)
         const reportUpdate: Record<string, any> = { updated_at: now, updated_user_id: uid };
         REPORT_FIELDS.forEach(field => { reportUpdate[field] = (source as any)[field]; });
+        reportUpdate.after_tag_sub_position_id = copiedSubPosition(source as any, target);
         const { error: updateError } = await supabase.from('orders_visits_assets').update(reportUpdate).eq('id', targetId);
         if (updateError) throw updateError;
 
