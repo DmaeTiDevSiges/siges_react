@@ -35,7 +35,7 @@ const rpcPayload = (r: AvailabilityReport) => ({
 
 /** Grava o informe. Reenviar o mesmo `offlineUuid` não cria outro registro. */
 const saveReport = async (report: AvailabilityReport): Promise<AvailabilitySubmitResult> => {
-    const { data, error } = await supabase.rpc('report_unit_asset_tag_availability_offline', {
+    const { data, error } = await supabase.rpc('assets_available_offline', {
         p_offline_uuid: report.offlineUuid,
         p_is_offline: report.queued === true,
         p_payload: rpcPayload(report),

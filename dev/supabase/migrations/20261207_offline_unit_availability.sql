@@ -5,7 +5,7 @@
 --
 -- 1. assets_available.offline_uuid (reenviar não duplica), is_offline e
 --    offline_applied.
--- 2. report_unit_asset_tag_availability_offline: envolve a função atual, que
+-- 2. assets_available_offline: envolve a função atual, que
 --    NÃO é alterada.
 --      · created_at = hora de chegada no servidor; reported_at = hora do aparelho
 --        (nunca no futuro);
@@ -34,7 +34,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_assets_available_offline_uuid
     ON public.assets_available (offline_uuid) WHERE offline_uuid IS NOT NULL;
 
 -- 2) Função ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.report_unit_asset_tag_availability_offline(
+CREATE OR REPLACE FUNCTION public.assets_available_offline(
     p_offline_uuid uuid,
     p_is_offline boolean,
     p_payload jsonb
@@ -170,8 +170,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.report_unit_asset_tag_availability_offline(uuid, boolean, jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.report_unit_asset_tag_availability_offline(uuid, boolean, jsonb) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.assets_available_offline(uuid, boolean, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.assets_available_offline(uuid, boolean, jsonb) TO authenticated, service_role;
 
 NOTIFY pgrst, 'reload schema';
 

@@ -38,7 +38,7 @@
 
 **Produz:**
 - `assets_available.offline_uuid uuid` (índice único parcial), `is_offline boolean NOT NULL DEFAULT (coalesce(current_setting('siges.offline_report', true), '') = 'on')`, `offline_applied boolean`.
-- `report_unit_asset_tag_availability_offline(p_offline_uuid uuid, p_is_offline boolean, p_payload jsonb) RETURNS jsonb` → `{"id": bigint, "applied": boolean}`. `p_payload` usa as chaves dos parâmetros da função atual sem `p_created_at` (`p_unit_asset_tag_id`, …, `p_reported_at`, …, `p_is_web`).
+- `assets_available_offline(p_offline_uuid uuid, p_is_offline boolean, p_payload jsonb) RETURNS jsonb` → `{"id": bigint, "applied": boolean}`. `p_payload` usa as chaves dos parâmetros da função atual sem `p_created_at` (`p_unit_asset_tag_id`, …, `p_reported_at`, …, `p_is_web`).
 
 - [ ] **Passo 1:** pedir ao usuário (ou ler pelo `supabase-ro`) o banco vivo: definição de `report_unit_asset_tag_availability`; views e funções que leem `assets_available.created_at`:
 

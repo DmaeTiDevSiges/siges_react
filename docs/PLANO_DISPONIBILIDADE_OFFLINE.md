@@ -36,7 +36,7 @@ O técnico informa a disponibilidade de setores sem internet (situação, motivo
   (`coalesce(current_setting('siges.offline_report', true), '') = 'on'`). A função nova liga a
   variável, então os registros da cascata também nascem marcados, sem alterar a função atual.
   Registros existentes ficam `false`.
-- `report_unit_asset_tag_availability_offline(p_offline_uuid, <mesmos parâmetros da atual>)`:
+- `assets_available_offline(p_offline_uuid, <mesmos parâmetros da atual>)`:
   1. Já existe esse `offline_uuid` → devolve o id existente, sem fazer nada.
   2. Trava a linha do setor.
   3. Se o setor tem informe **mais recente** que `p_reported_at` (ou, num informe de indisponível, algum setor filho tem) → grava **só no histórico** (situação, cascata e "último informe" não mudam).

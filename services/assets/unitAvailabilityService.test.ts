@@ -34,7 +34,7 @@ beforeEach(() => {
 describe('submitUnitAvailability', () => {
     it('grava pela função nova, sobe a foto, vincula e envia a mensagem', async () => {
         await expect(submit()).resolves.toEqual({ id: 55, applied: true });
-        expect(mockRpc).toHaveBeenCalledWith('report_unit_asset_tag_availability_offline', {
+        expect(mockRpc).toHaveBeenCalledWith('assets_available_offline', {
             p_offline_uuid: 'u-1', p_is_offline: false,
             p_payload: expect.objectContaining({ p_unit_asset_tag_id: 8, p_is_available: false, p_reason_id: 2, p_reported_at: '2026-11-28 10:00:00', p_reported_by_id: 5, p_is_web: false }),
         });

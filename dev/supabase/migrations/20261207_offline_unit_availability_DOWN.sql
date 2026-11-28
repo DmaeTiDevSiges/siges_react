@@ -7,7 +7,7 @@
 
 BEGIN;
 
-DROP FUNCTION IF EXISTS public.report_unit_asset_tag_availability_offline(uuid, boolean, jsonb);
+DROP FUNCTION IF EXISTS public.assets_available_offline(uuid, boolean, jsonb);
 DROP INDEX IF EXISTS public.uq_assets_available_offline_uuid;
 ALTER TABLE public.assets_available
     DROP COLUMN IF EXISTS is_offline,
