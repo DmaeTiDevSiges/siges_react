@@ -641,6 +641,41 @@ export interface AssetTagSubLocation {
   isAvailable: boolean;
 }
 
+/** Informe de disponibilidade de um setor, montado no toque em "Salvar". */
+export interface AvailabilityReport {
+  /** Identifica o informe: reenviar não duplica. */
+  offlineUuid: string;
+  /** Passou pela fila do aparelho (marca `is_offline` no banco). */
+  queued?: boolean;
+  /** Horário do aparelho no toque, em São Paulo. */
+  reportedAt: string;
+  unitAssetTagId: string;
+  unitId: number;
+  assetTagId: number;
+  assetTagSubId: number | null;
+  isAvailable: boolean;
+  reasonId?: string;
+  comments?: string;
+  reportedById: string;
+  reportedLatitude: number | null;
+  reportedLongitude: number | null;
+  unitLatitude: number | null;
+  unitLongitude: number | null;
+  unitReportedDistance: number | null;
+  providerCompanyId?: number;
+  isWeb: boolean;
+  /** Mensagem de WhatsApp; null quando não há o que avisar. */
+  notification: { message: string; systemParentId: string | number | null } | null;
+}
+
+export interface AvailabilitySubmitResult {
+  id: number;
+  /** false = há informe mais recente: este ficou só no histórico. */
+  applied: boolean;
+  /** true = guardado no aparelho para envio posterior. */
+  queued?: boolean;
+}
+
 export interface AssetAttribute {
   id: string;
   assetTypeId: string;

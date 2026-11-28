@@ -40,6 +40,7 @@ import type {
     SaveVehicleRateContractInput
 } from './orders/vehicleRateService';
 import { assetTagsService } from './assets/assetTagsService';
+import { unitAvailabilityService } from './assets/unitAvailabilityService';
 import { assetsAvailableIntegrationsService } from './assets/assetsAvailableIntegrationsService';
 import type {
     AssetsAvailableIntegration,
@@ -887,6 +888,8 @@ export const dataService = {
     getUnitAssetTagItemById: (...args: Parameters<typeof assetTagsService.getUnitAssetTagItemById>): ReturnType<typeof assetTagsService.getUnitAssetTagItemById> => assetTagsService.getUnitAssetTagItemById(...args),
 
     updateUnitAssetTagAvailability: (...args: Parameters<typeof assetTagsService.updateUnitAssetTagAvailability>): ReturnType<typeof assetTagsService.updateUnitAssetTagAvailability> => assetTagsService.updateUnitAssetTagAvailability(...args),
+
+    submitUnitAvailability: (...args: Parameters<typeof unitAvailabilityService.submitUnitAvailability>): ReturnType<typeof unitAvailabilityService.submitUnitAvailability> => unitAvailabilityService.submitUnitAvailability(...args),
 
     updateUnitAssetTagImageRefs: (...args: Parameters<typeof assetTagsService.updateUnitAssetTagImageRefs>): ReturnType<typeof assetTagsService.updateUnitAssetTagImageRefs> => assetTagsService.updateUnitAssetTagImageRefs(...args),
 

@@ -20,3 +20,17 @@ export const vehicleOfflineUuidOf = (opts: unknown): string | undefined => {
     const v = o.vehicleOfflineUuid ?? o.vehicleClientUuid;
     return typeof v === 'string' && v ? v : undefined;
 };
+
+/** UUID v4 de um registro criado no aparelho. */
+export const newOfflineUuid = (): string => {
+    try {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    } catch {
+        /* segue */
+    }
+    // v4 simples (Math.random) — só se crypto.randomUUID não existir.
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = (Math.random() * 16) | 0;
+        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    });
+};

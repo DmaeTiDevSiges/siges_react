@@ -500,13 +500,17 @@ export const assetTagsService = {
     },
 
     async updateUnitAssetTagImageRefs(unitAssetTagId: number, assetAvailableId: number, path: string, filename: string): Promise<void> {
-        await supabase.from('assets_available')
+        const history = await supabase.from('assets_available')
             .update({ file_path: path, file_name: filename })
             .eq('id', assetAvailableId);
+        if (history.error) throw history.error;
 
-        await supabase.from('cfg_units_assets_tags')
+        // Só se este ainda for o informe atual: foto de informe antigo não substitui a recente.
+        const current = await supabase.from('cfg_units_assets_tags')
             .update({ last_file_path: path, last_file_name: filename })
-            .eq('id', unitAssetTagId);
+            .eq('id', unitAssetTagId)
+            .eq('last_asset_available_id', assetAvailableId);
+        if (current.error) throw current.error;
     },
 
     async uploadAssetAvailableImageAfterInsert(assetAvailableId: number, unitId: number, file: File, onProgress?: (progress: number) => void): Promise<{ path: string, filename: string }> {
