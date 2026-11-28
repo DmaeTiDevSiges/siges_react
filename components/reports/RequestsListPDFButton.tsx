@@ -8,6 +8,8 @@ import { OrderFilters } from '../../types';
 import { toast } from 'sonner';
 import { FileUtils } from '../../utils/FileUtils';
 import { getLogoBase64 } from '../../utils/PdfImageUtils';
+import { loadJobDirectory } from '../../services/companies/jobDirectory';
+import { leaderJobCodes } from '../../utils/companyJobs';
 
 
 interface RequestsListPDFButtonProps {
@@ -51,7 +53,8 @@ export const RequestsListPDFButton = ({
 
             // Gerar o PDF
             const logoBase64 = await getLogoBase64();
-            const doc = <RequestsListDocument requests={data} logoBase64={logoBase64} />;
+            const leaderJobs = leaderJobCodes(data, await loadJobDirectory());
+            const doc = <RequestsListDocument requests={data} logoBase64={logoBase64} leaderJobs={leaderJobs} />;
             const blob = await pdf(doc).toBlob();
 
             // Salvar o arquivo

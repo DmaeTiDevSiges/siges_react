@@ -1,5 +1,12 @@
-import { jobById, jobIdToSave, jobOfMember, jobOfUser, nameWithCode } from './companyJobs';
+import { jobById, jobIdToSave, jobOfMember, jobOfUser, leaderJobCodes, nameWithCode } from './companyJobs';
 import type { JobDirectory } from '../types';
+
+describe('leaderJobCodes', () => {
+    it('mapeia só os líderes com cargo atual', () => {
+        const orders = [{ teamLeaderId: '10' }, { teamLeaderId: '11' }, {}];
+        expect(leaderJobCodes(orders, dir)).toEqual({ '10': 'TEC-II' });
+    });
+});
 
 describe('jobIdToSave', () => {
     it('não envia companyJobId se o campo não foi alterado', () => expect(jobIdToSave(undefined, true)).toBeUndefined());

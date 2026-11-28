@@ -1877,7 +1877,8 @@ export const ordersService = {
                 'asset_tag_description', 'asset_tag_sub_description', 'team_code', 'team_description',
                 'system_description', 'cancel_reason_id', 'cancel_reason_description', 'cancel_comments',
                 'canceled_team_code', 'canceled_user_name_short', 'status_id', 'parent_id', 'ov_counter',
-                'unit_type_parent_id', 'unit_type_id', 'provider_company_id'
+                'unit_type_parent_id', 'unit_type_id', 'provider_company_id', 'team_leader_id',
+                'team_leader_name_short'
             ].join(','))
             .eq('status_id', 1)
             .is('parent_id', null);
@@ -2030,6 +2031,8 @@ export const ordersService = {
                 unitLongitude: item.unit_longitude,
                 teamLeaderLatitude: item.team_leader_latitude,
                 teamLeaderLongitude: item.team_leader_longitude,
+                teamLeaderId: item.team_leader_id?.toString(),
+                teamLeaderNameShort: item.team_leader_name_short,
                 assetTagDescription: item.asset_tag_description,
                 unitAssetTagDescription: item.asset_tag_description,
                 assetTagSubDescription: item.asset_tag_sub_description,
@@ -2191,6 +2194,7 @@ export const ordersService = {
                 unitLongitude: item.unit_longitude,
                 teamLeaderLatitude: item.team_leader_latitude,
                 teamLeaderLongitude: item.team_leader_longitude,
+                teamLeaderId: item.team_leader_id?.toString(),
                 teamLeaderNameShort: item.team_leader_name_short,
                 assetTagDescription: item.asset_tag_description,
                 unitAssetTagDescription: item.asset_tag_description,
@@ -2778,6 +2782,7 @@ export const ordersService = {
                 unitLongitude: item.unit_longitude,
                 teamLeaderLatitude: item.team_leader_latitude,
                 teamLeaderLongitude: item.team_leader_longitude,
+                teamLeaderId: item.team_leader_id?.toString(),
                 teamLeaderNameShort: item.team_leader_name_short,
                 assetTagDescription: item.asset_tag_description,
                 unitAssetTagDescription: item.asset_tag_description,
@@ -2969,6 +2974,7 @@ export const ordersService = {
                 unitLongitude: item.unit_longitude,
                 teamLeaderLatitude: item.team_leader_latitude,
                 teamLeaderLongitude: item.team_leader_longitude,
+                teamLeaderId: item.team_leader_id?.toString(),
                 teamLeaderNameShort: item.team_leader_name_short,
                 assetTagDescription: item.asset_tag_description,
                 unitAssetTagDescription: item.asset_tag_description,
@@ -3168,6 +3174,7 @@ export const ordersService = {
                 unitLongitude: item.unit_longitude,
                 teamLeaderLatitude: item.team_leader_latitude,
                 teamLeaderLongitude: item.team_leader_longitude,
+                teamLeaderId: item.team_leader_id?.toString(),
                 teamLeaderNameShort: item.team_leader_name_short,
                 assetTagDescription: item.asset_tag_description,
                 unitAssetTagDescription: item.asset_tag_description,

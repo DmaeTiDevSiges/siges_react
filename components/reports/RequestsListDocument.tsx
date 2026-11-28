@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     footer: { position: 'absolute', bottom: 20, left: 30, right: 30, flexDirection: 'row', justifyContent: 'space-between', fontSize: 7, color: '#A0AEC0', borderTop: '2px solid #1A365D', paddingTop: 8 }
 });
 
-export const RequestsListDocument = ({ requests, logoBase64 }: { requests: any[]; logoBase64?: string }) => (
+export const RequestsListDocument = ({ requests, logoBase64, leaderJobs = {} }: { requests: any[]; logoBase64?: string; /** teamLeaderId → código do cargo */ leaderJobs?: Record<string, string> }) => (
     <Document title="Relatório de Solicitações (SS Não Programadas)">
         <Page size="A4" orientation="landscape" style={styles.page}>
             <View style={styles.header} fixed>
@@ -94,6 +94,7 @@ export const RequestsListDocument = ({ requests, logoBase64 }: { requests: any[]
                                 <Text style={styles.tableCell}>{req.contractDescription || '-'}</Text>
                                 <Text style={styles.tableCellSub}>{req.teamCode || req.teamDescription || '-'}</Text>
                                 <Text style={styles.tableCellSub}>{req.teamLeaderNameShort || '-'}</Text>
+                                {leaderJobs[req.teamLeaderId] ? <Text style={styles.tableCellSub}>{leaderJobs[req.teamLeaderId]}</Text> : null}
                             </View>
                         </View>
                     );

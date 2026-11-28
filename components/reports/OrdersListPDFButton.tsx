@@ -8,6 +8,8 @@ import { OrderFilters } from '../../types';
 import { toast } from 'sonner';
 import { FileUtils } from '../../utils/FileUtils';
 import { getLogoBase64 } from '../../utils/PdfImageUtils';
+import { loadJobDirectory } from '../../services/companies/jobDirectory';
+import { leaderJobCodes } from '../../utils/companyJobs';
 
 
 interface OrdersListPDFButtonProps {
@@ -56,7 +58,8 @@ export const OrdersListPDFButton = ({
 
             // Gerar o PDF usando a API imperativa do @react-pdf/renderer
             const logoBase64 = await getLogoBase64();
-            const doc = <OrdersListDocument orders={result.data} logoBase64={logoBase64} />;
+            const leaderJobs = leaderJobCodes(result.data, await loadJobDirectory());
+            const doc = <OrdersListDocument orders={result.data} logoBase64={logoBase64} leaderJobs={leaderJobs} />;
             const blob = await pdf(doc).toBlob();
 
             // Salvar o arquivo usando FileUtils

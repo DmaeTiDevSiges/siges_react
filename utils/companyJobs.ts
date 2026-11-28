@@ -25,3 +25,13 @@ export const nameWithCode = (name: string, code?: string): string => (code ? `${
 /** O cargo só é enviado quando um admin mexeu no campo: salvar o perfil não pode apagá-lo. */
 export const jobIdToSave = (selection: string | undefined, isAdmin: boolean): string | undefined =>
     isAdmin ? selection : undefined;
+
+/** Código do cargo atual de cada líder (teamLeaderId → código), para as listas de OS/SS. */
+export const leaderJobCodes = (orders: { teamLeaderId?: string }[], dir: JobDirectory): Record<string, string> => {
+    const result: Record<string, string> = {};
+    for (const { teamLeaderId } of orders) {
+        const code = jobOfUser(dir, teamLeaderId)?.code;
+        if (teamLeaderId && code) result[teamLeaderId] = code;
+    }
+    return result;
+};

@@ -356,6 +356,8 @@ export interface AssetLoanReportDocumentProps {
     signatureReturnBase64?: string;
     /** Cedência: assinatura de quem recebe o ativo. */
     signatureRecipientBase64?: string;
+    /** Cargo atual dos vistoriadores (código). */
+    inspectorJobs?: { delivery?: string; return?: string };
     generatedAt?: string;
 }
 
@@ -368,6 +370,7 @@ export const AssetLoanReportDocument = ({
     signatureDeliveryBase64,
     signatureReturnBase64,
     signatureRecipientBase64,
+    inspectorJobs = {},
     generatedAt,
 }: AssetLoanReportDocumentProps) => {
     const now = new Date();
@@ -602,6 +605,7 @@ export const AssetLoanReportDocument = ({
                     <View style={[styles.inspectorCard, styles.inspectorCardDelivery]}>
                         <Text style={styles.inspectorLabel}>Vistoriador</Text>
                         <Text style={styles.inspectorName}>{loan.inspectorDeliveryName || loan.signatureDeliverySignerName || 'Não informado'}</Text>
+                        {inspectorJobs.delivery ? <Text style={styles.inspectorDate}>{inspectorJobs.delivery}</Text> : null}
                         {loan.signatureDeliveryAt && (
                             <Text style={styles.inspectorDate}>Assinado em {fmtDateTime(loan.signatureDeliveryAt)}</Text>
                         )}
@@ -612,6 +616,7 @@ export const AssetLoanReportDocument = ({
                     <View style={[styles.inspectorCard, styles.inspectorCardDelivery]}>
                         <Text style={styles.inspectorLabel}>Vistoriador da Entrega</Text>
                         <Text style={styles.inspectorName}>{loan.inspectorDeliveryName || 'Não informado'}</Text>
+                        {inspectorJobs.delivery ? <Text style={styles.inspectorDate}>{inspectorJobs.delivery}</Text> : null}
                         {loan.signatureDeliveryAt && (
                             <Text style={styles.inspectorDate}>Assinado em {fmtDateTime(loan.signatureDeliveryAt)}</Text>
                         )}
@@ -619,6 +624,7 @@ export const AssetLoanReportDocument = ({
                     <View style={[styles.inspectorCard, styles.inspectorCardReturn]}>
                         <Text style={styles.inspectorLabel}>Vistoriador da Devolução</Text>
                         <Text style={styles.inspectorName}>{loan.inspectorReturnName || 'Aguardando devolução...'}</Text>
+                        {inspectorJobs.return ? <Text style={styles.inspectorDate}>{inspectorJobs.return}</Text> : null}
                         {loan.signatureReturnAt && (
                             <Text style={styles.inspectorDate}>Assinado em {fmtDateTime(loan.signatureReturnAt)}</Text>
                         )}
@@ -646,6 +652,9 @@ export const AssetLoanReportDocument = ({
                         {loan.signatureDeliverySignerName && (
                             <Text style={styles.signatureName}>{loan.signatureDeliverySignerName}</Text>
                         )}
+                        {inspectorJobs.delivery && loan.signatureDeliverySignerName === loan.inspectorDeliveryName ? (
+                            <Text style={styles.signatureDate}>{inspectorJobs.delivery}</Text>
+                        ) : null}
                         <Text style={styles.signatureDate}>{fmtDateTime(loan.signatureDeliveryAt)}</Text>
                     </View>
                     {loan.recordType === 'cedencia' && (
@@ -676,6 +685,9 @@ export const AssetLoanReportDocument = ({
                         {loan.signatureReturnSignerName && (
                             <Text style={styles.signatureName}>{loan.signatureReturnSignerName}</Text>
                         )}
+                        {inspectorJobs.return && loan.signatureReturnSignerName === loan.inspectorReturnName ? (
+                            <Text style={styles.signatureDate}>{inspectorJobs.return}</Text>
+                        ) : null}
                         <Text style={styles.signatureDate}>{fmtDateTime(loan.signatureReturnAt)}</Text>
                     </View>
                     )}

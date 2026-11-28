@@ -6,14 +6,19 @@ import { FileUtils } from '../../utils/FileUtils';
 import { ResponsibleToolsDocument } from './ResponsibleToolsDocument';
 import { getLogoBase64 } from '../../utils/PdfImageUtils';
 import { UserTool } from '../../types';
+import { loadJobDirectory } from '../../services/companies/jobDirectory';
+import { jobOfUser } from '../../utils/companyJobs';
 
 interface ResponsibleToolsPDFButtonProps {
+    /** Responsável: usado para buscar o cargo. */
+    userId: string;
     userName: string;
     items: UserTool[];
     className?: string;
 }
 
 export const ResponsibleToolsPDFButton: React.FC<ResponsibleToolsPDFButtonProps> = ({
+    userId,
     userName,
     items,
     className = '',
@@ -28,7 +33,8 @@ export const ResponsibleToolsPDFButton: React.FC<ResponsibleToolsPDFButtonProps>
 
         try {
             const logoBase64 = await getLogoBase64();
-            const doc = <ResponsibleToolsDocument userName={userName} items={items} logoBase64={logoBase64} />;
+            const userJobCode = jobOfUser(await loadJobDirectory(), userId)?.code;
+            const doc = <ResponsibleToolsDocument userName={userName} userJobCode={userJobCode} items={items} logoBase64={logoBase64} />;
             const blob = await pdf(doc).toBlob();
 
             const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
