@@ -100,6 +100,7 @@ import {
 import { GrantDashboardScreen } from './views/Dashboards/DashboardGrantScreen';
 import { useLocationTracker } from './hooks/useLocationTracker';
 import { useKeyboard } from './hooks/useKeyboard';
+import { useConnectivityToasts } from './hooks/useConnectivityToasts';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { useShiftMonitor } from './hooks/useShiftMonitor';
@@ -210,27 +211,9 @@ const AppContent: React.FC = () => {
   const { isConnected, connectionType } = useNetworkStatus();
   const { dataQualityStatus, isDataQualityMonitoring } = useCombinedNetwork();
   const { shouldShowQualityWarning, shouldShowStabilityWarning, shouldShowLatencyWarning } = useQualityNotifications();
-  const networkStatusRef = React.useRef<{ isConnected: boolean; connectionType: string | null }>({ isConnected: true, connectionType: null });
   const dataQualityRef = React.useRef(dataQualityStatus);
 
-  useEffect(() => {
-    const prevConnected = networkStatusRef.current.isConnected;
-    networkStatusRef.current = { isConnected, connectionType: connectionType || null };
-
-    if (!isConnected && prevConnected) {
-      // Transitioned from connected to disconnected
-      toast.error('⚠️ Sem conexão de internet', {
-        description: 'Verifique sua conexão WiFi ou dados móveis',
-        duration: 5000,
-      });
-    } else if (isConnected && !prevConnected) {
-      // Transitioned from disconnected to connected
-      const connTypeLabel = connectionType ? ` via ${connectionType.toUpperCase()}` : '';
-      toast.success('✅ Conectado novamente' + connTypeLabel, {
-        duration: 3000,
-      });
-    }
-  }, [isConnected, connectionType]);
+  useConnectivityToasts(isConnected, connectionType);
 
   // Monitor data quality and show notifications
   useEffect(() => {
