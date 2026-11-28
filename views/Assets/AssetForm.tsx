@@ -169,7 +169,10 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
         // Fora do Promise.all: falha aqui não pode impedir as demais listas.
         dataService.getAssetTagSubLocations('all')
             .then(setSubLocations)
-            .catch(error => console.error('Error fetching asset sub locations:', error));
+            .catch(error => {
+                console.error('Error fetching asset sub locations:', error);
+                toast.error(`Erro ao carregar localizações: ${error?.message || 'motivo não informado'}`);
+            });
 
         const fetchLists = async () => {
             try {
