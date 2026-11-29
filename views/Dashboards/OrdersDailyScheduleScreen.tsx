@@ -36,7 +36,7 @@ import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyb
 import { toast } from 'sonner';
 import type { Contract, Order, User } from '../../types';
 import { dataService } from '../../services/dataService';
-import type { DailyScheduleBoard, DailyScheduleItemInput, DailyScheduleMoveLog, DailyScheduleOrder, DailyScheduleTeam } from '../../services/orders/dailyScheduleService';
+import type { DailyScheduleBoard, DailyScheduleItemInput, DailyScheduleMoveLog, DailyScheduleOrder, DailyScheduleTeam, DailyScheduleTeamMember } from '../../services/orders/dailyScheduleService';
 import { sortTeamsByScheduledLoad } from '../../services/orders/dailyScheduleTeamOrder';
 import { DAILY_SCHEDULE_STATUS, ORDER_STATUS_CONFLICT, ownScheduleColumnId } from '../../services/orders/dailyScheduleService';
 import { usePermissions } from '../../contexts/PermissionsContext';
@@ -51,12 +51,16 @@ import { Loading } from '../../components/ui/Loading';
 import { DailySchedulePDFButton } from '../../components/reports/DailySchedulePDFButton';
 import type { DailyScheduleReportOrder, DailyScheduleReportPriority, DailyScheduleReportTeam } from '../../components/reports/DailyScheduleDocument';
 import { OPEN_ID_PREFIX, PRIORITY_ID_PREFIX, PriorityOrderCard, ScheduleOrderCardView, canChangeTeam, canReturnFromTeam, isScheduleLocked, scheduleTeamRule } from '../../components/orderRequests/dailySchedule/ScheduleOrderCard';
-import { ScheduleTeamColumn } from '../../components/orderRequests/dailySchedule/ScheduleTeamColumn';
+import { MEMBER_ID_PREFIX, ScheduleMemberChip, ScheduleTeamColumn } from '../../components/orderRequests/dailySchedule/ScheduleTeamColumn';
+import { moveTeamMember } from '../../services/orders/dailyScheduleMembers';
 import { ScheduleAuthorizeModal } from '../../components/orderRequests/dailySchedule/ScheduleAuthorizeModal';
 import { ScheduleOrderActionsModal, type ScheduleActionTarget } from '../../components/orderRequests/dailySchedule/ScheduleOrderActionsModal';
+import { ScheduleMemberTeamModal, type ScheduleMemberTarget } from '../../components/orderRequests/dailySchedule/ScheduleMemberTeamModal';
 import { ScheduleWhatsAppModal } from '../../components/orderRequests/dailySchedule/ScheduleWhatsAppModal';
 import { FaWhatsapp } from 'react-icons/fa';
 import { buildDailyScheduleMessage } from '../../services/orders/dailyScheduleMessage';
+import { useJobDirectory } from '../../hooks/useJobDirectory';
+import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
 
 const PRIORITY = 'priority';
 const OPEN = 'open';
@@ -182,6 +186,8 @@ const uniqueOptions = (pairs: Array<[string | undefined, string | undefined]>) =
 
 /** Prioriza o card sob o ponteiro (define a posição); a coluna/faixa só vale quando não há card. */
 const collisionDetection: CollisionDetection = (args) => {
+    // Membro: só vale a coluna sob o ponteiro (soltar no vazio não move ninguém).
+    if (String(args.active.id).startsWith(MEMBER_ID_PREFIX) && args.pointerCoordinates) return pointerWithin(args);
     const hits = pointerWithin(args);
     if (hits.length > 0) {
         const cards = hits.filter(h => !isContainerId(h.id));
@@ -279,6 +285,7 @@ interface OrdersDailyScheduleScreenProps {
 
 export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps> = ({ currentUser, onSelectOrder }) => {
     const { canCreate } = usePermissions();
+    const jobDirectory = useJobDirectory();
     /** Rolagem das colunas das equipes com o mouse (a roda continua rolando a página). */
     const teamsScroll = useHorizontalScroll(false);
     const today = getBrazilDateInputValue();
@@ -328,6 +335,10 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const [pendingAuth, setPendingAuth] = useState<PendingAuthorization | null>(null);
     const [authSaving, setAuthSaving] = useState(false);
     const [actionTarget, setActionTarget] = useState<ScheduleActionTarget | null>(null);
+    /** Membro clicado: escolha da nova equipe. */
+    const [memberTarget, setMemberTarget] = useState<ScheduleMemberTarget | null>(null);
+    /** Membro sendo arrastado entre equipes. */
+    const [activeMember, setActiveMember] = useState<{ member: DailyScheduleTeamMember; fromTeamId: string } | null>(null);
 
     const pendingSaveRef = useRef<PendingSave | null>(null);
     const pendingPriorityRef = useRef<PendingPrioritySave | null>(null);
@@ -805,7 +816,28 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     );
 
+    // ── Membros entre equipes (empréstimo) ───────────────────────────────────
+    const moveMember = async (member: DailyScheduleTeamMember, fromTeamId: string, toColumnId: string) => {
+        const target = board?.teams.find(t => t.id === toColumnId);
+        // Colunas sem líder atual (histórico) não recebem membros.
+        if (!target?.leaderId || target.teamId === fromTeamId) return;
+        const apply = (teamId: string) => setBoard(current => current && { ...current, teams: moveTeamMember(current.teams, member.id, teamId) });
+        apply(target.teamId);
+        try {
+            await dataService.moveDailyScheduleMember(member.id, target.teamId);
+            toast.success(`${member.name} agora está na equipe ${target.code}`);
+        } catch (err) {
+            apply(fromTeamId);
+            toast.error(`Membro não movido: ${errorMessage(err)}`);
+        }
+    };
+
     const handleDragStart = ({ active: dragged }: DragStartEvent) => {
+        const data = dragged.data.current as any;
+        if (data?.member) {
+            setActiveMember({ member: data.member, fromTeamId: data.fromTeamId });
+            return;
+        }
         const found = locate(String(dragged.id));
         if (found) setActive(found);
     };
@@ -813,6 +845,13 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const handleDragEnd = ({ active: dragged, over }: DragEndEvent) => {
         const current = active;
         setActive(null);
+        if (activeMember) {
+            setActiveMember(null);
+            const target: string | undefined = (over?.data.current as any)?.container
+                ?? (over && String(over.id).startsWith('team:') ? String(over.id).slice(5) : undefined);
+            if (target) void moveMember(activeMember.member, activeMember.fromTeamId, target);
+            return;
+        }
         if (!current || !over || !board) return;
 
         const overId = String(over.id);
@@ -837,6 +876,10 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     };
 
     const acceptsDrop = (teamId: string): boolean | undefined => {
+        if (activeMember) {
+            const target = board?.teams.find(t => t.id === teamId);
+            return !!target?.leaderId && target.teamId !== activeMember.fromTeamId;
+        }
         if (!active) return undefined;
         if (active.container === OPEN) return false;
         if (active.container === PRIORITY) {
@@ -922,8 +965,11 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         requestedServices: o.requestedServices,
         responsibleTeam: [o.teamCode, o.teamLeaderName].filter(Boolean).join(' | '),
     });
-    const reportTeams: DailyScheduleReportTeam[] = visibleTeams
-        .filter(t => (board?.columns[t.id] || []).length > 0)
+    /** Apelido com o código do cargo atual, como no card da equipe. */
+    const withJobCode = (name: string, userId: string) => nameWithCode(name, jobOfUser(jobDirectory, userId)?.code);
+    const memberLabels = (team: DailyScheduleTeam) => (team.members || []).map(m => withJobCode(m.name, m.id));
+    const scheduledTeams = visibleTeams.filter(t => (board?.columns[t.id] || []).length > 0);
+    const reportTeams: DailyScheduleReportTeam[] = scheduledTeams
         .map(t => ({ code: t.code, name: t.name, leaderName: t.leaderName, orders: (board?.columns[t.id] || []).map(toReportOrder) }));
     const reportEmptyTeams = visibleTeams
         .filter(t => (board?.columns[t.id] || []).length === 0)
@@ -1238,7 +1284,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                     collisionDetection={collisionDetection}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
-                    onDragCancel={() => setActive(null)}
+                    onDragCancel={() => { setActive(null); setActiveMember(null); }}
                 >
                     <div className={loading ? 'opacity-60 pointer-events-none transition-opacity' : 'transition-opacity'}>
                         {/* Faixas OS's ABERTAS (acima) e OS's PRIORIDADE DE ATENDIMENTO */}
@@ -1272,6 +1318,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                                         orders={board.columns[team.id] || []}
                                         readOnly={readOnly}
                                         accepts={acceptsDrop(team.id)}
+                                        canMoveMembers={!isPast}
+                                        onSelectMember={(member, fromTeamId) => setMemberTarget({ member, fromTeamId })}
                                         onOpenActions={openActions}
                                         onOpenOrder={openOrder}
                                     />
@@ -1284,6 +1332,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                         e fundos com blur do layout) o deslocaria para longe do mouse. */}
                     {createPortal(
                         <DragOverlay zIndex={1000}>
+                            {activeMember ? <ScheduleMemberChip member={activeMember.member} /> : null}
                             {active ? <div className="w-[280px]"><ScheduleOrderCardView order={active.order} isOverlay showTeam={active.container === PRIORITY || active.container === OPEN} /></div> : null}
                         </DragOverlay>,
                         document.body,
@@ -1331,11 +1380,19 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 message={whatsAppOpen ? buildDailyScheduleMessage({
                     contractLabel: contract ? (contract.description || contractLabel(contract)) : '',
                     dateLabel,
-                    teams: reportTeams,
+                    // reportTeams segue a mesma ordem e filtro de scheduledTeams.
+                    teams: reportTeams.map((team, i) => ({
+                        ...team,
+                        leaderName: withJobCode(scheduledTeams[i].leaderName, scheduledTeams[i].leaderId),
+                        members: memberLabels(scheduledTeams[i]),
+                    })),
                     // Mesma regra do título da equipe: descrição, sem o código.
                     emptyTeams: visibleTeams
                         .filter(t => (board?.columns[t.id] || []).length === 0)
-                        .map(t => `${t.name || t.code} (${t.leaderName})`),
+                        .map(t => ({
+                            label: `${t.name || t.code} (${withJobCode(t.leaderName, t.leaderId)})`,
+                            members: memberLabels(t),
+                        })),
                     priorities: reportPriorities,
                 }) : ''}
             />
@@ -1346,6 +1403,16 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 isSaving={authSaving}
                 onCancel={() => setPendingAuth(null)}
                 onConfirm={confirmAuthorization}
+            />
+
+            <ScheduleMemberTeamModal
+                target={memberTarget}
+                teams={board?.teams || []}
+                onClose={() => setMemberTarget(null)}
+                onSelect={team => {
+                    if (memberTarget) void moveMember(memberTarget.member, memberTarget.fromTeamId, team.id);
+                    setMemberTarget(null);
+                }}
             />
 
             <ScheduleOrderActionsModal

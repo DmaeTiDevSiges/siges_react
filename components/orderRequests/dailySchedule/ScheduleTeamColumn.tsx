@@ -1,10 +1,64 @@
 import React from 'react';
-import { useDroppable } from '@dnd-kit/core';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import type { DailyScheduleOrder, DailyScheduleTeam } from '../../../services/orders/dailyScheduleService';
+import type { DailyScheduleOrder, DailyScheduleTeam, DailyScheduleTeamMember } from '../../../services/orders/dailyScheduleService';
 import { SortableTeamOrderCard } from './ScheduleOrderCard';
 import { OptimizedImage } from '../../ui/OptimizedImage';
+import { UserJobCode } from '../../ui/UserJobCode';
 import { getInitials } from '../../../utils/formatters';
+
+export const MEMBER_ID_PREFIX = 'member:';
+
+export const ScheduleMemberChip: React.FC<{ member: DailyScheduleTeamMember }> = ({ member }) => (
+    <div className="w-[52px] flex flex-col items-center text-center">
+        <div className="w-8 h-8 rounded-full overflow-hidden bg-primary/10 text-primary flex items-center justify-center text-[10px] font-black">
+            {member.avatarUrl
+                ? <OptimizedImage src={member.avatarUrl} alt={member.name} className="w-full h-full object-cover pointer-events-none" />
+                : getInitials(member.name)}
+        </div>
+        <span className="mt-0.5 max-w-full truncate text-[10px] font-bold leading-tight text-slate-700 dark:text-slate-200">{member.name}</span>
+        <UserJobCode userId={member.id} />
+    </div>
+);
+
+const TeamMemberItem: React.FC<{
+    member: DailyScheduleTeamMember;
+    teamId: string;
+    draggable: boolean;
+    onSelect?: () => void;
+}> = ({ member, teamId, draggable, onSelect }) => {
+    // O membro se repete em cada líder da equipe: o id leva a coluna para ser único no quadro.
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+        id: `${MEMBER_ID_PREFIX}${teamId}:${member.id}`,
+        data: { member, fromTeamId: teamId.split(':')[0] },
+        disabled: !draggable,
+    });
+    return (
+        <li title={member.name} className={isDragging ? 'opacity-40' : ''}>
+            <div
+                ref={setNodeRef}
+                {...(draggable ? {
+                    ...attributes,
+                    ...listeners,
+                    'data-drag-handle': true,
+                    onClick: onSelect,
+                    // Enter abre a escolha de equipe; espaço continua iniciando o arraste.
+                    onKeyDown: (e: React.KeyboardEvent) => {
+                        if (e.key === 'Enter' && !isDragging) {
+                            e.preventDefault();
+                            onSelect?.();
+                            return;
+                        }
+                        listeners?.onKeyDown?.(e);
+                    },
+                } : {})}
+                className={draggable ? 'cursor-grab select-none rounded-lg' : undefined}
+            >
+                <ScheduleMemberChip member={member} />
+            </div>
+        </li>
+    );
+};
 
 interface ScheduleTeamColumnProps {
     team: DailyScheduleTeam;
@@ -12,12 +66,16 @@ interface ScheduleTeamColumnProps {
     readOnly: boolean;
     /** Durante um arraste: true = aceita, false = recusa, undefined = sem arraste. */
     accepts?: boolean;
+    /** Permite arrastar os membros (não líderes) para outra equipe. */
+    canMoveMembers?: boolean;
+    /** Clique no membro (mesma permissão do arraste). */
+    onSelectMember?: (member: DailyScheduleTeamMember, teamId: string) => void;
     onOpenActions: (order: DailyScheduleOrder, teamId: string) => void;
     onOpenOrder: (order: DailyScheduleOrder) => void;
 }
 
 export const ScheduleTeamColumn: React.FC<ScheduleTeamColumnProps> = ({
-    team, orders, readOnly, accepts, onOpenActions, onOpenOrder,
+    team, orders, readOnly, accepts, canMoveMembers, onSelectMember, onOpenActions, onOpenOrder,
 }) => {
     const { setNodeRef, isOver } = useDroppable({ id: `team:${team.id}`, data: { container: team.id } });
 
@@ -30,6 +88,7 @@ export const ScheduleTeamColumn: React.FC<ScheduleTeamColumnProps> = ({
 
     return (
         <section
+            ref={setNodeRef}
             className={`w-[300px] shrink-0 flex flex-col rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900/40 transition-all ${stateClass}`}
             aria-label={`Líder ${team.leaderName} — equipe ${team.code}`}
         >
@@ -41,6 +100,7 @@ export const ScheduleTeamColumn: React.FC<ScheduleTeamColumnProps> = ({
                 </div>
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-black text-slate-900 dark:text-white truncate">{team.leaderName}</p>
+                    <UserJobCode userId={team.leaderId} />
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate" title={team.name}>{team.code}</p>
                 </div>
                 <span className="text-xs font-black text-slate-500 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-0.5">
@@ -49,7 +109,7 @@ export const ScheduleTeamColumn: React.FC<ScheduleTeamColumnProps> = ({
                 {accepts === false && <span className="material-symbols-outlined text-[16px] text-slate-400">block</span>}
             </header>
 
-            <div ref={setNodeRef} className="flex-1 flex flex-col gap-2 p-2 min-h-[140px]">
+            <div className="flex-1 flex flex-col gap-2 p-2 min-h-[140px]">
                 <SortableContext items={orders.map(o => o.id)} strategy={verticalListSortingStrategy}>
                     {orders.map((order, idx) => (
                         <SortableTeamOrderCard
@@ -69,6 +129,20 @@ export const ScheduleTeamColumn: React.FC<ScheduleTeamColumnProps> = ({
                     </div>
                 )}
             </div>
+
+            {!!team.members?.length && (
+                <ul aria-label="Membros da equipe" className="flex flex-wrap gap-x-1 gap-y-2 p-2 border-t border-slate-200 dark:border-white/10">
+                    {team.members.map(member => (
+                        <TeamMemberItem
+                            key={member.id}
+                            member={member}
+                            teamId={team.id}
+                            draggable={!!canMoveMembers && !member.isLeader}
+                            onSelect={() => onSelectMember?.(member, team.teamId)}
+                        />
+                    ))}
+                </ul>
+            )}
         </section>
     );
 };

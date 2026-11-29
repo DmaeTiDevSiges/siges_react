@@ -66,6 +66,17 @@ Cada faixa tem os próprios filtros (Unidade, Setor e busca).
 | Equipe → faixas, demais | Proibido |
 | Cada OS | Entra em **uma equipe só** por dia |
 
+### 2.3.0 Membros das equipes
+
+- O card do líder mostra o cargo dele e os demais membros (avatar, apelido e código do cargo).
+- Arrastar um membro para outra equipe é um **empréstimo**: muda `users.team_id` e guarda a
+  equipe de origem; arrastar de volta para a origem desfaz.
+- Clicar no membro (ou Enter) abre a lista de equipes de destino; mesma regra do arraste.
+- A mensagem do WhatsApp lista, por equipe, o líder e os membros com o código do cargo.
+- Pode quem **acessa a página** (`can_view`). Dias passados não permitem mover.
+- Não movem: líderes, inativos e quem está com visita em andamento.
+- Requer a migration `20261212_orders_daily_schedule_move_member.sql` (aplicação manual).
+
 ### 2.3.1 Arrastar × rolar
 
 - A OS só é arrastada pela **alça ⠿** no canto do cartão.

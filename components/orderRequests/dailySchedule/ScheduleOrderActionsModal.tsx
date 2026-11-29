@@ -190,7 +190,7 @@ const VARIANT_COLORS: Record<'primary' | 'danger' | 'default', { bg: string; tex
     default: { bg: 'bg-indigo-500/10', text: 'text-indigo-500' },
 };
 
-const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+export const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
     <div className="flex flex-col gap-3">
         <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{title}</p>
         {children}
@@ -198,7 +198,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
 );
 
 /** Item de ação no mesmo estilo do menu de ações da OS. */
-const ActionItem: React.FC<{
+export const ActionItem: React.FC<{
     icon: string;
     label: string;
     description?: string;
