@@ -8,12 +8,14 @@ interface ScheduleAuthorizeModalProps {
     order: DailyScheduleOrder | null;
     team: DailyScheduleTeam | null;
     isSaving: boolean;
+    /** Equipe sem turno no dia: o aviso aparece aqui, sem uma segunda janela. */
+    unavailable?: boolean;
     onCancel: () => void;
     onConfirm: (planId?: string) => void;
 }
 
 /** Confirmação ao soltar uma OS em Avaliação numa equipe: a autorização não pode ser desfeita. */
-export const ScheduleAuthorizeModal: React.FC<ScheduleAuthorizeModalProps> = ({ order, team, isSaving, onCancel, onConfirm }) => {
+export const ScheduleAuthorizeModal: React.FC<ScheduleAuthorizeModalProps> = ({ order, team, isSaving, unavailable, onCancel, onConfirm }) => {
     const [plans, setPlans] = useState<Array<{ id: string; description: string }>>([]);
     const [planId, setPlanId] = useState('');
     const isOpen = !!order && !!team;
@@ -44,6 +46,12 @@ export const ScheduleAuthorizeModal: React.FC<ScheduleAuthorizeModalProps> = ({ 
                         a equipe <strong className="text-slate-900 dark:text-white">{team.code}</strong> (líder <strong>{team.leaderName}</strong>),
                         que receberá a notificação.
                     </p>
+                    {unavailable && (
+                        <div className="flex items-start gap-2 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-400 p-3 text-xs font-semibold">
+                            <span className="material-symbols-outlined text-[18px]">event_busy</span>
+                            <span>A equipe está indisponível neste dia.</span>
+                        </div>
+                    )}
                     <div className="flex items-start gap-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 p-3 text-xs font-semibold">
                         <span className="material-symbols-outlined text-[18px]">warning</span>
                         Depois de autorizada, a OS não volta para EM AVALIAÇÃO.

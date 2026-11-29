@@ -17,6 +17,8 @@ interface ScheduleOrderActionsModalProps {
     teams: DailyScheduleTeam[];
     /** Equipe em cuja coluna a OS já está no dia (não pode ser inserida de novo). */
     placedTeamId?: string;
+    /** cfg_teams.id das equipes sem turno no dia (só identifica; não desabilita). */
+    unavailableTeamIds?: ReadonlySet<string>;
     onClose: () => void;
     onMoveUp: () => void;
     onMoveDown: () => void;
@@ -31,7 +33,7 @@ interface ScheduleOrderActionsModalProps {
 
 /** Alternativa ao arraste (útil no celular): reordenar e mover para uma equipe. */
 export const ScheduleOrderActionsModal: React.FC<ScheduleOrderActionsModalProps> = ({
-    target, teams, placedTeamId, onClose, onMoveUp, onMoveDown, onMoveToTeam, onPrioritize, onUnprioritize, onReturnToStrip,
+    target, teams, placedTeamId, unavailableTeamIds, onClose, onMoveUp, onMoveDown, onMoveToTeam, onPrioritize, onUnprioritize, onReturnToStrip,
 }) => {
     const fromPriority = target?.container === 'priority';
     const fromOpen = target?.container === 'open';
@@ -169,7 +171,7 @@ export const ScheduleOrderActionsModal: React.FC<ScheduleOrderActionsModalProps>
                                         key={team.id}
                                         icon="person"
                                         label={team.leaderName}
-                                        description={`Equipe: ${team.code}`}
+                                        description={`Equipe: ${team.code}${unavailableTeamIds?.has(team.teamId) ? ' · Indisponível' : ''}`}
                                         variant={authorizes ? 'primary' : 'default'}
                                         onClick={() => onMoveToTeam(team)}
                                     />
