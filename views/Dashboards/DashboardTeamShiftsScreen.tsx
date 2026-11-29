@@ -13,6 +13,7 @@ import { calculateIdlePercent } from '../../utils/teamShifts';
 import { TeamShiftsCalendarModal } from '../../components/dashboards/TeamShiftsCalendarModal';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { DialogShell } from '../../components/ui/DialogShell';
+import { useShiftHours } from '../../hooks/useShiftHours';
 
 /**
  * ABA OCIOSIDADE (Gestão) — visível apenas para isAdminSuper.
@@ -124,14 +125,7 @@ export const DashboardTeamShiftsScreen: React.FC<DashboardTeamShiftsScreenProps>
     const reminderSentFor = useRef<string | null>(null);
     const approvedVisitIds = useRef<Set<string>>(new Set());
 
-    // Horas padrão usadas junto às quantidades lançadas para calcular a
-    // disponibilidade mensal. Persistidas no navegador.
-    const [normalShiftHours, setNormalShiftHours] = useState<string>(
-        () => localStorage.getItem('team_shifts_hours_normal') || '11'
-    );
-    const [extraShiftHours, setExtraShiftHours] = useState<string>(
-        () => localStorage.getItem('team_shifts_hours_extra') || '11'
-    );
+    const { normalShiftHours, extraShiftHours, setHoursField } = useShiftHours();
 
     const parseHours = (value: string) => {
         const parsed = parseFloat((value || '').replace(',', '.'));
@@ -139,17 +133,6 @@ export const DashboardTeamShiftsScreen: React.FC<DashboardTeamShiftsScreenProps>
     };
     const normalHours = parseHours(normalShiftHours);
     const extraHours = parseHours(extraShiftHours);
-
-    const setHoursField = (field: 'normal' | 'extra', rawValue: string) => {
-        const clean = rawValue.replace(/[^\d.,]/g, '');
-        if (field === 'normal') {
-            setNormalShiftHours(clean);
-            localStorage.setItem('team_shifts_hours_normal', clean);
-        } else {
-            setExtraShiftHours(clean);
-            localStorage.setItem('team_shifts_hours_extra', clean);
-        }
-    };
 
     const load = useCallback(async (preserveDrafts = false) => {
         if (!departmentId) {
