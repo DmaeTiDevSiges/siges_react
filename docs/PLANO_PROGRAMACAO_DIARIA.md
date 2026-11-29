@@ -81,13 +81,18 @@ Cada faixa tem os próprios filtros (Unidade, Setor e busca).
 
 Vem do calendário de turnos (Ociosidade), pelo departamento prestador. **Informa e avisa; não bloqueia.**
 
+Cada card de equipe avaliável mostra os botões **TN** e **TE** (TN azul, TE vermelho, cinza = inativo): clicar liga, clicar
+de novo desliga, gravando no calendário. Pode quem acessa a página, em qualquer data; só o mês
+fechado não muda. Requer também a migration `20261214_orders_daily_schedule_set_shift.sql`. A coluna "Selo"
+abaixo descreve a situação; o indisponível aparece com TN e TE cinza e o card esmaecido.
+
 | Situação | Quando | Selo |
 |---|---|---|
 | TN / TE / ambos | turnos marcados no dia | `TN` `TE` |
 | Indisponível | equipe avaliável, mês preenchido, dia sem marcação | `Indisponível` |
 | Sem informação | mês sem nenhuma marcação, ou equipe não avaliável | nenhum |
 
-- Entre as equipes sem OS: disponíveis, sem informação, indisponíveis.
+- Entre as equipes sem OS: disponíveis, indisponíveis, sem informação.
 - OS entrando em equipe indisponível pede confirmação (na autorização, o alerta vai dentro dela).
   Dia passado mostra o selo, sem aviso.
 - Erro na consulta: o quadro funciona sem selos.

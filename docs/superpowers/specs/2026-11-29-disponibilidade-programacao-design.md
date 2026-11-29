@@ -35,20 +35,31 @@ Situação de cada equipe na data selecionada:
 - A marcação é da **equipe**: líderes da mesma equipe compartilham o selo, e emprestar um
   membro não muda a disponibilidade.
 - Departamento: o **prestador do contrato** (o mesmo das colunas do quadro).
-- Dias passados mostram o selo (histórico), sem avisos, pois já são somente leitura.
+- Dias passados mostram a disponibilidade, sem avisos (a programação de OS segue somente
+  leitura); TN e TE podem ser alterados (ver o ajuste abaixo).
 
 ## Na tela
 
 - **Card da equipe:** selo no cabeçalho; o card indisponível fica esmaecido, mas continua
   aceitando OS.
 - **Ordem:** a ordem atual das equipes com OS no dia não muda. Entre as demais: disponíveis,
-  depois sem informação, por último indisponíveis; empate mantém a ordem atual.
+  depois indisponíveis, por último sem informação; empate mantém a ordem atual.
 - **Aviso:** pede confirmação quando uma OS **entra** numa equipe indisponível (arraste ou menu,
   vinda da prioridade ou de outra equipe). Reordenar dentro da coluna não avisa. Cancelar não
   altera nada.
   - Quando a entrada já abre a confirmação de autorização (OS Em Avaliação), o aviso aparece
     dentro dela, sem uma segunda janela.
 - **Menu "Mover para a equipe":** equipes indisponíveis aparecem identificadas.
+
+## Ajuste: turnos clicáveis no card (29/11/2026)
+
+Substitui os selos e o item "edição do calendário" de "Fora desta etapa".
+
+- Equipe avaliável mostra sempre `TN` e `TE`; inativo fica cinza (o texto "Indisponível" sai do card).
+- Clicar liga, clicar de novo desliga, gravando no calendário de turnos e nos totais do mês.
+- Quem pode: quem acessa a Programação, em qualquer data; mês fechado bloqueado.
+- Migration `20261214_orders_daily_schedule_set_shift.sql`.
+- Desfazer não apaga turnos já alterados.
 
 ## Banco
 
@@ -80,5 +91,5 @@ pela Programação.
 
 ## Fica a cargo da implementação
 
-Nomes de arquivos e componentes, cores dos selos (seguindo TN azul e TE roxo do calendário) e
+Nomes de arquivos e componentes, cores dos selos (TN azul; TE vermelho no card) e
 texto exato do aviso.

@@ -69,24 +69,59 @@ describe('ScheduleTeamColumn — equipe', () => {
         expect(screen.queryByRole('button', { name: /Pedro/ })).not.toBeInTheDocument();
     });
 
-    const renderAvailability = (availability: React.ComponentProps<typeof ScheduleTeamColumn>['availability']) =>
-        render(<ScheduleTeamColumn team={team} availability={availability} orders={[]} readOnly onOpenActions={jest.fn()} onOpenOrder={jest.fn()} />);
+    const renderAvailability = (
+        availability: React.ComponentProps<typeof ScheduleTeamColumn>['availability'],
+        onToggleShift?: jest.Mock,
+    ) => render(
+        <ScheduleTeamColumn
+            team={team} availability={availability} onToggleShift={onToggleShift} orders={[]} readOnly
+            onOpenActions={jest.fn()} onOpenOrder={jest.fn()}
+        />,
+    );
+    const shift = (name: 'TN' | 'TE') => screen.getByRole('button', { name });
 
-    it('mostra o selo dos turnos', () => {
-        renderAvailability({ status: 'available', shifts: ['TN', 'TE'] });
-        expect(screen.getByText('TN')).toBeInTheDocument();
-        expect(screen.getByText('TE')).toBeInTheDocument();
+    it('mostra TN e TE, marcando os turnos ativos', () => {
+        renderAvailability({ status: 'available', shifts: ['TN'] }, jest.fn());
+        expect(shift('TN')).toHaveAttribute('aria-pressed', 'true');
+        expect(shift('TE')).toHaveAttribute('aria-pressed', 'false');
+        expect(shift('TE')).toHaveClass('text-slate-400');
     });
 
-    it('indisponível: selo e card esmaecido', () => {
-        renderAvailability({ status: 'unavailable' });
-        expect(screen.getByText('Indisponível')).toBeInTheDocument();
+    it('TE ativo é vermelho', () => {
+        renderAvailability({ status: 'available', shifts: ['TE'] }, jest.fn());
+        expect(shift('TE')).toHaveClass('text-red-700');
+    });
+
+    it('indisponível: TN e TE cinza e card esmaecido', () => {
+        renderAvailability({ status: 'unavailable' }, jest.fn());
+        expect(shift('TN')).toHaveClass('text-slate-400');
+        expect(shift('TE')).toHaveClass('text-slate-400');
         expect(screen.getByRole('region', { name: /equipe EQ-01/ })).toHaveClass('opacity-60');
     });
 
-    it('sem informação: nenhum selo', () => {
-        renderAvailability({ status: 'unknown' });
-        expect(screen.queryByText('Indisponível')).not.toBeInTheDocument();
-        expect(screen.queryByText('TN')).not.toBeInTheDocument();
+    it('clicar ativa o turno desligado e desativa o ligado', () => {
+        const onToggle = jest.fn();
+        renderAvailability({ status: 'available', shifts: ['TN'] }, onToggle);
+        fireEvent.click(shift('TE'));
+        expect(onToggle).toHaveBeenLastCalledWith('5', 'TE', true);
+        fireEvent.click(shift('TN'));
+        expect(onToggle).toHaveBeenLastCalledWith('5', 'TN', false);
+    });
+
+    it('mês não preenchido: TN e TE cinza, sem esmaecer', () => {
+        renderAvailability({ status: 'unknown' }, jest.fn());
+        expect(shift('TN')).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByRole('region', { name: /equipe EQ-01/ })).not.toHaveClass('opacity-60');
+    });
+
+    it('sem permissão de alterar (sem onToggleShift): botões desabilitados', () => {
+        renderAvailability({ status: 'unavailable' });
+        expect(shift('TN')).toBeDisabled();
+        expect(shift('TE')).toBeDisabled();
+    });
+
+    it('equipe não avaliável não mostra turnos', () => {
+        renderAvailability(undefined, jest.fn());
+        expect(screen.queryByRole('button', { name: 'TN' })).not.toBeInTheDocument();
     });
 });

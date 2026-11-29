@@ -1436,6 +1436,7 @@ export const dataService = {
     moveAuthorizedOrderToScheduleTeam: (...args: Parameters<typeof dailyScheduleService.moveAuthorizedToTeam>): ReturnType<typeof dailyScheduleService.moveAuthorizedToTeam> => dailyScheduleService.moveAuthorizedToTeam(...args),
     moveDailyScheduleMember: (...args: Parameters<typeof dailyScheduleService.moveMember>): ReturnType<typeof dailyScheduleService.moveMember> => dailyScheduleService.moveMember(...args),
     getDailyScheduleAvailability: (...args: Parameters<typeof dailyScheduleService.getTeamsAvailability>): ReturnType<typeof dailyScheduleService.getTeamsAvailability> => dailyScheduleService.getTeamsAvailability(...args),
+    setDailyScheduleShift: (...args: Parameters<typeof dailyScheduleService.setTeamShift>): ReturnType<typeof dailyScheduleService.setTeamShift> => dailyScheduleService.setTeamShift(...args),
 
     hasActiveChildOrders: (...args: Parameters<typeof ordersService.hasActiveChildOrders>): ReturnType<typeof ordersService.hasActiveChildOrders> => ordersService.hasActiveChildOrders(...args),
 

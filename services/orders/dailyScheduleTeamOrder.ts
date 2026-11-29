@@ -1,7 +1,7 @@
 import type { DailyScheduleTeam } from './dailyScheduleService';
 import { availabilityOf, type AvailabilityByTeam } from './dailyScheduleAvailability';
 
-const AVAILABILITY_RANK = { available: 0, unknown: 1, unavailable: 2 };
+const AVAILABILITY_RANK = { available: 0, unavailable: 1, unknown: 2 };
 
 const byLeaderName = (a: DailyScheduleTeam, b: DailyScheduleTeam) =>
     a.leaderName.localeCompare(b.leaderName, 'pt-BR', { sensitivity: 'base' })
@@ -9,8 +9,8 @@ const byLeaderName = (a: DailyScheduleTeam, b: DailyScheduleTeam) =>
 
 /**
  * Ordem de exibição das colunas de líderes na programação diária: primeiro quem tem OS
- * programada, depois quem não tem. Entre os sem OS: disponíveis, sem informação e
- * indisponíveis. Depois, ordem alfabética pelo nome do líder (desempate pelo código da
+ * programada, depois quem não tem. Entre os sem OS: disponíveis, indisponíveis e
+ * sem informação. Depois, ordem alfabética pelo nome do líder (desempate pelo código da
  * equipe). Não altera a lista de origem.
  */
 export const sortTeamsByScheduledLoad = (

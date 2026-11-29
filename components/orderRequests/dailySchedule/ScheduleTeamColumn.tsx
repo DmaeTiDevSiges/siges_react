@@ -4,8 +4,8 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { DailyScheduleOrder, DailyScheduleTeam, DailyScheduleTeamMember } from '../../../services/orders/dailyScheduleService';
 import { SortableTeamOrderCard } from './ScheduleOrderCard';
 import { OptimizedImage } from '../../ui/OptimizedImage';
-import { ScheduleAvailabilityBadge } from './ScheduleAvailabilityBadge';
-import type { TeamAvailability } from '../../../services/orders/dailyScheduleAvailability';
+import { ScheduleShiftToggles } from './ScheduleShiftToggles';
+import type { ShiftType, TeamAvailability } from '../../../services/orders/dailyScheduleAvailability';
 import { UserJobCode } from '../../ui/UserJobCode';
 import { getInitials } from '../../../utils/formatters';
 
@@ -70,8 +70,10 @@ interface ScheduleTeamColumnProps {
     accepts?: boolean;
     /** Permite arrastar os membros (não líderes) para outra equipe. */
     canMoveMembers?: boolean;
-    /** Disponibilidade da equipe no dia (calendário de turnos). */
+    /** Disponibilidade da equipe no dia (calendário de turnos). Ausente = não avaliável. */
     availability?: TeamAvailability;
+    /** Liga/desliga um turno; ausente = somente leitura. */
+    onToggleShift?: (teamId: string, shift: ShiftType, active: boolean) => void;
     /** Clique no membro (mesma permissão do arraste). */
     onSelectMember?: (member: DailyScheduleTeamMember, teamId: string) => void;
     onOpenActions: (order: DailyScheduleOrder, teamId: string) => void;
@@ -79,7 +81,7 @@ interface ScheduleTeamColumnProps {
 }
 
 export const ScheduleTeamColumn: React.FC<ScheduleTeamColumnProps> = ({
-    team, orders, readOnly, accepts, canMoveMembers, availability, onSelectMember, onOpenActions, onOpenOrder,
+    team, orders, readOnly, accepts, canMoveMembers, availability, onToggleShift, onSelectMember, onOpenActions, onOpenOrder,
 }) => {
     const { setNodeRef, isOver } = useDroppable({ id: `team:${team.id}`, data: { container: team.id } });
 
@@ -109,7 +111,12 @@ export const ScheduleTeamColumn: React.FC<ScheduleTeamColumnProps> = ({
                     <UserJobCode userId={team.leaderId} />
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate" title={team.name}>{team.code}</p>
                 </div>
-                <ScheduleAvailabilityBadge availability={availability} />
+                {availability && (
+                    <ScheduleShiftToggles
+                        availability={availability}
+                        onToggle={onToggleShift && ((shift, active) => onToggleShift(team.teamId, shift, active))}
+                    />
+                )}
                 <span className="text-xs font-black text-slate-500 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-0.5">
                     {orders.length}
                 </span>

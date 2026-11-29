@@ -4,8 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useDailyScheduleAvailability } from './useDailyScheduleAvailability';
 
 const mockGet = jest.fn();
+const mockSet = jest.fn();
+const mockToastError = jest.fn();
+jest.mock('sonner', () => ({ toast: { error: (...args: unknown[]) => mockToastError(...args) } }));
 jest.mock('../services/dataService', () => ({
-    dataService: { getDailyScheduleAvailability: (...args: unknown[]) => mockGet(...args) },
+    dataService: {
+        getDailyScheduleAvailability: (...args: unknown[]) => mockGet(...args),
+        setDailyScheduleShift: (...args: unknown[]) => mockSet(...args),
+    },
 }));
 
 const render = (departmentId?: string) => {
@@ -16,7 +22,7 @@ const render = (departmentId?: string) => {
 };
 const rows = [{ teamId: '1', shifts: ['TN'], monthFilled: true }];
 
-beforeEach(() => mockGet.mockReset());
+beforeEach(() => { mockGet.mockReset(); mockSet.mockReset(); mockToastError.mockReset(); });
 
 describe('useDailyScheduleAvailability', () => {
     it('sem departamento não consulta', () => {
@@ -38,5 +44,28 @@ describe('useDailyScheduleAvailability', () => {
         await waitFor(() => expect(result.current.availability['1']).toBeDefined());
         act(() => result.current.refetch());
         await waitFor(() => expect(result.current.availability).toEqual({}));
+    });
+
+    it('liga o turno na hora, grava e recarrega', async () => {
+        mockGet.mockResolvedValueOnce(rows).mockResolvedValue([{ teamId: '1', shifts: ['TN', 'TE'], monthFilled: true }]);
+        let finish: () => void = () => {};
+        mockSet.mockReturnValue(new Promise<void>(resolve => { finish = resolve; }));
+        const { result } = render('5');
+        await waitFor(() => expect(result.current.availability['1']).toBeDefined());
+        act(() => { void result.current.toggleShift('1', 'TE', true); });
+        await waitFor(() => expect(result.current.availability['1']).toEqual({ status: 'available', shifts: ['TN', 'TE'] }));
+        expect(mockSet).toHaveBeenCalledWith('1', '2026-11-30', 'TE', true);
+        await act(async () => { finish(); });
+        await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+    });
+
+    it('falha ao gravar: desfaz e avisa', async () => {
+        mockGet.mockResolvedValue(rows);
+        mockSet.mockRejectedValue(new Error('Este mês está fechado'));
+        const { result } = render('5');
+        await waitFor(() => expect(result.current.availability['1']).toBeDefined());
+        await act(async () => { await result.current.toggleShift('1', 'TN', false); });
+        await waitFor(() => expect(result.current.availability['1']).toEqual({ status: 'available', shifts: ['TN'] }));
+        expect(mockToastError).toHaveBeenCalledWith('Turno não alterado: Este mês está fechado');
     });
 });

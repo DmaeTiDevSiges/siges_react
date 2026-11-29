@@ -352,7 +352,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
 
     const contract = useMemo(() => contracts.find(c => c.id === contractId), [contracts, contractId]);
     const isPast = date < today;
-    const { availability, refetch: refetchAvailability } = useDailyScheduleAvailability(contract?.providerDepartmentId, date);
+    const { availability, toggleShift, refetch: refetchAvailability } = useDailyScheduleAvailability(contract?.providerDepartmentId, date);
     const isUnavailable = (teamId: string) => availabilityOf(availability, teamId).status === 'unavailable';
     // Outro dia ou contrato: o aviso aberto fecha sem mover a OS.
     useEffect(() => { setPendingUnavailable(null); }, [contractId, date]);
@@ -1333,7 +1333,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                                         orders={board.columns[team.id] || []}
                                         readOnly={readOnly}
                                         accepts={acceptsDrop(team.id)}
-                                        availability={availabilityOf(availability, team.teamId)}
+                                        availability={availability[team.teamId]}
+                                        onToggleShift={toggleShift}
                                         canMoveMembers={!isPast}
                                         onSelectMember={(member, fromTeamId) => setMemberTarget({ member, fromTeamId })}
                                         onOpenActions={openActions}

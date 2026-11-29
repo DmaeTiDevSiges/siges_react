@@ -16,7 +16,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { getBrazilDateInputValue } from '../../utils/formatters';
 import { ordersService } from './ordersService';
 import { sortColumnsByLeaderName } from './dailyScheduleSort';
-import type { TeamDayAvailabilityRow } from './dailyScheduleAvailability';
+import type { ShiftType, TeamDayAvailabilityRow } from './dailyScheduleAvailability';
 
 export const DAILY_SCHEDULE_STATUS = {
     NOT_PROGRAMMED: 1,
@@ -622,6 +622,20 @@ export const dailyScheduleService = {
             shifts: row.shift_types || [],
             monthFilled: !!row.month_filled,
         }));
+    },
+
+    /** Liga/desliga um turno da equipe no calendário (migration 20261214). */
+    async setTeamShift(teamId: string, date: string, shift: ShiftType, active: boolean): Promise<void> {
+        const { error } = await supabase.rpc('fn_orders_daily_schedule_set_shift', {
+            p_team_id: Number(teamId),
+            p_date: date,
+            p_shift_type: shift,
+            p_active: active,
+        });
+        if (error) {
+            if (error.code === 'PGRST202') throw new Error('Aplique a migration 20261214 para alterar turnos.');
+            throw new Error(error.message);
+        }
     },
 
     async authorizeToTeam(orderId: string, team: DailyScheduleTeam, planId?: string): Promise<void> {
