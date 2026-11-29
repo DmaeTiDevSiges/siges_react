@@ -32,7 +32,7 @@ jest.mock('../../contexts/PermissionsContext', () => ({
         canDelete: () => mockAllowed.includes('delete'),
     }),
 }));
-jest.mock('../../contexts/NetworkContext', () => ({ useNetworkStatus: () => ({ isConnected: mockOnline }) }));
+jest.mock('../../hooks/useNetworkStatus', () => ({ useNetworkStatus: () => ({ isConnected: mockOnline }) }));
 jest.mock('sonner', () => ({ toast: { error: (m: string) => mockToastError(m), success: (m: string) => mockToastSuccess(m) } }));
 
 import { UnitDocumentsSection } from './UnitDocumentsSection';

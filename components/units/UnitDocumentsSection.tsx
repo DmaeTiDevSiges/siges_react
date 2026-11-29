@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { UnitDocument } from '../../types';
-import { useNetworkStatus } from '../../contexts/NetworkContext';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { dataService } from '../../services/dataService';
 import { r2Service } from '../../services/media/r2Service';
