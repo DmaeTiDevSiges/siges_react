@@ -330,6 +330,33 @@ export interface System {
   isAvailable: boolean;
 }
 
+export interface UnitDocumentType {
+  id: string;
+  description: string;
+  isDeleted: boolean;
+}
+
+export interface UnitDocumentFields {
+  typeId: string;
+  title: string;
+  /** YYYY-MM-DD */
+  documentDate: string;
+  /** YYYY-MM-DD */
+  expiresAt?: string | null;
+}
+
+export interface UnitDocument extends UnitDocumentFields {
+  id: string;
+  unitId: string;
+  typeDescription: string;
+  /** Pasta no R2; o caminho completo é `filePath/fileName`. */
+  filePath: string;
+  fileName: string;
+  originalFileName: string;
+  fileSizeBytes: number;
+  createdAt: string;
+}
+
 export interface UnitType {
   id: string;
   parentId?: string;

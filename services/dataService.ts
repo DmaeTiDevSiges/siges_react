@@ -58,6 +58,7 @@ import { companiesService } from './companies/companiesService';
 import { companyJobsService } from './companies/companyJobsService';
 import { evaluationService } from './companies/evaluationService';
 import { unitsService } from './core/unitsService';
+import { unitDocumentsService } from './units/unitDocumentsService';
 import { visitChatService } from './orders/visitChatService';
 import { assetsService } from './assets/assetsService';
 import { assetConfigService } from './assets/assetConfigService';
@@ -1108,6 +1109,22 @@ export const dataService = {
         }
         return data || [];
     },
+
+    getUnitDocumentTypes: (...args: Parameters<typeof unitDocumentsService.getUnitDocumentTypes>): ReturnType<typeof unitDocumentsService.getUnitDocumentTypes> => unitDocumentsService.getUnitDocumentTypes(...args),
+
+    createUnitDocumentType: (...args: Parameters<typeof unitDocumentsService.createUnitDocumentType>): ReturnType<typeof unitDocumentsService.createUnitDocumentType> => unitDocumentsService.createUnitDocumentType(...args),
+
+    updateUnitDocumentType: (...args: Parameters<typeof unitDocumentsService.updateUnitDocumentType>): ReturnType<typeof unitDocumentsService.updateUnitDocumentType> => unitDocumentsService.updateUnitDocumentType(...args),
+
+    deleteUnitDocumentType: (...args: Parameters<typeof unitDocumentsService.deleteUnitDocumentType>): ReturnType<typeof unitDocumentsService.deleteUnitDocumentType> => unitDocumentsService.deleteUnitDocumentType(...args),
+
+    getUnitDocuments: (...args: Parameters<typeof unitDocumentsService.getUnitDocuments>): ReturnType<typeof unitDocumentsService.getUnitDocuments> => unitDocumentsService.getUnitDocuments(...args),
+
+    uploadUnitDocument: (...args: Parameters<typeof unitDocumentsService.uploadUnitDocument>): ReturnType<typeof unitDocumentsService.uploadUnitDocument> => unitDocumentsService.uploadUnitDocument(...args),
+
+    updateUnitDocument: (...args: Parameters<typeof unitDocumentsService.updateUnitDocument>): ReturnType<typeof unitDocumentsService.updateUnitDocument> => unitDocumentsService.updateUnitDocument(...args),
+
+    deleteUnitDocument: (...args: Parameters<typeof unitDocumentsService.deleteUnitDocument>): ReturnType<typeof unitDocumentsService.deleteUnitDocument> => unitDocumentsService.deleteUnitDocument(...args),
 
     getUnits: (...args: Parameters<typeof unitsService.getUnits>): ReturnType<typeof unitsService.getUnits> => unitsService.getUnits(...args),
 
