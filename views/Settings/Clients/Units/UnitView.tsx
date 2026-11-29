@@ -20,6 +20,8 @@ import { toast } from 'sonner';
 import { Loading } from '../../../../components/ui/Loading';
 import { useDraggableScroll } from '../../../../hooks/useDraggableScroll';
 import { useReloadAfterSync } from '../../../../hooks/useReloadAfterSync';
+import { TabsBar } from '../../../../components/ui/TabsBar';
+import { UnitDocumentsSection } from '../../../../components/units/UnitDocumentsSection';
 import { UnitStructureOrganogram } from '../../../../components/units/UnitStructureOrganogram';
 import { getRateBadge, getRateTotal, RateTone } from '../../../../utils/availabilityRate';
 
@@ -87,6 +89,14 @@ const RATE_TONE_CLASSES: Record<RateTone, string> = {
     gray: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400',
 };
 
+const UNIT_TABS = ['Setores', 'Documentos'];
+
+/** Última aba aberta nesta unidade, no aparelho. */
+const savedUnitTab = (unitId: string): string => {
+    const saved = localStorage.getItem(`unit_tab_${unitId}`);
+    return saved && UNIT_TABS.includes(saved) ? saved : UNIT_TABS[0];
+};
+
 const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
     unit,
     onBack,
@@ -129,6 +139,14 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
 
     /** Alterna a seção Setores entre cards de resumo e organograma */
     const [structureMode, setStructureMode] = useState(false);
+
+    // A escolha vale para a unidade em que foi feita: ao trocar de unidade, vale a salva da nova.
+    const [chosenTab, setChosenTab] = useState<{ unitId: string; tab: string } | null>(null);
+    const activeTab = chosenTab?.unitId === unit.id ? chosenTab.tab : savedUnitTab(unit.id);
+    const handleTabChange = (tab: string) => {
+        localStorage.setItem(`unit_tab_${unit.id}`, tab);
+        setChosenTab({ unitId: unit.id, tab });
+    };
 
     // Persist sector selection
     useEffect(() => {
@@ -233,7 +251,7 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
         loadSectors();
     }, [loadSectors]);
 
-    // Scroll to selected sector on load
+    // Scroll to selected sector on load (e ao voltar para a aba Setores)
     useEffect(() => {
         if (selectedSector && sectors.length > 0) {
             const timer = setTimeout(() => {
@@ -244,7 +262,7 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
             }, 300); // Small delay to ensure render is complete
             return () => clearTimeout(timer);
         }
-    }, [sectors, selectedSector]);
+    }, [sectors, selectedSector, activeTab]);
 
     const fetchAvailability = React.useCallback(async () => {
         if (unit?.id && selectedSector) {
@@ -440,364 +458,371 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
                     {/* Unit Card Styled like UnitsSearch (Chevron removed) */}
                     <UnitCardDetail unit={unit} />
 
-                    {/* Setores (Sectors) - From User Image 2 */}
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between px-1">
-                            <h3 className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Setores</h3>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => setStructureMode(v => !v)}
-                                    className={`w-10 h-10 flex items-center justify-center border rounded-xl transition-all active:scale-95 shadow-sm ${structureMode
-                                        ? 'bg-primary/10 border-primary/30 text-primary'
-                                        : 'bg-slate-50 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800 text-slate-400 hover:text-primary'
-                                        }`}
-                                    title={structureMode ? 'Ocultar organograma' : 'Estrutura da Unidade (organograma)'}
-                                >
-                                    <span className="material-symbols-outlined text-[20px]">{structureMode ? 'grid_view' : 'account_tree'}</span>
-                                </button>
-                                <AssetsListExcelButton
-                                    unitId={unit.id}
-                                    unitName={unit.description}
-                                />
-                                <AssetsListPDFButton
-                                    unitId={unit.id}
-                                    unitName={unit.description}
-                                />
-                            </div>
-                        </div>
+                    <TabsBar tabs={UNIT_TABS} activeTab={activeTab} onTabChange={handleTabChange} />
 
-                        <div
-                            ref={sectorsScroll.ref}
-                            onMouseDown={sectorsScroll.onMouseDown}
-                            onTouchStart={sectorsScroll.onTouchStart}
-                            onClickCapture={sectorsScroll.onClickCapture}
-                            className="flex overflow-x-auto no-scrollbar gap-4 px-1 pb-2 cursor-grab active:cursor-grabbing"
-                        >
-                             {sectors.map((sector) => (
-                                <div
-                                    key={sector.id}
-                                    id={`sector-card-${sector.id}`}
-                                    onClick={() => setSelectedSector(sector.id)}
-                                    className={`shrink-0 w-[130px] h-[130px] bg-white dark:bg-card-dark rounded-xl p-3 shadow-sm border-2 transition-all cursor-pointer flex flex-col items-center justify-between hover:border-primary/50 group ${selectedSector === sector.id
-                                        ? 'border-primary ring-2 ring-primary/20 shadow-lg shadow-primary/10'
-                                        : 'border-slate-200 dark:border-slate-800'
-                                        }`}
-                                >
-                                    {/* Label with specific Image 2 layout (centered text at top) */}
-                                    <div className="flex flex-col items-center text-center min-h-[28px] justify-start mt-1">
-                                        <h4 className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate w-full">
-                                            {sector.name}
-                                        </h4>
-                                        {sector.subtitle && (
-                                            <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">
-                                                {sector.subtitle}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    {/* Gauge (acting as the icon/visual focus) */}
-                                    <div className="flex justify-center py-1">
-                                        <CircularGauge
-                                            percentage={sector.progress}
-                                            color={
-                                                sector.progress <= 50 ? "text-red-500 dark:text-red-400" :
-                                                    sector.progress <= 85 ? "text-orange-500 dark:text-orange-400" :
-                                                        "text-green-500 dark:text-green-400"
-                                            }
-                                        />
-                                    </div>
-
-                                    {/* Footer (Time) */}
-                                    <div className="text-center">
-                                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                                            {sector.lastUpdate}
-                                        </span>
-                                    </div>
-                                </div>
-                            ))}
-
-                            {/* Add Sector Card */}
-                            {canCreate('units_assets_tags') && (
-                            <div
-                                className="shrink-0 w-[130px] h-[130px] bg-slate-50/50 dark:bg-slate-900/30 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-3 flex flex-col items-center justify-between cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all group"
-                                onClick={() => setIsSectorFormOpen(true)}
-                            >
-                                <div className="flex flex-col items-center text-center min-h-[28px] justify-start mt-1">
-                                    <h4 className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Novo Setor</h4>
-                                    <p className="text-[9px] font-bold text-transparent select-none mt-0.5 line-clamp-1">Spacer</p>
-                                </div>
-
-                                <div className="flex justify-center py-1">
-                                    <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                                        <span className="material-symbols-outlined text-slate-400 dark:text-slate-500 group-hover:text-primary transition-colors">add</span>
-                                    </div>
-                                </div>
-
-                                <div className="text-center">
-                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                                        Adicionar
-                                    </span>
-                                </div>
-                            </div>
-                            )}
-                        </div>
-
-                        {/* Organograma embutido (alternância com os cards de resumo) */}
-                        {structureMode && (
-                            <UnitStructureOrganogram
-                                unitId={unit.id}
-                                unitName={unit.description || unit.code}
-                                unitDescription={unit.descriptionFull}
-                                onStructureChanged={() => {
-                                    loadSectors();
-                                    fetchAvailability();
-                                }}
-                            />
-                        )}
-                    </div>
-
-                    {/* Availability Section (Disponibilidade) - New */}
-                    <div className={`space-y-4 pt-2 ${structureMode ? 'hidden' : ''}`}>
-                        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                <h3 className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Disponibilidade</h3>
-                                {!isLoadingAvailability && availabilityItems.length > 0 && (() => {
-                                    const total = getRateTotal(availabilityItems.map(i => i.originalData));
-                                    const showWarning = !total.isComplete && canCreate('units_assets_tags');
-                                    return (
-                                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${showWarning ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
-                                            {showWarning && <span aria-hidden="true" className="material-symbols-outlined text-[16px]">warning</span>}
-                                            {total.label}
-                                            {showWarning && ' · diferente de 100%'}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
-                            {selectedSector && canView('units_assets_tags_assets') && (
+                    {/* Aba Setores: continua montada fora dela, para manter seleção, organograma e rolagem */}
+                    <div data-testid="unit-tab-setores" className={`space-y-8 ${activeTab === 'Setores' ? '' : 'hidden'}`}>
+                        {/* Setores (Sectors) - From User Image 2 */}
+                        <div className="space-y-4">
+                            <div className="flex items-center justify-end px-1">
                                 <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={() => setStructureMode(v => !v)}
+                                        className={`w-10 h-10 flex items-center justify-center border rounded-xl transition-all active:scale-95 shadow-sm ${structureMode
+                                            ? 'bg-primary/10 border-primary/30 text-primary'
+                                            : 'bg-slate-50 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800 text-slate-400 hover:text-primary'
+                                            }`}
+                                        title={structureMode ? 'Ocultar organograma' : 'Estrutura da Unidade (organograma)'}
+                                    >
+                                        <span className="material-symbols-outlined text-[20px]">{structureMode ? 'grid_view' : 'account_tree'}</span>
+                                    </button>
                                     <AssetsListExcelButton
                                         unitId={unit.id}
                                         unitName={unit.description}
-                                        assetTagId={selectedSector}
-                                        assetTagName={sectors.find(sector => String(sector.id) === String(selectedSector))?.name}
                                     />
                                     <AssetsListPDFButton
                                         unitId={unit.id}
                                         unitName={unit.description}
-                                        assetTagId={selectedSector}
-                                        assetTagName={sectors.find(sector => String(sector.id) === String(selectedSector))?.name}
                                     />
                                 </div>
-                            )}
-                        </div>
+                            </div>
 
-                        <div className="space-y-4">
-                            {isLoadingAvailability ? (
-                                <div className="flex justify-center py-8">
-                                    <Loading size="md" overlay={false} />
-                                </div>
-                            ) : availabilityItems.length === 0 ? (
-                                <div className="text-center py-8 text-slate-500 dark:text-slate-400 text-sm">
-                                    Nenhum item de disponibilidade encontrado.
-                                </div>
-                            ) : availabilityItems.map((item) => (
-                                <div key={item.id} className="relative overflow-hidden group hover:shadow-2xl hover:shadow-primary/5 dark:hover:shadow-primary/10 transition-all duration-500 rounded-3xl border-2 border-slate-100 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/70 p-5 backdrop-blur-md mx-1">
-                                    {/* Top Bar: Title (Left) + Actions (Right) */}
-                                    <div className="flex items-start justify-between gap-3 mb-4 -mx-1 -mt-1">
-                                        <div className="flex-1 min-w-0">
-                                            <h4 className="font-bold text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider mb-0.5">
-                                                {item.originalData.asset_tag_description}
+                            <div
+                                ref={sectorsScroll.ref}
+                                onMouseDown={sectorsScroll.onMouseDown}
+                                onTouchStart={sectorsScroll.onTouchStart}
+                                onClickCapture={sectorsScroll.onClickCapture}
+                                className="flex overflow-x-auto no-scrollbar gap-4 px-1 pb-2 cursor-grab active:cursor-grabbing"
+                            >
+                                 {sectors.map((sector) => (
+                                    <div
+                                        key={sector.id}
+                                        id={`sector-card-${sector.id}`}
+                                        onClick={() => setSelectedSector(sector.id)}
+                                        className={`shrink-0 w-[130px] h-[130px] bg-white dark:bg-card-dark rounded-xl p-3 shadow-sm border-2 transition-all cursor-pointer flex flex-col items-center justify-between hover:border-primary/50 group ${selectedSector === sector.id
+                                            ? 'border-primary ring-2 ring-primary/20 shadow-lg shadow-primary/10'
+                                            : 'border-slate-200 dark:border-slate-800'
+                                            }`}
+                                    >
+                                        {/* Label with specific Image 2 layout (centered text at top) */}
+                                        <div className="flex flex-col items-center text-center min-h-[28px] justify-start mt-1">
+                                            <h4 className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate w-full">
+                                                {sector.name}
                                             </h4>
-                                            <p className="text-sm font-bold text-slate-700 dark:text-slate-200 leading-tight">
-                                                {item.originalData.asset_tag_sub_description || item.name}
-                                            </p>
-                                            <div className="mt-1.5 flex flex-wrap gap-2">
-                                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                                                    {item.details || 'N/A'}
-                                                </span>
-                                                {(() => {
-                                                    const rate = getRateBadge(item.originalData.asset_available_rate, item.originalData.last_asset_available_rate);
-                                                    return (
-                                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${RATE_TONE_CLASSES[rate.tone]}`}>
-                                                            {rate.label}
-                                                        </span>
-                                                    );
-                                                })()}
-                                            </div>
+                                            {sector.subtitle && (
+                                                <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">
+                                                    {sector.subtitle}
+                                                </p>
+                                            )}
                                         </div>
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            {canCreate('units_assets_tags') && (
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); setEditingSector(item.originalData); setIsSectorFormOpen(true); }}
-                                                    className="w-10 h-10 flex items-center justify-center bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl text-slate-400 hover:text-primary transition-all active:scale-95 shadow-sm"
-                                                    title="Editar"
-                                                >
-                                                    <span className="material-symbols-outlined text-[20px]">edit</span>
-                                                </button>
-                                            )}
-                                            {canView('units_assets_tags_whatsapp') && (
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); handleSendWhatsApp(item); }}
-                                                    className="w-10 h-10 flex items-center justify-center bg-green-50 dark:bg-green-500/10 border border-green-100 dark:border-green-500/20 rounded-xl text-green-500 hover:bg-green-500 hover:text-white transition-all active:scale-95 shadow-sm shadow-green-500/10"
-                                                    title="Enviar WhatsApp"
-                                                >
-                                                    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" xmlns="http://www.w3.org/2000/svg">
-                                                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                                                    </svg>
-                                                </button>
-                                            )}
-                                            {canView('assets_available_history') && (
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); onManageAvailability?.(item); }}
-                                                    className="w-10 h-10 flex items-center justify-center bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20 rounded-xl text-blue-500 hover:bg-blue-500 hover:text-white transition-all active:scale-95 shadow-sm shadow-blue-500/10"
-                                                    title="Histórico"
-                                                >
-                                                    <span className="material-symbols-outlined text-[20px]">history</span>
-                                                </button>
-                                            )}
+
+                                        {/* Gauge (acting as the icon/visual focus) */}
+                                        <div className="flex justify-center py-1">
+                                            <CircularGauge
+                                                percentage={sector.progress}
+                                                color={
+                                                    sector.progress <= 50 ? "text-red-500 dark:text-red-400" :
+                                                        sector.progress <= 85 ? "text-orange-500 dark:text-orange-400" :
+                                                            "text-green-500 dark:text-green-400"
+                                                }
+                                            />
+                                        </div>
+
+                                        {/* Footer (Time) */}
+                                        <div className="text-center">
+                                            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                                                {sector.lastUpdate}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                {/* Add Sector Card */}
+                                {canCreate('units_assets_tags') && (
+                                <div
+                                    className="shrink-0 w-[130px] h-[130px] bg-slate-50/50 dark:bg-slate-900/30 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-3 flex flex-col items-center justify-between cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all group"
+                                    onClick={() => setIsSectorFormOpen(true)}
+                                >
+                                    <div className="flex flex-col items-center text-center min-h-[28px] justify-start mt-1">
+                                        <h4 className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Novo Setor</h4>
+                                        <p className="text-[9px] font-bold text-transparent select-none mt-0.5 line-clamp-1">Spacer</p>
+                                    </div>
+
+                                    <div className="flex justify-center py-1">
+                                        <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                                            <span className="material-symbols-outlined text-slate-400 dark:text-slate-500 group-hover:text-primary transition-colors">add</span>
                                         </div>
                                     </div>
 
-                                    {/* Status Section */}
-                                    <div className="flex flex-col gap-3 mb-3">
-                                        
-                                        {/* Top Row: Icon (Left) + Text (Middle) + Optional Photo (Right) */}
-                                        <div className="flex items-start gap-3 w-full">
-                                            {/* Left Icon */}
-                                            <div
-                                                onClick={(e) => { e.stopPropagation(); onManageAvailability?.(item); }}
-                                                className={`relative w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 shadow-sm cursor-pointer ${item.status === 'ready'
-                                                ? 'bg-linear-to-br from-teal-500 to-teal-600 shadow-teal-500/40 dark:shadow-teal-500/30'
-                                                : 'bg-linear-to-br from-red-500 to-red-600 shadow-red-500/40 dark:shadow-red-500/30'
-                                                }`}>
-                                                <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                                                <span className="material-symbols-outlined text-white text-[28px] relative z-10 drop-shadow-sm" style={{ fontVariationSettings: '"FILL" 1, "wght" 400' }}>
-                                                    {item.status === 'ready' ? 'thumb_up' : 'thumb_down'}
-                                                </span>
-                                            </div>
+                                    <div className="text-center">
+                                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                                            Adicionar
+                                        </span>
+                                    </div>
+                                </div>
+                                )}
+                            </div>
 
-                                            {/* Middle Content */}
-                                            <div className="flex-1 min-w-0 flex flex-col justify-center min-h-[48px]">
-                                                {item.status === 'not_ready' && item.unavailableReason && (
-                                                    <span className="text-[12px] font-bold text-red-500 leading-snug">
-                                                        {item.unavailableReason}
-                                                    </span>
-                                                )}
-                                                {item.subtitle && (
-                                                    <p className="text-[11px] italic text-slate-400 dark:text-slate-500 leading-snug">
-                                                        {item.subtitle}
-                                                    </p>
-                                                )}
-                                            </div>
+                            {/* Organograma embutido (alternância com os cards de resumo) */}
+                            {structureMode && (
+                                <UnitStructureOrganogram
+                                    unitId={unit.id}
+                                    unitName={unit.description || unit.code}
+                                    unitDescription={unit.descriptionFull}
+                                    onStructureChanged={() => {
+                                        loadSectors();
+                                        fetchAvailability();
+                                    }}
+                                />
+                            )}
+                        </div>
 
-                                            {/* Right Photo */}
-                                            {item.reportedImage ? (
-                                                <div 
-                                                    className="w-12 h-12 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shrink-0" 
-                                                    title="Foto do Reporte"
-                                                >
-                                                    <OptimizedImage
-                                                        src={item.reportedImage}
-                                                        alt="Foto Reporte"
-                                                        className="w-full h-full object-cover transition-transform duration-500 hover:scale-110 cursor-pointer"
-                                                        preset="thumbnail"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            setLightboxImage(item.reportedImageOriginal || item.reportedImage);
-                                                        }}
-                                                    />
-                                                </div>
-                                            ) : (
-                                                <div 
-                                                    className="w-12 h-12 rounded-2xl border-2 border-slate-200 border-dashed dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center shrink-0 opacity-60 cursor-not-allowed" 
-                                                    title="Sem foto anexada"
-                                                >
-                                                    <span className="material-symbols-outlined text-slate-400 dark:text-slate-500 text-[20px]">
-                                                        image_not_supported
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Bottom Row: Avatar + Date */}
-                                        <div className="flex items-center gap-3 w-full">
-                                            {item.companyAvatar && (
-                                                <div className="shrink-0 transition-transform duration-500 hover:scale-105" title="Empresa Responsável">
-                                                    <Avatar 
-                                                        src={item.companyAvatar} 
-                                                        alt="Provider" 
-                                                        shape="rounded"
-                                                        className="w-[46px]! h-[46px]!"
-                                                    />
-                                                </div>
-                                            )}
-                                            <div className="flex flex-col justify-center overflow-hidden">
-                                                <span className="text-[12px] font-bold text-slate-700 dark:text-slate-300 leading-tight mb-0.5 truncate">
-                                                    {item.reportedUserShortName}
-                                                </span>
-                                                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 leading-tight truncate">
-                                                    {item.time} • {item.relativeTime}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>                                    {/* New Action Row: Inform Availability */}
-                                    {canCreate('assets_available') && (() => {
-                                        const underCascade = item.underCascade === true;
-                                        const cascadeRoot = item.cascadeRootName || 'setor pai';
-                                        const informDisabled = !item.isActive || underCascade;
+                        {/* Availability Section (Disponibilidade) - New */}
+                        <div className={`space-y-4 pt-2 ${structureMode ? 'hidden' : ''}`}>
+                            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <h3 className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Disponibilidade</h3>
+                                    {!isLoadingAvailability && availabilityItems.length > 0 && (() => {
+                                        const total = getRateTotal(availabilityItems.map(i => i.originalData));
+                                        const showWarning = !total.isComplete && canCreate('units_assets_tags');
                                         return (
-                                        <div className="mt-auto pt-2 px-1 flex flex-col items-center group/action-row">
-                                            <button
-                                                onClick={(e) => { 
-                                                    e.stopPropagation(); 
-                                                    if (item.isActive && !underCascade) {
-                                                        onInformAvailability?.(item);
-                                                    }
-                                                }}
-                                                disabled={informDisabled}
-                                                title={underCascade
-                                                    ? `Disponibilidade dirigida pelo setor pai \u201c${cascadeRoot}\u201d (indispon\u00edvel) \u2014 informe pelo pai para liberar`
-                                                    : undefined}
-                                                className={`w-full h-11 border rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 active:scale-[0.98] group/btn ${informDisabled ? 'bg-slate-100 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 cursor-not-allowed opacity-50' : 'bg-white dark:bg-slate-900/60 hover:bg-emerald-500 hover:border-emerald-500 border-slate-200 dark:border-slate-800 group-hover/action-row:shadow-lg group-hover/action-row:shadow-emerald-500/10 cursor-pointer'}`}>
-                                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${informDisabled ? 'bg-slate-200/50 dark:bg-slate-700/30' : 'bg-emerald-500/10 dark:bg-emerald-500/20 group-hover/btn:bg-white/20'}`}>
-                                                    <span className={`material-symbols-outlined text-[20px] transition-colors [font-variation-settings:'wght'_600] ${informDisabled ? 'text-slate-400 dark:text-slate-500' : 'text-emerald-500 dark:text-emerald-400 group-hover/btn:text-white'}`}>{underCascade ? 'lock' : 'assignment_turned_in'}</span>
-                                                </div>
-                                                <span className={`text-[11px] font-black uppercase tracking-widest transition-colors ${informDisabled ? 'text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-300 group-hover/btn:text-white'}`}>
-                                                    {underCascade ? 'Bloqueado pelo setor pai' : 'Informar Disponibilidade'}
-                                                </span>
-                                            </button>
-                                        </div>
+                                            <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${showWarning ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                                                {showWarning && <span aria-hidden="true" className="material-symbols-outlined text-[16px]">warning</span>}
+                                                {total.label}
+                                                {showWarning && ' · diferente de 100%'}
+                                            </span>
                                         );
                                     })()}
-
-                                    {/* Footer Actions */}
-                                    {(canView('units_assets_tags_assets_movements') || canView('units_assets_tags_assets')) && (
-                                        <div className="mt-4 pt-2 flex items-center justify-between">
-                                            {canView('units_assets_tags_assets_movements') && (
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); handleShowMovedAssets(item.id, item.name, item.details); }}
-                                                    className="w-10 h-10 flex items-center justify-center bg-white dark:bg-slate-800 border-2 border-orange-500/30 rounded-2xl text-orange-500 active:scale-95 transition-transform hover:bg-orange-50 dark:hover:bg-slate-700"
-                                                    title="Ativos movidos deste setor"
-                                                >
-                                                    <span className="material-symbols-outlined text-[24px]">swap_vert</span>
-                                                </button>
-                                            )}
-
-                                            {canView('units_assets_tags_assets') && (
-                                                <button
-                                                    onClick={() => handleShowAssets(item.id, item.name, item.details)}
-                                                    className="w-10 h-10 flex items-center justify-center bg-white dark:bg-slate-800 border-2 border-blue-600/30 rounded-2xl text-blue-600 active:scale-95 transition-transform hover:bg-blue-50 dark:hover:bg-slate-700"
-                                                    title="Visualizar Ativos"
-                                                >
-                                                    <span className="material-symbols-outlined text-[24px]">directions_car</span>
-                                                </button>
-                                            )}
-                                        </div>
-                                    )}
                                 </div>
-                            ))}
+                                {selectedSector && canView('units_assets_tags_assets') && (
+                                    <div className="flex items-center gap-2">
+                                        <AssetsListExcelButton
+                                            unitId={unit.id}
+                                            unitName={unit.description}
+                                            assetTagId={selectedSector}
+                                            assetTagName={sectors.find(sector => String(sector.id) === String(selectedSector))?.name}
+                                        />
+                                        <AssetsListPDFButton
+                                            unitId={unit.id}
+                                            unitName={unit.description}
+                                            assetTagId={selectedSector}
+                                            assetTagName={sectors.find(sector => String(sector.id) === String(selectedSector))?.name}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="space-y-4">
+                                {isLoadingAvailability ? (
+                                    <div className="flex justify-center py-8">
+                                        <Loading size="md" overlay={false} />
+                                    </div>
+                                ) : availabilityItems.length === 0 ? (
+                                    <div className="text-center py-8 text-slate-500 dark:text-slate-400 text-sm">
+                                        Nenhum item de disponibilidade encontrado.
+                                    </div>
+                                ) : availabilityItems.map((item) => (
+                                    <div key={item.id} className="relative overflow-hidden group hover:shadow-2xl hover:shadow-primary/5 dark:hover:shadow-primary/10 transition-all duration-500 rounded-3xl border-2 border-slate-100 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/70 p-5 backdrop-blur-md mx-1">
+                                        {/* Top Bar: Title (Left) + Actions (Right) */}
+                                        <div className="flex items-start justify-between gap-3 mb-4 -mx-1 -mt-1">
+                                            <div className="flex-1 min-w-0">
+                                                <h4 className="font-bold text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider mb-0.5">
+                                                    {item.originalData.asset_tag_description}
+                                                </h4>
+                                                <p className="text-sm font-bold text-slate-700 dark:text-slate-200 leading-tight">
+                                                    {item.originalData.asset_tag_sub_description || item.name}
+                                                </p>
+                                                <div className="mt-1.5 flex flex-wrap gap-2">
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                                                        {item.details || 'N/A'}
+                                                    </span>
+                                                    {(() => {
+                                                        const rate = getRateBadge(item.originalData.asset_available_rate, item.originalData.last_asset_available_rate);
+                                                        return (
+                                                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${RATE_TONE_CLASSES[rate.tone]}`}>
+                                                                {rate.label}
+                                                            </span>
+                                                        );
+                                                    })()}
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                {canCreate('units_assets_tags') && (
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); setEditingSector(item.originalData); setIsSectorFormOpen(true); }}
+                                                        className="w-10 h-10 flex items-center justify-center bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl text-slate-400 hover:text-primary transition-all active:scale-95 shadow-sm"
+                                                        title="Editar"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[20px]">edit</span>
+                                                    </button>
+                                                )}
+                                                {canView('units_assets_tags_whatsapp') && (
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); handleSendWhatsApp(item); }}
+                                                        className="w-10 h-10 flex items-center justify-center bg-green-50 dark:bg-green-500/10 border border-green-100 dark:border-green-500/20 rounded-xl text-green-500 hover:bg-green-500 hover:text-white transition-all active:scale-95 shadow-sm shadow-green-500/10"
+                                                        title="Enviar WhatsApp"
+                                                    >
+                                                        <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" xmlns="http://www.w3.org/2000/svg">
+                                                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                                                        </svg>
+                                                    </button>
+                                                )}
+                                                {canView('assets_available_history') && (
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); onManageAvailability?.(item); }}
+                                                        className="w-10 h-10 flex items-center justify-center bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20 rounded-xl text-blue-500 hover:bg-blue-500 hover:text-white transition-all active:scale-95 shadow-sm shadow-blue-500/10"
+                                                        title="Histórico"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[20px]">history</span>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Status Section */}
+                                        <div className="flex flex-col gap-3 mb-3">
+                                        
+                                            {/* Top Row: Icon (Left) + Text (Middle) + Optional Photo (Right) */}
+                                            <div className="flex items-start gap-3 w-full">
+                                                {/* Left Icon */}
+                                                <div
+                                                    onClick={(e) => { e.stopPropagation(); onManageAvailability?.(item); }}
+                                                    className={`relative w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 shadow-sm cursor-pointer ${item.status === 'ready'
+                                                    ? 'bg-linear-to-br from-teal-500 to-teal-600 shadow-teal-500/40 dark:shadow-teal-500/30'
+                                                    : 'bg-linear-to-br from-red-500 to-red-600 shadow-red-500/40 dark:shadow-red-500/30'
+                                                    }`}>
+                                                    <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                                                    <span className="material-symbols-outlined text-white text-[28px] relative z-10 drop-shadow-sm" style={{ fontVariationSettings: '"FILL" 1, "wght" 400' }}>
+                                                        {item.status === 'ready' ? 'thumb_up' : 'thumb_down'}
+                                                    </span>
+                                                </div>
+
+                                                {/* Middle Content */}
+                                                <div className="flex-1 min-w-0 flex flex-col justify-center min-h-[48px]">
+                                                    {item.status === 'not_ready' && item.unavailableReason && (
+                                                        <span className="text-[12px] font-bold text-red-500 leading-snug">
+                                                            {item.unavailableReason}
+                                                        </span>
+                                                    )}
+                                                    {item.subtitle && (
+                                                        <p className="text-[11px] italic text-slate-400 dark:text-slate-500 leading-snug">
+                                                            {item.subtitle}
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                {/* Right Photo */}
+                                                {item.reportedImage ? (
+                                                    <div 
+                                                        className="w-12 h-12 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shrink-0" 
+                                                        title="Foto do Reporte"
+                                                    >
+                                                        <OptimizedImage
+                                                            src={item.reportedImage}
+                                                            alt="Foto Reporte"
+                                                            className="w-full h-full object-cover transition-transform duration-500 hover:scale-110 cursor-pointer"
+                                                            preset="thumbnail"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setLightboxImage(item.reportedImageOriginal || item.reportedImage);
+                                                            }}
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    <div 
+                                                        className="w-12 h-12 rounded-2xl border-2 border-slate-200 border-dashed dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center shrink-0 opacity-60 cursor-not-allowed" 
+                                                        title="Sem foto anexada"
+                                                    >
+                                                        <span className="material-symbols-outlined text-slate-400 dark:text-slate-500 text-[20px]">
+                                                            image_not_supported
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Bottom Row: Avatar + Date */}
+                                            <div className="flex items-center gap-3 w-full">
+                                                {item.companyAvatar && (
+                                                    <div className="shrink-0 transition-transform duration-500 hover:scale-105" title="Empresa Responsável">
+                                                        <Avatar 
+                                                            src={item.companyAvatar} 
+                                                            alt="Provider" 
+                                                            shape="rounded"
+                                                            className="w-[46px]! h-[46px]!"
+                                                        />
+                                                    </div>
+                                                )}
+                                                <div className="flex flex-col justify-center overflow-hidden">
+                                                    <span className="text-[12px] font-bold text-slate-700 dark:text-slate-300 leading-tight mb-0.5 truncate">
+                                                        {item.reportedUserShortName}
+                                                    </span>
+                                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 leading-tight truncate">
+                                                        {item.time} • {item.relativeTime}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>                                    {/* New Action Row: Inform Availability */}
+                                        {canCreate('assets_available') && (() => {
+                                            const underCascade = item.underCascade === true;
+                                            const cascadeRoot = item.cascadeRootName || 'setor pai';
+                                            const informDisabled = !item.isActive || underCascade;
+                                            return (
+                                            <div className="mt-auto pt-2 px-1 flex flex-col items-center group/action-row">
+                                                <button
+                                                    onClick={(e) => { 
+                                                        e.stopPropagation(); 
+                                                        if (item.isActive && !underCascade) {
+                                                            onInformAvailability?.(item);
+                                                        }
+                                                    }}
+                                                    disabled={informDisabled}
+                                                    title={underCascade
+                                                        ? `Disponibilidade dirigida pelo setor pai \u201c${cascadeRoot}\u201d (indispon\u00edvel) \u2014 informe pelo pai para liberar`
+                                                        : undefined}
+                                                    className={`w-full h-11 border rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 active:scale-[0.98] group/btn ${informDisabled ? 'bg-slate-100 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 cursor-not-allowed opacity-50' : 'bg-white dark:bg-slate-900/60 hover:bg-emerald-500 hover:border-emerald-500 border-slate-200 dark:border-slate-800 group-hover/action-row:shadow-lg group-hover/action-row:shadow-emerald-500/10 cursor-pointer'}`}>
+                                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${informDisabled ? 'bg-slate-200/50 dark:bg-slate-700/30' : 'bg-emerald-500/10 dark:bg-emerald-500/20 group-hover/btn:bg-white/20'}`}>
+                                                        <span className={`material-symbols-outlined text-[20px] transition-colors [font-variation-settings:'wght'_600] ${informDisabled ? 'text-slate-400 dark:text-slate-500' : 'text-emerald-500 dark:text-emerald-400 group-hover/btn:text-white'}`}>{underCascade ? 'lock' : 'assignment_turned_in'}</span>
+                                                    </div>
+                                                    <span className={`text-[11px] font-black uppercase tracking-widest transition-colors ${informDisabled ? 'text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-300 group-hover/btn:text-white'}`}>
+                                                        {underCascade ? 'Bloqueado pelo setor pai' : 'Informar Disponibilidade'}
+                                                    </span>
+                                                </button>
+                                            </div>
+                                            );
+                                        })()}
+
+                                        {/* Footer Actions */}
+                                        {(canView('units_assets_tags_assets_movements') || canView('units_assets_tags_assets')) && (
+                                            <div className="mt-4 pt-2 flex items-center justify-between">
+                                                {canView('units_assets_tags_assets_movements') && (
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); handleShowMovedAssets(item.id, item.name, item.details); }}
+                                                        className="w-10 h-10 flex items-center justify-center bg-white dark:bg-slate-800 border-2 border-orange-500/30 rounded-2xl text-orange-500 active:scale-95 transition-transform hover:bg-orange-50 dark:hover:bg-slate-700"
+                                                        title="Ativos movidos deste setor"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[24px]">swap_vert</span>
+                                                    </button>
+                                                )}
+
+                                                {canView('units_assets_tags_assets') && (
+                                                    <button
+                                                        onClick={() => handleShowAssets(item.id, item.name, item.details)}
+                                                        className="w-10 h-10 flex items-center justify-center bg-white dark:bg-slate-800 border-2 border-blue-600/30 rounded-2xl text-blue-600 active:scale-95 transition-transform hover:bg-blue-50 dark:hover:bg-slate-700"
+                                                        title="Visualizar Ativos"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[24px]">directions_car</span>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
                         </div>
+
                     </div>
+
+                    {activeTab === 'Documentos' && <UnitDocumentsSection key={unit.id} unitId={unit.id} />}
 
                     {/* Assets Modal */}
                     <Modal
