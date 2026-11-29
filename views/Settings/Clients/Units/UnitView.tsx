@@ -19,7 +19,9 @@ import { OptimizedImage } from '../../../../components/ui/OptimizedImage';
 import { toast } from 'sonner';
 import { Loading } from '../../../../components/ui/Loading';
 import { useDraggableScroll } from '../../../../hooks/useDraggableScroll';
+import { useReloadAfterSync } from '../../../../hooks/useReloadAfterSync';
 import { UnitStructureOrganogram } from '../../../../components/units/UnitStructureOrganogram';
+import { getRateBadge, getRateTotal, RateTone } from '../../../../utils/availabilityRate';
 
 
 interface UnitDetailsProps {
@@ -77,6 +79,12 @@ const CircularGauge: React.FC<{ percentage: number; size?: number; strokeWidth?:
             </div>
         </div>
     );
+};
+
+const RATE_TONE_CLASSES: Record<RateTone, string> = {
+    green: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    red: 'bg-red-500/10 text-red-600 dark:text-red-400',
+    gray: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400',
 };
 
 const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
@@ -255,6 +263,12 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
     }, [unit?.id, selectedSector]);    useEffect(() => {
         fetchAvailability();
     }, [fetchAvailability]);
+
+    // Conexão de volta ou fila enviada com a tela aberta: busca de novo
+    useReloadAfterSync(() => {
+        loadSectors();
+        fetchAvailability();
+    });
 
     // Realtime: disponibilidade (bolinha verde/vermelha) e setores atualizam ao vivo
     useEffect(() => {
@@ -544,8 +558,21 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
 
                     {/* Availability Section (Disponibilidade) - New */}
                     <div className={`space-y-4 pt-2 ${structureMode ? 'hidden' : ''}`}>
-                        <div className="flex items-center justify-between px-1">
-                            <h3 className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Disponibilidade</h3>
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <h3 className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Disponibilidade</h3>
+                                {!isLoadingAvailability && availabilityItems.length > 0 && (() => {
+                                    const total = getRateTotal(availabilityItems.map(i => i.originalData));
+                                    const showWarning = !total.isComplete && canCreate('units_assets_tags');
+                                    return (
+                                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${showWarning ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                                            {showWarning && <span aria-hidden="true" className="material-symbols-outlined text-[16px]">warning</span>}
+                                            {total.label}
+                                            {showWarning && ' · diferente de 100%'}
+                                        </span>
+                                    );
+                                })()}
+                            </div>
                             {selectedSector && canView('units_assets_tags_assets') && (
                                 <div className="flex items-center gap-2">
                                     <AssetsListExcelButton
@@ -588,6 +615,14 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
                                                 <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-400">
                                                     {item.details || 'N/A'}
                                                 </span>
+                                                {(() => {
+                                                    const rate = getRateBadge(item.originalData.asset_available_rate, item.originalData.last_asset_available_rate);
+                                                    return (
+                                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${RATE_TONE_CLASSES[rate.tone]}`}>
+                                                            {rate.label}
+                                                        </span>
+                                                    );
+                                                })()}
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
