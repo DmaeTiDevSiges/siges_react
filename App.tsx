@@ -18,7 +18,7 @@ import { LocationDisclosureModal } from './components/permissions/LocationDisclo
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
-import { hasHeaderBack } from './app/screenBack';
+import { hasHeaderBack, profileBackTarget, userFormBackTarget } from './app/screenBack';
 import { fromLocation, showIdsInUrl, toPath, toUrl, type Selection } from './app/screenRoutes';
 import { useRouteEntity } from './hooks/useRouteEntity';
 import { useScreenHistory } from './hooks/useScreenHistory';
@@ -482,6 +482,8 @@ const AppContent: React.FC = () => {
   const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  // Perfil aberto pela aba Usuários da empresa (o voltar retorna para ela).
+  const [profileFromCompany, setProfileFromCompany] = useState(false);
   const [selectedSystem, setSelectedSystem] = useState<import('./types').System | null>(null);
   const [selectedUnitType, setSelectedUnitType] = useState<import('./types').UnitType | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<import('./types').Route | null>(null);
@@ -712,6 +714,11 @@ const AppContent: React.FC = () => {
   };
 
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
+
+  // Passou por Detalhes do Usuário: o Perfil deixa de ter vindo da empresa.
+  useEffect(() => {
+    if (currentScreen === 'user-details') setProfileFromCompany(false);
+  }, [currentScreen]);
 
   const handleCompanySelect = (company: Company) => {
     routeCompany.cancel();
@@ -1409,6 +1416,18 @@ const AppContent: React.FC = () => {
     }
   };
 
+  // Voltar do Perfil: o mesmo para a seta da tela, o salvar e o voltar do Android.
+  const leaveProfile = () => {
+    const target = profileBackTarget(!!selectedUser, profileFromCompany);
+    if (!target) {
+      handleMainTabChange(localStorage.getItem('last_main_tab') || 'dashboard');
+      return;
+    }
+    // Voltando à empresa, o usuário consultado deixa de estar selecionado.
+    if (target === 'company-details') setSelectedUser(null);
+    setCurrentScreen(target);
+  };
+
   const handleBack = () => {
     if (currentScreen === 'company-details' || currentScreen === 'company-form') {
       setCurrentScreen('companies');
@@ -1422,14 +1441,19 @@ const AppContent: React.FC = () => {
       setCurrentScreen('team-details');
     } else if (currentScreen === 'department-edit') {
       setCurrentScreen('department-details');
-    } else if (currentScreen === 'user-form' || currentScreen === 'user-details') {
+    } else if (currentScreen === 'user-form') {
+      setCurrentScreen(userFormBackTarget(selectedCompany));
+      setSelectedUser(null);
+    } else if (currentScreen === 'user-details') {
       setCurrentScreen('all-users');
       setSelectedUser(null);
     } else if (currentScreen === 'client-details' || currentScreen === 'client-form') {
       setCurrentScreen('clients');
     } else if (currentScreen === 'client-edit') {
       setCurrentScreen('client-details');
-    } else if (currentScreen === 'profile' || currentScreen === 'settings') {
+    } else if (currentScreen === 'profile') {
+      leaveProfile();
+    } else if (currentScreen === 'settings') {
       const lastTab = localStorage.getItem('last_main_tab') || 'dashboard';
       handleMainTabChange(lastTab);
     } else if (currentScreen === 'systems') {
@@ -1849,6 +1873,7 @@ const AppContent: React.FC = () => {
 
   const handleUserSelect = (user: User) => {
     setSelectedUser(user);
+    setProfileFromCompany(true);
     setCurrentScreen('profile');
   };
 
@@ -2644,28 +2669,18 @@ const AppContent: React.FC = () => {
             onCancel={() => setCurrentScreen('team-details')}
           />
         ) : null;
-      case 'user-form': {
-        const fromAllUsers = selectedCompany && !selectedCompany.name;
+      case 'user-form':
         return selectedCompany ? (
           <UserForm
             companyId={selectedCompany.id}
-            onSave={() => setCurrentScreen(fromAllUsers ? 'all-users' : 'company-details')}
-            onCancel={() => setCurrentScreen(fromAllUsers ? 'all-users' : 'company-details')}
+            onSave={() => setCurrentScreen(userFormBackTarget(selectedCompany))}
+            onCancel={() => setCurrentScreen(userFormBackTarget(selectedCompany))}
           />
         ) : null;
-      }
       case 'profile':
         return <ProfileScreen
           user={selectedUser || (currentUser as User)}
-          onBack={() => {
-            if (selectedUser) {
-              // Se vier do fluxo de consulta, volta para consulta
-              setCurrentScreen('user-details');
-            } else {
-              const lastTab = localStorage.getItem('last_main_tab') || 'dashboard';
-              handleMainTabChange(lastTab);
-            }
-          }}
+          onBack={leaveProfile}
           onThemeToggle={toggleTheme}
           isDarkMode={theme === 'dark'}
           onUserUpdate={(updatedUser) => {
