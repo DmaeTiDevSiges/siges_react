@@ -34,9 +34,12 @@ const saveToDevice = async (doc: UnitDocument) => {
     }
 };
 
+/** No app nativo e no desktop não há aba do navegador: o arquivo é baixado. */
+const canOpenTab = () => !Capacitor.isNativePlatform() && !(window as any).electronAPI?.isElectron;
+
 const openDocument = async (doc: UnitDocument) => {
     // A aba precisa ser aberta no próprio toque: depois do download o navegador bloqueia.
-    const tab = Capacitor.isNativePlatform() ? null : window.open('', '_blank');
+    const tab = canOpenTab() ? window.open('', '_blank') : null;
     try {
         const blob = await download(doc);
         if (!tab) {

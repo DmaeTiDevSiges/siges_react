@@ -151,6 +151,20 @@ describe('UnitDocumentsSection — consulta', () => {
     });
 });
 
+describe('UnitDocumentsSection — desktop', () => {
+    afterEach(() => { delete (window as any).electronAPI; });
+
+    it('no Electron, Abrir baixa o arquivo sem abrir janela vazia', async () => {
+        (window as any).electronAPI = { isElectron: true };
+        const spy = jest.spyOn(window, 'open').mockReturnValue(null);
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Abrir' }));
+        await waitFor(() => expect(mockSave).toHaveBeenCalledWith(expect.any(Blob), 'laudo.pdf'));
+        expect(spy).not.toHaveBeenCalled();
+        spy.mockRestore();
+    });
+});
+
 describe('UnitDocumentsSection — alterações', () => {
     const openForm = async () => {
         mockAllowed = ['create'];
