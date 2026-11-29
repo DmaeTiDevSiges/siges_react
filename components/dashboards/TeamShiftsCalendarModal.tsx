@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TeamShiftsCalendarEntry, TeamShiftsMonthly } from '../../types';
 import { getTeamShiftsCalendarWeeks, mapTeamShiftsCalendarEntriesToMonth } from '../../utils/teamShiftsCalendar';
@@ -14,6 +14,8 @@ interface TeamShiftsCalendarModalProps {
     isMonthLocked: boolean;
     canSaveCalendar: boolean;
     canCloseMonth: boolean;
+    /** Dia (YYYY-MM-DD) em que o calendário abre, com a coluna destacada. */
+    highlightDate?: string;
     onClose: () => void;
     onRequestCloseMonth: () => void;
     onHoursChange: (field: 'normal' | 'extra', value: string) => void;
@@ -26,6 +28,7 @@ const MONTH_NAMES = [
     'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
     'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
 ];
+const HIGHLIGHT = 'border-x-2 border-x-primary bg-primary/10 dark:bg-primary/20';
 const pad = (value: number) => String(value).padStart(2, '0');
 const monthLabel = (year: number, month: number) => `${MONTH_NAMES[month - 1]} de ${year}`;
 
@@ -38,6 +41,7 @@ export const TeamShiftsCalendarModal: React.FC<TeamShiftsCalendarModalProps> = (
     isMonthLocked,
     canSaveCalendar,
     canCloseMonth,
+    highlightDate,
     onClose,
     onRequestCloseMonth,
     onHoursChange,
@@ -45,7 +49,13 @@ export const TeamShiftsCalendarModal: React.FC<TeamShiftsCalendarModalProps> = (
     onSave
 }) => {
     const [draftEntries, setDraftEntries] = useState(entries);
-    const [weekIndex, setWeekIndex] = useState(0);
+    const [weekIndex, setWeekIndex] = useState(() => Math.max(0,
+        getTeamShiftsCalendarWeeks(monthRef).findIndex(week => !!highlightDate && week.includes(highlightDate))));
+    const highlightRef = useRef<HTMLTableCellElement>(null);
+    // Tela estreita: a coluna do dia começa visível, sem rolagem manual.
+    useEffect(() => {
+        highlightRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+    }, []);
     const [saving, setSaving] = useState(false);
     const [copying, setCopying] = useState(false);
     const [copyPanelOpen, setCopyPanelOpen] = useState(false);
@@ -333,7 +343,12 @@ export const TeamShiftsCalendarModal: React.FC<TeamShiftsCalendarModalProps> = (
                                     Equipe avaliável
                                 </th>
                                 {dates.map((date, index) => (
-                                    <th key={WEEKDAYS[index]} className="min-w-20 border-b border-slate-200 px-2 py-3 text-center dark:border-slate-700">
+                                    <th
+                                        key={WEEKDAYS[index]}
+                                        ref={date && date === highlightDate ? highlightRef : undefined}
+                                        aria-current={date && date === highlightDate ? 'date' : undefined}
+                                        className={`min-w-20 border-b border-slate-200 px-2 py-3 text-center dark:border-slate-700 ${date && date === highlightDate ? HIGHLIGHT : ''}`}
+                                    >
                                         {date ? (
                                             <>
                                                 <span className="block text-xs font-bold text-slate-600 dark:text-slate-300">{WEEKDAYS[index]}</span>
@@ -374,7 +389,11 @@ export const TeamShiftsCalendarModal: React.FC<TeamShiftsCalendarModalProps> = (
                                                     ? 'bg-amber-500'
                                                     : 'bg-red-500';
                                             return (
-                                                <td key={key} className="border-b border-slate-100 px-2 py-1.5 text-center dark:border-slate-800">
+                                                <td
+                                                    key={key}
+                                                    data-highlighted={key === highlightDate ? 'true' : undefined}
+                                                    className={`border-b border-slate-100 px-2 py-1.5 text-center dark:border-slate-800 ${key === highlightDate ? HIGHLIGHT : ''}`}
+                                                >
                                                     <div className="flex flex-col items-center gap-1">
                                                         <div className="flex justify-center gap-1">
                                                         {(['TN', 'TE'] as const).map(shiftType => {
