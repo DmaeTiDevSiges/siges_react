@@ -18,6 +18,8 @@ interface VehicleListProps {
     onNavigate?: (screen: string) => void;
     selectedCompanyId?: string | null;
     onCompanySelect?: (id: string | null) => void;
+    /** Lista só os veículos desta empresa, sem o filtro por empresa (aba da tela da empresa). */
+    companyId?: string;
 }
 
 interface CompanyBrief {
@@ -29,10 +31,12 @@ export const VehicleList: React.FC<VehicleListProps> = ({
     onNavigate,
     selectedCompanyId: externalCompanyId,
     onCompanySelect,
+    companyId: fixedCompanyId,
 }) => {
     const { canView, loading: permissionsLoading } = usePermissions();
     const { currentUser } = useAuth();
-    const companyId = currentUser?.companyId;
+    // Empresa padrão de um veículo novo.
+    const companyId = fixedCompanyId ?? currentUser?.companyId;
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -46,6 +50,8 @@ export const VehicleList: React.FC<VehicleListProps> = ({
     // Usa o filtro externo (compartilhado entre abas) ou gerencia localmente
     const [internalCompanyId, setInternalCompanyId] = useState<string | null>(null);
     const selectedCompanyId = externalCompanyId !== undefined ? externalCompanyId : internalCompanyId;
+    const activeCompanyId = fixedCompanyId ?? selectedCompanyId;
+    const hasFilters = !!(search || (!fixedCompanyId && selectedCompanyId));
     const setSelectedCompanyId = (id: string | null) => {
         onCompanySelect ? onCompanySelect(id) : setInternalCompanyId(id);
     };
@@ -137,11 +143,11 @@ export const VehicleList: React.FC<VehicleListProps> = ({
             || v.description.toLowerCase().includes(term)
             || v.plates.toLowerCase().includes(term);
         if (!matchSearch) return false;
-        if (selectedCompanyId) {
-            if (selectedCompanyId === 'none') {
+        if (activeCompanyId) {
+            if (activeCompanyId === 'none') {
                 if (v.companyId && companies[v.companyId]) return false;
             } else {
-                if (v.companyId !== selectedCompanyId) return false;
+                if (v.companyId !== activeCompanyId) return false;
             }
         }
         return true;
@@ -167,7 +173,7 @@ export const VehicleList: React.FC<VehicleListProps> = ({
     return (
         <div className="flex flex-col">
             {/* ── Barra de filtro por empresa ── */}
-            {companiesWithCount.length > 0 && (
+            {!fixedCompanyId && companiesWithCount.length > 0 && (
                 <div className="px-4 pt-3 border-b border-slate-100 dark:border-slate-800 bg-background-light dark:bg-background-dark">
                     <div
                         ref={companiesScroll.ref}
@@ -285,10 +291,10 @@ export const VehicleList: React.FC<VehicleListProps> = ({
             <div className="px-4 pb-32 overflow-y-auto no-scrollbar">
                 {filtered.length === 0 ? (
                     <div className="text-center py-20 text-slate-400">
-                        {search || selectedCompanyId
+                        {hasFilters
                             ? 'Nenhum veículo encontrado para os filtros selecionados'
                             : 'Nenhum veículo cadastrado'}
-                        {(search || selectedCompanyId) && (
+                        {hasFilters && (
                             <button
                                 onClick={() => { setSearch(''); setSelectedCompanyId(null); }}
                                 className="block mx-auto mt-3 text-xs font-semibold text-primary hover:underline"
@@ -323,7 +329,7 @@ export const VehicleList: React.FC<VehicleListProps> = ({
                                 </div>
 
                                 {/* Avatar da company DO VEÍCULO (vehicles.company_id) */}
-                                {vehicle.companyId && companies[vehicle.companyId] && (
+                                {!fixedCompanyId && vehicle.companyId && companies[vehicle.companyId] && (
                                     <CompanyAvatar
                                         src={companies[vehicle.companyId].companyLogoUrl}
                                         name={companies[vehicle.companyId].companyName || 'Siges'}
