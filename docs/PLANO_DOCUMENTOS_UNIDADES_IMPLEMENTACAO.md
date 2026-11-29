@@ -4,7 +4,7 @@
 
 **Goal:** Biblioteca de PDFs por unidade (tipo, título, data, validade), com consulta, download e cadastro de tipos, em que só quem tem permissão inclui e exclui.
 
-**Architecture:** Duas tabelas novas com RLS e gatilho de proteção; arquivos no R2 pelo worker `r2-files`, que passa a recusar exclusão e sobrescrita nesses caminhos; serviço próprio exposto pelo `dataService`; seção "Documentos" na tela da unidade e tela de tipos em Ajustes.
+**Architecture:** Duas tabelas novas com RLS e gatilho de proteção; arquivos no R2 pelo worker `r2-files`, que passa a recusar exclusão e sobrescrita nesses caminhos; serviço próprio exposto pelo `dataService`; abas "Setores" e "Documentos" na tela da unidade e tela de tipos em Ajustes.
 
 **Tech Stack:** React 19 + TypeScript, TanStack Query, Supabase (SQL aplicado à mão), Cloudflare Worker + R2, Jest + Testing Library.
 
@@ -40,7 +40,8 @@
 | `services/units/unitDocumentsService.ts` (+ teste) | acesso a dados e envio |
 | `types/index.ts`, `services/dataService.ts` | tipos e fachada |
 | `views/Settings/UnitDocumentTypes/UnitDocumentTypesList.tsx` (+ teste) | cadastro de tipos |
-| `components/units/UnitDocumentsSection.tsx`, `UnitDocumentFormModal.tsx` (+ teste) | seção na unidade |
+| `components/units/UnitDocumentsSection.tsx`, `UnitDocumentFormModal.tsx` (+ teste) | conteúdo da aba Documentos |
+| `views/Settings/Clients/Units/UnitView.tsx` (+ `UnitView.tabs.test.tsx`) | abas Setores e Documentos |
 
 ---
 
@@ -205,9 +206,9 @@ Uma tela só: lista com busca; formulário em `Modal` (campo "Descrição", obri
 - [ ] **Step 4:** teste → PASSA; `npx tsc --noEmit` sem erros.
 - [ ] **Step 5: Commit** — `feat(ajustes): cadastro de tipos de documento de unidade`
 
-### Task 6: Seção Documentos na unidade
+### Task 6: Conteúdo da aba Documentos
 
-**Files:** Create `components/units/UnitDocumentsSection.tsx`, `UnitDocumentFormModal.tsx`, `UnitDocumentsSection.test.tsx`; Modify `views/Settings/Clients/Units/UnitView.tsx` (logo antes do comentário `{/* Assets Modal */}`).
+**Files:** Create `components/units/UnitDocumentsSection.tsx`, `UnitDocumentFormModal.tsx`, `UnitDocumentsSection.test.tsx`.
 
 **Interfaces — Consumes:** Tasks 3 e 4; `useNetworkStatus().isConnected`; `r2Service.downloadFile(path)`; `FileUtils.downloadFile(blob, nome)`.
 **Produces:**
@@ -217,7 +218,7 @@ UnitDocumentFormModal: React.FC<{ isOpen: boolean; unitId: string; types: UnitDo
   document?: UnitDocument; onClose: () => void; onSaved: () => void }>
 ```
 Comportamento (textos exatos):
-- Título "Documentos"; consultas `['unit-documents', unitId]` e `['unit-document-types']`, `enabled: isConnected`.
+- Sem título próprio (a aba já se chama "Documentos"); consultas `['unit-documents', unitId]` e `['unit-document-types']`, `enabled: isConnected`.
 - Sem internet: só "Os documentos exigem conexão com a internet.". Vazio: "Nenhum documento nesta unidade.". Filtro sem resultado: "Nenhum documento encontrado.". Erro de leitura: "Não foi possível carregar os documentos." com "Tentar de novo".
 - Item: título, tipo, data, tamanho; "Válido até dd/mm/aaaa" ou selo "Vencido".
 - Ações com `aria-label` "Abrir", "Baixar" (sempre), "Editar" (`canEdit`), "Excluir" (`canDelete`); botão "Adicionar" (`canCreate`), todas em `units_documents`.
@@ -235,10 +236,35 @@ Comportamento (textos exatos):
   - formulário: validade anterior à data → mensagem e `uploadUnitDocument` não chamado;
   - excluir confirmado chama `deleteUnitDocument(id)`; erro mostra toast e o item continua.
 - [ ] **Step 2:** `npx jest --config jest.config.cjs UnitDocumentsSection` → FALHA.
-- [ ] **Step 3: Implementar** os dois componentes (reusar `Modal`, `Input`, `Select`, `SearchInput`, `ConfirmDeleteModal`, `Loading`) e inserir `<UnitDocumentsSection unitId={unit.id} />` na `UnitView`.
+- [ ] **Step 3: Implementar** os dois componentes (reusar `Modal`, `Input`, `Select`, `SearchInput`, `ConfirmDeleteModal`, `Loading`).
 - [ ] **Step 4:** teste → PASSA; `npx tsc --noEmit && npm test && npm run lint:eslint`.
-- [ ] **Step 5: Commit** — `feat(unidades): seção de documentos na tela da unidade`
-- [ ] **Step 6: Conferência manual** (migration aplicada, worker publicado, permissões concedidas em Perfis): enviar, abrir, baixar na web e no Android, editar, excluir; entrar com perfil sem permissão e confirmar que não há botões de incluir/excluir.
+- [ ] **Step 5: Commit** — `feat(unidades): lista e formulário de documentos`
+### Task 7: Abas na tela da unidade
+
+**Files:** Modify `views/Settings/Clients/Units/UnitView.tsx`; Create `views/Settings/Clients/Units/UnitView.tabs.test.tsx`.
+
+**Interfaces — Consumes:** `UnitDocumentsSection: React.FC<{ unitId: string }>` (Task 6); `TabsBar` (`components/ui/TabsBar.tsx`, props `tabs`, `activeTab`, `onTabChange`).
+
+Comportamento:
+- `TabsBar` com `['Setores', 'Documentos']` logo abaixo de `<UnitCardDetail>`; foto, cartão e menu "Mais opções" ficam fora das abas.
+- Aba lembrada em `localStorage` na chave `unit_tab_<unit.id>`; ausente ou desconhecida → `Setores`; ao trocar de unidade, vale a aba da nova (mesmo padrão de `CompanyDetails.tsx`).
+- **Setores:** os blocos atuais de Setores/organograma e de Disponibilidade, dentro de um `div` com `data-testid="unit-tab-setores"`. Fora da aba, ele recebe a classe `hidden` e **continua montado** (preserva setor selecionado, organograma e rolagem).
+- O título "Setores" sai (repete a aba); os botões de organograma, Excel e PDF continuam, alinhados à direita.
+- **Documentos:** `<UnitDocumentsSection unitId={unit.id} />` montado só quando a aba está ativa.
+- Os modais da tela continuam fora das abas.
+- O efeito "Scroll to selected sector on load" passa a depender também da aba: abrindo em Documentos e voltando a Setores, o setor selecionado é centralizado.
+
+- [ ] **Step 1: Testes que falham** (mocks de `dataService`, `supabase`, `PermissionsContext`, `useUnitEditScope`; `UnitDocumentsSection` trocado por `<div data-testid="docs">{unitId}</div>`; unidade com `id: '7'`):
+  - sem valor salvo: `queryByTestId('docs')` é nulo e `unit-tab-setores` não tem a classe `hidden`;
+  - clicar em "Documentos": `docs` mostra `7`, `unit-tab-setores` tem `hidden` e `localStorage.getItem('unit_tab_7') === 'Documentos'`;
+  - com `unit_tab_7 = 'Documentos'` salvo: abre com `docs` montado;
+  - com `unit_tab_7 = 'Outra'`: abre em Setores;
+  - `rerender` com a unidade `'8'`, sem valor salvo: abre em Setores.
+- [ ] **Step 2:** `npx jest --config jest.config.cjs UnitView.tabs` → FALHA.
+- [ ] **Step 3: Implementar** as abas na `UnitView`.
+- [ ] **Step 4:** mesmo comando → PASSA; `npx tsc --noEmit && npm test && npm run lint:eslint`.
+- [ ] **Step 5: Commit** — `feat(unidades): abas Setores e Documentos na unidade`
+- [ ] **Step 6: Conferência manual** (migration aplicada, worker publicado, permissões concedidas em Perfis): alternar as abas com um setor selecionado e conferir que ele permanece; enviar, abrir, baixar na web e no Android, editar, excluir; entrar com perfil sem permissão e confirmar que não há botões de incluir/excluir.
 
 ## Publicação (ordem)
 

@@ -1,6 +1,6 @@
 # Plano — Documentos (PDF) das unidades
 
-Status: **aprovado em 26/11/2026** · Implementação: [PLANO_DOCUMENTOS_UNIDADES_IMPLEMENTACAO.md](PLANO_DOCUMENTOS_UNIDADES_IMPLEMENTACAO.md)
+Status: **aprovado em 26/11/2026**, revisado em 29/11/2026 (abas na tela da unidade) · Implementação: [PLANO_DOCUMENTOS_UNIDADES_IMPLEMENTACAO.md](PLANO_DOCUMENTOS_UNIDADES_IMPLEMENTACAO.md)
 
 ## Intenção
 
@@ -35,6 +35,14 @@ WhatsApp ou na pasta de rede; ou se quem não pode excluir conseguir excluir.
 | **1. Tabelas próprias (escolhida)** | Simples, vínculo garantido à unidade, não mexe nos manuais | Repetir tabela e tela se outros cadastros pedirem documentos |
 | 2. Tabela genérica (tipo de dono + id) | Reaproveitável | Banco não garante o dono, regras de acesso mais complexas, custo sem demanda |
 | 3. Aproveitar manuais técnicos | Menos código novo | Mistura manual de equipamento com laudo/planta; sem data nem validade; indexação de IA |
+
+### Onde os documentos aparecem na unidade (29/11/2026)
+
+| Abordagem | A favor | Contra |
+|---|---|---|
+| **Abas Setores e Documentos (escolhida)** | Acesso direto; mesmo padrão da tela da empresa | Setores e documentos não aparecem juntos |
+| Seção no fim da página | Menos mudança na tela | Documentos escondidos abaixo de Setores e Disponibilidade |
+| Tela separada | Não mexe no layout da unidade | Um passo a mais para consultar |
 
 ## Banco
 
@@ -80,6 +88,9 @@ Políticas RLS com `fc_has_route_permission`:
 O recorte por cliente do departamento continua sendo o da tela de unidades (feito
 no app).
 
+Os documentos **não são sigilosos entre clientes** (confirmado em 29/11/2026): não
+há permissão de leitura por documento nem recorte por cliente no banco.
+
 ## Armazenamento
 
 - R2, em `companies/<empresa da unidade>/units/<unidade>/documents/<carimbo>.pdf`.
@@ -108,7 +119,14 @@ registra como 2ª etapa).
 - Serviço `services/units/unitDocumentsService.ts`, exposto pelo `dataService`
   (proxy padrão). Leituras com TanStack Query (`['unit-documents', unitId]`,
   `['unit-document-types']`).
-- Tela da unidade (`UnitView.tsx`): seção **Documentos**, em componente próprio
+- Tela da unidade (`UnitView.tsx`): duas abas, **Setores** e **Documentos**,
+  com o `TabsBar` usado na tela da empresa. Foto e cartão da unidade ficam acima
+  das abas.
+  - **Setores** reúne o que já existe: cards, organograma, exportações e
+    Disponibilidade (que depende do setor selecionado).
+  - Abre em Setores e depois lembra a última aba de cada unidade no aparelho.
+  - Quem vê a unidade vê as duas abas.
+- Aba **Documentos**, em componente próprio
   (`components/units/UnitDocumentsSection.tsx`).
   - Lista ordenada por data (mais recente primeiro): título, tipo, data, tamanho.
   - Selo **Vencido** quando a validade é anterior a hoje (horário de São Paulo).
@@ -117,7 +135,7 @@ registra como 2ª etapa).
     excluir (com `ConfirmDeleteModal`), conforme a permissão.
   - Botão "Adicionar" abre o formulário: arquivo, tipo, título (sugerido pelo
     nome do arquivo), data, validade; barra de progresso no envio.
-  - Sem internet: a seção informa que os documentos exigem conexão.
+  - Sem internet: a aba informa que os documentos exigem conexão.
 - Ajustes: tela de tipos de documento (lista e formulário), no mesmo padrão dos
   tipos de unidade, com card próximo a eles. Tipo em uso pode ser excluído
   (lógico): os documentos antigos continuam mostrando o nome, e ele deixa de
@@ -127,8 +145,8 @@ registra como 2ª etapa).
 ## Verificação
 
 - Testes: serviço (mapeamento, caminho do arquivo, erro quando o banco falha),
-  regra de vencimento e filtro, a seção da unidade (permissões e sem internet) e
-  as recusas do worker.
+  regra de vencimento e filtro, as abas da unidade, a aba Documentos (permissões
+  e sem internet) e as recusas do worker.
 - `npx tsc --noEmit && npm test && npm run lint:eslint`.
 - Manual, depois da migration: enviar, abrir, baixar (web e Android), editar,
   excluir e conferir um perfil sem permissão.
@@ -138,9 +156,9 @@ registra como 2ª etapa).
 1. Migration, permissões e regra no worker.
 2. Serviço e testes.
 3. Cadastro de tipos em Ajustes.
-4. Seção Documentos na unidade.
+4. Abas na unidade e aba Documentos.
 
 ## Fica a critério de quem implementa
 
-Layout fino da seção e do formulário, nomes internos, e o formato do carimbo do
+Layout fino das abas e do formulário, nomes internos, e o formato do carimbo do
 nome do arquivo.
