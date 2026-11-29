@@ -59,6 +59,8 @@ import { ScheduleMemberTeamModal, type ScheduleMemberTarget } from '../../compon
 import { ScheduleWhatsAppModal } from '../../components/orderRequests/dailySchedule/ScheduleWhatsAppModal';
 import { FaWhatsapp } from 'react-icons/fa';
 import { buildDailyScheduleMessage } from '../../services/orders/dailyScheduleMessage';
+import { useDailyScheduleAvailability } from '../../hooks/useDailyScheduleAvailability';
+import { availabilityOf } from '../../services/orders/dailyScheduleAvailability';
 import { useJobDirectory } from '../../hooks/useJobDirectory';
 import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
 
@@ -347,6 +349,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
 
     const contract = useMemo(() => contracts.find(c => c.id === contractId), [contracts, contractId]);
     const isPast = date < today;
+    const { availability, refetch: refetchAvailability } = useDailyScheduleAvailability(contract?.providerDepartmentId, date);
     /** canCreate('orders_daily_schedule'): ordenar prioridades, mover para equipes, reordenar e trocar de equipe. */
     const hasCreatePermission = canCreate(ROUTE_KEY);
     const readOnly = isPast || !hasCreatePermission;
@@ -949,7 +952,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const activeTeamFilter = board ? teamFilter.filter(id => board.teams.some(t => t.id === id)) : teamFilter;
     // Com OS programada primeiro, depois os sem OS; cada grupo em ordem alfabética do líder.
     const visibleTeams = board
-        ? sortTeamsByScheduledLoad(board.teams, board.columns).filter(t => activeTeamFilter.length === 0 || activeTeamFilter.includes(t.id))
+        ? sortTeamsByScheduledLoad(board.teams, board.columns, availability).filter(t => activeTeamFilter.length === 0 || activeTeamFilter.includes(t.id))
         : [];
 
     const totalScheduled = board ? Object.values(board.columns).reduce((acc, list) => acc + list.length, 0) : 0;
@@ -1160,6 +1163,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                             const startedAt = Date.now();
                             setRefreshing(true);
                             flushSave();
+                            refetchAvailability();
                             void loadBoard(true).finally(() => {
                                 setTimeout(() => setRefreshing(false), Math.max(0, 700 - (Date.now() - startedAt)));
                             });
@@ -1318,6 +1322,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                                         orders={board.columns[team.id] || []}
                                         readOnly={readOnly}
                                         accepts={acceptsDrop(team.id)}
+                                        availability={availabilityOf(availability, team.teamId)}
                                         canMoveMembers={!isPast}
                                         onSelectMember={(member, fromTeamId) => setMemberTarget({ member, fromTeamId })}
                                         onOpenActions={openActions}

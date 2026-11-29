@@ -68,4 +68,25 @@ describe('ScheduleTeamColumn — equipe', () => {
         renderColumn(team);
         expect(screen.queryByRole('button', { name: /Pedro/ })).not.toBeInTheDocument();
     });
+
+    const renderAvailability = (availability: React.ComponentProps<typeof ScheduleTeamColumn>['availability']) =>
+        render(<ScheduleTeamColumn team={team} availability={availability} orders={[]} readOnly onOpenActions={jest.fn()} onOpenOrder={jest.fn()} />);
+
+    it('mostra o selo dos turnos', () => {
+        renderAvailability({ status: 'available', shifts: ['TN', 'TE'] });
+        expect(screen.getByText('TN')).toBeInTheDocument();
+        expect(screen.getByText('TE')).toBeInTheDocument();
+    });
+
+    it('indisponível: selo e card esmaecido', () => {
+        renderAvailability({ status: 'unavailable' });
+        expect(screen.getByText('Indisponível')).toBeInTheDocument();
+        expect(screen.getByRole('region', { name: /equipe EQ-01/ })).toHaveClass('opacity-60');
+    });
+
+    it('sem informação: nenhum selo', () => {
+        renderAvailability({ status: 'unknown' });
+        expect(screen.queryByText('Indisponível')).not.toBeInTheDocument();
+        expect(screen.queryByText('TN')).not.toBeInTheDocument();
+    });
 });

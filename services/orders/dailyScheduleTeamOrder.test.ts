@@ -23,4 +23,13 @@ describe('sortTeamsByScheduledLoad', () => {
         expect(result.map(t => t.id)).toEqual(['1', '2']);
         expect(teams.map(t => t.id)).toEqual(['1', '2']);
     });
+
+    it('entre as sem OS: disponíveis, sem informação e indisponíveis; com OS não muda', () => {
+        const teams = [team('1', 'Ana'), team('2', 'Beto'), team('3', 'Caio'), team('4', 'Zeca')];
+        const availability = {
+            '1': { status: 'unavailable' }, '3': { status: 'available', shifts: ['TN' as const] }, '4': { status: 'unavailable' },
+        } as const;
+        expect(sortTeamsByScheduledLoad(teams, { '4': [{}] }, availability as any).map(t => t.leaderName))
+            .toEqual(['Zeca', 'Caio', 'Beto', 'Ana']);
+    });
 });
