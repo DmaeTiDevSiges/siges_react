@@ -16,6 +16,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { getBrazilDateInputValue } from '../../utils/formatters';
 import { ordersService } from './ordersService';
 import { sortColumnsByLeaderName } from './dailyScheduleSort';
+import type { TeamDayAvailabilityRow } from './dailyScheduleAvailability';
 
 export const DAILY_SCHEDULE_STATUS = {
     NOT_PROGRAMMED: 1,
@@ -607,6 +608,20 @@ export const dailyScheduleService = {
             throw new Error(error.message);
         }
         teamsCache.clear();
+    },
+
+    /** Turnos do dia por equipe avaliável do departamento (migration 20261213). */
+    async getTeamsAvailability(departmentId: string, date: string): Promise<TeamDayAvailabilityRow[]> {
+        const { data, error } = await supabase.rpc('fn_orders_daily_schedule_availability', {
+            p_department_id: Number(departmentId),
+            p_date: date,
+        });
+        if (error) throw new Error(error.message);
+        return (data || []).map((row: any) => ({
+            teamId: String(row.team_id),
+            shifts: row.shift_types || [],
+            monthFilled: !!row.month_filled,
+        }));
     },
 
     async authorizeToTeam(orderId: string, team: DailyScheduleTeam, planId?: string): Promise<void> {
