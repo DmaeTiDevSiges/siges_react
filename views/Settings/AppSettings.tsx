@@ -308,6 +308,23 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                 </div>
             </div>
 
+            {/* ── Tipos de documento de unidade (rota settings_units_documents_types) ── */}
+            {canView('settings_units_documents_types') && (
+                <div className="space-y-1 mt-6">
+                    <h3 className="px-1 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+                        Documentos
+                    </h3>
+                    <div className="bg-white dark:bg-surface-dark rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                        <SettingItem
+                            icon="description"
+                            title="Documentos de Unidade"
+                            subtitle="Tipos de documento"
+                            onClick={() => onNavigate?.('unit-document-types')}
+                        />
+                    </div>
+                </div>
+            )}
+
             {/* ── APIs Externas (rota settings_external_apis) ── */}
             {canView('settings_external_apis') && (
                 <div className="space-y-1 mt-6">

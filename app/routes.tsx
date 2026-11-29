@@ -113,6 +113,7 @@ export const SystemsList = lazyWithRetry(() => import('../views/Settings/Systems
 export const SystemForm = lazyWithRetry(() => import('../views/Settings/Systems/SystemForm').then(m => ({ default: m.SystemForm })));
 export const UnitTypesList = lazyWithRetry(() => import('../views/Settings/UnitTypes/UnitTypesList').then(m => ({ default: m.UnitTypesList })));
 export const UnitTypeForm = lazyWithRetry(() => import('../views/Settings/UnitTypes/UnitTypeForm').then(m => ({ default: m.UnitTypeForm })));
+export const UnitDocumentTypesList = lazyWithRetry(() => import('../views/Settings/UnitDocumentTypes/UnitDocumentTypesList').then(m => ({ default: m.UnitDocumentTypesList })));
 export const UnitsList = lazyWithRetry(() => import('../views/Settings/Clients/Units/UnitsList').then(m => ({ default: m.UnitsList })));
 export const UnitForm = lazyWithRetry(() => import('../views/Settings/Clients/Units/UnitForm').then(m => ({ default: m.UnitForm })));
 export const UnitDetails = lazyWithRetry(() => import('../views/Settings/Clients/Units/UnitView').then(m => ({ default: m.UnitDetails })));

@@ -12,7 +12,7 @@ import React from 'react';
 import { AppSettings } from './AppSettings';
 import {
   SystemsList, SystemForm,
-  UnitTypesList, UnitTypeForm,
+  UnitTypesList, UnitTypeForm, UnitDocumentTypesList,
   ClientsList, ClientDetails, ClientForm,
   UnitsList, UnitForm, UnitDetails, UnitStructure,
   UnitAssetTagAvailableForm, UnitAssetTagAvailableDetails,
@@ -278,7 +278,7 @@ interface SettingsRouterProps {
 export const SETTINGS_SCREENS = new Set([
   'settings', 'ai-admin',
   'systems', 'system-form', 'system-edit',
-  'unit-types', 'unit-type-form', 'unit-type-edit',
+  'unit-types', 'unit-type-form', 'unit-type-edit', 'unit-document-types',
   'clients', 'client-details', 'client-form', 'client-edit',
   'client-units', 'client-unit-form', 'client-unit-edit',
   'unit-details', 'unit-structure', 'unit-asset-tag-available', 'unit-asset-tag-details',
@@ -372,6 +372,9 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
       return selectedUnitType
         ? <UnitTypeForm initialUnitType={selectedUnitType} onSave={handleSaveUnitType} onCancel={() => nav('unit-types')} />
         : null;
+
+    case 'unit-document-types':
+      return <UnitDocumentTypesList />;
 
     // ── Clientes ─────────────────────────────────────────────────────────────
     case 'clients':
