@@ -32,6 +32,7 @@ import { SettingsRouter, SETTINGS_SCREENS } from './views/Settings/SettingsRoute
 import { LoginScreen } from './views/Users/LoginScreen';
 import { Toaster, toast } from 'sonner';
 import { consumeReloadNotice, markReload, setDiagnosticsScreen } from './services/core/clientDiagnosticsService';
+import { queryClient } from './services/core/queryClient';
 import { Company, Client, Department, Team, User, Priority, OrderType, OrderSubType, OrderPlan, OrderObject, Contract, AssetType, AssetStatus, AssetPriority, AssetTag, AssetTagSub, AssetTagSubLocation, Asset, UserNotification, Order, OrderVisit, OrderVisitAssetView } from './types';
 import {
   CompaniesList,
@@ -3839,32 +3840,22 @@ const AppContent: React.FC = () => {
         {sessionStorage.getItem('is_impersonating') === 'true' && (
           <button
             onClick={async () => {
-              try {
-                // 1. Restore original password before switching back
-                const impersonatedUuid = sessionStorage.getItem('impersonated_user_uuid');
-                if (impersonatedUuid) {
-                  const { apiN8nService } = await import('./services/core/apiN8nService');
-                  await apiN8nService.restorePassword(impersonatedUuid);
-                }
-              } catch (e) {
-                console.error('Erro ao restaurar senha:', e);
-                // Continue even if restore fails — admin can reset password manually
-              }
-
-              // 2. Restore admin session
               const adminToken = sessionStorage.getItem('admin_access_token');
               const adminRefresh = sessionStorage.getItem('admin_refresh_token');
-              if (adminToken && adminRefresh) {
+              try {
+                // 1. Volta para a sessão do admin
+                await dataService.exitImpersonation(adminToken!, adminRefresh!);
+              } catch (e) {
+                console.error('Erro ao sair da conta do usuário:', e);
+                // Sem a sessão do admin, encerra a sessão local para não ficar na conta do usuário
                 const { supabase } = await import('./services/core/supabase');
-                await supabase.auth.setSession({
-                  access_token: adminToken,
-                  refresh_token: adminRefresh,
-                });
+                await supabase.auth.signOut({ scope: 'local' });
+                queryClient.clear();
+                window.alert('Não foi possível voltar à sua conta. Entre novamente.');
               }
 
-              // 3. Clean up
+              // 2. Clean up
               sessionStorage.removeItem('is_impersonating');
-              sessionStorage.removeItem('impersonated_user_uuid');
               sessionStorage.removeItem('admin_access_token');
               sessionStorage.removeItem('admin_refresh_token');
               markReload('impersonation_end');

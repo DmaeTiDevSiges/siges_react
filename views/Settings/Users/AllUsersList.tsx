@@ -134,33 +134,18 @@ export const AllUsersList: React.FC<AllUsersListProps> = ({ onAddUser, onSelectU
                 throw new Error('Sessão do admin não encontrada');
             }
 
-            // 2. Gerar credenciais temporárias via n8n
-            const result = await dataService.impersonateUser(user.id);
+            // 2. Trocar para a sessão do usuário alvo (a senha dele não muda)
+            await dataService.impersonateUser(user.id);
 
-            if (!result?.email || !result?.password) {
-                throw new Error('Resposta inválida do servidor de impersonação');
-            }
-
-            // 3. Fazer login como o usuário alvo
-            toast.error(`Entrando na conta de ${user.nameFull || user.email}...`);
+            toast.success(`Entrando na conta de ${user.nameFull || user.email}...`);
             setImpersonateModal({ isOpen: false, user: null });
 
-            const { error: signInError } = await supabase.auth.signInWithPassword({
-                email: result.email,
-                password: result.password,
-            });
-
-            if (signInError) {
-                throw new Error('Falha ao entrar na conta: ' + signInError.message);
-            }
-
-            // 4. Salvar dados da sessão do admin para poder voltar
+            // 3. Salvar dados da sessão do admin para poder voltar
             sessionStorage.setItem('is_impersonating', 'true');
-            sessionStorage.setItem('impersonated_user_uuid', result.uuid);
             sessionStorage.setItem('admin_access_token', adminSession.access_token);
             sessionStorage.setItem('admin_refresh_token', adminSession.refresh_token);
 
-            // 5. Recarregar a página para entrar na nova sessão
+            // 4. Recarregar a página para entrar na nova sessão
             window.location.reload();
         } catch (error: any) {
             console.error('Erro ao impersonar usuário:', error);
