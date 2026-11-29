@@ -24,6 +24,7 @@ jest.mock('../core/networkService', () => ({ networkService: { subscribe: () => 
 jest.mock('../media/imageCompressionService', () => ({ compressAndGenerateVariants: jest.fn() }));
 jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: () => 'img' }));
 jest.mock('sonner', () => ({ toast: { warning: jest.fn(), info: jest.fn(), error: jest.fn(), success: jest.fn() } }));
+const mockStatus = jest.fn();
 jest.mock('../dataService', () => ({ dataService: {} }));
 
 import { installOfflineLayer } from './offlineLayer';
@@ -35,7 +36,7 @@ import { opLabel } from './pendingOps';
 import { toast } from 'sonner';
 
 const online = jest.fn(async () => ({ id: 1, applied: true }));
-const api: any = { submitUnitAvailability: online };
+const api: any = { submitUnitAvailability: online, getUnitAvailabilityStatus: mockStatus };
 installOfflineLayer(api);
 
 const report = (uuid: string, unitId = 13) => ({
@@ -49,7 +50,7 @@ const sync = (execute: SyncDeps['execute']) => runSync({
     releasesOnConflict: op => !!OFFLINE_OPS[op.method]?.releasesOnConflict,
 });
 
-beforeEach(() => { mockOutbox = createOutbox(createMemoryOutboxStorage()); mockState.online = false; mockFiles.length = 0; online.mockClear(); });
+beforeEach(() => { mockOutbox = createOutbox(createMemoryOutboxStorage()); mockState.online = false; mockFiles.length = 0; online.mockClear(); mockStatus.mockReset().mockRejectedValue(new Error('sem resposta')); });
 
 describe('informe de disponibilidade na fila', () => {
     it('sem internet: guarda com o mesmo identificador e horário, marca como da fila e troca a foto por referência', async () => {
@@ -116,6 +117,18 @@ describe('informe de disponibilidade na fila', () => {
         await api.submitUnitAvailability(report('online'), null);
         await new Promise(r => setTimeout(r, 10));
         expect((await readAvailabilityBase())!.nodes[0].last_is_available).toBe(false);
+    });
+
+    it('depois de enviado, vale a situação que o servidor devolve para a unidade', async () => {
+        await savedBase();
+        mockState.online = true;
+        mockStatus.mockResolvedValue({
+            tagViews: [], links: [],
+            nodes: [{ id: 8, unit_id: 13, is_active: true, last_is_available: false, last_asset_available_rate: 0.5 }],
+        });
+        await OFFLINE_OPS.submitUnitAvailability.afterSync!([report('a'), null], { unlockOva: async () => {}, result: { id: 1, applied: true } });
+        expect(mockStatus).toHaveBeenCalledWith('13');
+        expect((await readAvailabilityBase())!.nodes[0].last_asset_available_rate).toBe(0.5);
     });
 
     it('recusado não segura os informes seguintes da unidade', async () => {

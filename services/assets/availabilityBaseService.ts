@@ -21,15 +21,41 @@ const fetchAll = async (table: string, columns: string, orderBy: string[], filte
 
 export type AvailabilityStatus = Pick<AvailabilityBase, 'tagViews' | 'nodes' | 'links'>;
 
+let viewColumns: string | null = null;
+
+/**
+ * A visão repete quase todas as colunas da tabela. Dela vêm só a identificação e
+ * o que a tabela não tem (nomes de outros cadastros). A lista sai de uma linha de
+ * cada, para acompanhar a visão do banco sem ficar fixa aqui.
+ */
+const namesFromView = async (): Promise<string> => {
+    if (viewColumns) return viewColumns;
+    const sample = async (table: string) => {
+        const { data, error } = await supabase.from(table).select('*').range(0, 0);
+        if (error) throw error;
+        return data?.[0] as Record<string, unknown> | undefined;
+    };
+    const [view, table] = await Promise.all([sample('v_units_assets_tags'), sample('cfg_units_assets_tags')]);
+    if (!view || !table) return '*';
+    viewColumns = ['id', 'unit_id', ...Object.keys(view).filter(column => !(column in table))].join(', ');
+    return viewColumns;
+};
+
 export const availabilityBaseService = {
-    /** Situação atual dos setores (muda com frequência). */
-    async getUnitAvailabilityStatus(): Promise<AvailabilityStatus> {
-        const [tagViews, nodes, links] = await Promise.all([
-            fetchAll('v_units_assets_tags', '*', ['id']),
-            fetchAll('cfg_units_assets_tags', '*', ['id'], q => q.eq('is_deleted', false)),
-            fetchAll('cfg_units_assets_tags_links', 'unit_asset_tag_id, parent_id', ['unit_asset_tag_id', 'parent_id']),
+    /** Situação atual dos setores (muda com frequência); de todas as unidades ou de uma. */
+    async getUnitAvailabilityStatus(unitId?: string): Promise<AvailabilityStatus> {
+        const ofUnit = (q: any) => (unitId ? q.eq('unit_id', unitId) : q);
+        const links = (filter?: (q: any) => any) =>
+            fetchAll('cfg_units_assets_tags_links', 'unit_asset_tag_id, parent_id', ['unit_asset_tag_id', 'parent_id'], filter);
+        const columns = await namesFromView();
+        const [tagViews, nodes, allLinks] = await Promise.all([
+            fetchAll('v_units_assets_tags', columns, ['id'], ofUnit),
+            fetchAll('cfg_units_assets_tags', '*', ['id'], q => ofUnit(q.eq('is_deleted', false))),
+            unitId ? null : links(),
         ]);
-        return { tagViews, nodes, links };
+        // Os vínculos não têm a unidade: são buscados pelos setores dela.
+        const ids = nodes.map(n => n.id);
+        return { tagViews, nodes, links: allLinks ?? (ids.length ? await links(q => q.in('unit_asset_tag_id', ids)) : []) };
     },
 
     async getUnitAvailabilityBase(): Promise<AvailabilityBase> {

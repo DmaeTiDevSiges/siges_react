@@ -22,6 +22,23 @@ export const saveAvailabilityBase = async (base: AvailabilityBase): Promise<void
     memory = base;
 };
 
+let updates: Promise<unknown> = Promise.resolve();
+
+/**
+ * Altera a base guardada. Uma alteração por vez: duas ao mesmo tempo partiriam
+ * da mesma versão e a última apagaria a outra.
+ */
+export const updateAvailabilityBase = (change: (base: AvailabilityBase) => AvailabilityBase): Promise<void> => {
+    const next = updates.then(async () => {
+        const base = await readAvailabilityBase();
+        if (!base) return;
+        const changed = change(base);
+        if (changed !== base) await saveAvailabilityBase(changed);
+    });
+    updates = next.catch(() => undefined);
+    return next;
+};
+
 /** Logout / limpeza dos dados do aparelho. */
 export const forgetAvailabilityBase = (): void => {
     memory = null;

@@ -9,7 +9,7 @@ import { mapUnitAssetTagDetail, mapUnitAssetTagGroups, mapUnitAssetTagItems } fr
  */
 export interface AvailabilityBase {
     units: any[];
-    /** v_units_assets_tags */
+    /** v_units_assets_tags: identificação e as colunas que a tabela não tem */
     tagViews: any[];
     /** cfg_units_assets_tags */
     nodes: any[];
@@ -200,14 +200,38 @@ export const applyReportToBase = (source: AvailabilityBase, report: Availability
     return { ...source, nodes };
 };
 
+/**
+ * Troca os setores e vínculos de UMA unidade pelos que o servidor devolveu.
+ * Sem diferença, devolve a própria base (nada a gravar).
+ */
+export const replaceUnitStatus = (
+    base: AvailabilityBase, unitId: unknown, status: Pick<AvailabilityBase, 'nodes' | 'tagViews' | 'links'>,
+): AvailabilityBase => {
+    const oldNodes = base.nodes.filter(n => same(n.unit_id, unitId));
+    const ids = new Set([...oldNodes, ...status.nodes].map(n => String(n.id)));
+    const ofUnit = (l: any) => ids.has(String(l.unit_asset_tag_id));
+    const signature = (...lists: any[][]) => JSON.stringify(lists.map(list => list.map(row => JSON.stringify(row)).sort()));
+    if (signature(oldNodes, base.tagViews.filter(v => same(v.unit_id, unitId)), base.links.filter(ofUnit))
+        === signature(status.nodes, status.tagViews, status.links)) return base;
+    return {
+        ...base,
+        nodes: [...base.nodes.filter(n => !same(n.unit_id, unitId)), ...status.nodes],
+        tagViews: [...base.tagViews.filter(v => !same(v.unit_id, unitId)), ...status.tagViews],
+        links: [...base.links.filter(l => !ofUnit(l)), ...status.links],
+    };
+};
+
 // ── Leituras das telas a partir da base ─────────────────────────────────────
 
-/** Linha da view com a situação atual do nó (a base aplica informes nos nós). */
+/**
+ * Linha completa de um setor: as colunas da tabela, os nomes que só a visão tem e
+ * a situação atual do nó (a base aplica informes nos nós).
+ */
 const viewRow = (base: AvailabilityBase, view: any, node: any) => {
     if (!node) return view;
     const reason = base.reasons.find(r => same(r.id, node.last_asset_unavailable_reason_id));
     const current = Object.fromEntries(Object.entries(node).filter(([k]) => k.startsWith('last_') || k === 'local_photo_url'));
-    return { ...view, ...current, last_asset_unavailable_reason_description: reason?.description ?? null };
+    return { ...node, ...view, ...current, last_asset_unavailable_reason_description: reason?.description ?? null };
 };
 
 const unitRow = (base: AvailabilityBase, unitId: unknown) => base.units.find(u => same(u.id, unitId));

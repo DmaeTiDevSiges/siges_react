@@ -54,8 +54,12 @@ O técnico informa a disponibilidade de setores sem internet (situação, motivo
 ## Download para o aparelho
 
 - Em lote, paginado (limite de 1.000 linhas por consulta): unidades, setores de todas as unidades (`v_units_assets_tags`), vínculos pai/filho e motivos de indisponibilidade.
+- Os setores vão completos da tabela `cfg_units_assets_tags`; da visão vêm só `id`, `unit_id` e as colunas que a tabela não tem (nomes).
 - A camada offline monta a partir desses lotes as respostas que as telas pedem (detalhe da unidade, setores, formulário e bloqueio por cascata). Não há uma chamada por unidade.
 - Roda no download automático (Meu Painel): unidades no máximo a cada 6 horas; situação dos setores também nas reconexões (no máximo a cada 30 minutos).
+
+- Com internet, abrir uma unidade atualiza a situação dela no aparelho; depois de um informe enviado, a unidade é buscada de novo no servidor.
+- A tela da unidade recarrega quando a conexão volta e quando a fila termina de enviar.
 
 ## No aparelho
 

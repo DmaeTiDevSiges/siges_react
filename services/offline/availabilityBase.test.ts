@@ -1,7 +1,7 @@
 // Cascata no aparelho: mesmas regras de report_unit_asset_tag_availability (20261001).
 jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: () => 'img' }));
 
-import { applyReportToBase, cascadeInfoFromBase, unitTagItemsFromBase, type AvailabilityBase } from './availabilityBase';
+import { applyReportToBase, cascadeInfoFromBase, replaceUnitStatus, unitTagDetailFromBase, unitTagGroupsFromBase, unitTagItemsFromBase, type AvailabilityBase } from './availabilityBase';
 import type { AvailabilityReport } from '../../types';
 
 const node = (id: number, extra: Record<string, unknown> = {}) => ({
@@ -100,4 +100,44 @@ describe('cascata no aparelho', () => {
         expect(current.nodes).toHaveLength(10000);
     });
 
+});
+
+describe('situação de uma unidade vinda do servidor', () => {
+    const current = (): AvailabilityBase => ({
+        ...base(),
+        nodes: [...base().nodes, node(9, { unit_id: 14 })],
+        tagViews: [{ id: A, unit_id: 13 }, { id: 9, unit_id: 14 }],
+        links: [{ unit_asset_tag_id: C, parent_id: D }, { unit_asset_tag_id: 9, parent_id: 10 }],
+    });
+
+    it('troca setores e vínculos só dessa unidade', () => {
+        const fresh = { nodes: [node(A, { last_asset_available_rate: 0 })], tagViews: [{ id: A, unit_id: 13 }], links: [] };
+        const b = replaceUnitStatus(current(), 13, fresh);
+        expect(b.nodes.map(n => n.id).sort()).toEqual([A, 9]);
+        expect(get(b, A).last_asset_available_rate).toBe(0);
+        expect(b.tagViews).toHaveLength(2);
+        expect(b.links).toEqual([{ unit_asset_tag_id: 9, parent_id: 10 }]);
+        expect(cascadeInfoFromBase(b, String(A)).underCascade).toBe(false);
+    });
+
+    it('sem diferença devolve a mesma base', () => {
+        const start = current();
+        const same = { nodes: start.nodes.filter(n => n.unit_id === 13), tagViews: [{ id: A, unit_id: 13 }], links: [{ unit_asset_tag_id: C, parent_id: D }] };
+        expect(replaceUnitStatus(start, 13, same)).toBe(start);
+    });
+});
+
+describe('visão reduzida a nomes', () => {
+    const slim = (): AvailabilityBase => ({ ...base(), tagViews: [A, B, C, D].map(id => ({ id, unit_id: 13, tag_description: 'MEDICAO' })) });
+
+    it('cartão do setor soma os pesos vindos da tabela', () => {
+        expect(unitTagGroupsFromBase(slim(), '13')).toEqual([expect.objectContaining({ id: '3', name: 'MEDICAO', progress: 100, subtitle: '4 Posições' })]);
+    });
+
+    it('formulário recebe as colunas da tabela junto dos nomes', () => {
+        expect(unitTagDetailFromBase(slim(), String(B))).toMatchObject({
+            id: B, unit_id: 13, asset_tag_id: 3, asset_tag_tag_sub_description: 'N2', asset_available_rate: 0.25,
+            tag_description: 'MEDICAO', isAvailable: true,
+        });
+    });
 });

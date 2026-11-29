@@ -70,6 +70,38 @@ describe('disponibilidade sem internet', () => {
         expect(server.getUnitAssetTagsItems).toHaveBeenCalledWith('13', '3');
     });
 
+    /** Servidor com o setor da unidade 13 indisponível (a base baixada diz disponível). */
+    const serverNowUnavailable = async () => {
+        const status = await server.getUnitAvailabilityStatus();
+        const changed = { last_is_available: false, last_asset_available_rate: 0 };
+        server.getUnitAvailabilityStatus.mockClear();
+        server.getUnitAvailabilityStatus.mockResolvedValue({
+            ...status, tagViews: status.tagViews.map((v: any) => ({ ...v, ...changed })), nodes: status.nodes.map((n: any) => ({ ...n, ...changed })),
+        });
+        return () => server.getUnitAvailabilityStatus.mockImplementation(async () => status);
+    };
+    const settle = () => new Promise(r => setTimeout(r, 10));
+
+    it('com internet, abrir a unidade atualiza a cópia do aparelho', async () => {
+        const restore = await serverNowUnavailable();
+        mockState.online = true;
+        await api.getUnitAssetTags('13');
+        await settle();
+        expect(server.getUnitAvailabilityStatus).toHaveBeenCalledWith('13');
+        mockState.online = false;
+        expect(await api.getUnitAssetTags('13')).toEqual([expect.objectContaining({ progress: 0 })]);
+        restore();
+    });
+
+    it('resposta vazia ao atualizar a unidade não apaga a cópia', async () => {
+        server.getUnitAvailabilityStatus.mockResolvedValueOnce({ tagViews: [], nodes: [], links: [] });
+        mockState.online = true;
+        await api.getUnitAssetTagsItems('13', '3');
+        await settle();
+        mockState.online = false;
+        expect(await item()).toMatchObject({ id: '8' });
+    });
+
     it('atualização só da situação mantém as unidades', async () => {
         mockState.online = true;
         jest.useFakeTimers({ now: Date.now() + 31 * 60 * 1000 });

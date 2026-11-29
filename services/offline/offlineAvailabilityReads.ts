@@ -6,6 +6,7 @@ import { isOfflineSupported, isOnline } from './offlineConfig';
 import { getLocalOfflineFileUrl } from './offlineFileUrls';
 import { getOutbox } from './offlineSync';
 import { OfflineCacheMissError } from './readCache';
+import { refreshUnitOnDevice, setUnitStatusSource } from './unitStatusRefresh';
 
 /**
  * Telas de unidade e disponibilidade sem internet (ou com informe ainda não
@@ -88,6 +89,9 @@ const BASE_READS: Record<string, BaseRead> = {
 };
 
 export const installAvailabilityReads = (target: Record<string, any>): void => {
+    if (typeof target.getUnitAvailabilityStatus === 'function') {
+        setUnitStatusSource(unitId => target.getUnitAvailabilityStatus(unitId));
+    }
     for (const [name, spec] of Object.entries(BASE_READS)) {
         const original = target[name] as AnyFn | undefined;
         if (typeof original !== 'function') continue;
@@ -95,12 +99,16 @@ export const installAvailabilityReads = (target: Record<string, any>): void => {
             if (!isOfflineSupported()) return original.apply(this, args);
             const pending = await pendingReports();
             const online = isOnline();
-            if (online && !pending.length) return original.apply(this, args);
             const stored = await readAvailabilityBase();
             if (online) {
                 // Com internet, só a unidade com informe pendente usa a cópia do aparelho.
                 const unit = stored ? spec.unit(stored, args) : '';
-                if (!stored || !unit || !pending.some(p => String(p.report.unitId) === unit)) return original.apply(this, args);
+                if (!stored || !unit || !pending.some(p => String(p.report.unitId) === unit)) {
+                    // A cópia acompanha o que a tela mostra: sem isso, ao cair a
+                    // conexão voltariam os dados do último download.
+                    if (unit) void refreshUnitOnDevice(unit);
+                    return original.apply(this, args);
+                }
             }
             if (!stored) throw new OfflineCacheMissError(name);
             return spec.read(withPending(stored, pending), args);
