@@ -25,7 +25,7 @@ describe('avisos de equipe indisponível', () => {
         expect(document.body).toHaveTextContent('sem turno lançado neste dia');
         fireEvent.click(screen.getByRole('button', { name: /Programar mesmo assim/i }));
         expect(onConfirm).toHaveBeenCalled();
-        fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
         expect(onCancel).toHaveBeenCalled();
     });
 
