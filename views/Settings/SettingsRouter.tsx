@@ -42,7 +42,6 @@ import {
   CompanyJobsList,
   AIKnowledgeAdmin,
   AllUsersList,
-  UserViewScreen,
   ProfilePermissionsScreen,
   RouteManagementScreen, RouteFormScreen,
   MaintenancePlansScreen,
@@ -254,7 +253,7 @@ export interface SettingsRouterContext {
   selectedLoansChecklist: LoansChecklist | null;
   setSelectedLoansChecklist: (item: any) => void;
 
-  // Users (all-users / user-details)
+  // Users (all-users)
   selectedUser: User | null;
   setSelectedUser: (u: User | null) => void;
   setSelectedCompany?: (c: any) => void;
@@ -307,7 +306,7 @@ export const SETTINGS_SCREENS = new Set([
   'audit-config',
   'vehicle-cost-types',
   'company-jobs',
-  'all-users', 'user-details',
+  'all-users',
   'profile-permissions',
   'route-management', 'route-form', 'route-edit',
   'maintenance-plans', 'maintenance-plan-form', 'maintenance-plan-edit', 'maintenance-plan-details',
@@ -706,8 +705,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
         <AllUsersList
           onSelectUser={async (user) => {
             setSelectedUser(user);
-            localStorage.setItem('last_screen_before_profile', 'all-users');
-            nav('user-details');
+            nav('profile');
           }}
           onAddUser={
             currentUser?.companyId && currentUser.companyId !== '1'
@@ -720,16 +718,6 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
           currentUser={currentUser}
         />
       );
-    case 'user-details':
-      return selectedUser
-        ? (
-          <UserViewScreen
-            user={selectedUser}
-            onBack={() => { nav('all-users'); setSelectedUser(null); }}
-            onEdit={(user) => { setSelectedUser(user); nav('profile'); }}
-          />
-        )
-        : null;
 
     // ── Permissões de Perfil ──────────────────────────────────────────────────
     case 'profile-permissions':

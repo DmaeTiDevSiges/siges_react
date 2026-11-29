@@ -45,13 +45,13 @@ export const hasHeaderBack = (screen: string): boolean => !SCREENS_WITHOUT_HEADE
 
 /**
  * Destino do voltar no Perfil. `null` = é o próprio perfil (volta à aba principal).
- * Outro usuário volta para de onde foi aberto: aba Usuários da empresa ou Detalhes do Usuário.
+ * Usuário aberto pela lista volta para de onde veio: aba Usuários da empresa ou lista geral.
  */
 export const profileBackTarget = (
     viewingOtherUser: boolean, openedFromCompany: boolean,
-): 'company-details' | 'user-details' | null => {
+): 'company-details' | 'all-users' | null => {
     if (!viewingOtherUser) return null;
-    return openedFromCompany ? 'company-details' : 'user-details';
+    return openedFromCompany ? 'company-details' : 'all-users';
 };
 
 /**
@@ -60,3 +60,8 @@ export const profileBackTarget = (
  */
 export const userFormBackTarget = (company: { name?: string } | null): 'company-details' | 'all-users' =>
     company?.name ? 'company-details' : 'all-users';
+
+/** Perfil aberto de outra pessoa. Sem o usuário logado carregado, conta como outra. */
+export const isViewingOtherUser = (
+    selected: { uuid?: string } | null, current: { uuid?: string } | null,
+): boolean => !!selected && selected.uuid !== current?.uuid;

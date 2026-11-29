@@ -45,6 +45,8 @@ interface ProfileScreenProps {
     isDarkMode?: boolean;
     onUserUpdate?: (user: User) => void;
     onStatusChange?: (isAvailable: boolean, ovIdInProgress: string) => Promise<void>;
+    /** Consultando outra pessoa: sem ações de sessão e disponibilidade só para leitura. */
+    viewingOtherUser?: boolean;
 }
 
 type UserStatus = 'available' | 'unavailable' | 'busy';
@@ -67,7 +69,8 @@ const statusConfig = {
     }
 };
 
-export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange }) => {
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange, viewingOtherUser = false }) => {
+    const title = viewingOtherUser ? 'Detalhe Usuário' : 'Perfil';
     const { refreshPermissions } = usePermissions();
     const { available: uiV2Available, isV2, setUiVersion } = useUiVersion();
     const [showDesignKit, setShowDesignKit] = useState(false);
@@ -757,7 +760,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
 
     if (loading) {
         return (
-            <Layout title="Perfil" onMenuClick={onMenuClick} showBackButton onBackClick={onBack}>
+            <Layout title={title} onMenuClick={onMenuClick} showBackButton onBackClick={onBack}>
                 <div className="flex items-center justify-center h-full">
                     <Loading size="sm" />
                 </div>
@@ -767,13 +770,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
 
     return (
         <Layout
-            title="Perfil"
+            title={title}
             onMenuClick={onMenuClick}
             showBackButton={true}
             showUserHeader={false}
             onBackClick={onBack}
             currentUser={user}
-            rightAction={
+            rightAction={viewingOtherUser ? undefined : (
                 <div className="flex items-center gap-2">
                     {uiV2Available && (
                         <button
@@ -816,7 +819,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         </span>
                     </button>
                 </div>
-            }
+            )}
         >
             {showDesignKit && (
                 <React.Suspense fallback={null}>
@@ -994,6 +997,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         </p>
 
                         <button
+                            disabled={viewingOtherUser}
                             onClick={() => {
                                 if (currentStatus === 'busy') {
                                     setModal({
@@ -1006,14 +1010,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                 }
                                 setShowStatusModal(true);
                             }}
-                            className={`mt-6 inline-flex items-center justify-center py-4 px-6 rounded-2xl transition-colors border group ${currentStatus === 'busy'
-                                ? 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-100 dark:border-slate-800/50 cursor-not-allowed opacity-80'
-                                : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                            className={`mt-6 inline-flex items-center justify-center py-4 px-6 rounded-2xl transition-colors border group ${viewingOtherUser
+                                ? 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-700/50 cursor-default'
+                                : currentStatus === 'busy'
+                                    ? 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-100 dark:border-slate-800/50 cursor-not-allowed opacity-80'
+                                    : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                         >
                             <div className="flex items-center gap-3" id="availability-button">
                                 <span className={`w-3 h-3 rounded-full ${statusConfig[currentStatus].color}`}></span>
                                 <div className="text-left">
-                                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none mb-1">Estou</div>
+                                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none mb-1">{viewingOtherUser ? 'Está' : 'Estou'}</div>
                                     <div className="text-sm font-bold text-slate-900 dark:text-white leading-none">
                                         {statusConfig[currentStatus].label}
                                     </div>

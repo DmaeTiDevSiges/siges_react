@@ -18,7 +18,7 @@ import { LocationDisclosureModal } from './components/permissions/LocationDisclo
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
-import { hasHeaderBack, profileBackTarget, userFormBackTarget } from './app/screenBack';
+import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
 import { fromLocation, showIdsInUrl, toPath, toUrl, type Selection } from './app/screenRoutes';
 import { useRouteEntity } from './hooks/useRouteEntity';
 import { useScreenHistory } from './hooks/useScreenHistory';
@@ -111,7 +111,7 @@ import { GamificationBadge } from './components/ui/GamificationBadge';
 import { GamificationHistoryModal } from './components/ui/GamificationHistoryModal';
 
 
-type Screen = 'ss-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-details' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-available' | 'unit-asset-tag-details' | 'activities'
+type Screen = 'ss-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-available' | 'unit-asset-tag-details' | 'activities'
   | 'asset-loan-checklist-types' | 'asset-loan-checklist-type-form' | 'asset-loan-checklist-type-edit'
   | 'loans-checklists' | 'loans-checklist-form' | 'loans-checklist-edit'
   | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-locations' | 'asset-tag-sub-location-form' | 'asset-tag-sub-location-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'company-jobs' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
@@ -261,6 +261,7 @@ const AppContent: React.FC = () => {
         } else if (path.includes('/asset')) {
           setCurrentScreen('assets-search');
         } else if (path.includes('/profile')) {
+          setSelectedUser(null);
           setCurrentScreen('profile');
         }
       } catch (e) {
@@ -715,9 +716,9 @@ const AppContent: React.FC = () => {
 
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
 
-  // Passou por Detalhes do Usuário: o Perfil deixa de ter vindo da empresa.
+  // Passou pela lista geral de usuários: o Perfil deixa de ter vindo da empresa.
   useEffect(() => {
-    if (currentScreen === 'user-details') setProfileFromCompany(false);
+    if (currentScreen === 'all-users') setProfileFromCompany(false);
   }, [currentScreen]);
 
   const handleCompanySelect = (company: Company) => {
@@ -1032,6 +1033,7 @@ const AppContent: React.FC = () => {
       setCurrentScreen('order-visit-execute');
     } else if (notification.type === 'profile_photo_rejected') {
       // Aviso da revisão de fotos (Ajustes → Usuários): abre o perfil para trocar a foto
+      setSelectedUser(null);
       handleMainTabChange('profile');
     } else if (
       (notification.type === 'Compra Aprovada' || notification.type === 'Compra Cancelada' || notification.type === 'Compra Concluída') &&
@@ -1423,8 +1425,8 @@ const AppContent: React.FC = () => {
       handleMainTabChange(localStorage.getItem('last_main_tab') || 'dashboard');
       return;
     }
-    // Voltando à empresa, o usuário consultado deixa de estar selecionado.
-    if (target === 'company-details') setSelectedUser(null);
+    // Saindo do perfil consultado, o usuário deixa de estar selecionado.
+    setSelectedUser(null);
     setCurrentScreen(target);
   };
 
@@ -1443,9 +1445,6 @@ const AppContent: React.FC = () => {
       setCurrentScreen('department-details');
     } else if (currentScreen === 'user-form') {
       setCurrentScreen(userFormBackTarget(selectedCompany));
-      setSelectedUser(null);
-    } else if (currentScreen === 'user-details') {
-      setCurrentScreen('all-users');
       setSelectedUser(null);
     } else if (currentScreen === 'client-details' || currentScreen === 'client-form') {
       setCurrentScreen('clients');
@@ -2691,6 +2690,7 @@ const AppContent: React.FC = () => {
             }
           }}
           onStatusChange={handleUserStatusChange}
+          viewingOtherUser={isViewingOtherUser(selectedUser, currentUser)}
         />;
       case 'app-notices':
         return <AppNoticesList onBack={handleBack} />;
@@ -3222,7 +3222,6 @@ const AppContent: React.FC = () => {
       case 'department-edit': return 'Editar Departamento';
       case 'user-form': return 'Novo Usuário';
       case 'all-users': return 'Usuários';
-      case 'user-details': return 'Detalhes do Usuário';
       case 'profile': return 'Perfil';
       case 'settings': return 'Ajustes';
       case 'systems': return 'Sistemas / Sub-sistemas';
@@ -3711,6 +3710,7 @@ const AppContent: React.FC = () => {
               currentScreen={currentScreen as string}
               onProfileClick={() => {
                 localStorage.setItem('last_main_tab', activeTab);
+                setSelectedUser(null);
                 setCurrentScreen('profile');
                 setActiveTab('profile');
               }}
@@ -3826,6 +3826,7 @@ const AppContent: React.FC = () => {
                 dismissAlert(showShiftAlert.type);
                 toast.success(showShiftAlert.type === 'START' ? 'Você está online!' : 'Check-out realizado com sucesso.');
                 if (showShiftAlert.type !== 'START') {
+                  setSelectedUser(null);
                   setCurrentScreen('profile');
                 }
               } catch (e) {

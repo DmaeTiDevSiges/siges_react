@@ -195,7 +195,6 @@ export const VisitEvaluationPage = lazyWithRetry(() => import('../views/Visits/V
 
 export const UsersTracker = lazyWithRetry(() => import('../views/Users/UsersTracker').then(m => ({ default: m.UsersTracker })));
 export const AllUsersList = lazyWithRetry(() => import('../views/Settings/Users/AllUsersList').then(m => ({ default: m.AllUsersList })));
-export const UserViewScreen = lazyWithRetry(() => import('../views/Settings/Users/UserViewScreen').then(m => ({ default: m.UserViewScreen })));
 export const LocationBlockedScreen = lazyWithRetry(() => import('../views/System/LocationBlockedScreen').then(m => ({ default: m.LocationBlockedScreen })));
 export const UserUnavailableScreen = lazyWithRetry(() => import('../views/System/UserUnavailableScreen').then(m => ({ default: m.UserUnavailableScreen })));
 
