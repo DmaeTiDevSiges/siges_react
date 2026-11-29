@@ -28,6 +28,12 @@ describe('UserJobCode', () => {
         expect(await screen.findByText('TEC-II')).toBeTruthy();
     });
 
+    it('com descrição mostra o código e o nome do cargo', async () => {
+        const { container } = renderCode(<UserJobCode userId="10" withDescription />);
+        expect(await screen.findByText('TEC-II')).toBeTruthy();
+        expect(container.textContent).toBe('TEC-II · Técnico II');
+    });
+
     it('membro de visita usa o cargo registrado', async () => {
         renderCode(<UserJobCode member={{ userId: '10', companyJobId: '1' }} />);
         expect(await screen.findByText('LID')).toBeTruthy();

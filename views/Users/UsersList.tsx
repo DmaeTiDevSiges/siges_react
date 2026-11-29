@@ -179,7 +179,7 @@ export const UsersList: React.FC<UsersListProps> = ({ companyId, onAddUser, onSe
                                             <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                                                 {user.nameFull || 'Sem nome'}
                                             </h3>
-                                            <UserJobCode userId={user.id} />
+                                            <UserJobCode userId={user.id} withDescription />
                                         </div>
                                         <div
                                             onClick={async (e) => {
