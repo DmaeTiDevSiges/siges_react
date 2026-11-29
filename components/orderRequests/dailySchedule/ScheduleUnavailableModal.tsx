@@ -18,7 +18,6 @@ export const ScheduleUnavailableModal: React.FC<ScheduleUnavailableModalProps> =
         maxWidth="sm"
         type="warning"
         confirmLabel="Programar mesmo assim"
-        cancelLabel="Cancelar"
     >
         {target && (
             <p className="py-2 text-sm text-slate-600 dark:text-slate-300">
