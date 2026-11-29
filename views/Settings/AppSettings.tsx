@@ -308,8 +308,8 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                 </div>
             </div>
 
-            {/* ── Tipos de documento de unidade (rota settings_units_documents_types) ── */}
-            {canView('settings_units_documents_types') && (
+            {/* ── Tipos de documento de unidade (rota units_documents_types) ── */}
+            {canView('units_documents_types') && (
                 <div className="space-y-1 mt-6">
                     <h3 className="px-1 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
                         Documentos

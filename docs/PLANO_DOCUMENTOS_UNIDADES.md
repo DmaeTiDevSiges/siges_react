@@ -70,7 +70,7 @@ Rotas novas em `cfg_routes`, concedidas pela tela de perfis:
 | Chave | Ações |
 |---|---|
 | `units_documents` | criar, editar, excluir documentos |
-| `settings_units_documents_types` | ver, criar, editar, excluir tipos |
+| `units_documents_types` | ver, criar, editar, excluir tipos |
 
 **Regra:** somente usuários com permissão incluem e excluem documentos (editar
 também exige permissão). Vale nos dois níveis: sem a permissão o botão não

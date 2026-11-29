@@ -16,7 +16,7 @@
 - Só funciona com internet: **nenhuma** entrada em `services/offline/`.
 - Somente PDF; limite `getMaxUploadBytes()` (25 MB com o worker).
 - Caminho no R2: `companies/<units.company_id>/units/<unitId>/documents/<Date.now()>-<6 aleatórios>.pdf`.
-- Permissões: rotas `units_documents` e `settings_units_documents_types`. Incluir e excluir exigem permissão **na tela e no banco**; editar também. Ver a unidade (`units`) permite só consultar e baixar.
+- Permissões: rotas `units_documents` e `units_documents_types`. Incluir e excluir exigem permissão **na tela e no banco**; editar também. Ver a unidade (`units`) permite só consultar e baixar.
 - Exclusão sempre lógica (`is_deleted`); o arquivo permanece no R2.
 - Datas na tela com `formatDateInBrazil`; "hoje" com `getBrazilDateInputValue()`. Nunca `toLocale*String`.
 - Leituras com `useQuery`; método novo no `dataService` no formato `nome: (...args: Parameters<typeof svc.nome>): ReturnType<typeof svc.nome> => svc.nome(...args)`.
@@ -55,13 +55,13 @@
 
 - [ ] **Step 1: Escrever a migration** (transação, idempotente, horários `timezone('America/Sao_Paulo', now())`):
   - tabelas acima e carga `Desenho, Planta, Diagrama, Laudo, Análise de risco, Outros` (só se não existir a descrição);
-  - rotas em `cfg_routes`, `ON CONFLICT (route_key) DO NOTHING`: `units_documents` (path `/units/documents`, descrição "Documentos das Unidades", ícone `picture_as_pdf`, pai = rota `units`) e `settings_units_documents_types` (path `/settings/unit-document-types`, "Tipos de Documento (Unidades)", ícone `description`, pai = rota `settings`);
+  - rotas em `cfg_routes`, `ON CONFLICT (route_key) DO NOTHING`: `units_documents` (path `/units/documents`, descrição "Documentos das Unidades", ícone `picture_as_pdf`, pai = rota `units`) e `units_documents_types` (path `/settings/unit-document-types`, "Tipos de Documento (Unidades)", ícone `description`, pai = rota `settings`);
   - RLS ligada, `REVOKE ALL ... FROM anon`, `GRANT SELECT, INSERT, UPDATE ... TO authenticated` (sem DELETE). Políticas com `fc_has_route_permission`:
 
 | Tabela | SELECT | INSERT | UPDATE |
 |---|---|---|---|
 | `units_documents` | `('units','view')` | `('units_documents','create') AND is_deleted = false` | `('units_documents','edit') OR ('units_documents','delete')` |
-| tipos | `true` | `('settings_units_documents_types','create')` | `... 'edit' OR ... 'delete'` |
+| tipos | `true` | `('units_documents_types','create')` | `... 'edit' OR ... 'delete'` |
 
   - gatilho `BEFORE INSERT OR UPDATE` em cada tabela (`fc_units_documents_guard`, `fc_units_documents_types_guard`, `SECURITY DEFINER`, `search_path = public, pg_temp`):
     - com `auth.uid()` nulo (SQL Editor, service_role) não restringe;
@@ -195,14 +195,14 @@ Regras: `getUnitDocuments` traz `cfg_units_documents_types(description)` **sem**
 
 **Interfaces — Consumes:** métodos de tipos (Task 4), `usePermissions`. **Produces:** `UnitDocumentTypesList: React.FC`; tela `'unit-document-types'`.
 
-Uma tela só: lista com busca; formulário em `Modal` (campo "Descrição", obrigatório); excluir com `ConfirmDeleteModal`; chave de consulta `['unit-document-types']`, invalidada após gravar. Botões conforme `canCreate/canEdit/canDelete('settings_units_documents_types')`; sem `canView`, mostrar "Sem permissão para ver os tipos de documento.". Erros em `toast.error` com a mensagem do serviço.
+Uma tela só: lista com busca; formulário em `Modal` (campo "Descrição", obrigatório); excluir com `ConfirmDeleteModal`; chave de consulta `['unit-document-types']`, invalidada após gravar. Botões conforme `canCreate/canEdit/canDelete('units_documents_types')`; sem `canView`, mostrar "Sem permissão para ver os tipos de documento.". Erros em `toast.error` com a mensagem do serviço.
 
 - [ ] **Step 1: Testes que falham** (mocks de `dataService` e `PermissionsContext`):
   - lista os tipos; sem permissões não há "Adicionar", "Editar" nem "Excluir";
   - com `create`: salvar `"  Memorial "` chama `createUnitDocumentType('Memorial')`; vazio não chama;
   - com `delete`: confirmar chama `deleteUnitDocumentType(id)`; erro do serviço aparece no toast.
 - [ ] **Step 2:** `npx jest --config jest.config.cjs UnitDocumentTypes` → FALHA.
-- [ ] **Step 3: Implementar** a tela e ligá-la: lazy em `app/routes.tsx`; `SETTINGS_SCREENS` e `case` em `SettingsRouter.tsx`; em `App.tsx` incluir `'unit-document-types'` no tipo `Screen`, no título (`'Tipos de Documento'`) e no mesmo tratamento de voltar de `'unit-types'`. Em `AppSettings.tsx`, `SettingItem` (ícone `description`, título "Documentos de Unidade", subtítulo "Tipos de documento") num bloco logo após "Unidades", **fora** do `isSuperAdmin`, visível com `canView('settings_units_documents_types')`.
+- [ ] **Step 3: Implementar** a tela e ligá-la: lazy em `app/routes.tsx`; `SETTINGS_SCREENS` e `case` em `SettingsRouter.tsx`; em `App.tsx` incluir `'unit-document-types'` no tipo `Screen`, no título (`'Tipos de Documento'`) e no mesmo tratamento de voltar de `'unit-types'`. Em `AppSettings.tsx`, `SettingItem` (ícone `description`, título "Documentos de Unidade", subtítulo "Tipos de documento") num bloco logo após "Unidades", **fora** do `isSuperAdmin`, visível com `canView('units_documents_types')`.
 - [ ] **Step 4:** teste → PASSA; `npx tsc --noEmit` sem erros.
 - [ ] **Step 5: Commit** — `feat(ajustes): cadastro de tipos de documento de unidade`
 

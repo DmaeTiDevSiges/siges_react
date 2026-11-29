@@ -11,7 +11,7 @@ import { Loading } from '../../../components/ui/Loading';
 import { Modal } from '../../../components/ui/Modal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 
-const ROUTE = 'settings_units_documents_types';
+const ROUTE = 'units_documents_types';
 
 /** Cadastro dos tipos de documento das unidades (lista e formulário). */
 export const UnitDocumentTypesList: React.FC = () => {

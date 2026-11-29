@@ -14,9 +14,9 @@ DROP FUNCTION IF EXISTS public.fc_units_documents_types_guard();
 
 DELETE FROM public.cfg_profiles_access
  WHERE route_id IN (SELECT id FROM public.cfg_routes
-                     WHERE route_key IN ('units_documents', 'settings_units_documents_types'));
+                     WHERE route_key IN ('units_documents', 'units_documents_types', 'settings_units_documents_types'));
 DELETE FROM public.cfg_routes
- WHERE route_key IN ('units_documents', 'settings_units_documents_types');
+ WHERE route_key IN ('units_documents', 'units_documents_types', 'settings_units_documents_types');
 
 NOTIFY pgrst, 'reload schema';
 

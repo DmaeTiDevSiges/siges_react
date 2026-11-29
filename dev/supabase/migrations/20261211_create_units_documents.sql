@@ -6,7 +6,7 @@
 -- Entrega:
 --   1. cfg_units_documents_types — tipos de documento (com carga inicial)
 --   2. units_documents           — PDFs das unidades (o arquivo fica no R2)
---   3. Rotas units_documents e settings_units_documents_types
+--   3. Rotas units_documents e units_documents_types
 --   4. RLS por permissão de rota e gatilhos de proteção
 --
 -- Exclusão é sempre lógica (is_deleted): o app não tem DELETE nestas tabelas.
@@ -79,11 +79,18 @@ SELECT setval(
     )
 );
 
+-- Quem aplicou a primeira versão tem a rota com a chave antiga: renomeia mantendo
+-- o id, e com ele as permissões já liberadas nos perfis.
+UPDATE public.cfg_routes
+   SET route_key = 'units_documents_types'
+ WHERE route_key = 'settings_units_documents_types'
+   AND NOT EXISTS (SELECT 1 FROM public.cfg_routes WHERE route_key = 'units_documents_types');
+
 INSERT INTO public.cfg_routes (route_key, route_path, description, icon, parent_id, order_index, is_available)
 VALUES
     ('units_documents', '/units/documents', 'Documentos das Unidades', 'picture_as_pdf',
      (SELECT id FROM public.cfg_routes WHERE route_key = 'units'), 30, true),
-    ('settings_units_documents_types', '/settings/unit-document-types', 'Tipos de Documento (Unidades)', 'description',
+    ('units_documents_types', '/settings/unit-document-types', 'Tipos de Documento (Unidades)', 'description',
      (SELECT id FROM public.cfg_routes WHERE route_key = 'settings'), 31, true)
 ON CONFLICT (route_key) DO NOTHING;
 
@@ -170,12 +177,12 @@ BEGIN
     END IF;
 
     IF NEW.is_deleted IS DISTINCT FROM OLD.is_deleted
-       AND NOT public.fc_has_route_permission('settings_units_documents_types', 'delete') THEN
+       AND NOT public.fc_has_route_permission('units_documents_types', 'delete') THEN
         RAISE EXCEPTION 'Sem permissão para excluir' USING ERRCODE = '42501';
     END IF;
 
     IF NEW.description IS DISTINCT FROM OLD.description
-       AND NOT public.fc_has_route_permission('settings_units_documents_types', 'edit') THEN
+       AND NOT public.fc_has_route_permission('units_documents_types', 'edit') THEN
         RAISE EXCEPTION 'Sem permissão para editar' USING ERRCODE = '42501';
     END IF;
 
@@ -233,15 +240,15 @@ CREATE POLICY units_documents_types_select ON public.cfg_units_documents_types
 DROP POLICY IF EXISTS units_documents_types_insert ON public.cfg_units_documents_types;
 CREATE POLICY units_documents_types_insert ON public.cfg_units_documents_types
     FOR INSERT TO authenticated
-    WITH CHECK (public.fc_has_route_permission('settings_units_documents_types', 'create'));
+    WITH CHECK (public.fc_has_route_permission('units_documents_types', 'create'));
 
 DROP POLICY IF EXISTS units_documents_types_update ON public.cfg_units_documents_types;
 CREATE POLICY units_documents_types_update ON public.cfg_units_documents_types
     FOR UPDATE TO authenticated
-    USING (public.fc_has_route_permission('settings_units_documents_types', 'edit')
-           OR public.fc_has_route_permission('settings_units_documents_types', 'delete'))
-    WITH CHECK (public.fc_has_route_permission('settings_units_documents_types', 'edit')
-                OR public.fc_has_route_permission('settings_units_documents_types', 'delete'));
+    USING (public.fc_has_route_permission('units_documents_types', 'edit')
+           OR public.fc_has_route_permission('units_documents_types', 'delete'))
+    WITH CHECK (public.fc_has_route_permission('units_documents_types', 'edit')
+                OR public.fc_has_route_permission('units_documents_types', 'delete'));
 
 NOTIFY pgrst, 'reload schema';
 
@@ -251,5 +258,5 @@ COMMIT;
 --   SELECT tablename, policyname, cmd FROM pg_policies
 --    WHERE tablename IN ('units_documents', 'cfg_units_documents_types') ORDER BY 1, 2;   -- 6 linhas
 --   SELECT route_key, parent_id FROM public.cfg_routes
---    WHERE route_key IN ('units_documents', 'settings_units_documents_types');            -- 2 linhas
+--    WHERE route_key IN ('units_documents', 'units_documents_types');            -- 2 linhas
 --   SELECT description FROM public.cfg_units_documents_types ORDER BY id;                 -- 6 tipos
