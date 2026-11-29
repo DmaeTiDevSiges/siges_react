@@ -56,6 +56,7 @@ import { moveTeamMember } from '../../services/orders/dailyScheduleMembers';
 import { ScheduleAuthorizeModal } from '../../components/orderRequests/dailySchedule/ScheduleAuthorizeModal';
 import { ScheduleOrderActionsModal, type ScheduleActionTarget } from '../../components/orderRequests/dailySchedule/ScheduleOrderActionsModal';
 import { ScheduleMemberTeamModal, type ScheduleMemberTarget } from '../../components/orderRequests/dailySchedule/ScheduleMemberTeamModal';
+import { ScheduleUnavailableModal } from '../../components/orderRequests/dailySchedule/ScheduleUnavailableModal';
 import { ScheduleWhatsAppModal } from '../../components/orderRequests/dailySchedule/ScheduleWhatsAppModal';
 import { FaWhatsapp } from 'react-icons/fa';
 import { buildDailyScheduleMessage } from '../../services/orders/dailyScheduleMessage';
@@ -336,6 +337,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const [active, setActive] = useState<{ order: DailyScheduleOrder; container: string } | null>(null);
     const [pendingAuth, setPendingAuth] = useState<PendingAuthorization | null>(null);
     const [authSaving, setAuthSaving] = useState(false);
+    /** Movimento aguardando confirmação: a equipe de destino está sem turno no dia. */
+    const [pendingUnavailable, setPendingUnavailable] = useState<(PendingAuthorization & { from: string; to: string }) | null>(null);
     const [actionTarget, setActionTarget] = useState<ScheduleActionTarget | null>(null);
     /** Membro clicado: escolha da nova equipe. */
     const [memberTarget, setMemberTarget] = useState<ScheduleMemberTarget | null>(null);
@@ -350,6 +353,9 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const contract = useMemo(() => contracts.find(c => c.id === contractId), [contracts, contractId]);
     const isPast = date < today;
     const { availability, refetch: refetchAvailability } = useDailyScheduleAvailability(contract?.providerDepartmentId, date);
+    const isUnavailable = (teamId: string) => availabilityOf(availability, teamId).status === 'unavailable';
+    // Outro dia ou contrato: o aviso aberto fecha sem mover a OS.
+    useEffect(() => { setPendingUnavailable(null); }, [contractId, date]);
     /** canCreate('orders_daily_schedule'): ordenar prioridades, mover para equipes, reordenar e trocar de equipe. */
     const hasCreatePermission = canCreate(ROUTE_KEY);
     const readOnly = isPast || !hasCreatePermission;
@@ -737,7 +743,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     };
 
     /** Regra única para arraste e menu "Mover para…". */
-    const requestMove = (order: DailyScheduleOrder, from: string, to: string, index: number) => {
+    const requestMove = (order: DailyScheduleOrder, from: string, to: string, index: number, confirmed = false) => {
         if (!board) return;
         if (isScheduleLocked(order)) {
             toast.error(`A OS ${order.orderMask} está em execução e não pode ser movimentada.`);
@@ -768,12 +774,17 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         if (readOnly) return;
         const team = board.teams.find(t => t.id === to);
         if (!team) return;
+        /** A OS vai ENTRAR na equipe: se ela está sem turno no dia, pede confirmação antes. */
+        const enter = (run: () => void) => {
+            if (!confirmed && isUnavailable(team.teamId)) setPendingUnavailable({ order, team, index, from, to });
+            else run();
+        };
 
         if (from === PRIORITY) {
             const placed = placedTeamOf(order.id);
             if (placed && canChangeTeam(order) && placed !== team.id) {
                 // Já está noutra coluna: troca de equipe (sai de lá).
-                void moveAuthorized(order, team, index);
+                enter(() => void moveAuthorized(order, team, index));
                 return;
             }
             if (placed) {
@@ -787,10 +798,10 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 setPendingAuth({ order, team, index });
             } else if (rule === 'any') {
                 // Autorizada: mesmo líder/equipe só entra na coluna; outro líder troca equipe e líder na OS.
-                if (order.teamId === team.teamId && order.teamLeaderId === team.leaderId) placeInOwnTeam(order, team, index);
-                else void moveAuthorized(order, team, index);
+                if (order.teamId === team.teamId && order.teamLeaderId === team.leaderId) enter(() => placeInOwnTeam(order, team, index));
+                else enter(() => void moveAuthorized(order, team, index));
             } else if (rule === team.id) {
-                placeInOwnTeam(order, team, index);
+                enter(() => placeInOwnTeam(order, team, index));
             } else if (rule) {
                 const own = board.teams.find(t => t.id === rule);
                 toast.error(`A OS ${order.orderMask} já tem equipe definida e só pode ir para ${own ? `o líder ${own.leaderName} (${own.code})` : 'a própria equipe'}.`);
@@ -805,7 +816,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
             return;
         }
         if (canChangeTeam(order)) {
-            void moveAuthorized(order, team, index);
+            enter(() => void moveAuthorized(order, team, index));
             return;
         }
         toast.error('Só OS Autorizada troca de equipe. Esta só é reordenada na própria coluna.');
@@ -1402,10 +1413,22 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 }) : ''}
             />
 
+            <ScheduleUnavailableModal
+                target={pendingUnavailable && { orderMask: pendingUnavailable.order.orderMask, team: pendingUnavailable.team }}
+                onCancel={() => setPendingUnavailable(null)}
+                onConfirm={() => {
+                    const pending = pendingUnavailable;
+                    setPendingUnavailable(null);
+                    // Reavaliado agora: o quadro pode ter mudado com o aviso aberto.
+                    if (pending) requestMove(pending.order, pending.from, pending.to, pending.index, true);
+                }}
+            />
+
             <ScheduleAuthorizeModal
                 order={pendingAuth?.order || null}
                 team={pendingAuth?.team || null}
                 isSaving={authSaving}
+                unavailable={!isPast && !!pendingAuth && isUnavailable(pendingAuth.team.teamId)}
                 onCancel={() => setPendingAuth(null)}
                 onConfirm={confirmAuthorization}
             />
@@ -1423,6 +1446,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
             <ScheduleOrderActionsModal
                 target={actionTarget}
                 teams={board?.teams || []}
+                unavailableTeamIds={isPast ? undefined : new Set((board?.teams || []).map(t => t.teamId).filter(isUnavailable))}
                 placedTeamId={actionTarget?.container === PRIORITY ? placedTeamOf(actionTarget.order.id) : undefined}
                 onClose={() => setActionTarget(null)}
                 onMoveUp={() => {

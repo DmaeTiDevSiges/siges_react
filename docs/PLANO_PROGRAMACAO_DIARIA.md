@@ -77,6 +77,22 @@ Cada faixa tem os próprios filtros (Unidade, Setor e busca).
 - Não movem: líderes, inativos e quem está com visita em andamento.
 - Requer a migration `20261212_orders_daily_schedule_move_member.sql` (aplicação manual).
 
+### 2.3.05 Disponibilidade
+
+Vem do calendário de turnos (Ociosidade), pelo departamento prestador. **Informa e avisa; não bloqueia.**
+
+| Situação | Quando | Selo |
+|---|---|---|
+| TN / TE / ambos | turnos marcados no dia | `TN` `TE` |
+| Indisponível | equipe avaliável, mês preenchido, dia sem marcação | `Indisponível` |
+| Sem informação | mês sem nenhuma marcação, ou equipe não avaliável | nenhum |
+
+- Entre as equipes sem OS: disponíveis, sem informação, indisponíveis.
+- OS entrando em equipe indisponível pede confirmação (na autorização, o alerta vai dentro dela).
+  Dia passado mostra o selo, sem aviso.
+- Erro na consulta: o quadro funciona sem selos.
+- Requer a migration `20261213_orders_daily_schedule_availability.sql` (aplicação manual).
+
 ### 2.3.1 Arrastar × rolar
 
 - A OS só é arrastada pela **alça ⠿** no canto do cartão.
