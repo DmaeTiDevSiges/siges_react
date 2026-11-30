@@ -62,7 +62,8 @@ import { FaWhatsapp } from 'react-icons/fa';
 import { ScheduleAvailabilityCalendarModal } from '../../components/orderRequests/dailySchedule/ScheduleAvailabilityCalendarModal';
 import { buildDailyScheduleMessage } from '../../services/orders/dailyScheduleMessage';
 import { useDailyScheduleAvailability } from '../../hooks/useDailyScheduleAvailability';
-import { availabilityOf } from '../../services/orders/dailyScheduleAvailability';
+import { availabilityOf, type ShiftType } from '../../services/orders/dailyScheduleAvailability';
+import { removesLastShiftWithOrders } from '../../services/orders/dailyScheduleShiftRule';
 import { useJobDirectory } from '../../hooks/useJobDirectory';
 import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
 
@@ -357,6 +358,14 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const isPast = date < today;
     const { availability, toggleShift, isSavingShift, refetch: refetchAvailability } = useDailyScheduleAvailability(contract?.providerDepartmentId, date);
     const isUnavailable = (teamId: string) => availabilityOf(availability, teamId).status === 'unavailable';
+    /** Clique em TN/TE no card: equipe com OS no dia não fica sem turno. */
+    const toggleCardShift = (teamId: string, shift: ShiftType, active: boolean) => {
+        if (board && removesLastShiftWithOrders({ teamId, shift, active, availability, teams: board.teams, columns: board.columns })) {
+            toast.error('Equipe com OS programada neste dia não pode ficar sem turno.');
+            return;
+        }
+        void toggleShift(teamId, shift, active);
+    };
     // Outro dia ou contrato: o aviso aberto fecha sem mover a OS.
     useEffect(() => { setPendingUnavailable(null); }, [contractId, date]);
     /** canCreate('orders_daily_schedule'): ordenar prioridades, mover para equipes, reordenar e trocar de equipe. */
@@ -1348,7 +1357,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                                         readOnly={readOnly}
                                         accepts={acceptsDrop(team.id)}
                                         availability={availability[team.teamId]}
-                                        onToggleShift={toggleShift}
+                                        onToggleShift={toggleCardShift}
                                         canMoveMembers={!isPast}
                                         onSelectMember={(member, fromTeamId) => setMemberTarget({ member, fromTeamId })}
                                         onOpenActions={openActions}

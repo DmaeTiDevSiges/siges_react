@@ -34,9 +34,9 @@ export const useDailyScheduleAvailability = (departmentId: string | undefined, d
     const [savingCount, setSavingCount] = useState(0);
 
     /** Liga/desliga um turno da equipe no dia (grava no calendário de turnos). */
-    const toggleShift = useCallback(async (teamId: string, shift: ShiftType, active: boolean) => {
+    const toggleShift = useCallback(async (teamId: string, shift: ShiftType, active: boolean): Promise<boolean> => {
         const id = `${teamId}:${date}:${shift}`;
-        if (saving.current.has(id)) return;
+        if (saving.current.has(id)) return false;
         saving.current.add(id);
         setSavingCount(saving.current.size);
         const apply = (value: boolean) => queryClient.setQueryData<TeamDayAvailabilityRow[]>(queryKey,
@@ -46,9 +46,11 @@ export const useDailyScheduleAvailability = (departmentId: string | undefined, d
             await queryClient.cancelQueries({ queryKey });
             apply(active);
             await dataService.setDailyScheduleShift(teamId, date, shift, active);
+            return true;
         } catch (err: any) {
             apply(!active);
             toast.error(`Turno não alterado: ${err?.message || 'Erro inesperado'}`);
+            return false;
         } finally {
             saving.current.delete(id);
             setSavingCount(saving.current.size);

@@ -72,6 +72,18 @@ describe('useDailyScheduleAvailability', () => {
         expect(result.current.isSavingShift).toBe(false);
     });
 
+    it('toggleShift informa se gravou', async () => {
+        mockGet.mockResolvedValue(rows);
+        mockSet.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('x'));
+        const { result } = render('5');
+        await waitFor(() => expect(result.current.availability['1']).toBeDefined());
+        let saved: boolean | undefined;
+        await act(async () => { saved = await result.current.toggleShift('1', 'TE', true); });
+        expect(saved).toBe(true);
+        await act(async () => { saved = await result.current.toggleShift('1', 'TE', true); });
+        expect(saved).toBe(false);
+    });
+
     it('falha ao gravar: desfaz e avisa', async () => {
         mockGet.mockResolvedValue(rows);
         mockSet.mockRejectedValue(new Error('Este mês está fechado'));
