@@ -59,6 +59,7 @@ import { ScheduleMemberTeamModal, type ScheduleMemberTarget } from '../../compon
 import { ScheduleUnavailableModal } from '../../components/orderRequests/dailySchedule/ScheduleUnavailableModal';
 import { ScheduleWhatsAppModal } from '../../components/orderRequests/dailySchedule/ScheduleWhatsAppModal';
 import { FaWhatsapp } from 'react-icons/fa';
+import { ScheduleAvailabilityCalendarModal } from '../../components/orderRequests/dailySchedule/ScheduleAvailabilityCalendarModal';
 import { buildDailyScheduleMessage } from '../../services/orders/dailyScheduleMessage';
 import { useDailyScheduleAvailability } from '../../hooks/useDailyScheduleAvailability';
 import { availabilityOf } from '../../services/orders/dailyScheduleAvailability';
@@ -303,6 +304,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const [calendarOpen, setCalendarOpen] = useState(false);
     const [contractModalOpen, setContractModalOpen] = useState(false);
     const [whatsAppOpen, setWhatsAppOpen] = useState(false);
+    /** Calendário "Disponibilidade das Equipes" (calendarOpen é o seletor de dia). */
+    const [availabilityOpen, setAvailabilityOpen] = useState(false);
     /** Filtro EQ.RESPONSAVEL: vazio = todas as equipes. Salvo por contrato. */
     const [teamFilter, setTeamFilter] = useState<string[]>(() => loadFilters(contractId).team);
     /** Filtros das faixas ABERTAS / PRIORIDADE: vazio = todos. Unidade/setor salvos por contrato. */
@@ -1236,6 +1239,16 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                             {saveLabel[saveState]}
                         </span>
                     )}
+                    <button
+                        type="button"
+                        onClick={() => setAvailabilityOpen(true)}
+                        disabled={!contract?.providerDepartmentId}
+                        className="flex items-center gap-1.5 h-8 px-3 shrink-0 rounded-[8px] text-[11px] font-black uppercase tracking-wider text-primary bg-primary/10 border border-primary/30 hover:bg-primary/20 active:scale-95 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        title="Disponibilidade das equipes"
+                    >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">event_available</span>
+                        DISPONIBILIDADE
+                    </button>
                     <DailySchedulePDFButton
                         contractLabel={contract ? (contract.description || contractLabel(contract)) : ''}
                         date={date}
@@ -1424,6 +1437,16 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                     if (pending) requestMove(pending.order, pending.from, pending.to, pending.index, true);
                 }}
             />
+
+            {availabilityOpen && contract?.providerDepartmentId && (
+                <ScheduleAvailabilityCalendarModal
+                    companyId={contract.providerCompanyId}
+                    departmentId={contract.providerDepartmentId}
+                    date={date}
+                    onClose={() => setAvailabilityOpen(false)}
+                    onSaved={refetchAvailability}
+                />
+            )}
 
             <ScheduleAuthorizeModal
                 order={pendingAuth?.order || null}
