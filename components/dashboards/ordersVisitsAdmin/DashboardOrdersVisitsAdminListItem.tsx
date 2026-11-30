@@ -2,6 +2,7 @@ import React, { memo } from 'react';
 import { OrderVisit, OrderVisitTeam } from '../../../types';
 import { Card } from '../../ui/Card';
 import { UserAvatar } from '../../ui/UserAvatar';
+import { UserJobCode } from '../../ui/UserJobCode';
 import { formatDateTime, getPriorityColor, formatCurrency, getStatusConfig, getTextColorForBg } from '../../../utils/formatters';
 import { IconButton } from '../../ui/IconButton';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
@@ -188,9 +189,12 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                                         visitOpen={Number(visit.ovStatusId) === 1}
                                     />
                                 </div>
-                                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                                    {member.userName?.split(' ')[0]}
-                                </span>
+                                <div className="flex flex-col items-center">
+                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                        {member.userName?.split(' ')[0]}
+                                    </span>
+                                    <UserJobCode member={member} className="w-14 text-center" />
+                                </div>
                             </div>
                         ))}
                     </div>
