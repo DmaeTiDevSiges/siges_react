@@ -13,7 +13,7 @@ bucket_name = "siges"
 # Supabase auto-hospedado — o Worker valida o login em /auth/v1/user.
 SUPABASE_URL = "https://vps.supabase.siges-app.com.br"
 # Site, app Android (Capacitor: https://localhost) e desenvolvimento local.
-ALLOWED_ORIGINS = "https://siges.app,https://www.siges.app,https://localhost,http://localhost:3000,http://localhost:5173"
+ALLOWED_ORIGINS = "https://siges-app.com.br,https://www.siges-app.com.br,https://siges.app,https://www.siges.app,https://localhost,http://localhost:3000,http://localhost:5173"
 MAX_UPLOAD_MB = "25"
 
 # SUPABASE_ANON_KEY é definida como secret (npx wrangler secret put SUPABASE_ANON_KEY).
