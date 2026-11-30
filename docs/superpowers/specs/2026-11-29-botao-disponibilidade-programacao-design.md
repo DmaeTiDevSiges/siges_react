@@ -54,3 +54,10 @@ Ociosidade; com mais gente editando, fica mais provável. Não será tratado nes
 
 Posição do botão (junto às ações do topo), cor do destaque, reaproveitamento do modal e das
 cargas existentes, horas por turno (mesmas salvas no navegador pela Ociosidade).
+
+## Ajuste: turno no aviso de equipe indisponível (29/11/2026)
+
+- O aviso troca "Cancelar" e "Programar mesmo assim" pelos botões `TN` e `TE`.
+- Clicar em um deles lança o turno da equipe no dia e programa a OS. O X fecha sem alterar nada.
+- Se o lançamento falhar (ex.: mês fechado), aparece o erro e a OS é programada mesmo assim.
+- O alerta dentro da janela de autorização não muda.

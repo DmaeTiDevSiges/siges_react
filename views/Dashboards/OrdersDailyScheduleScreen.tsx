@@ -1430,11 +1430,14 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
             <ScheduleUnavailableModal
                 target={pendingUnavailable && { orderMask: pendingUnavailable.order.orderMask, team: pendingUnavailable.team }}
                 onCancel={() => setPendingUnavailable(null)}
-                onConfirm={() => {
+                onConfirm={shift => {
                     const pending = pendingUnavailable;
                     setPendingUnavailable(null);
+                    if (!pending) return;
+                    // A falha ao lançar (ex.: mês fechado) avisa, mas não impede a programação.
+                    void toggleShift(pending.team.teamId, shift, true);
                     // Reavaliado agora: o quadro pode ter mudado com o aviso aberto.
-                    if (pending) requestMove(pending.order, pending.from, pending.to, pending.index, true);
+                    requestMove(pending.order, pending.from, pending.to, pending.index, true);
                 }}
             />
 
