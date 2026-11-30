@@ -567,7 +567,12 @@ export const maintenancePlansService = {
         return { path: folderPath, filename: result.filename };
     },
 
-    async removeChecklistImage(ovAssetId: string, planId: string, activityId: string, fileName: string, userId: string): Promise<OrderVisitAssetActivity | null> {
+    /**
+     * Tira a foto da lista do item da checklist. `keepStorage`: não apaga o arquivo
+     * no R2 (revisão aberta: o "Cancelar" pode trazer o nome de volta). Se ninguém
+     * trouxer, o arquivo fica órfão e é recolhido pelo plano de limpeza do R2.
+     */
+    async removeChecklistImage(ovAssetId: string, planId: string, activityId: string, fileName: string, userId: string, options?: { keepStorage?: boolean }): Promise<OrderVisitAssetActivity | null> {
         const { data: existing, error: fetchError } = await supabase
             .from('orders_visits_assets_activities')
             .select('*')
@@ -581,7 +586,7 @@ export const maintenancePlansService = {
         const currentList: string[] = existing.img_files_names || [];
         const newList = currentList.filter(f => f !== fileName);
 
-        try {
+        if (!options?.keepStorage) try {
             const folderPath = existing.img_file_path || `checklist/${ovAssetId}/${activityId}`;
             const fullPath = `${folderPath}/${fileName}`.replace(/\/+/g, '/');
             await r2Service.deleteFile(fullPath);

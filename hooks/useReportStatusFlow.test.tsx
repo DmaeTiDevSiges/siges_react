@@ -4,12 +4,16 @@ const mockData = {
     reportedOrderVisitAsset: jest.fn(),
     updateOrderVisitAssetProcessingStatus: jest.fn(),
     disapproveOrderVisitAsset: jest.fn(),
+    transitionOrderVisitAsset: jest.fn(),
 };
 const mockToast = { info: jest.fn(), error: jest.fn(), success: jest.fn() };
 jest.mock('../services/dataService', () => ({
     dataService: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => (mockData as Record<string, jest.Mock>)[name](...a) }),
 }));
 jest.mock('sonner', () => ({ toast: { info: (...a: unknown[]) => mockToast.info(...a), error: (...a: unknown[]) => mockToast.error(...a), success: (...a: unknown[]) => mockToast.success(...a) } }));
+// Fluxo novo (isAdminSuper) usa a fila de consultas e a checagem de conexão; aqui só o fluxo antigo.
+jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
+jest.mock('../services/offline/offlineConfig', () => ({ isOnline: () => true }));
 
 import { useReportStatusFlow, type ReportStatusFlowParams } from './useReportStatusFlow';
 
@@ -197,5 +201,59 @@ describe('reverter e rejeitar', () => {
         const { result } = run(params({ asset: null }));
         await act(async () => { await result.current.handleConfirmRejection(); });
         expect(mockData.disapproveOrderVisitAsset).not.toHaveBeenCalled();
+    });
+});
+
+describe('fluxo novo (useNewFlow): rejeitar e client_uuid', () => {
+    const uuidOf = (call: number) => (mockData.transitionOrderVisitAsset.mock.calls[call][0] as { clientUuid?: string }).clientUuid;
+
+    it('rejeitar recarrega o relatório (onEditUndone) sem gravar pendente: o servidor pode ter desfeito uma revisão aberta', async () => {
+        const onEditUndone = jest.fn();
+        const p = params({ useNewFlow: true, onEditUndone });
+        const { result } = run(p);
+        await act(async () => { await result.current.handleConfirmRejection(1, 'foto escura'); });
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({
+            ovaId: '900', action: 'reject', expectedFrom: 2, reasonId: 1, notes: 'foto escura',
+        }));
+        expect(calls).not.toContain('flushSave');
+        expect(onEditUndone).toHaveBeenCalledTimes(1);
+        expect(mockToast.success).toHaveBeenCalledWith('Relatório Rejeitado');
+    });
+
+    it('rejeitar com falha não recarrega', async () => {
+        mockData.transitionOrderVisitAsset.mockRejectedValue(new Error('rede'));
+        const onEditUndone = jest.fn();
+        const { result } = run(params({ useNewFlow: true, onEditUndone }));
+        await act(async () => { await result.current.handleConfirmRejection(1, 'x'); });
+        expect(onEditUndone).not.toHaveBeenCalled();
+        expect(mockToast.error).toHaveBeenCalledWith('Erro ao rejeitar');
+    });
+
+    it('tentar de novo a mesma ação depois de falha reaproveita o client_uuid; ação nova gera outro', async () => {
+        mockData.transitionOrderVisitAsset
+            .mockRejectedValueOnce(new Error('resposta perdida'))
+            .mockRejectedValueOnce(new Error('resposta perdida'))
+            .mockResolvedValue({ processingId: 4 });
+        const { result } = run(params({ useNewFlow: true }));
+        await act(async () => { await result.current.handleConfirmRejection(1, 'x'); });
+        await act(async () => { await result.current.handleConfirmRejection(1, 'x'); });
+        await act(async () => { await result.current.handleConfirmRejection(1, 'x'); });
+        expect(uuidOf(0)).toEqual(expect.any(String));
+        expect(uuidOf(1)).toBe(uuidOf(0));
+        expect(uuidOf(2)).toBe(uuidOf(0));
+        // Depois do sucesso, a próxima ação (mesmo que igual) é uma tentativa nova.
+        await act(async () => { await result.current.handleConfirmRejection(1, 'x'); });
+        expect(uuidOf(3)).toEqual(expect.any(String));
+        expect(uuidOf(3)).not.toBe(uuidOf(0));
+    });
+
+    it('outra ação depois de uma falha não herda o client_uuid da anterior', async () => {
+        mockData.transitionOrderVisitAsset.mockRejectedValueOnce(new Error('resposta perdida'));
+        const { result } = run(params({ useNewFlow: true }));
+        await act(async () => { await result.current.handleConfirmRejection(1, 'x'); });
+        await act(async () => { await result.current.handleRevertDraft(); });
+        expect(mockData.transitionOrderVisitAsset.mock.calls[1][0]).toEqual(expect.objectContaining({ action: 'revert_draft' }));
+        expect(uuidOf(1)).toEqual(expect.any(String));
+        expect(uuidOf(1)).not.toBe(uuidOf(0));
     });
 });

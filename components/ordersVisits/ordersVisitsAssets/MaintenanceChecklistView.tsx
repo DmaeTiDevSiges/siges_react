@@ -29,6 +29,11 @@ interface MaintenanceChecklistViewProps {
     disabled?: boolean;
     /** Abre "Novo Alerta" com a descrição pré-preenchida (título do item + observação). */
     onAddAlert?: (description: string) => void;
+    /**
+     * Revisão aberta (fluxo novo): foto removida sai só da lista, o arquivo fica no
+     * R2 para o "Cancelar" poder trazê-la de volta.
+     */
+    keepRemovedFiles?: boolean;
 }
 
 // ── Componente de Item do Checklist ──
@@ -262,7 +267,8 @@ export const MaintenanceChecklistView: React.FC<MaintenanceChecklistViewProps> =
     onUpdateProgress,
     onPlanChange,
     disabled = false,
-    onAddAlert
+    onAddAlert,
+    keepRemovedFiles = false,
 }) => {
     const [plans, setPlans] = useState<MaintenancePlan[]>([]);
     const [sections, setSections] = useState<MaintenancePlanSection[]>([]);
@@ -580,7 +586,8 @@ export const MaintenanceChecklistView: React.FC<MaintenanceChecklistViewProps> =
                 selectedPlanId,
                 activityId,
                 fileName,
-                userId
+                userId,
+                keepRemovedFiles ? { keepStorage: true } : undefined
             );
 
             if (updatedResponse) {
@@ -601,7 +608,7 @@ export const MaintenanceChecklistView: React.FC<MaintenanceChecklistViewProps> =
             });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ovAssetId, selectedPlanId, userId]);
+    }, [ovAssetId, selectedPlanId, userId, keepRemovedFiles]);
 
     const getFullImageUrl = useCallback((activityId: string, fileName: string): string => {
         const response = checklistResponses[activityId];

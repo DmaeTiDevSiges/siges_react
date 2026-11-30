@@ -1246,6 +1246,47 @@ export interface OrderVisitAsset {
   afterRecorder?: number | null;
 }
 
+/** Seções do relatório do ativo (mesmas chaves de REPORT_SECTION_IDS em assetReportShared.tsx). */
+export type OvaRejectionSection = 'before' | 'checklist' | 'activities' | 'materials' | 'movement' | 'after' | 'recorder' | 'alerts';
+
+/** Linha do histórico de etapas do relatório do ativo (orders_visits_assets_processing_logs). */
+export interface OvaProcessingLog {
+  id: string;
+  action: import('../utils/assetReportFlow').AssetReportAction | 'file' | 'review_cancelled';
+  fromProcessingId: number | null;
+  toProcessingId: number | null;
+  userId: string;
+  userName?: string;
+  notes?: string;
+  reasonId?: number;
+  reasonDescription?: string;
+  changedFields?: string[];
+  createdAt: string;
+}
+
+/** Sessão de edição da revisão/aprovação do relatório do ativo (orders_visits_assets_edit_sessions). */
+export interface OvaEditSession {
+  id: string;
+  userId: string;
+  userName?: string;
+  mode: 'review' | 'approval';
+  /** Timestamp sem fuso (horário de São Paulo). */
+  startedAt: string;
+}
+
+/** Fotos que deixaram de ser usadas depois de cancelar a revisão (pasta + nomes no R2). */
+export interface OvaOrphanPhotos {
+  folder: string;
+  names: string[];
+}
+
+/** Motivo de rejeição de relatório de ativo (cfg_orders_visits_assets_rejection_reasons). */
+export interface OvaRejectionReason {
+  id: number;
+  description: string;
+  section: OvaRejectionSection | null;
+}
+
 export interface OrderVisitAssetView extends OrderVisitAsset {
   code?: string;
   description?: string;

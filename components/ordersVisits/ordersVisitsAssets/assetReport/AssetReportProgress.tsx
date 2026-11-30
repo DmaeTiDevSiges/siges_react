@@ -20,26 +20,33 @@ interface Props {
     variant: 'compact' | 'list';
     /** Título quando tudo está completo (depende da etapa: reportar, revisar, aprovar). */
     readyLabel?: string;
+    /** Seção apontada na rejeição: o item correspondente fica com borda/ícone vermelho. */
+    flaggedSectionId?: string;
 }
 
-export const AssetReportProgress: React.FC<Props> = ({ items, variant, readyLabel = 'Pronto para reportar' }) => {
+export const AssetReportProgress: React.FC<Props> = ({ items, variant, readyLabel = 'Pronto para reportar', flaggedSectionId }) => {
     const required = items.filter(i => !i.optional);
     const doneCount = required.filter(i => i.done).length;
     const allDone = doneCount === required.length;
 
+    const isFlagged = (item: ReportProgressItem) => !!flaggedSectionId && item.sectionId === flaggedSectionId;
+
     const chip = (item: ReportProgressItem) => (
         <button
             key={item.key}
+            data-flagged={isFlagged(item) ? 'true' : undefined}
             type="button"
             onClick={() => scrollToReportSection(item.sectionId)}
-            className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 text-[11px] font-bold transition-colors ${item.done
+            className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 text-[11px] font-bold transition-colors ${isFlagged(item)
+                ? 'border-red-500 ring-1 ring-red-500 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300'
+                : item.done
                 ? 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                 : item.optional
                     ? 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300'
                     : 'border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300'
                 }`}
         >
-            <span className="material-symbols-outlined text-sm">{item.done ? 'check' : item.optional ? 'priority_high' : 'close'}</span>
+            <span className="material-symbols-outlined text-sm">{isFlagged(item) ? 'error' : item.done ? 'check' : item.optional ? 'priority_high' : 'close'}</span>
             {item.label}
         </button>
     );
@@ -83,10 +90,11 @@ export const AssetReportProgress: React.FC<Props> = ({ items, variant, readyLabe
                         <button
                             type="button"
                             onClick={() => scrollToReportSection(item.sectionId)}
-                            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                            data-flagged={isFlagged(item) ? 'true' : undefined}
+                            className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 ${isFlagged(item) ? 'border border-red-500' : ''}`}
                         >
-                            <span className={`material-symbols-outlined text-base ${item.done ? 'text-emerald-500' : item.optional ? 'text-amber-500' : 'text-red-500'}`}>
-                                {item.done ? 'check_circle' : item.optional ? 'error' : 'radio_button_unchecked'}
+                            <span className={`material-symbols-outlined text-base ${isFlagged(item) ? 'text-red-500' : item.done ? 'text-emerald-500' : item.optional ? 'text-amber-500' : 'text-red-500'}`}>
+                                {isFlagged(item) ? 'error' : item.done ? 'check_circle' : item.optional ? 'error' : 'radio_button_unchecked'}
                             </span>
                             {item.label}
                         </button>

@@ -13,8 +13,13 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Capacitor } from '@capacitor/core';
+import { isOnline, subscribeOnlineChange } from '../../../services/offline/offlineConfig';
+import { useBackToClose } from '../../../hooks/useBackToClose';
+import { formatDateInBrazil } from '../../../utils/formatters';
+import { AssetReportSessionDialog } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportSessionDialog';
 import { dataService } from '../../../services/dataService';
 import { OrderVisit, OrderVisitAssetActivity, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../../types';
 import { usePermissions } from '../../../contexts/PermissionsContext';
@@ -43,10 +48,13 @@ import { AssetReportAlertsSection } from '../../../components/ordersVisits/order
 import { AssetReportSwapPage } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportSwapPage';
 import { AssetReportProgress, AssetReportSaveStatus, ReportProgressItem } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportProgress';
 import { AssetReportActions, AssetReportActionFlags, hasPrimaryReportAction } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportActions';
+import { AssetReportRejectDialog } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportRejectDialog';
+import { AssetReportTimeline } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportTimeline';
 import { AssetReportCopyFromModal } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportCopyFromModal';
 import {
     buildProgressSpecs, checkReport, hasMaintenancePlan as planIsChosen, isSameMovementDestination,
 } from '../../../utils/assetReportRules';
+import { allowedActions } from '../../../utils/assetReportFlow';
 import { OrderVisitAssetManualsSection } from './OrderVisitAssetManualsSection';
 import { AssetAlertModal } from '../../Assets/AssetAlertModal';
 import { PhotoViewer } from '../../../components/ui/PhotoViewer';
@@ -76,6 +84,30 @@ interface OrderVisitAssetReportProps {
 
 const EDITABLE_STATUSES: number[] = [OVA_PROCESSING.DRAFT, OVA_PROCESSING.REJECTED];
 
+/** Data/hora curta da sessão de edição ("20/11/2026, 10:00"). */
+const formatSessionStart = (value: string) => formatDateInBrazil(value, 'dateTime', 'pt-BR', {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+});
+
+/**
+ * Re-renderiza quando a conexão muda (networkService no app; eventos online/offline
+ * do navegador como reserva), para `isOnline()` ser lido de novo na renderização.
+ */
+const useConnectivityRerender = () => {
+    const [, setTick] = useState(0);
+    useEffect(() => {
+        const bump = () => setTick(t => t + 1);
+        const unsubscribe = subscribeOnlineChange(bump);
+        window.addEventListener('online', bump);
+        window.addEventListener('offline', bump);
+        return () => {
+            unsubscribe();
+            window.removeEventListener('online', bump);
+            window.removeEventListener('offline', bump);
+        };
+    }, []);
+};
+
 export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ assetId, onBack, onManageActivities, onManageMaterials, onViewAsset, readOnly, initialAsset, initialVisit, onApproved, focusSection, onFocusHandled, onNavigateAsset }) => {
     const [asset, setAsset] = useState<OrderVisitAssetView | null>(initialAsset || null);
     const [loading, setLoading] = useState(!initialAsset);
@@ -87,13 +119,21 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const [currentUserId, setCurrentUserId] = useState<string>('');
     const { currentUser: authUser } = useAuth();
     const currentUserIsAdminSuper = authUser?.isAdminSuper === true;
+    // Fluxo novo de etapas (tabela de transições + RPC): por enquanto só isAdminSuper.
+    const useNewFlow = currentUserIsAdminSuper;
     const { canView, canCreate } = usePermissions();
+    useConnectivityRerender();
+    // Fluxo novo: remonta a checklist depois de desfazer a revisão (ela carrega os próprios dados).
+    const [checklistKey, setChecklistKey] = useState(0);
 
     // Fluxo de status
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
     const [localEditMode, setLocalEditMode] = useState<'review' | 'approval' | null>(null);
     const [visitProcessingId, setVisitProcessingId] = useState<number | null>(initialVisit?.ovProcessingId || null);
     const [isVisitFiled, setIsVisitFiled] = useState(!!initialVisit?.isFiled);
+    // Fluxo novo (isAdminSuper): visita aprovada (ov_approved_at) e líder da visita (ov_team_leader_id).
+    const [isVisitApproved, setIsVisitApproved] = useState(!!initialVisit?.approvedAt);
+    const [visitTeamLeadId, setVisitTeamLeadId] = useState<string>(initialVisit?.ovTeamLeadId || '');
     const [isContractManager, setIsContractManager] = useState(false);
     const [isContractManagerAdminSuper, setIsContractManagerAdminSuper] = useState(false);
     const [maintenanceProgress, setMaintenanceProgress] = useState<number>(initialAsset?.maintenancePlanProgress || 0);
@@ -180,7 +220,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const offlineSync = useOfflineSync();
     const hasUnsentChanges = !!asset?.id && offlineSync.unsentOvaIds.includes(String(asset.id));
 
-    const isReadOnly = readOnly || isLockedByOther || isNotReservedOffline || (asset
+    // Sem a pausa da sessão de edição sem internet (essa entra depois, em isReadOnly).
+    const isReadOnlyBase = readOnly || isLockedByOther || isNotReservedOffline || (asset
         ? !EDITABLE_STATUSES.includes(processingId) && !localEditMode
         : true);
 
@@ -217,6 +258,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                     if (visitData) {
                         setVisitProcessingId(visitData.ovProcessingId);
                         setIsVisitFiled(!!visitData.isFiled);
+                        setIsVisitApproved(!!visitData.approvedAt);
+                        setVisitTeamLeadId(visitData.ovTeamLeadId || '');
                     }
                 } catch (vError) {
                     console.warn('Could not fetch visit data', vError);
@@ -328,8 +371,16 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const {
         visitSiblings, siblingIndex, prevSibling, nextSibling, isNavigating, advancingTo, advanceAfterAction, goToSibling,
     } = useReportAssetNavigation({
-        assetId, asset, onNavigateAsset, readOnly, isReadOnly, uploadingCount, flushSave, onApproved, onBack, rootRef,
+        assetId, asset, onNavigateAsset, readOnly, isReadOnly: isReadOnlyBase, uploadingCount, flushSave, onApproved, onBack, rootRef,
     });
+
+    /** Fluxo novo: o servidor desfez a revisão — recarrega ativo, atividades, materiais, alertas e checklist. */
+    const reloadAfterUndo = async () => {
+        checklistProgressKnownRef.current = false;
+        checklistPlanKnownRef.current = false;
+        setChecklistKey(k => k + 1);
+        await Promise.all([loadPageData(), refreshAlerts()]);
+    };
 
 
     const {
@@ -337,17 +388,50 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         showReportConfirmModal, setShowReportConfirmModal,
         showApproveMovedModal, setShowApproveMovedModal,
         showIncompletePlanConfirmModal, setShowIncompletePlanConfirmModal,
+        showReopenModal, setShowReopenModal,
         handleReportClick, handleConfirmReport, handleConfirmApproval, handleConfirmEdit,
-        handleRevertDraft, handleConfirmRejection,
+        handleRevertDraft, handleConfirmRejection, handleReopen,
+        editSession, sessionPrompt, setSessionPrompt,
+        showCancelEditModal, setShowCancelEditModal, showExitEditModal, setShowExitEditModal,
+        handleStartEdit, handleCancelEdit, handleConfirmCancelEdit,
+        handleResumeContinue, handleResumeDiscard, handleDiscardBusy,
+        handleExitKeepSession, handleExitDiscard,
     } = useReportStatusFlow({
         assetId, currentUserId, asset, setAsset, localEditMode, setLocalEditMode, setIsUpdatingStatus,
         validateReport, hasMaintenancePlan, maintenanceProgress, isMoved, initialCondition, finalCondition,
         stage, flushSave, completeSelectedAlerts, releaseMyLock, advanceAfterAction, onBack,
+        useNewFlow, onReloadAsset: loadPageData, onEditUndone: reloadAfterUndo, hasUnsentChanges,
     });
+    // Desfazer/descartar a revisão espera a fila offline deste ativo esvaziar.
+    const PENDING_SYNC_LABEL = 'Enviando alterações pendentes...';
+    const discardLabel = (label: string) => (hasUnsentChanges ? PENDING_SYNC_LABEL : label);
+
+    // Fluxo novo, revisão aberta sem internet: tudo vira só consulta. As gravações
+    // iriam para a fila offline e seriam enviadas depois de um Cancelar/Confirmar,
+    // sobrescrevendo a restauração.
+    const inEditSession = useNewFlow && !!editSession;
+    const sessionPaused = inEditSession && !isOnline();
+    const isReadOnly = isReadOnlyBase || sessionPaused;
+    // Voltar do Android com a revisão aberta: pergunta antes de sair.
+    useBackToClose(inEditSession && !showExitEditModal, () => setShowExitEditModal(true));
 
     // Janela de rejeição (portal): Esc fecha, foco entra e volta, Tab circula dentro
     const rejectionDialogRef = useRef<HTMLDivElement>(null);
-    useDialogA11y(showRejectionModal, () => setShowRejectionModal(false), rejectionDialogRef);
+    useDialogA11y(showRejectionModal && !useNewFlow, () => setShowRejectionModal(false), rejectionDialogRef);
+
+    // Fluxo novo: motivos de rejeição e o último "reject" do histórico (motivo mostrado ao técnico).
+    // Declarados aqui, antes dos retornos antecipados (regra dos hooks).
+    const { data: rejectionReasons = [], isLoading: reasonsLoading, refetch: refetchReasons } = useQuery({
+        queryKey: ['ova-rejection-reasons'],
+        queryFn: () => dataService.getOvaRejectionReasons(),
+        staleTime: Infinity,
+        enabled: useNewFlow,
+    });
+    const { data: processingLogs = [] } = useQuery({
+        queryKey: ['ova-processing-logs', assetId],
+        queryFn: () => dataService.getOrderVisitAssetProcessingLogs(assetId),
+        enabled: useNewFlow,
+    });
 
 
 
@@ -426,7 +510,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     if (!asset) return null;
 
     const visitPid = Number(visitProcessingId || OVA_PROCESSING.DRAFT);
-    const actionFlags: AssetReportActionFlags = {
+    const oldActionFlags: AssetReportActionFlags = {
         showReport: [OVA_PROCESSING.DRAFT, OVA_PROCESSING.REVIEWED, OVA_PROCESSING.REJECTED].includes(processingId as any),
         showRevertDraft: processingId === OVA_PROCESSING.REPORTED && !localEditMode && visitPid === OVA_PROCESSING.DRAFT,
         showReview: processingId === OVA_PROCESSING.REPORTED || processingId === OVA_PROCESSING.REVIEWED || !!localEditMode,
@@ -437,6 +521,33 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         canReview: canView('orders_visits_processing_review'),
         canApprove: isContractManager,
     };
+    // Fluxo novo: os botões de etapa saem da tabela de transições (utils/assetReportFlow).
+    const allowed = useNewFlow ? allowedActions({
+        processingId,
+        visitProcessingId: visitPid,
+        isVisitFiled,
+        isVisitApproved,
+        isAssetFiled: !!asset.isFiled,
+        isAdminSuper: currentUserIsAdminSuper,
+        isTeamLeader: !!currentUserId && String(visitTeamLeadId) === String(currentUserId),
+        isContractManager,
+        canReview: canView('orders_visits_processing_review'),
+        canDisapprove: canView('orders_visits_processing_disapprove'),
+    }) : [];
+    const has = (a: (typeof allowed)[number]) => allowed.includes(a);
+    const actionFlags: AssetReportActionFlags = useNewFlow ? {
+        ...oldActionFlags,
+        showReport: has('report'),
+        showRevertDraft: has('revert_draft') && !localEditMode,
+        showReview: has('review') || has('reject') || has('approve') || !!localEditMode,
+        canReview: has('review'),
+        canDisapprove: has('reject'),
+        canApprove: has('approve'),
+        showReopen: has('reopen') && !localEditMode,
+        // Na revisão aberta: trocar/remover ativo mexem fora do relatório e não teriam como voltar.
+        showSwap: oldActionFlags.showSwap && !inEditSession,
+        showRemove: oldActionFlags.showRemove && !inEditSession,
+    } : oldActionFlags;
     const actionProps = {
         ...actionFlags,
         localEditMode,
@@ -445,14 +556,25 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         onReport: handleReportClick,
         onKeepDraft: onBack,
         onRevertDraft: handleRevertDraft,
-        onReject: () => setShowRejectionModal(true),
-        onStartReview: () => setLocalEditMode('review'),
-        onStartApproval: () => setLocalEditMode('approval'),
-        onCancelEdit: () => setLocalEditMode(null),
+        onReject: () => {
+            // Fluxo novo: rejeitar só funciona online; sem conexão avisa e nem abre a janela.
+            if (useNewFlow && !isOnline()) {
+                toast.error('Sem conexão: esta ação precisa de internet.');
+                return;
+            }
+            setShowRejectionModal(true);
+        },
+        // Fluxo novo: abre a sessão de edição no servidor antes de liberar os campos.
+        onStartReview: () => { void handleStartEdit('review'); },
+        onStartApproval: () => { void handleStartEdit('approval'); },
+        onCancelEdit: handleCancelEdit,
+        cancelDisabled: inEditSession && (uploadingCount > 0 || isUpdatingStatus),
+        pendingSync: inEditSession && hasUnsentChanges,
         onConfirmEdit: handleConfirmEdit,
         onSwap: () => setShowSwapPage(true),
         onRemove: () => setShowRemoveModal(true),
         onCopyFrom: openCopyFrom,
+        onReopen: () => setShowReopenModal(true),
     };
     const showMobileBar = !readOnly && hasPrimaryReportAction(actionFlags, localEditMode);
     const showProgress = !isReadOnly;
@@ -464,7 +586,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
 
     const gridProps = {
         isReadOnly,
-        canUseAsCover: !isVisitFiled && (isContractManagerAdminSuper || currentUserIsAdminSuper),
+        // "Usar como capa" muda o ativo (fora do relatório): some durante a revisão aberta.
+        canUseAsCover: !isVisitFiled && !inEditSession && (isContractManagerAdminSuper || currentUserIsAdminSuper),
         onView: setExpandedImage,
         onEdit: handleEditImage,
         onRemove: photos.removePhoto,
@@ -473,15 +596,72 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         onFileDrop: !Capacitor.isNativePlatform() ? handleFileDrop : undefined,
     };
 
+    // Fluxo novo: o motivo vem do último log 'reject' (a view do ativo não traz o motivo).
+    const lastRejectLog = useNewFlow && processingId === OVA_PROCESSING.REJECTED
+        ? [...processingLogs].reverse().find(l => l.action === 'reject')
+        : undefined;
+    const rejectionReason = lastRejectLog?.reasonId != null
+        ? rejectionReasons.find(r => r.id === lastRejectLog.reasonId)
+        : undefined;
+    const rejectionReasonText = rejectionReason?.description || lastRejectLog?.reasonDescription;
+    const flaggedSectionId = rejectionReason?.section ? REPORT_SECTION_IDS[rejectionReason.section] : undefined;
+
     const notices = (
         <>
-            {processingId === OVA_PROCESSING.REJECTED && asset.disapprovedNotes && (
+            {useNewFlow && <AssetReportTimeline processingId={processingId} isFiled={!!asset.isFiled} logs={processingLogs} />}
+
+            {processingId === OVA_PROCESSING.REJECTED && (asset.disapprovedNotes || (useNewFlow && rejectionReasonText)) && (
                 <div className="bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-500/20 p-4 rounded-2xl">
                     <div className="flex items-center gap-2 text-red-600 dark:text-red-400 mb-2">
                         <span className="material-symbols-outlined text-sm">info</span>
                         <span className="text-[11px] font-black uppercase tracking-widest">Motivo da Rejeição</span>
                     </div>
-                    <p className="text-sm font-bold text-red-800 dark:text-red-300 leading-relaxed">{asset.disapprovedNotes}</p>
+                    {useNewFlow && rejectionReasonText && (
+                        <p className="text-sm font-black text-red-900 dark:text-red-200 leading-relaxed">{rejectionReasonText}</p>
+                    )}
+                    {asset.disapprovedNotes && (
+                        <p className="text-sm font-bold text-red-800 dark:text-red-300 leading-relaxed">{asset.disapprovedNotes}</p>
+                    )}
+                </div>
+            )}
+
+            {/* Fluxo novo: revisão aberta e sem internet → só consulta */}
+            {sessionPaused && (
+                <div role="status" className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-500/20 p-4 rounded-2xl flex items-start gap-3">
+                    <span className="material-symbols-outlined text-amber-600 dark:text-amber-400">cloud_off</span>
+                    <p className="flex-1 text-xs font-bold text-amber-800 dark:text-amber-300">
+                        Sem conexão — revisão pausada. As alterações voltam a ser liberadas quando a internet voltar.
+                    </p>
+                </div>
+            )}
+
+            {/* Fluxo novo: revisão aberta por outro usuário */}
+            {useNewFlow && sessionPrompt?.kind === 'busy' && (
+                <div role="status" className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-500/20 p-4 rounded-2xl flex items-start gap-3">
+                    <span className="material-symbols-outlined text-amber-600 dark:text-amber-400">edit_note</span>
+                    <div className="flex-1 text-xs">
+                        <p className="font-black text-amber-800 dark:text-amber-300">
+                            {`Em revisão por ${sessionPrompt.session.userName || 'outro usuário'} desde ${formatSessionStart(sessionPrompt.session.startedAt)}.`}
+                        </p>
+                        {(isContractManager || currentUserIsAdminSuper) && (
+                            <button
+                                type="button"
+                                disabled={isUpdatingStatus || hasUnsentChanges}
+                                onClick={() => { void handleDiscardBusy(); }}
+                                className="mt-2 min-h-[40px] px-3 rounded-lg bg-amber-600 text-white text-[11px] font-black uppercase disabled:opacity-60"
+                            >
+                                {discardLabel(`Descartar revisão de ${sessionPrompt.session.userName || 'outro usuário'}`)}
+                            </button>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        aria-label="Fechar aviso"
+                        onClick={() => setSessionPrompt(null)}
+                        className="shrink-0 w-10 h-10 flex items-center justify-center rounded-lg text-amber-700 dark:text-amber-400"
+                    >
+                        <span className="material-symbols-outlined text-base">close</span>
+                    </button>
                 </div>
             )}
 
@@ -565,7 +745,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                 </div>
                             )}
                             <OrderVisitAssetCardDetail asset={asset} onClick={onViewAsset} />
-                            {showProgress && <AssetReportProgress items={progressItems} variant="list" readyLabel={progressReadyLabel} />}
+                            {showProgress && <AssetReportProgress items={progressItems} variant="list" readyLabel={progressReadyLabel} flaggedSectionId={flaggedSectionId} />}
                             {!isReadOnly && saveState !== 'idle' && (
                                 <div className="bg-white dark:bg-slate-900 rounded-2xl px-4 py-3 shadow-sm border border-slate-100 dark:border-slate-800">
                                     <AssetReportSaveStatus state={saveState} onRetry={flushQuietly} />
@@ -583,7 +763,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                         {!readOnly && (
                             <div className="space-y-4 @4xl/page:hidden">
                                 <OrderVisitAssetCardDetail asset={asset} onClick={onViewAsset} />
-                                {showProgress && <AssetReportProgress items={progressItems} variant="compact" readyLabel={progressReadyLabel} />}
+                                {showProgress && <AssetReportProgress items={progressItems} variant="compact" readyLabel={progressReadyLabel} flaggedSectionId={flaggedSectionId} />}
                             </div>
                         )}
 
@@ -614,6 +794,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
 
                             <div id={REPORT_SECTION_IDS.checklist} className="scroll-mt-4 @2xl:col-span-2 @2xl:order-3">
                                 <MaintenanceChecklistView
+                                    key={checklistKey}
                                     ovAssetId={asset.id}
                                     assetId={asset.assetId}
                                     assetTypeId={asset.assetTypeId}
@@ -623,6 +804,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                     onUpdateProgress={handleChecklistProgress}
                                     onPlanChange={handleChecklistPlanChange}
                                     disabled={isReadOnly || isVisitFiled}
+                                    keepRemovedFiles={inEditSession}
                                     onAddAlert={canCreate('assets_alerts') ? (description) => {
                                         setAlertInitialDescription(description);
                                         setIsAddingAlert(true);
@@ -815,7 +997,19 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                 />
             )}
 
-            {showRejectionModal && createPortal(
+            {useNewFlow && (
+                <AssetReportRejectDialog
+                    open={showRejectionModal}
+                    reasons={rejectionReasons}
+                    reasonsLoading={reasonsLoading}
+                    onRetry={() => { void refetchReasons(); }}
+                    loading={isUpdatingStatus}
+                    onCancel={() => setShowRejectionModal(false)}
+                    onConfirm={(reasonId, notes) => { void handleConfirmRejection(reasonId, notes); }}
+                />
+            )}
+
+            {!useNewFlow && showRejectionModal && createPortal(
                 <div ref={rejectionDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Rejeitar relatório" className="outline-none fixed inset-0 z-200 flex items-center justify-center pad-safe-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-300" onClick={() => setShowRejectionModal(false)}>
                     <div
                         className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-[32px] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300"
@@ -841,7 +1035,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                             <button
                                 type="button"
                                 disabled={!rejectionNotes.trim() || isUpdatingStatus}
-                                onClick={handleConfirmRejection}
+                                onClick={() => { void handleConfirmRejection(); }}
                                 className="w-full py-4 bg-red-600 hover:bg-red-700 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-lg shadow-red-500/20 transition-all active:scale-95 disabled:opacity-50"
                             >
                                 {isUpdatingStatus ? 'Processando...' : 'Confirmar Rejeição'}
@@ -981,6 +1175,60 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                 confirmLoading={isUpdatingStatus}
                 confirmLoadingLabel="REPORTANDO..."
                 cancelLabel="Cancelar"
+            />
+
+            <Modal
+                isOpen={showReopenModal}
+                onClose={() => setShowReopenModal(false)}
+                onConfirm={handleReopen}
+                title="Estornar Aprovação"
+                message="O relatório volta para Reportado e a movimentação do ativo é desfeita. Continuar?"
+                type="warning"
+                confirmLabel="Sim, Estornar"
+                confirmLoading={isUpdatingStatus}
+                confirmLoadingLabel="ESTORNANDO..."
+                cancelLabel="Cancelar"
+            />
+
+            {/* Fluxo novo: sessão de edição da revisão/aprovação */}
+            <Modal
+                isOpen={showCancelEditModal}
+                onClose={() => setShowCancelEditModal(false)}
+                onConfirm={() => { void handleConfirmCancelEdit(); }}
+                title="Desfazer alterações"
+                message="Desfazer todas as alterações feitas nesta revisão?"
+                type="warning"
+                confirmLabel="Sim, Desfazer"
+                confirmLoading={isUpdatingStatus}
+                confirmLoadingLabel="DESFAZENDO..."
+                cancelLabel="Não"
+            />
+
+            <AssetReportSessionDialog
+                open={useNewFlow && sessionPrompt?.kind === 'resume'}
+                title="Revisão em andamento"
+                message={sessionPrompt?.kind === 'resume'
+                    ? `Você tem uma revisão em andamento desde ${formatSessionStart(sessionPrompt.session.startedAt)}.`
+                    : ''}
+                loading={isUpdatingStatus}
+                onClose={() => setSessionPrompt(null)}
+                actions={[
+                    { label: 'Continuar', variant: 'primary', onClick: handleResumeContinue },
+                    { label: discardLabel('Descartar alterações'), variant: 'danger', disabled: hasUnsentChanges, onClick: () => { void handleResumeDiscard(); } },
+                ]}
+            />
+
+            <AssetReportSessionDialog
+                open={inEditSession && showExitEditModal}
+                title="Sair da revisão"
+                message="A revisão deste relatório está aberta. O que deseja fazer com as alterações?"
+                loading={isUpdatingStatus}
+                onClose={() => setShowExitEditModal(false)}
+                actions={[
+                    { label: discardLabel('Descartar alterações'), variant: 'danger', disabled: hasUnsentChanges, onClick: () => { void handleExitDiscard(); } },
+                    { label: 'Continuar editando', variant: 'primary', onClick: () => setShowExitEditModal(false) },
+                    { label: 'Sair e continuar depois', variant: 'neutral', onClick: handleExitKeepSession },
+                ]}
             />
 
             {/* Após reportar/revisar/aprovar: aviso sem interação; fecha sozinho e abre o próximo ativo */}

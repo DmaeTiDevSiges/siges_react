@@ -3,7 +3,7 @@
  *
  * mode:
  *  - 'primary'   ações que avançam o fluxo (Reportar, Rejeitar/Revisar/Aprovar, Confirmar)
- *  - 'secondary' saídas e ações raras (Manter rascunho, Trocar ativo, Remover)
+ *  - 'secondary' saídas e ações raras (Manter rascunho, Estornar aprovação, Trocar ativo, Remover)
  *  - 'all'       as duas (painel lateral no desktop)
  * As regras de quando cada botão aparece ficam na tela (flags abaixo).
  */
@@ -23,6 +23,8 @@ export interface AssetReportActionFlags {
     canDisapprove: boolean;
     canReview: boolean;
     canApprove: boolean;
+    /** Fluxo novo (isAdminSuper): Aprovado → Reportado, desfazendo a movimentação. */
+    showReopen?: boolean;
 }
 
 interface Props extends AssetReportActionFlags {
@@ -41,6 +43,14 @@ interface Props extends AssetReportActionFlags {
     onSwap: () => void;
     onRemove: () => void;
     onCopyFrom?: () => void;
+    onReopen?: () => void;
+    /** Fluxo novo: "Cancelar" (desfazer a revisão) bloqueado, ex.: fotos ainda enviando. */
+    cancelDisabled?: boolean;
+    /**
+     * Fluxo novo: há alterações deste ativo na fila offline. Cancelar/Confirmar
+     * esperam a fila esvaziar (senão ela sobrescreveria a restauração).
+     */
+    pendingSync?: boolean;
 }
 
 const base = 'w-full min-h-[48px] py-3 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed';
@@ -117,12 +127,17 @@ export const AssetReportActions: React.FC<Props> = (p) => {
             const isReview = p.localEditMode === 'review';
             primary.push(
                 <div key="confirm-row" className="grid grid-cols-2 gap-3">
-                    <button type="button" onClick={p.onCancelEdit} className={`${base} bg-red-500 text-white hover:bg-red-600 shadow-lg shadow-red-500/20`}>
+                    <button
+                        type="button"
+                        disabled={!!p.cancelDisabled || !!p.pendingSync}
+                        onClick={p.onCancelEdit}
+                        className={`${base} bg-red-500 text-white hover:bg-red-600 shadow-lg shadow-red-500/20`}
+                    >
                         Cancelar
                     </button>
                     <button
                         type="button"
-                        disabled={p.isUpdatingStatus || p.uploadingCount > 0}
+                        disabled={p.isUpdatingStatus || p.uploadingCount > 0 || !!p.pendingSync}
                         onClick={p.onConfirmEdit}
                         className={`${base} shadow-lg ${isReview ? 'bg-amber-500 text-black shadow-amber-500/20' : 'bg-emerald-500 text-white shadow-emerald-500/20'}`}
                     >
@@ -130,11 +145,27 @@ export const AssetReportActions: React.FC<Props> = (p) => {
                             ? (isReview ? 'Revisando...' : 'Aprovando...')
                             : p.uploadingCount > 0
                                 ? uploadingLabel
-                                : isReview ? 'Confirmar Revisão' : 'Confirmar Aprovação'}
+                                : p.pendingSync
+                                    ? 'Enviando alterações pendentes...'
+                                    : isReview ? 'Confirmar Revisão' : 'Confirmar Aprovação'}
                     </button>
                 </div>
             );
         }
+    }
+
+    if (p.showReopen && p.onReopen) {
+        secondary.push(
+            <button
+                key="reopen"
+                type="button"
+                disabled={p.isUpdatingStatus}
+                onClick={p.onReopen}
+                className={`${base} bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-500/20 hover:bg-amber-100 dark:hover:bg-amber-500/20`}
+            >
+                {p.isUpdatingStatus ? 'Processando...' : 'Estornar Aprovação'}
+            </button>
+        );
     }
 
     if (p.showCopyFrom && p.onCopyFrom) {

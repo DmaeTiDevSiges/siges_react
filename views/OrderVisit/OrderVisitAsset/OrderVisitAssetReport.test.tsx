@@ -7,7 +7,13 @@
  * regras de validação têm testes próprios (utils/assetReportRules.test.ts).
  */
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render as rtlRender, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// A tela lê motivos/histórico com useQuery (só no fluxo novo): precisa de um QueryClient real.
+const render = (ui: React.ReactElement) => rtlRender(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>,
+);
 
 const mockData = {
     getOrderVisitAssetById: jest.fn(),
@@ -29,7 +35,14 @@ const mockData = {
     updateAssetPhotoFromReport: jest.fn(),
     changeOrderVisitAsset: jest.fn(),
     copyOrderVisitAssetReport: jest.fn(),
+    transitionOrderVisitAsset: jest.fn(),
+    getOvaRejectionReasons: jest.fn(),
+    getOrderVisitAssetProcessingLogs: jest.fn(),
+    beginOrderVisitAssetEdit: jest.fn(),
+    cancelOrderVisitAssetEdit: jest.fn(),
 };
+const mockUnsent = { ids: [] as string[] };
+const mockChecklist = { mounts: 0 };
 const mockToast = { info: jest.fn(), error: jest.fn(), success: jest.fn(), warning: jest.fn() };
 const mockAutosave = {
     saveState: 'idle', queueSave: jest.fn(), saveNow: jest.fn(), stage: jest.fn(),
@@ -44,6 +57,8 @@ const mockPhotos = {
 };
 const mockPerms = { view: new Set<string>() };
 const mockOnline = { value: true };
+const mockAuth = { isAdminSuper: false };
+const mockQueryClient = { invalidateQueries: jest.fn() };
 
 jest.mock('../../../services/dataService', () => ({
     dataService: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => (mockData as Record<string, jest.Mock>)[name](...a) }),
@@ -57,14 +72,18 @@ jest.mock('@capacitor/camera', () => ({
 }));
 jest.mock('@capacitor/filesystem', () => ({ Filesystem: { readFile: (...a: unknown[]) => mockFs.readFile(...a) } }));
 jest.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
-jest.mock('../../../services/offline/offlineConfig', () => ({ isOnline: () => mockOnline.value }));
+jest.mock('../../../services/offline/offlineConfig', () => ({ isOnline: () => mockOnline.value, subscribeOnlineChange: () => () => {} }));
 jest.mock('../../../services/offline/offlineSync', () => ({ subscribeOfflineSync: jest.fn() }));
 jest.mock('../../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ canView: (k: string) => mockPerms.view.has(k), canCreate: () => false }),
 }));
-jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { isAdmin: false, isAdminSuper: false } }) }));
+jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { isAdmin: false, isAdminSuper: mockAuth.isAdminSuper } }) }));
+jest.mock('@tanstack/react-query', () => ({
+    ...jest.requireActual('@tanstack/react-query'),
+    useQueryClient: () => mockQueryClient,
+}));
 jest.mock('../../../hooks/useAssetLock', () => ({ useAssetLock: () => mockLock }));
-jest.mock('../../../hooks/useOfflineSync', () => ({ useOfflineSync: () => ({ unsentOvaIds: [] }) }));
+jest.mock('../../../hooks/useOfflineSync', () => ({ useOfflineSync: () => ({ unsentOvaIds: mockUnsent.ids }) }));
 jest.mock('../../../hooks/useReportAutosave', () => ({ useReportAutosave: () => mockAutosave }));
 jest.mock('../../../hooks/useReportPhotos', () => ({ useReportPhotos: () => mockPhotos }));
 
@@ -72,12 +91,17 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCa
     OrderVisitAssetCardDetail: () => <div data-testid="card" />,
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/MaintenanceChecklistView', () => ({
-    MaintenanceChecklistView: (p: { onUpdateProgress: (n: number) => void; onPlanChange: (id: string) => void }) => (
-        <div>
-            <button onClick={() => { p.onPlanChange('9'); p.onUpdateProgress(40); }}>plano 40%</button>
-            <button onClick={() => p.onUpdateProgress(100)}>plano 100%</button>
-        </div>
-    ),
+    MaintenanceChecklistView: (p: { onUpdateProgress: (n: number) => void; onPlanChange: (id: string) => void; keepRemovedFiles?: boolean }) => {
+        // Conta montagens (a tela remonta a checklist depois de desfazer a revisão).
+        // eslint-disable-next-line react-hooks/rules-of-hooks
+        require('react').useEffect(() => { mockChecklist.mounts += 1; }, []);
+        return (
+            <div data-testid="checklist" data-keep-files={String(!!p.keepRemovedFiles)}>
+                <button onClick={() => { p.onPlanChange('9'); p.onUpdateProgress(40); }}>plano 40%</button>
+                <button onClick={() => p.onUpdateProgress(100)}>plano 100%</button>
+            </div>
+        );
+    },
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportConditionSection', () => ({
     AssetReportConditionSection: (p: Record<string, any>) => (
@@ -152,8 +176,8 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/Asset
     ) : null,
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportProgress', () => ({
-    AssetReportProgress: (p: { items: { key: string; done: boolean }[] }) => (
-        <div data-testid="progress">{p.items.map(i => `${i.key}:${i.done}`).join(',')}</div>
+    AssetReportProgress: (p: { items: { key: string; done: boolean }[]; flaggedSectionId?: string }) => (
+        <div data-testid="progress" data-flagged={p.flaggedSectionId}>{p.items.map(i => `${i.key}:${i.done}`).join(',')}</div>
     ),
     AssetReportSaveStatus: () => null,
 }));
@@ -165,12 +189,14 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/Asset
             {p.showRevertDraft && <button onClick={p.onRevertDraft}>Reverter para rascunho</button>}
             {p.showReview && p.canReview && !p.localEditMode && <button onClick={p.onStartReview}>Iniciar revisão</button>}
             {p.showReview && p.canApprove && !p.localEditMode && <button onClick={p.onStartApproval}>Iniciar aprovação</button>}
-            {p.localEditMode && <button onClick={p.onConfirmEdit}>Confirmar edição</button>}
-            {p.localEditMode && <button onClick={p.onCancelEdit}>Cancelar edição</button>}
+            {p.localEditMode && <button onClick={p.onConfirmEdit} disabled={!!p.pendingSync}>Confirmar edição</button>}
+            {p.localEditMode && <button onClick={p.onCancelEdit} disabled={!!p.cancelDisabled || !!p.pendingSync}>Cancelar edição</button>}
+            {p.localEditMode && p.pendingSync && <span>Enviando alterações pendentes...</span>}
             {p.showReview && p.canDisapprove && <button onClick={p.onReject}>Rejeitar</button>}
             {p.showRemove && <button onClick={p.onRemove}>Remover ativo</button>}
             {p.showSwap && <button onClick={p.onSwap}>Trocar ativo</button>}
             {p.showCopyFrom && <button onClick={p.onCopyFrom}>Copiar de outro ativo</button>}
+            {p.showReopen && <button onClick={p.onReopen}>Estornar Aprovação</button>}
         </div>
     ),
 }));
@@ -216,6 +242,8 @@ jest.mock('../../../components/ui/ImageEditorModal', () => ({
 }));
 
 import { OrderVisitAssetReport } from './OrderVisitAssetReport';
+import { AssetTransitionError } from '../../../services/orders/assetTransitionError';
+import { __resetBackHandlers, runBackHandlers } from '../../../utils/backButton';
 
 const asset = (over: Record<string, unknown> = {}) => ({
     id: '900', assetId: '55', ovId: '33', code: 'AT-1', description: 'Bomba', processingId: 1,
@@ -252,6 +280,8 @@ beforeEach(() => {
     (global as any).fetch = jest.fn().mockResolvedValue({ blob: async () => new Blob(['img'], { type: 'image/jpeg' }) });
     mockPerms.view = new Set();
     mockOnline.value = true;
+    mockAuth.isAdminSuper = false;
+    mockQueryClient.invalidateQueries.mockReset();
     mockData.getOrderVisitAssetById.mockResolvedValue(asset());
     mockData.getOrderVisitAssetActivities.mockResolvedValue([activity('A1')]);
     mockData.getOrderVisitAssetMaterials.mockResolvedValue([]);
@@ -270,6 +300,15 @@ beforeEach(() => {
     mockData.getOrderVisitAssets.mockResolvedValue([]);
     mockData.changeOrderVisitAsset.mockResolvedValue(undefined);
     mockData.copyOrderVisitAssetReport.mockResolvedValue({ activities: 3, materials: 2 });
+    mockData.getOvaRejectionReasons.mockResolvedValue([]);
+    mockData.getOrderVisitAssetProcessingLogs.mockResolvedValue([]);
+    mockUnsent.ids = [];
+    __resetBackHandlers();
+    mockData.beginOrderVisitAssetEdit.mockImplementation(async (_id: string, mode: string) => ({
+        status: 'started', session: { id: 'S1', userId: '7', userName: 'Eu', mode, startedAt: '2026-11-20T10:00:00' },
+    }));
+    mockData.cancelOrderVisitAssetEdit.mockResolvedValue({ orphanPhotos: [] });
+    mockData.transitionOrderVisitAsset.mockImplementation(async ({ action }: { action: string }) => ({ processingId: ({ report: 2, revert_draft: 1, review: 3, reject: 4, approve: 5, reopen: 2 } as Record<string, number>)[action] }));
 });
 
 describe('OrderVisitAssetReport — carga', () => {
@@ -1343,5 +1382,450 @@ describe('OrderVisitAssetReport — rolagem até a seção (focusSection)', () =
         await act(async () => { await new Promise(r => setTimeout(r, 450)); });
         expect(scroll()).not.toHaveBeenCalled();
         expect(onFocusHandled).not.toHaveBeenCalled();
+    });
+});
+
+describe('OrderVisitAssetReport — fluxo novo (isAdminSuper)', () => {
+    const OFFLINE = 'Sem conexão: esta ação precisa de internet.';
+    beforeEach(() => {
+        mockAuth.isAdminSuper = true;
+    });
+
+    it('reportar chama a transição (report, de 1) e não o método antigo', async () => {
+        await setup();
+        await click('Reportar');
+        await click('confirmar Confirmar Reporte');
+        expect(mockAutosave.flushSave).toHaveBeenCalled();
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ ovaId: '900', action: 'report', expectedFrom: 1 }));
+        expect(mockData.reportedOrderVisitAsset).not.toHaveBeenCalled();
+        expect(mockLock.releaseMine).toHaveBeenCalled();
+        expect(mockToast.success).toHaveBeenCalledWith('Relatório reportado com sucesso!');
+        expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['ova-processing-logs', '900'] });
+        expect(onBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('em Revisado não há botão de reportar', async () => {
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 3 }));
+        await setup();
+        expect(screen.queryByRole('button', { name: 'Reportar' })).not.toBeInTheDocument();
+    });
+
+    it('aprovar em Reportado (gestor) chama a transição (approve, de 2); não é otimista', async () => {
+        mockData.isUserContractManager.mockResolvedValue(true);
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+        let resolveTransition: (v: { processingId: number }) => void = () => {};
+        mockData.transitionOrderVisitAsset.mockImplementation(() => new Promise(r => { resolveTransition = r; }));
+        await setup();
+        await click('Iniciar aprovação');
+        await click('Confirmar edição');
+        // Servidor ainda não respondeu: nada mudou na tela (continua no modo de aprovação, sem aviso de sucesso).
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ ovaId: '900', action: 'approve', expectedFrom: 2 }));
+        expect(screen.getAllByRole('button', { name: 'Confirmar edição' }).length).toBeGreaterThan(0);
+        expect(mockToast.success).not.toHaveBeenCalled();
+        await act(async () => { resolveTransition({ processingId: 5 }); });
+        expect(mockData.updateOrderVisitAssetProcessingStatus).not.toHaveBeenCalled();
+        expect(mockToast.success).toHaveBeenCalledWith('Processamento alterado para Aprovado');
+        expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['ova-processing-logs', '900'] });
+    });
+
+    it('revisar chama a transição (review, de 2)', async () => {
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+        await setup();
+        await click('Iniciar revisão');
+        await click('Confirmar edição');
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ action: 'review', expectedFrom: 2 }));
+        expect(mockData.updateOrderVisitAssetProcessingStatus).not.toHaveBeenCalled();
+        expect(mockToast.success).toHaveBeenCalledWith('Processamento alterado para Revisado');
+    });
+
+    it('conflito (outro usuário mudou a etapa): avisa e recarrega o ativo', async () => {
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+        mockData.transitionOrderVisitAsset.mockRejectedValue(new AssetTransitionError('O relatório mudou de etapa. A tela foi atualizada.', 'conflict'));
+        await setup();
+        expect(mockData.getOrderVisitAssetById).toHaveBeenCalledTimes(1);
+        await click('Iniciar aprovação');
+        await click('Confirmar edição');
+        expect(mockToast.warning).toHaveBeenCalledWith('O relatório mudou de etapa. A tela foi atualizada.');
+        await waitFor(() => expect(mockData.getOrderVisitAssetById).toHaveBeenCalledTimes(2));
+        expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['ova-processing-logs', '900'] });
+        expect(mockToast.error).not.toHaveBeenCalled();
+        expect(mockToast.success).not.toHaveBeenCalled();
+        expect(onBack).not.toHaveBeenCalled();
+    });
+
+    it('recusa sem conflito (ex.: sem permissão): mostra a mensagem do servidor como erro', async () => {
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+        mockData.transitionOrderVisitAsset.mockRejectedValue(new AssetTransitionError('Sem permissão para aprovar.', 'forbidden'));
+        await setup();
+        await click('Iniciar aprovação');
+        await click('Confirmar edição');
+        expect(mockToast.error).toHaveBeenCalledWith('Sem permissão para aprovar.');
+        expect(mockToast.warning).not.toHaveBeenCalled();
+        expect(mockData.getOrderVisitAssetById).toHaveBeenCalledTimes(1);
+    });
+
+    it('Aprovado + gestor: mostra "Estornar Aprovação"; confirmar chama a transição (reopen, de 5)', async () => {
+        mockData.isUserContractManager.mockResolvedValue(true);
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 5 }));
+        await setup();
+        await click('Estornar Aprovação');
+        expect(screen.getByRole('dialog', { name: 'Estornar Aprovação' })).toHaveTextContent('O relatório volta para Reportado e a movimentação do ativo é desfeita. Continuar?');
+        expect(mockData.transitionOrderVisitAsset).not.toHaveBeenCalled();
+        await click('confirmar Estornar Aprovação');
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ ovaId: '900', action: 'reopen', expectedFrom: 5 }));
+        expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['ova-processing-logs', '900'] });
+        expect(screen.queryByRole('dialog', { name: 'Estornar Aprovação' })).not.toBeInTheDocument();
+        // A movimentação foi desfeita no servidor: recarrega o ativo.
+        await waitFor(() => expect(mockData.getOrderVisitAssetById).toHaveBeenCalledTimes(2));
+    });
+
+    it('reverter para rascunho chama a transição (revert_draft, de 2)', async () => {
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+        await setup();
+        await click('Reverter para rascunho');
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ action: 'revert_draft', expectedFrom: 2 }));
+        expect(mockData.updateOrderVisitAssetProcessingStatus).not.toHaveBeenCalled();
+        expect(onBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejeitar chama a transição (reject, de 2) com o motivo escolhido e o texto', async () => {
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+        mockData.getOvaRejectionReasons.mockResolvedValue([
+            { id: 1, description: 'Fotos do antes', section: 'before' },
+            { id: 99, description: 'Outro', section: null },
+        ]);
+        await setup();
+        await click('Rejeitar');
+        await act(async () => { fireEvent.click(await screen.findByLabelText('Outro')); });
+        fireEvent.change(screen.getByLabelText('Observação'), { target: { value: 'foto escura' } });
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirmar Rejeição' })); });
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ action: 'reject', expectedFrom: 2, notes: 'foto escura', reasonId: 99 }));
+        expect(mockData.disapproveOrderVisitAsset).not.toHaveBeenCalled();
+        expect(mockToast.success).toHaveBeenCalledWith('Relatório Rejeitado');
+    });
+
+    it('ativo Rejeitado: o aviso mostra a descrição do motivo do último reject e a seção apontada fica destacada', async () => {
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 4, disapprovedNotes: 'fotos desfocadas' }));
+        mockData.getOvaRejectionReasons.mockResolvedValue([{ id: 2, description: 'Fotos do depois', section: 'after' }]);
+        mockData.getOrderVisitAssetProcessingLogs.mockResolvedValue([
+            { id: 'a', action: 'reject', reasonId: 1, createdAt: '2026-11-01T10:00:00' },
+            { id: 'b', action: 'report', createdAt: '2026-11-02T10:00:00' },
+            { id: 'c', action: 'reject', reasonId: 2, notes: 'fotos desfocadas', createdAt: '2026-11-03T10:00:00' },
+        ]);
+        await setup();
+        expect(await screen.findByText('Fotos do depois')).toBeInTheDocument();
+        expect(screen.getByText('fotos desfocadas')).toBeInTheDocument();
+        await waitFor(() => expect(screen.getAllByTestId('progress')[0]).toHaveAttribute('data-flagged', 'ova-report-after'));
+    });
+
+    it('usuário comum não consulta motivos nem histórico', async () => {
+        mockAuth.isAdminSuper = false;
+        await setup();
+        expect(mockData.getOvaRejectionReasons).not.toHaveBeenCalled();
+        expect(mockData.getOrderVisitAssetProcessingLogs).not.toHaveBeenCalled();
+    });
+
+    it('sem conexão, reportar segue pelo caminho atual (fila offline)', async () => {
+        mockOnline.value = false;
+        await setup();
+        await click('Reportar');
+        await click('confirmar Confirmar Reporte');
+        expect(mockData.reportedOrderVisitAsset).toHaveBeenCalledWith('900', '7');
+        expect(mockData.transitionOrderVisitAsset).not.toHaveBeenCalled();
+    });
+
+    it('sem conexão, reverter para rascunho segue pelo caminho atual', async () => {
+        mockOnline.value = false;
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+        await setup();
+        await click('Reverter para rascunho');
+        expect(mockData.updateOrderVisitAssetProcessingStatus).toHaveBeenCalledWith('900', 1, '7');
+        expect(mockData.transitionOrderVisitAsset).not.toHaveBeenCalled();
+    });
+
+    it('sem conexão, aprovar: avisa já ao iniciar (a sessão de edição precisa de internet) e não chama nada', async () => {
+        mockOnline.value = false;
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+        await setup();
+        await click('Iniciar aprovação');
+        expect(mockToast.error).toHaveBeenCalledWith(OFFLINE);
+        expect(screen.queryByRole('button', { name: 'Confirmar edição' })).not.toBeInTheDocument();
+        expect(mockData.beginOrderVisitAssetEdit).not.toHaveBeenCalled();
+        expect(mockData.transitionOrderVisitAsset).not.toHaveBeenCalled();
+        expect(mockData.updateOrderVisitAssetProcessingStatus).not.toHaveBeenCalled();
+    });
+
+    it('sem conexão, rejeitar: avisa, nem abre a janela e não chama nada', async () => {
+        mockOnline.value = false;
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+        await setup();
+        await click('Rejeitar');
+        expect(mockToast.error).toHaveBeenCalledWith(OFFLINE);
+        expect(screen.queryByRole('dialog', { name: 'Rejeitar relatório' })).not.toBeInTheDocument();
+        expect(mockData.transitionOrderVisitAsset).not.toHaveBeenCalled();
+        expect(mockData.disapproveOrderVisitAsset).not.toHaveBeenCalled();
+    });
+
+    it('sem conexão, estornar: avisa e não chama nada', async () => {
+        mockOnline.value = false;
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 5 }));
+        await setup();
+        await click('Estornar Aprovação');
+        await click('confirmar Estornar Aprovação');
+        expect(mockToast.error).toHaveBeenCalledWith(OFFLINE);
+        expect(mockData.transitionOrderVisitAsset).not.toHaveBeenCalled();
+        expect(mockData.updateOrderVisitAssetProcessingStatus).not.toHaveBeenCalled();
+    });
+
+    it('não-admin: Aprovado não mostra "Estornar Aprovação" e reportar usa o método antigo', async () => {
+        mockAuth.isAdminSuper = false;
+        mockData.isUserContractManager.mockResolvedValue(true);
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 5 }));
+        const { unmount } = await setup();
+        expect(screen.queryByRole('button', { name: 'Estornar Aprovação' })).not.toBeInTheDocument();
+        unmount();
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset());
+        await setup();
+        await click('Reportar');
+        await click('confirmar Confirmar Reporte');
+        expect(mockData.reportedOrderVisitAsset).toHaveBeenCalledWith('900', '7');
+        expect(mockData.transitionOrderVisitAsset).not.toHaveBeenCalled();
+    });
+});
+
+describe('OrderVisitAssetReport — sessão de edição (fluxo novo)', () => {
+    const PAUSED = 'Sem conexão — revisão pausada. As alterações voltam a ser liberadas quando a internet voltar.';
+    beforeEach(() => {
+        mockAuth.isAdminSuper = true;
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 2 }));
+    });
+    const readOnly = () => screen.getByTestId('cond-initial').getAttribute('data-readonly');
+
+    it('clicar em Revisar abre a sessão (review) e só então libera os campos', async () => {
+        let resolveBegin: (v: unknown) => void = () => {};
+        mockData.beginOrderVisitAssetEdit.mockImplementation(() => new Promise(r => { resolveBegin = r; }));
+        await setup();
+        expect(readOnly()).toBe('true');
+        await click('Iniciar revisão');
+        expect(mockData.beginOrderVisitAssetEdit).toHaveBeenCalledWith('900', 'review');
+        // Servidor ainda não respondeu: continua só consulta.
+        expect(readOnly()).toBe('true');
+        expect(screen.queryByRole('button', { name: 'Confirmar edição' })).not.toBeInTheDocument();
+        await act(async () => { resolveBegin({ status: 'started', session: { id: 'S1', userId: '7', mode: 'review', startedAt: '2026-11-20T10:00:00' } }); });
+        expect(readOnly()).toBe('false');
+        expect(screen.getAllByRole('button', { name: 'Confirmar edição' }).length).toBeGreaterThan(0);
+    });
+
+    it('busy: mostra "Em revisão por Fulano" e mantém só consulta; descartar chama o cancel da sessão do outro', async () => {
+        mockData.beginOrderVisitAssetEdit.mockResolvedValue({ status: 'busy', session: { id: 'S9', userId: '3', userName: 'Fulano', mode: 'review', startedAt: '2026-11-20T10:00:00' } });
+        await setup();
+        await click('Iniciar revisão');
+        expect(screen.getByText(/^Em revisão por Fulano desde /)).toBeInTheDocument();
+        expect(readOnly()).toBe('true');
+        expect(screen.queryByRole('button', { name: 'Confirmar edição' })).not.toBeInTheDocument();
+        await click('Descartar revisão de Fulano');
+        expect(mockData.cancelOrderVisitAssetEdit).toHaveBeenCalledWith('900', 'S9');
+        expect(screen.queryByText(/^Em revisão por Fulano/)).not.toBeInTheDocument();
+    });
+
+    it('resume: pergunta e "Continuar" libera a edição com a sessão existente', async () => {
+        mockData.beginOrderVisitAssetEdit.mockResolvedValue({ status: 'resume', session: { id: 'S5', userId: '7', mode: 'review', startedAt: '2026-11-20T10:00:00' } });
+        await setup();
+        await click('Iniciar revisão');
+        const dialog = screen.getByRole('dialog', { name: 'Revisão em andamento' });
+        expect(dialog).toHaveTextContent(/Você tem uma revisão em andamento desde .+\./);
+        await click('Continuar');
+        expect(readOnly()).toBe('false');
+        await click('Confirmar edição');
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ action: 'review', sessionId: 'S5' }));
+    });
+
+    it('resume: "Descartar alterações" cancela a sessão antiga e abre uma nova', async () => {
+        mockData.beginOrderVisitAssetEdit
+            .mockResolvedValueOnce({ status: 'resume', session: { id: 'S5', userId: '7', mode: 'review', startedAt: '2026-11-20T10:00:00' } })
+            .mockResolvedValueOnce({ status: 'started', session: { id: 'S6', userId: '7', mode: 'review', startedAt: '2026-11-20T11:00:00' } });
+        await setup();
+        await click('Iniciar revisão');
+        await click('Descartar alterações');
+        expect(mockData.cancelOrderVisitAssetEdit).toHaveBeenCalledWith('900', 'S5');
+        expect(mockData.beginOrderVisitAssetEdit).toHaveBeenCalledTimes(2);
+        await waitFor(() => expect(readOnly()).toBe('false'));
+    });
+
+    it('Cancelar + confirmar: flushSave → cancelOrderVisitAssetEdit → recarrega o ativo', async () => {
+        const calls: string[] = [];
+        mockAutosave.flushSave.mockImplementation(async () => { calls.push('flush'); });
+        mockData.cancelOrderVisitAssetEdit.mockImplementation(async () => { calls.push('cancel'); return { orphanPhotos: [{ folder: 'f', names: ['n.jpg'] }] }; });
+        await setup();
+        await click('Iniciar revisão');
+        expect(mockData.getOrderVisitAssetById).toHaveBeenCalledTimes(1);
+        const alertsCalls = mockData.getAssetAlerts.mock.calls.length;
+        const checklistMounts = mockChecklist.mounts;
+        await click('Cancelar edição');
+        expect(screen.getByRole('dialog', { name: 'Desfazer alterações' })).toHaveTextContent('Desfazer todas as alterações feitas nesta revisão?');
+        expect(mockData.cancelOrderVisitAssetEdit).not.toHaveBeenCalled();
+        await click('confirmar Desfazer alterações');
+        expect(calls).toEqual(['flush', 'cancel']);
+        expect(mockData.cancelOrderVisitAssetEdit).toHaveBeenCalledWith('900', 'S1');
+        await waitFor(() => expect(mockData.getOrderVisitAssetById).toHaveBeenCalledTimes(2));
+        expect(mockData.getOrderVisitAssetActivities).toHaveBeenCalledTimes(2);
+        expect(mockData.getOrderVisitAssetMaterials).toHaveBeenCalledTimes(2);
+        // Alertas recarregados e checklist remontada (ela busca os próprios dados).
+        await waitFor(() => expect(mockData.getAssetAlerts.mock.calls.length).toBeGreaterThan(alertsCalls));
+        expect(mockChecklist.mounts).toBeGreaterThan(checklistMounts);
+        expect(readOnly()).toBe('true');
+        expect(mockData.transitionOrderVisitAsset).not.toHaveBeenCalled();
+    });
+
+    it('na sessão, a checklist recebe keepRemovedFiles (foto removida fica no R2 para o Cancelar)', async () => {
+        await setup();
+        expect(screen.getByTestId('checklist')).toHaveAttribute('data-keep-files', 'false');
+        await click('Iniciar revisão');
+        expect(screen.getByTestId('checklist')).toHaveAttribute('data-keep-files', 'true');
+    });
+
+    it('resume: "Continuar" usa o modo da sessão existente, não o do botão clicado', async () => {
+        mockData.isUserContractManager.mockResolvedValue(true);
+        mockData.beginOrderVisitAssetEdit.mockResolvedValue({ status: 'resume', session: { id: 'S5', userId: '7', mode: 'approval', startedAt: '2026-11-20T10:00:00' } });
+        await setup();
+        await click('Iniciar revisão');
+        await click('Continuar');
+        await click('Confirmar edição');
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ action: 'approve', sessionId: 'S5' }));
+    });
+
+    it('rejeitar recarrega o relatório depois (o servidor pode ter desfeito uma revisão deixada aberta)', async () => {
+        mockData.getOvaRejectionReasons.mockResolvedValue([{ id: 1, description: 'Fotos do antes', section: 'before' }]);
+        await setup();
+        const loadsBefore = mockData.getOrderVisitAssetById.mock.calls.length;
+        await click('Rejeitar');
+        await act(async () => { fireEvent.click(await screen.findByLabelText('Fotos do antes')); });
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirmar Rejeição' })); });
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ action: 'reject', reasonId: 1 }));
+        await waitFor(() => expect(mockData.getOrderVisitAssetById.mock.calls.length).toBeGreaterThan(loadsBefore));
+    });
+
+    it('com alterações na fila, os "Descartar" ficam desabilitados com "Enviando alterações pendentes..."', async () => {
+        mockUnsent.ids = ['900'];
+        // Sair com a sessão aberta
+        await setup();
+        await click('Iniciar revisão');
+        await act(async () => { runBackHandlers(); });
+        const exitDialog = screen.getByRole('dialog', { name: 'Sair da revisão' });
+        const pendingExit = within(exitDialog).getByRole('button', { name: 'Enviando alterações pendentes...' });
+        expect(pendingExit).toBeDisabled();
+        await act(async () => { fireEvent.click(pendingExit); });
+        expect(mockData.cancelOrderVisitAssetEdit).not.toHaveBeenCalled();
+    });
+
+    it('com alterações na fila, "Descartar alterações" do resume e "Descartar revisão de X" ficam desabilitados', async () => {
+        mockUnsent.ids = ['900'];
+        mockData.beginOrderVisitAssetEdit.mockResolvedValueOnce({ status: 'resume', session: { id: 'S5', userId: '7', mode: 'review', startedAt: '2026-11-20T10:00:00' } });
+        const { unmount } = await setup();
+        await click('Iniciar revisão');
+        const resume = screen.getByRole('dialog', { name: 'Revisão em andamento' });
+        expect(within(resume).getByRole('button', { name: 'Enviando alterações pendentes...' })).toBeDisabled();
+        unmount();
+        mockData.beginOrderVisitAssetEdit.mockResolvedValueOnce({ status: 'busy', session: { id: 'S9', userId: '3', userName: 'Fulano', mode: 'review', startedAt: '2026-11-20T10:00:00' } });
+        await setup();
+        await click('Iniciar revisão');
+        expect(screen.queryByRole('button', { name: 'Descartar revisão de Fulano' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Enviando alterações pendentes...' })).toBeDisabled();
+        expect(mockData.cancelOrderVisitAssetEdit).not.toHaveBeenCalled();
+    });
+
+    it("cancel com 'stale': aviso, recarrega e sai do modo de edição", async () => {
+        const msg = 'O relatório mudou de etapa enquanto a revisão estava aberta; as alterações da revisão foram mantidas e a revisão foi encerrada.';
+        mockData.cancelOrderVisitAssetEdit.mockRejectedValue(new AssetTransitionError(msg, 'stale'));
+        await setup();
+        await click('Iniciar revisão');
+        await click('Cancelar edição');
+        await click('confirmar Desfazer alterações');
+        expect(mockToast.warning).toHaveBeenCalledWith(msg);
+        await waitFor(() => expect(mockData.getOrderVisitAssetById).toHaveBeenCalledTimes(2));
+        expect(screen.queryByRole('button', { name: 'Confirmar edição' })).not.toBeInTheDocument();
+    });
+
+    it('com fotos enviando (pendingCount > 0) "Cancelar" fica desabilitado', async () => {
+        mockPhotos.pendingCount = 1;
+        await setup();
+        await click('Iniciar revisão');
+        screen.getAllByRole('button', { name: 'Cancelar edição' }).forEach(b => expect(b).toBeDisabled());
+    });
+
+    it('sessão aberta e sem conexão: campos só consulta e aviso "revisão pausada"', async () => {
+        await setup();
+        await click('Iniciar revisão');
+        expect(readOnly()).toBe('false');
+        mockOnline.value = false;
+        await act(async () => { window.dispatchEvent(new Event('offline')); });
+        expect(readOnly()).toBe('true');
+        expect(screen.getByText(PAUSED)).toBeInTheDocument();
+        mockOnline.value = true;
+        await act(async () => { window.dispatchEvent(new Event('online')); });
+        expect(readOnly()).toBe('false');
+        expect(screen.queryByText(PAUSED)).not.toBeInTheDocument();
+    });
+
+    it('com alterações do ativo na fila (unsentOvaIds), Cancelar e Confirmar ficam desabilitados com "Enviando alterações pendentes..."', async () => {
+        mockUnsent.ids = ['900'];
+        await setup();
+        await click('Iniciar revisão');
+        expect(screen.getAllByText('Enviando alterações pendentes...').length).toBeGreaterThan(0);
+        screen.getAllByRole('button', { name: 'Cancelar edição' }).forEach(b => expect(b).toBeDisabled());
+        screen.getAllByRole('button', { name: 'Confirmar edição' }).forEach(b => expect(b).toBeDisabled());
+    });
+
+    it('na sessão, "Trocar ativo", "Remover ativo" e "Usar como capa" somem', async () => {
+        mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 2, isFiled: false });
+        await setup();
+        expect(screen.getAllByRole('button', { name: 'Trocar ativo' }).length).toBeGreaterThan(0);
+        expect(screen.getAllByRole('button', { name: 'Remover ativo' }).length).toBeGreaterThan(0);
+        expect(screen.getByTestId('cond-initial')).toHaveAttribute('data-cover', 'true');
+        await click('Iniciar revisão');
+        expect(screen.queryByRole('button', { name: 'Trocar ativo' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remover ativo' })).not.toBeInTheDocument();
+        expect(screen.getByTestId('cond-initial')).toHaveAttribute('data-cover', 'false');
+    });
+
+    it('confirmar envia o sessionId da sessão aberta', async () => {
+        await setup();
+        await click('Iniciar revisão');
+        await click('Confirmar edição');
+        expect(mockData.transitionOrderVisitAsset).toHaveBeenCalledWith(expect.objectContaining({ action: 'review', expectedFrom: 2, sessionId: 'S1' }));
+    });
+
+    it('sair com a sessão aberta (voltar do Android): pergunta; "Sair e continuar depois" sai sem cancelar', async () => {
+        await setup();
+        await click('Iniciar revisão');
+        await act(async () => { runBackHandlers(); });
+        expect(screen.getByRole('dialog', { name: 'Sair da revisão' })).toBeInTheDocument();
+        await click('Continuar editando');
+        expect(screen.queryByRole('dialog', { name: 'Sair da revisão' })).not.toBeInTheDocument();
+        expect(onBack).not.toHaveBeenCalled();
+        await act(async () => { runBackHandlers(); });
+        await click('Sair e continuar depois');
+        expect(onBack).toHaveBeenCalledTimes(1);
+        expect(mockData.cancelOrderVisitAssetEdit).not.toHaveBeenCalled();
+    });
+
+    it('sair com a sessão aberta: "Descartar alterações" cancela a sessão e sai', async () => {
+        await setup();
+        await click('Iniciar revisão');
+        await act(async () => { runBackHandlers(); });
+        await click('Descartar alterações');
+        expect(mockData.cancelOrderVisitAssetEdit).toHaveBeenCalledWith('900', 'S1');
+        expect(onBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('não-admin: Revisar não abre sessão e Cancelar só sai do modo', async () => {
+        mockAuth.isAdminSuper = false;
+        mockPerms.view = new Set(['orders_visits_processing_review']);
+        await setup();
+        await click('Iniciar revisão');
+        expect(mockData.beginOrderVisitAssetEdit).not.toHaveBeenCalled();
+        await click('Cancelar edição');
+        expect(mockData.cancelOrderVisitAssetEdit).not.toHaveBeenCalled();
+        expect(screen.queryByRole('button', { name: 'Confirmar edição' })).not.toBeInTheDocument();
     });
 });

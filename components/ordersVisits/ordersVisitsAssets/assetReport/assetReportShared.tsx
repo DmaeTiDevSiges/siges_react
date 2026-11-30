@@ -53,6 +53,62 @@ export const REPORT_SECTION_IDS = {
     alerts: 'ova-report-alerts',
 } as const;
 
+/**
+ * Nomes em pt-BR dos campos do histórico ("Alterou: ..."). Cobre as colunas do OVA
+ * que fc_ova_edit_session_changed_fields pode devolver (todas, menos as de
+ * fc_ova_edit_session_skipped_column e updated_*) + activities/materials/alerts.
+ * Chave desconhecida aparece crua.
+ */
+export const REPORT_FIELD_LABELS: Record<string, string> = {
+    before_comments: 'Estado inicial',
+    after_comments: 'Estado final',
+    before_img_files_names: 'Fotos iniciais',
+    after_img_files_names: 'Fotos finais',
+    before_img_file_path: 'Pasta das fotos iniciais',
+    after_img_file_path: 'Pasta das fotos finais',
+    activities: 'Atividades',
+    materials: 'Materiais',
+    alerts: 'Alertas',
+    has_recorder: 'Registrador',
+    before_recorder: 'Registrador inicial',
+    after_recorder: 'Registrador final',
+    is_moved: 'Movimentação',
+    moved_comments: 'Observação da movimentação',
+    before_client_id: 'Cliente inicial',
+    after_client_id: 'Cliente de destino',
+    before_unit_id: 'Unidade inicial',
+    after_unit_id: 'Unidade de destino',
+    before_unit_asset_tag_id: 'Posição na unidade inicial',
+    after_unit_asset_tag_id: 'Posição na unidade de destino',
+    before_tag_id: 'Tag inicial',
+    after_tag_id: 'Tag de destino',
+    before_tag_sub_id: 'Subtag inicial',
+    after_tag_sub_id: 'Subtag de destino',
+    before_status_id: 'Situação inicial',
+    after_status_id: 'Situação final',
+    before_status_at: 'Data da situação inicial',
+    after_status_at: 'Data da situação final',
+    before_priority_id: 'Prioridade inicial',
+    after_priority_id: 'Prioridade final',
+    before_location: 'Local inicial',
+    after_location: 'Local de destino',
+    before_latitude: 'Localização inicial',
+    before_longitude: 'Localização inicial',
+    after_latitude: 'Localização final',
+    after_longitude: 'Localização final',
+    before_unit_latitude: 'Localização da unidade inicial',
+    before_unit_longitude: 'Localização da unidade inicial',
+    after_unit_latitude: 'Localização da unidade de destino',
+    after_unit_longitude: 'Localização da unidade de destino',
+    maintenance_plan_id: 'Plano de manutenção',
+    maintenance_plan_progress: 'Progresso do plano',
+    o_id: 'Ordem de serviço',
+    op_id: 'OS pai',
+    is_deleted: 'Exclusão',
+    deleted_at: 'Exclusão',
+    deleted_user_id: 'Exclusão',
+};
+
 export const scrollToReportSection = (id: string) => {
     const el = document.getElementById(id);
     if (!el) return;

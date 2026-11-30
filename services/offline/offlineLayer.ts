@@ -58,6 +58,9 @@ export const OFFLINE_READ_METHODS = [
     // Ativos
     'getOrderVisitAssets',
     'getOrderVisitAssetById',
+    // Fluxo do relatório do ativo: histórico e motivos (sem cache e sem internet → [])
+    'getOrderVisitAssetProcessingLogs',
+    'getOvaRejectionReasons',
     'getOrderVisitAssetActivities',
     'getOrderVisitAssetMaterials',
     'getActivitiesByOrderType',
@@ -151,6 +154,10 @@ export const OFFLINE_WRITE_METHODS = [
     'changeOrderVisitAsset',
     'lockOrderVisitAsset',
     'unlockOrderVisitAsset',
+    'transitionOrderVisitAsset',
+    // Sessão de edição da revisão/aprovação: só com internet (a cópia mora no servidor).
+    'beginOrderVisitAssetEdit',
+    'cancelOrderVisitAssetEdit',
 ] as const;
 
 /**
@@ -160,6 +167,9 @@ export const OFFLINE_WRITE_METHODS = [
 const OPTIONAL_READ_FALLBACKS: Record<string, () => unknown> = {
     getPreviousVehicleOdometer: () => null,
     getRentalContracts: () => [],
+    // Histórico de etapas e motivos de rejeição: sem cache e sem internet, a tela mostra só a faixa de etapas.
+    getOrderVisitAssetProcessingLogs: () => [],
+    getOvaRejectionReasons: () => [],
     // Alertas são informativos: ativo sem alertas baixados segue sem eles.
     getAssetAlerts: () => [],
     // Meu Painel sem cache ainda (nunca aberto com internet): painel vazio, sem aviso de erro.

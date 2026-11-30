@@ -5,7 +5,9 @@ import { r2Service } from '../media/r2Service';
 import { getBrazilNaiveTimestamp, getBrazilTimestamp } from '../../utils/dateUtils';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { formatRelativeTime, getBrazilDateInputValue, toBrazilNaiveDateTime } from '../../utils/formatters';
-import type { Order, User, OrderVisit, OrderVisitTeam, OrderVisitVehicle, OrderVisitService, OrderVisitAssetView, OrderVisitAssetActivity, OrderVisitAssetMaterial, ServiceHistoryItem, Activity, Material, OrderVisitChatMessage, OrderVisitChatParticipant, MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetLockResult, OrderVisitAssetUnlockResult, OrderVisitAssetsLocks } from '../../types';
+import type { Order, User, OrderVisit, OrderVisitTeam, OrderVisitVehicle, OrderVisitService, OrderVisitAssetView, OrderVisitAssetActivity, OrderVisitAssetMaterial, ServiceHistoryItem, Activity, Material, OrderVisitChatMessage, OrderVisitChatParticipant, MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetLockResult, OrderVisitAssetUnlockResult, OrderVisitAssetsLocks, OvaProcessingLog, OvaRejectionReason, OvaEditSession, OvaOrphanPhotos } from '../../types';
+import type { AssetReportAction } from '../../utils/assetReportFlow';
+import { AssetTransitionError } from './assetTransitionError';
 import { ordersService } from './ordersService';
 import { vehicleRentalService } from './vehicleRentalService';
 
@@ -54,6 +56,42 @@ async function selectInBatches<T = any>(
     }
     return rows;
 }
+
+/**
+ * Erro de uma transição de etapa do relatório do ativo recusada pela RPC.
+ * `code`: 'conflict' (a etapa mudou), 'forbidden' (sem permissão), 'invalid'
+ * (ação/dados inválidos), 'stale' (dados desatualizados). `code === undefined`
+ * é erro técnico do servidor (a RPC devolve success:false com o SQLERRM, sem code).
+ * A classe mora em ./assetTransitionError (sem dependências, usada pela tela).
+ */
+export { AssetTransitionError };
+
+const newClientUuid = (): string => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.floor(Math.random() * 16);
+        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    });
+};
+
+type EditSessionRpcResult = {
+    success: boolean;
+    message?: string;
+    code?: string;
+    session?: { id: number | string; user_id: number | string; user_name?: string | null; mode: 'review' | 'approval'; started_at: string };
+    orphan_photos?: { folder?: string | null; names?: unknown[] }[];
+};
+
+const mapEditSession = (s: NonNullable<EditSessionRpcResult['session']>): OvaEditSession => ({
+    id: String(s.id),
+    userId: String(s.user_id),
+    userName: s.user_name ?? undefined,
+    mode: s.mode,
+    startedAt: s.started_at,
+});
+
+const toTransitionCode = (code?: string): AssetTransitionError['code'] =>
+    code === 'conflict' || code === 'forbidden' || code === 'invalid' || code === 'stale' ? code : undefined;
 
 export const visitsService = {
 
@@ -2099,6 +2137,12 @@ export const visitsService = {
         let assetUpdates: any = null;
         let targetAssetId: number | null = null;
 
+        if (processingId === 3) {
+            updates.revised_user_id = userId;
+            // timestamp sem fuso: horário de São Paulo
+            updates.revised_at = getBrazilNaiveTimestamp();
+        }
+
         if (processingId === 5) {
             updates.approved_user_id = userId;
             updates.approved_at = new Date().toISOString();
@@ -2168,6 +2212,170 @@ export const visitsService = {
         // Sync counters
         const visitId = await visitsService.getOrderVisitIdByAssetId(id);
         if (visitId) await visitsService.syncOrderVisitAssetsProcessing(visitId);
+    },
+
+    /**
+     * Transição de etapa do relatório do ativo (fluxo novo, só online).
+     * `expectedFrom` protege contra dois usuários agindo ao mesmo tempo; `clientUuid`
+     * torna o reenvio do mesmo clique idempotente (gerado aqui se não informado).
+     */
+    async transitionOrderVisitAsset(input: {
+        ovaId: string;
+        action: AssetReportAction;
+        expectedFrom: number;
+        notes?: string;
+        reasonId?: number;
+        clientUuid?: string;
+        /** Sessão de edição aberta (obrigatória em review/approve no servidor). */
+        sessionId?: string;
+    }): Promise<{ processingId: number }> {
+        const { data, error } = await supabase.rpc('flow_order_visit_asset_transition_v1', {
+            payload: {
+                ova_id: Number(input.ovaId),
+                action: input.action,
+                expected_from: input.expectedFrom,
+                notes: input.notes ?? null,
+                reason_id: input.reasonId ?? null,
+                client_uuid: input.clientUuid ?? newClientUuid(),
+                ...(input.sessionId ? { session_id: Number(input.sessionId) } : {})
+            }
+        });
+
+        if (error) {
+            console.error('Error transitioning order visit asset:', error);
+            throw error;
+        }
+
+        const result = data as { success: boolean; message?: string; code?: 'conflict' | 'forbidden' | 'invalid' | 'stale'; processing_id?: number };
+        if (!result?.success) {
+            throw new AssetTransitionError(result?.message || 'Erro ao mudar a etapa do relatório.', result?.code);
+        }
+        return { processingId: Number(result.processing_id) };
+    },
+
+    /**
+     * Abre a sessão de edição da revisão/aprovação (fluxo novo, só online): o
+     * servidor guarda uma cópia do relatório para o "Cancelar" desfazer.
+     * 'resume' = já havia uma sessão aberta do mesmo usuário; 'busy' = aberta por
+     * outro usuário (a tela fica só consulta). Recusas viram AssetTransitionError.
+     */
+    async beginOrderVisitAssetEdit(ovaId: string, mode: 'review' | 'approval'): Promise<
+        { status: 'started' | 'resume'; session: OvaEditSession } | { status: 'busy'; session: OvaEditSession }
+    > {
+        const { data, error } = await supabase.rpc('flow_order_visit_asset_edit_v1', {
+            payload: { op: 'begin', ova_id: Number(ovaId), mode }
+        });
+        if (error) {
+            console.error('Error beginning order visit asset edit:', error);
+            throw error;
+        }
+        const result = data as EditSessionRpcResult;
+        if (result?.code === 'busy' && result.session) return { status: 'busy', session: mapEditSession(result.session) };
+        if (!result?.success || !result.session) {
+            throw new AssetTransitionError(result?.message || 'Erro ao abrir a revisão do relatório.', toTransitionCode(result?.code));
+        }
+        return { status: result.code === 'resume' ? 'resume' : 'started', session: mapEditSession(result.session) };
+    },
+
+    /**
+     * Cancela a sessão de edição: o servidor restaura a cópia do relatório.
+     * `orphanPhotos` = fotos enviadas durante a revisão que deixaram de ser usadas
+     * (o plano de limpeza do R2 vai consumir; hoje o script de limpeza recolhe).
+     * 'stale' (a etapa mudou por fora; nada restaurado) vira AssetTransitionError.
+     */
+    async cancelOrderVisitAssetEdit(ovaId: string, sessionId: string): Promise<{ orphanPhotos: OvaOrphanPhotos[] }> {
+        const { data, error } = await supabase.rpc('flow_order_visit_asset_edit_v1', {
+            payload: { op: 'cancel', ova_id: Number(ovaId), session_id: Number(sessionId) }
+        });
+        if (error) {
+            console.error('Error cancelling order visit asset edit:', error);
+            throw error;
+        }
+        const result = data as EditSessionRpcResult;
+        if (!result?.success) {
+            throw new AssetTransitionError(result?.message || 'Erro ao desfazer as alterações da revisão.', toTransitionCode(result?.code));
+        }
+        const orphanPhotos = Array.isArray(result.orphan_photos)
+            ? result.orphan_photos.map(g => ({ folder: String(g.folder ?? ''), names: Array.isArray(g.names) ? g.names.map(String) : [] }))
+            : [];
+        return { orphanPhotos };
+    },
+
+    /** Histórico de etapas do relatório do ativo, do mais antigo ao mais novo. */
+    async getOrderVisitAssetProcessingLogs(ovaId: string): Promise<OvaProcessingLog[]> {
+        const { data, error } = await supabase
+            .from('orders_visits_assets_processing_logs')
+            .select('id, action, from_processing_id, to_processing_id, user_id, notes, reason_id, changed_fields, created_at')
+            .eq('ova_id', Number(ovaId))
+            .order('created_at', { ascending: true })
+            // Empate no created_at (review_cancelled + reject na mesma transação; 'file' em lote)
+            .order('id', { ascending: true });
+
+        if (error) {
+            console.error('Error fetching asset processing logs:', error);
+            throw error;
+        }
+        const rows = (data || []) as any[];
+
+        const userIds = [...new Set(rows.map(r => r.user_id).filter((v: unknown) => v != null))];
+        const names = new Map<string, string>();
+        if (userIds.length > 0) {
+            const { data: users, error: usersError } = await supabase
+                .from('users')
+                .select('id, name_short')
+                .in('id', userIds);
+            if (usersError) {
+                console.error('Error fetching log users:', usersError);
+                throw usersError;
+            }
+            (users || []).forEach((u: any) => names.set(String(u.id), u.name_short));
+        }
+
+        // Sem FK em reason_id: descrição do motivo por consulta própria (tabela pequena).
+        const reasons = new Map<number, string>();
+        if (rows.some(r => r.reason_id != null)) {
+            const { data: cfg, error: cfgError } = await supabase
+                .from('cfg_orders_visits_assets_rejection_reasons')
+                .select('id, description');
+            if (cfgError) {
+                console.error('Error fetching rejection reasons for logs:', cfgError);
+                throw cfgError;
+            }
+            (cfg || []).forEach((c: any) => reasons.set(Number(c.id), c.description));
+        }
+
+        return rows.map(r => {
+            const userId = r.user_id != null ? String(r.user_id) : '';
+            return {
+                id: String(r.id),
+                action: r.action,
+                fromProcessingId: r.from_processing_id ?? null,
+                toProcessingId: r.to_processing_id ?? null,
+                userId,
+                userName: names.get(userId),
+                notes: r.notes ?? undefined,
+                reasonId: r.reason_id ?? undefined,
+                reasonDescription: r.reason_id != null ? reasons.get(Number(r.reason_id)) : undefined,
+                changedFields: Array.isArray(r.changed_fields) ? r.changed_fields : undefined,
+                createdAt: r.created_at
+            } as OvaProcessingLog;
+        });
+    },
+
+    /** Motivos de rejeição disponíveis para o revisor. */
+    async getOvaRejectionReasons(): Promise<OvaRejectionReason[]> {
+        const { data, error } = await supabase
+            .from('cfg_orders_visits_assets_rejection_reasons')
+            .select('id, description, section')
+            .eq('is_deleted', false)
+            .eq('is_available', true)
+            .order('sort', { ascending: true });
+
+        if (error) {
+            console.error('Error fetching rejection reasons:', error);
+            throw error;
+        }
+        return ((data || []) as any[]).map(r => ({ id: r.id, description: r.description, section: r.section ?? null }));
     },
 
     // -------------------------------------------------------------------------
@@ -4155,7 +4363,12 @@ export const visitsService = {
         return { path: folderPath, filename: result.filename };
     },
 
-    async removeChecklistImage(ovAssetId: string, planId: string, activityId: string, fileName: string, userId: string): Promise<OrderVisitAssetActivity | null> {
+    /**
+     * `keepStorage`: não apaga do R2 (revisão aberta: o "Cancelar" pode trazer o
+     * nome de volta); arquivo sem uso fica para o plano de limpeza do R2.
+     * (A fachada usa a versão de maintenancePlansService; esta segue igual.)
+     */
+    async removeChecklistImage(ovAssetId: string, planId: string, activityId: string, fileName: string, userId: string, options?: { keepStorage?: boolean }): Promise<OrderVisitAssetActivity | null> {
         // 1. Fetch current record
         const { data: existing, error: fetchError } = await supabase
             .from('orders_visits_assets_activities')
@@ -4172,7 +4385,7 @@ export const visitsService = {
         const newList = currentList.filter(f => f !== fileName);
 
         // 3. Try to delete from R2 (original + variantes)
-        try {
+        if (!options?.keepStorage) try {
             // Replicate the path logic from the component/upload to ensure consistency
             const folderPath = existing.img_file_path || `checklist/${ovAssetId}/${activityId}`;
             const fullPath = `${folderPath}/${fileName}`.replace(/\/+/g, '/');

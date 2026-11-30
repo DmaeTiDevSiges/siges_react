@@ -33,6 +33,10 @@ export const isOnline = (): boolean => {
     return typeof navigator === 'undefined' ? true : navigator.onLine !== false;
 };
 
+/** Avisa quando a conexão muda (para telas que leem `isOnline()` na renderização). Devolve o cancelamento. */
+export const subscribeOnlineChange = (listener: () => void): (() => void) =>
+    networkService.subscribe(() => listener());
+
 /**
  * Limite das leituras REST com o modo offline ligado: "conectado" sem internet
  * real penduraria a tela. 30 s para não cortar consultas lentas legítimas

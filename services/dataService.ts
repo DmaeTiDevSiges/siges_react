@@ -1548,6 +1548,16 @@ export const dataService = {
 
     disapproveOrderVisitAsset: (...args: Parameters<typeof visitsService.disapproveOrderVisitAsset>): ReturnType<typeof visitsService.disapproveOrderVisitAsset> => visitsService.disapproveOrderVisitAsset(...args),
 
+    transitionOrderVisitAsset: (...args: Parameters<typeof visitsService.transitionOrderVisitAsset>): ReturnType<typeof visitsService.transitionOrderVisitAsset> => visitsService.transitionOrderVisitAsset(...args),
+
+    beginOrderVisitAssetEdit: (...args: Parameters<typeof visitsService.beginOrderVisitAssetEdit>): ReturnType<typeof visitsService.beginOrderVisitAssetEdit> => visitsService.beginOrderVisitAssetEdit(...args),
+
+    cancelOrderVisitAssetEdit: (...args: Parameters<typeof visitsService.cancelOrderVisitAssetEdit>): ReturnType<typeof visitsService.cancelOrderVisitAssetEdit> => visitsService.cancelOrderVisitAssetEdit(...args),
+
+    getOrderVisitAssetProcessingLogs: (...args: Parameters<typeof visitsService.getOrderVisitAssetProcessingLogs>): ReturnType<typeof visitsService.getOrderVisitAssetProcessingLogs> => visitsService.getOrderVisitAssetProcessingLogs(...args),
+
+    getOvaRejectionReasons: (...args: Parameters<typeof visitsService.getOvaRejectionReasons>): ReturnType<typeof visitsService.getOvaRejectionReasons> => visitsService.getOvaRejectionReasons(...args),
+
     updateOrderVisitAssetProcessingStatus: (...args: Parameters<typeof visitsService.updateOrderVisitAssetProcessingStatus>): ReturnType<typeof visitsService.updateOrderVisitAssetProcessingStatus> => visitsService.updateOrderVisitAssetProcessingStatus(...args),
 
     uploadOrderVisitAssetPhoto: (...args: Parameters<typeof visitsService.uploadOrderVisitAssetPhoto>): ReturnType<typeof visitsService.uploadOrderVisitAssetPhoto> => visitsService.uploadOrderVisitAssetPhoto(...args),
