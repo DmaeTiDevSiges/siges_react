@@ -12,7 +12,8 @@
  *   POST   /copy                cópia  { "src": "<caminho>", "dest": "<caminho>" }
  *
  * Regras de caminho:
- *   - só `companies/<número>/...` e `users/<número>/...`
+ *   - só estas áreas, sempre seguidas de um id numérico: `companies/`, `users/`,
+ *     `clients/`, `units_assets_tags/`, `signatures/visits/` e `checklist/`
  *   - sem `..`, `//`, barra inicial, caracteres de controle; até 512 caracteres
  *   - `users/<id>/...` só pode ser gravado/apagado pelo próprio usuário
  *   - documentos de unidade (`companies/<n>/units/<n>/documents/...`) só podem
@@ -103,9 +104,9 @@ async function authenticate(request: Request, env: Env): Promise<AuthUser> {
 }
 
 // ── Validação de caminho ─────────────────────────────────────────────────────
-const KEY_PREFIX = /^(companies|users)\/(\d+)\/./;
+const KEY_PREFIX = /^(companies|users|clients|units_assets_tags|signatures\/visits|checklist)\/(\d+)\/./;
 
-function validateKey(key: string): { scope: 'companies' | 'users'; ownerId: string } {
+function validateKey(key: string): { scope: string; ownerId: string } {
     if (
         !key ||
         key.length > 512 ||
@@ -118,7 +119,7 @@ function validateKey(key: string): { scope: 'companies' | 'users'; ownerId: stri
     }
     const match = KEY_PREFIX.exec(key);
     if (!match) throw new HttpError(403, 'Caminho fora das áreas permitidas');
-    return { scope: match[1] as 'companies' | 'users', ownerId: match[2] };
+    return { scope: match[1], ownerId: match[2] };
 }
 
 function assertCanWrite(key: string, user: AuthUser) {

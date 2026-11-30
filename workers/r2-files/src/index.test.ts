@@ -67,3 +67,32 @@ describe('r2-files — documentos de unidade', () => {
         expect((await call('PUT', 'companies/1/assets/2/f.jpg')).status).toBe(200);
     });
 });
+
+describe('r2-files — assinaturas de visita', () => {
+    it('grava a assinatura em signatures/visits/<id>/', async () => {
+        expect((await call('PUT', 'signatures/visits/500/leader_1.png')).status).toBe(200);
+        expect(env.BUCKET.put).toHaveBeenCalled();
+    });
+
+    it('não libera outros caminhos em signatures/', async () => {
+        expect((await call('PUT', 'signatures/outra/1/a.png')).status).toBe(403);
+        expect((await call('PUT', 'signatures/visits/abc/a.png')).status).toBe(403);
+        expect(env.BUCKET.put).not.toHaveBeenCalled();
+    });
+});
+
+describe('r2-files — clientes, etiquetas de ativo e checklist', () => {
+    it.each([
+        'clients/7/avatar_1.jpg',
+        'clients/7/units/9/1.webp',
+        'units_assets_tags/12/a_1.webp',
+        'checklist/33/4/checklist_33_4_1.webp',
+    ])('grava %s', async key => {
+        expect((await call('PUT', key)).status).toBe(200);
+    });
+
+    it.each(['clients/abc/a.jpg', 'units_assets_tags/a.webp', 'checklist/abc/4/a.webp', 'outra/1/a.jpg'])('recusa %s', async key => {
+        expect((await call('PUT', key)).status).toBe(403);
+        expect(env.BUCKET.put).not.toHaveBeenCalled();
+    });
+});
