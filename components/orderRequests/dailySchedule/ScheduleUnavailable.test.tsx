@@ -48,6 +48,28 @@ describe('avisos de equipe indisponível', () => {
         expect(screen.getByText('A equipe está indisponível neste dia.')).toBeInTheDocument();
     });
 
+    it('autorização de equipe indisponível exige TN ou TE', () => {
+        const onConfirm = jest.fn();
+        render(<ScheduleAuthorizeModal order={order} team={team} isSaving={false} unavailable onCancel={noop} onConfirm={onConfirm} />);
+        expect(screen.queryByRole('button', { name: 'Autorizar' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'TN' }));
+        expect(onConfirm).toHaveBeenCalledWith(undefined, 'TN');
+    });
+
+    it('autorização de equipe disponível mantém o botão Autorizar', () => {
+        const onConfirm = jest.fn();
+        render(<ScheduleAuthorizeModal order={order} team={team} isSaving={false} onCancel={noop} onConfirm={onConfirm} />);
+        expect(screen.queryByRole('button', { name: 'TN' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }));
+        expect(onConfirm).toHaveBeenCalledWith(undefined);
+    });
+
+    it('autorizando: TN e TE desabilitados', () => {
+        render(<ScheduleAuthorizeModal order={order} team={team} isSaving unavailable onCancel={noop} onConfirm={noop} />);
+        expect(screen.getByRole('button', { name: 'TN' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'TE' })).toBeDisabled();
+    });
+
     it('menu identifica a equipe indisponível sem desabilitar', () => {
         render(
             <ScheduleOrderActionsModal

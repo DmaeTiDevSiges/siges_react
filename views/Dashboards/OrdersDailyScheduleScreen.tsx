@@ -63,6 +63,7 @@ import { ScheduleAvailabilityCalendarModal } from '../../components/orderRequest
 import { buildDailyScheduleMessage } from '../../services/orders/dailyScheduleMessage';
 import { useDailyScheduleAvailability } from '../../hooks/useDailyScheduleAvailability';
 import { availabilityOf, type ShiftType } from '../../services/orders/dailyScheduleAvailability';
+import { useShiftThenRun } from '../../hooks/useShiftThenRun';
 import { removesLastShiftWithOrders } from '../../services/orders/dailyScheduleShiftRule';
 import { useJobDirectory } from '../../hooks/useJobDirectory';
 import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
@@ -366,6 +367,10 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         }
         void toggleShift(teamId, shift, active);
     };
+    const shiftThenRun = useShiftThenRun(toggleShift, `${contractId}:${date}`);
+    // Versões atuais, para rodar depois que o turno gravar.
+    const requestMoveRef = useRef<(order: DailyScheduleOrder, from: string, to: string, index: number, confirmed?: boolean) => void>(() => {});
+    const confirmAuthorizationRef = useRef<(planId?: string) => Promise<void>>(async () => {});
     // Outro dia ou contrato: o aviso aberto fecha sem mover a OS.
     useEffect(() => { setPendingUnavailable(null); }, [contractId, date]);
     /** canCreate('orders_daily_schedule'): ordenar prioridades, mover para equipes, reordenar e trocar de equipe. */
@@ -754,6 +759,22 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         }
     };
 
+    /** Equipe sem turno: lança o escolhido e só então autoriza; se falhar, fecha a janela. */
+    const authorizeWithShift = async (planId: string | undefined, shift: ShiftType) => {
+        if (!pendingAuth) return;
+        let ran = false;
+        setAuthSaving(true);
+        await shiftThenRun(pendingAuth.team.teamId, shift, () => {
+            ran = true;
+            void confirmAuthorizationRef.current(planId);
+        });
+        if (!ran) {
+            setAuthSaving(false);
+            setPendingAuth(null);
+        }
+    };
+    confirmAuthorizationRef.current = confirmAuthorization;
+
     /** Regra única para arraste e menu "Mover para…". */
     const requestMove = (order: DailyScheduleOrder, from: string, to: string, index: number, confirmed = false) => {
         if (!board) return;
@@ -833,6 +854,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         }
         toast.error('Só OS Autorizada troca de equipe. Esta só é reordenada na própria coluna.');
     };
+    requestMoveRef.current = requestMove;
 
     // ── Drag & drop ───────────────────────────────────────────────────────────
     const sensors = useSensors(
@@ -1444,10 +1466,9 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                     const pending = pendingUnavailable;
                     setPendingUnavailable(null);
                     if (!pending) return;
-                    // A falha ao lançar (ex.: mês fechado) avisa, mas não impede a programação.
-                    void toggleShift(pending.team.teamId, shift, true);
-                    // Reavaliado agora: o quadro pode ter mudado com o aviso aberto.
-                    requestMove(pending.order, pending.from, pending.to, pending.index, true);
+                    // Turno primeiro; o movimento é reavaliado com o quadro atual.
+                    void shiftThenRun(pending.team.teamId, shift,
+                        () => requestMoveRef.current(pending.order, pending.from, pending.to, pending.index, true));
                 }}
             />
 
@@ -1467,7 +1488,10 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 isSaving={authSaving}
                 unavailable={!isPast && !!pendingAuth && isUnavailable(pendingAuth.team.teamId)}
                 onCancel={() => setPendingAuth(null)}
-                onConfirm={confirmAuthorization}
+                onConfirm={(planId, shift) => {
+                    if (shift) void authorizeWithShift(planId, shift);
+                    else void confirmAuthorization(planId);
+                }}
             />
 
             <ScheduleMemberTeamModal
