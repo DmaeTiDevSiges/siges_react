@@ -19,6 +19,8 @@ Substitui, para a programação, o princípio "avisa, mas não bloqueia".
 | Mês fechado e equipe sem turno no dia | Não é possível programar OS nela |
 
 - OS programada em qualquer contrato conta.
+- A trava do calendário vale para **todas as datas**, inclusive passadas (decidido em 29/11/2026);
+  corrigir um dia passado com OS exige ajuste por SQL.
 - "Indisponível" mantém o sentido atual: mês com lançamento no departamento e dia sem turno.
   Em mês sem nenhum lançamento a programação continua livre.
 - Equipes não avaliáveis ficam fora da regra.
