@@ -355,7 +355,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
 
     const contract = useMemo(() => contracts.find(c => c.id === contractId), [contracts, contractId]);
     const isPast = date < today;
-    const { availability, toggleShift, refetch: refetchAvailability } = useDailyScheduleAvailability(contract?.providerDepartmentId, date);
+    const { availability, toggleShift, isSavingShift, refetch: refetchAvailability } = useDailyScheduleAvailability(contract?.providerDepartmentId, date);
     const isUnavailable = (teamId: string) => availabilityOf(availability, teamId).status === 'unavailable';
     // Outro dia ou contrato: o aviso aberto fecha sem mover a OS.
     useEffect(() => { setPendingUnavailable(null); }, [contractId, date]);
@@ -1242,7 +1242,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                     <button
                         type="button"
                         onClick={() => setAvailabilityOpen(true)}
-                        disabled={!contract?.providerDepartmentId}
+                        // Turno ainda gravando: o calendário abriria sem ele e confirmar o apagaria.
+                        disabled={!contract?.providerDepartmentId || isSavingShift}
                         className="flex items-center gap-1.5 h-8 px-3 shrink-0 rounded-[8px] text-[11px] font-black uppercase tracking-wider text-primary bg-primary/10 border border-primary/30 hover:bg-primary/20 active:scale-95 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                         title="Disponibilidade das equipes"
                     >

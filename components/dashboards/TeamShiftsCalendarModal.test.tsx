@@ -2,14 +2,16 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TeamShiftsCalendarModal } from './TeamShiftsCalendarModal';
 
+const mockBack = jest.fn();
+jest.mock('../../hooks/useBackToClose', () => ({ useBackToClose: (...a: unknown[]) => mockBack(...a) }));
 jest.mock('../reports/TeamShiftsCalendarPDFButton', () => ({ TeamShiftsCalendarPDFButton: () => null }));
 
 const team = { teamId: '1', teamName: 'Equipe A', normalShifts: 0, extraShifts: 0, visits: [] } as any;
-const open = (highlightDate?: string) => render(
+const open = (highlightDate?: string, onClose = () => {}) => render(
     <TeamShiftsCalendarModal
         monthRef="2026-11-01" teams={[team]} entries={[]} normalShiftHours="11" extraShiftHours="11"
         isMonthLocked={false} canSaveCalendar canCloseMonth={false} highlightDate={highlightDate}
-        onClose={() => {}} onRequestCloseMonth={() => {}} onHoursChange={() => {}}
+        onClose={onClose} onRequestCloseMonth={() => {}} onHoursChange={() => {}}
         onCopyCompetence={async () => []} onSave={async () => {}}
     />
 );
@@ -39,6 +41,26 @@ describe('TeamShiftsCalendarModal — dia destacado', () => {
         open();
         expect(screen.getByText('Semana 1 de 6')).toBeTruthy();
         expect(highlighted()).toHaveLength(0);
+    });
+
+    it('reserva a largura da coluna fixa antes de rolar', () => {
+        const width = jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(192);
+        let padding = '';
+        scrollIntoView.mockImplementation(function (this: Element) {
+            padding = this.closest<HTMLElement>('.overflow-auto')!.style.scrollPaddingLeft;
+        });
+        open('2026-11-18');
+        expect(padding).toBe('192px');
+        width.mockRestore();
+    });
+
+    it('o voltar do Android fecha o calendário', () => {
+        const onClose = jest.fn();
+        open(undefined, onClose);
+        const [active, close] = mockBack.mock.calls.at(-1)!;
+        expect(active).toBe(true);
+        close();
+        expect(onClose).toHaveBeenCalled();
     });
 
     it('rola até a coluna do dia', () => {

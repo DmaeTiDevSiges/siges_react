@@ -4,6 +4,7 @@ import { TeamShiftsCalendarEntry, TeamShiftsMonthly } from '../../types';
 import { getTeamShiftsCalendarWeeks, mapTeamShiftsCalendarEntriesToMonth } from '../../utils/teamShiftsCalendar';
 import { calculateIdlePercent, getApprovedVisitMinutesByDate } from '../../utils/teamShifts';
 import { TeamShiftsCalendarPDFButton } from '../reports/TeamShiftsCalendarPDFButton';
+import { useBackToClose } from '../../hooks/useBackToClose';
 
 interface TeamShiftsCalendarModalProps {
     monthRef: string;
@@ -52,10 +53,16 @@ export const TeamShiftsCalendarModal: React.FC<TeamShiftsCalendarModalProps> = (
     const [weekIndex, setWeekIndex] = useState(() => Math.max(0,
         getTeamShiftsCalendarWeeks(monthRef).findIndex(week => !!highlightDate && week.includes(highlightDate))));
     const highlightRef = useRef<HTMLTableCellElement>(null);
-    // Tela estreita: a coluna do dia começa visível, sem rolagem manual.
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const teamColumnRef = useRef<HTMLTableCellElement>(null);
+    // Tela estreita: a coluna do dia começa visível, sem ficar atrás da coluna fixa das equipes.
     useEffect(() => {
-        highlightRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+        if (!highlightRef.current || !scrollRef.current) return;
+        scrollRef.current.style.scrollPaddingLeft = `${teamColumnRef.current?.offsetWidth ?? 0}px`;
+        highlightRef.current.scrollIntoView?.({ inline: 'center', block: 'nearest' });
     }, []);
+    // Botão voltar do Android: fecha o calendário (gravando ou copiando, não faz nada).
+    useBackToClose(true, () => { if (!saving && !copying) onClose(); });
     const [saving, setSaving] = useState(false);
     const [copying, setCopying] = useState(false);
     const [copyPanelOpen, setCopyPanelOpen] = useState(false);
@@ -335,11 +342,11 @@ export const TeamShiftsCalendarModal: React.FC<TeamShiftsCalendarModalProps> = (
                     </p>
                 )}
 
-                <div className="min-h-0 flex-1 overflow-auto">
+                <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
                     <table className="w-full min-w-[980px] border-collapse text-sm">
                         <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800">
                             <tr>
-                                <th className="sticky left-0 z-20 min-w-48 border-b border-slate-200 bg-slate-50 px-3 py-3 text-left text-xs font-bold uppercase text-slate-500 dark:border-slate-700 dark:bg-slate-800">
+                                <th ref={teamColumnRef} className="sticky left-0 z-20 min-w-48 border-b border-slate-200 bg-slate-50 px-3 py-3 text-left text-xs font-bold uppercase text-slate-500 dark:border-slate-700 dark:bg-slate-800">
                                     Equipe avaliável
                                 </th>
                                 {dates.map((date, index) => (
