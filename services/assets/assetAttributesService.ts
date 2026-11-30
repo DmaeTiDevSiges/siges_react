@@ -1,6 +1,14 @@
 import { supabase } from '../core/supabase';
 import { AssetAttribute, TypeAttributeConfig } from '../../types';
 
+/** Atributos da origem que o destino ainda não tem (sem os excluídos do catálogo), na ordem da origem. */
+export const attributesToCopy = (source: TypeAttributeConfig[], target: TypeAttributeConfig[]): TypeAttributeConfig[] => {
+    const existing = new Set(target.map(c => c.attributeId));
+    return source
+        .filter(c => !c.isDeleted && !existing.has(c.attributeId))
+        .sort((a, b) => a.orderIndex - b.orderIndex);
+};
+
 export const assetAttributesService = {
     async getAssetAttributesByType(assetTypeId: string): Promise<AssetAttribute[]> {
         const { data, error } = await supabase
@@ -243,7 +251,8 @@ export const assetAttributesService = {
                     unit,
                     decimals,
                     select_options,
-                    select_options_group_id
+                    select_options_group_id,
+                    is_deleted
                 )
             `)
             .eq('asset_type_id', assetTypeId)
@@ -269,6 +278,7 @@ export const assetAttributesService = {
                 orderIndex: item.order_index || 0,
                 colSpan: item.col_span || 12,
                 isAvailable: !!item.is_available,
+                isDeleted: !!attr.is_deleted,
                 selectOptions: Array.isArray(attr.select_options) ? attr.select_options : undefined,
                 selectOptionsGroupId: attr.select_options_group_id ? String(attr.select_options_group_id) : null
             };
@@ -335,6 +345,37 @@ export const assetAttributesService = {
             .eq('asset_type_id', assetTypeId);
 
         if (error) throw error;
+    },
+
+    /** Acrescenta ao destino os atributos que faltam. Não altera os que ele já tem. */
+    async copyTypeAttributes(sourceTypeId: string, targetTypeId: string): Promise<number> {
+        if (sourceTypeId === targetTypeId) return 0;
+
+        // Relê os dois tipos na hora: o destino pode ter mudado desde a prévia.
+        const [source, target] = await Promise.all([
+            this.getTypeAttributeConfigs(sourceTypeId),
+            this.getTypeAttributeConfigs(targetTypeId)
+        ]);
+        const missing = attributesToCopy(source, target);
+        if (missing.length === 0) return 0;
+
+        const lastOrder = Math.max(0, ...target.map(c => c.orderIndex));
+        // Um atributo removido do destino não vem na leitura: o upsert o reativa.
+        const { error } = await supabase
+            .from('cfg_assets_types_attributes')
+            .upsert(missing.map((c, index) => ({
+                asset_type_id: parseInt(targetTypeId),
+                attribute_id: parseInt(c.attributeId),
+                is_required: c.isRequired,
+                col_span: c.colSpan,
+                order_index: lastOrder + index + 1,
+                is_available: true
+            })), {
+                onConflict: 'asset_type_id,attribute_id'
+            });
+
+        if (error) throw error;
+        return missing.length;
     },
 
     async reorderTypeAttributes(assetTypeId: string, orderedJunctionIds: string[]): Promise<void> {

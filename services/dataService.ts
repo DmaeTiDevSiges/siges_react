@@ -958,6 +958,8 @@ export const dataService = {
 
     linkAttributeToType: (...args: Parameters<typeof assetAttributesService.linkAttributeToType>): ReturnType<typeof assetAttributesService.linkAttributeToType> => assetAttributesService.linkAttributeToType(...args),
 
+    copyTypeAttributes: (...args: Parameters<typeof assetAttributesService.copyTypeAttributes>): ReturnType<typeof assetAttributesService.copyTypeAttributes> => assetAttributesService.copyTypeAttributes(...args),
+
     unlinkAttributeFromType: (...args: Parameters<typeof assetAttributesService.unlinkAttributeFromType>): ReturnType<typeof assetAttributesService.unlinkAttributeFromType> => assetAttributesService.unlinkAttributeFromType(...args),
 
     updateTypeAttributeConfig: (...args: Parameters<typeof assetAttributesService.updateTypeAttributeConfig>): ReturnType<typeof assetAttributesService.updateTypeAttributeConfig> => assetAttributesService.updateTypeAttributeConfig(...args),

@@ -788,6 +788,8 @@ export interface TypeAttributeConfig {
   isAvailable: boolean;
   selectOptions?: { value: string; label: string }[];
   selectOptionsGroupId?: string | null;
+    /** Atributo excluído no catálogo, ainda vinculado ao tipo. */
+    isDeleted?: boolean;
 }
 
 export interface AssetAlert {

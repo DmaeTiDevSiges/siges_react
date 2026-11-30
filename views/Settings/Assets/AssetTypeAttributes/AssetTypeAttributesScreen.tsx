@@ -3,6 +3,7 @@ import { AssetType, TypeAttributeConfig, AssetAttribute } from '../../../../type
 import { dataService } from '../../../../services/dataService';
 import { TypeAttributeItem } from './TypeAttributeItem';
 import { AddAttributeModal } from './AddAttributeModal';
+import { CopyAttributesModal } from './CopyAttributesModal';
 import { Loading } from '../../../../components/ui/Loading';
 import { ConfirmDeleteModal } from '../../../../components/ui/ConfirmDeleteModal';
 import { toast } from 'sonner';
@@ -30,6 +31,7 @@ export const AssetTypeAttributesScreen: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [loadingConfigs, setLoadingConfigs] = useState(false);
     const [showAddModal, setShowAddModal] = useState(false);
+    const [showCopyModal, setShowCopyModal] = useState(false);
     const [removeTarget, setRemoveTarget] = useState<{ junctionId: string; attributeId: string } | null>(null);
     const [isRemoving, setIsRemoving] = useState(false);
     const [editingNamingPattern, setEditingNamingPattern] = useState(false);
@@ -303,13 +305,23 @@ export const AssetTypeAttributesScreen: React.FC = () => {
                                     </button>
                                 )}
                             </div>
-                            <button
-                                onClick={() => setShowAddModal(true)}
-                                className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors"
-                            >
-                                <span className="material-symbols-outlined text-lg">add</span>
-                                Adicionar Atributo
-                            </button>
+                            <div className="flex flex-wrap justify-end gap-2">
+                                <button
+                                    onClick={() => setShowCopyModal(true)}
+                                    disabled={loadingConfigs}
+                                    className="flex items-center gap-2 px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white rounded-xl text-sm font-medium hover:bg-slate-300 dark:hover:bg-slate-600 disabled:opacity-60 transition-colors"
+                                >
+                                    <span className="material-symbols-outlined text-lg">content_copy</span>
+                                    Copiar de outro tipo
+                                </button>
+                                <button
+                                    onClick={() => setShowAddModal(true)}
+                                    className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors"
+                                >
+                                    <span className="material-symbols-outlined text-lg">add</span>
+                                    Adicionar Atributo
+                                </button>
+                            </div>
                         </div>
 
                         {/* Content */}
@@ -362,6 +374,17 @@ export const AssetTypeAttributesScreen: React.FC = () => {
                     assetTypeId={selectedType.id}
                     existingAttributeIds={configs.map(c => c.attributeId)}
                     onAdd={handleAddAttribute}
+                />
+            )}
+
+            {selectedType && (
+                <CopyAttributesModal
+                    isOpen={showCopyModal}
+                    onClose={() => setShowCopyModal(false)}
+                    targetType={selectedType}
+                    types={types}
+                    targetConfigs={configs}
+                    onCopied={() => loadConfigs(selectedType.id)}
                 />
             )}
 
