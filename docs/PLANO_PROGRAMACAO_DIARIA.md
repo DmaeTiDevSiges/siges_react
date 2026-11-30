@@ -66,6 +66,38 @@ Cada faixa tem os próprios filtros (Unidade, Setor e busca).
 | Equipe → faixas, demais | Proibido |
 | Cada OS | Entra em **uma equipe só** por dia |
 
+### 2.3.0 Membros das equipes
+
+- O card do líder mostra o cargo dele e os demais membros (avatar, apelido e código do cargo).
+- Arrastar um membro para outra equipe é um **empréstimo**: muda `users.team_id` e guarda a
+  equipe de origem; arrastar de volta para a origem desfaz.
+- Clicar no membro (ou Enter) abre a lista de equipes de destino; mesma regra do arraste.
+- A mensagem do WhatsApp lista, por equipe, o líder e os membros com o código do cargo.
+- Pode quem **acessa a página** (`can_view`). Dias passados não permitem mover.
+- Não movem: líderes, inativos e quem está com visita em andamento.
+- Requer a migration `20261212_orders_daily_schedule_move_member.sql` (aplicação manual).
+
+### 2.3.05 Disponibilidade
+
+Vem do calendário de turnos (Ociosidade), pelo departamento prestador. **Informa e avisa; não bloqueia.**
+
+Cada card de equipe avaliável mostra os botões **TN** e **TE** (TN azul, TE vermelho, cinza = inativo): clicar liga, clicar
+de novo desliga, gravando no calendário. Pode quem acessa a página, em qualquer data; só o mês
+fechado não muda. Requer também a migration `20261214_orders_daily_schedule_set_shift.sql`. A coluna "Selo"
+abaixo descreve a situação; o indisponível aparece com TN e TE cinza e o card esmaecido.
+
+| Situação | Quando | Selo |
+|---|---|---|
+| TN / TE / ambos | turnos marcados no dia | `TN` `TE` |
+| Indisponível | equipe avaliável, mês preenchido, dia sem marcação | `Indisponível` |
+| Sem informação | mês sem nenhuma marcação, ou equipe não avaliável | nenhum |
+
+- Entre as equipes sem OS: disponíveis, indisponíveis, sem informação.
+- OS entrando em equipe indisponível pede confirmação (na autorização, o alerta vai dentro dela).
+  Dia passado mostra o selo, sem aviso.
+- Erro na consulta: o quadro funciona sem selos.
+- Requer a migration `20261213_orders_daily_schedule_availability.sql` (aplicação manual).
+
 ### 2.3.1 Arrastar × rolar
 
 - A OS só é arrastada pela **alça ⠿** no canto do cartão.

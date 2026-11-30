@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { UserJobCode } from '../../components/ui/UserJobCode';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveInvalidation } from '../../hooks/useLiveInvalidation';
 import { User } from '../../types';
@@ -174,9 +175,12 @@ export const UsersList: React.FC<UsersListProps> = ({ companyId, onAddUser, onSe
                                 {/* Info Center */}
                                 <div className="flex-1 overflow-hidden">
                                     <div className="flex items-center justify-between gap-2">
-                                        <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                                            {user.nameFull || 'Sem nome'}
-                                        </h3>
+                                        <div className="min-w-0">
+                                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                                                {user.nameFull || 'Sem nome'}
+                                            </h3>
+                                            <UserJobCode userId={user.id} withDescription />
+                                        </div>
                                         <div
                                             onClick={async (e) => {
                                                 e.stopPropagation();

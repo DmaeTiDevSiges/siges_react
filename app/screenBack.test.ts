@@ -1,4 +1,4 @@
-import { hasHeaderBack } from './screenBack';
+import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './screenBack';
 
 describe('hasHeaderBack', () => {
     it('abas principais não têm seta', () => {
@@ -16,5 +16,42 @@ describe('hasHeaderBack', () => {
         for (const s of ['order-detail', 'order-visit-execute', 'order-visit-asset-report', 'asset-details', 'company-details']) {
             expect(hasHeaderBack(s)).toBe(true);
         }
+    });
+});
+
+describe('profileBackTarget', () => {
+    it('usuário aberto pela empresa volta para a empresa', () => {
+        expect(profileBackTarget(true, true)).toBe('company-details');
+    });
+
+    it('usuário aberto pela lista volta para a lista', () => {
+        expect(profileBackTarget(true, false)).toBe('all-users');
+    });
+
+    it('o próprio perfil volta para a aba principal (null), mesmo após passar pela empresa', () => {
+        expect(profileBackTarget(false, false)).toBeNull();
+        expect(profileBackTarget(false, true)).toBeNull();
+    });
+});
+
+describe('userFormBackTarget', () => {
+    it('novo usuário aberto pela empresa volta para a empresa', () => {
+        expect(userFormBackTarget({ name: 'DMAE' })).toBe('company-details');
+    });
+
+    it('aberto pela lista geral (empresa só com id) ou sem empresa volta para a lista', () => {
+        expect(userFormBackTarget({})).toBe('all-users');
+        expect(userFormBackTarget(null)).toBe('all-users');
+    });
+});
+
+describe('isViewingOtherUser', () => {
+    it('sem selecionado ou selecionado = logado é o próprio perfil', () => {
+        expect(isViewingOtherUser(null, { uuid: 'a' })).toBe(false);
+        expect(isViewingOtherUser({ uuid: 'a' }, { uuid: 'a' })).toBe(false);
+    });
+    it('uuid diferente, ou logado ainda não carregado, é outra pessoa', () => {
+        expect(isViewingOtherUser({ uuid: 'b' }, { uuid: 'a' })).toBe(true);
+        expect(isViewingOtherUser({ uuid: 'b' }, null)).toBe(true);
     });
 });

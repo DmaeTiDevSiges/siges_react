@@ -161,6 +161,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         isMoved, setIsMoved, afterClientId, setAfterClientId, afterUnitId, setAfterUnitId,
         afterUnitAssetTagId, setAfterUnitAssetTagId, afterStatusId, setAfterStatusId,
         afterPriorityId, setAfterPriorityId, afterLocation, setAfterLocation, movedComments, setMovedComments,
+        afterSubLocationId, setAfterSubLocationId, handleAfterSubLocationChange,
         clearMovement, handleToggleMoved, handleAfterClientChange, handleAfterUnitChange, handleUnitAssetTagChange,
         movementDestination, isMovementComplete,
     } = useReportMovement(asset, initialAsset, saveNow);
@@ -245,6 +246,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
             setAfterStatusId(data.afterStatusId || '');
             setAfterPriorityId(data.afterPriorityId);
             setAfterLocation(data.afterLocation || '');
+            setAfterSubLocationId(data.afterTagSubLocationId || '');
             setMovedComments(data.movedComments || '');
 
             let isManager = false;
@@ -669,6 +671,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                     clientName: asset.beforeClientName || asset.clientName,
                                     unitDescription: asset.beforeUnitDescription,
                                     tagDescription: [asset.beforeTagDescription, asset.beforeTagSubDescription].filter(Boolean).join(' / ') || undefined,
+                                    subLocationCode: asset.beforeTagSubLocationCode,
                                     statusDescription: asset.beforeStatusDescription,
                                     location: asset.beforeLocation,
                                 }}
@@ -676,6 +679,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                     clientId: afterClientId,
                                     unitId: afterUnitId,
                                     unitAssetTagId: afterUnitAssetTagId,
+                                    subLocationId: afterSubLocationId,
                                     statusId: afterStatusId,
                                     priorityId: afterPriorityId,
                                     location: afterLocation,
@@ -685,6 +689,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                 onClientChange={handleAfterClientChange}
                                 onUnitChange={handleAfterUnitChange}
                                 onUnitAssetTagChange={handleUnitAssetTagChange}
+                                onSubLocationChange={handleAfterSubLocationChange}
                                 onStatusChange={(v) => { setAfterStatusId(v); saveNow({ after_status_id: v }); }}
                                 onPriorityChange={(v) => { setAfterPriorityId(v); saveNow({ after_priority_id: v ?? null }); }}
                                 onLocationChange={(v) => { setAfterLocation(v); queueSave({ after_location: v }); }}

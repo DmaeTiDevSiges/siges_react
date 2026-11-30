@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { formatDateInBrazil } from '../../utils/formatters';
+import { getBrazilTimestamp } from '../../utils/dateUtils';
+import { newOfflineUuid } from '../../services/offline/offlineUuid';
 
 import { dataService } from '../../services/dataService';
-import { Unit, AssetTag, User } from '../../types';
+import { Unit, AssetTag, User, AvailabilityReport } from '../../types';
 import { Select } from '../../components/ui/Select';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { toast } from 'sonner';
@@ -186,55 +188,16 @@ export const UnitAssetTagAvailableForm: React.FC<UnitAssetTagAvailableFormProps>
                 dist = calcDistance(userLocation?.lat, userLocation?.lon, unit?.latitude, unit?.longitude);
             }
 
-            // 1. Grava no banco e recebe o ID inserido em assets_available
-            const newHistoryId = await dataService.updateUnitAssetTagAvailability(assetTagId, {
-                isAvailable,
-                reasonId: isAvailable === false ? reasonId : undefined,
-                comments: comments || undefined,
-                reportedById: currentUser.id.toString(),
-                images: [],
-                unitId: assetTag.unit_id,
-                assetTagId: assetTag.asset_tag_id,
-                assetTagSubId: assetTag.asset_tag_sub_id,
-                reportedLatitude: userLocation?.lat ?? null,
-                reportedLongitude: userLocation?.lon ?? null,
-                unitLatitude: unit?.latitude ?? null,
-                unitLongitude: unit?.longitude ?? null,
-                unitReportedDistance: dist,
-                providerCompanyId: currentUser.companyId ? parseInt(currentUser.companyId) : undefined,
-                isWeb: !Capacitor.isNativePlatform()
-            });
-
-            let finalImageUrl = '';
-
-            // 2. Upload da imagem com os caminhos amarrados ao novo ID gerado
-            if (selectedImage && newHistoryId) {
-                const urlData = await dataService.uploadAssetAvailableImageAfterInsert(newHistoryId, assetTag.unit_id, selectedImage);
-                if (urlData?.path) {
-                    // 3. Atualiza os registros do banco com os caminhos da imagem
-                    await dataService.updateUnitAssetTagImageRefs(parseInt(assetTagId), newHistoryId, urlData.path, urlData.filename);
-
-                    // Prepara URL para n8n
-                    finalImageUrl = `${import.meta.env.VITE_R2_PUBLIC_URL}/${urlData.path}/${urlData.filename}`;
-                }
-            }
-
-            // 4. Enviar mensagem via n8n (destino: grupo de WhatsApp do
-            // SISTEMA da unidade — v_units.system_id)
-            let msgHeader = '';
+            // O informe é montado no toque: o horário e a mensagem valem para este momento,
+            // mesmo que o envio aconteça depois (sem internet).
+            const reportedAt = getBrazilTimestamp();
             const statusLabel = isAvailable ? 'DISPONÍVEL' : 'INDISPONÍVEL';
             const statusChanged = initialAvailable !== isAvailable;
+            let notification: AvailabilityReport['notification'] = null;
 
             // Regra: Enviar se mudou OU se continua INDISPONÍVEL
-            const shouldSendMessage = statusChanged || isAvailable === false;
-
-            if (shouldSendMessage) {
-                if (statusChanged) {
-                    msgHeader = `*[NOVA ATUALIZAÇÃO]*\n${statusLabel}\n`;
-                } else {
-                    msgHeader = `${statusLabel}\n`;
-                }
-
+            if (statusChanged || isAvailable === false) {
+                const msgHeader = statusChanged ? `*[NOVA ATUALIZAÇÃO]*\n${statusLabel}\n` : `${statusLabel}\n`;
                 const reasonDescription = isAvailable === false ? reasons.find(r => String(r.id) === reasonId)?.description : '';
                 const unitIdentification = String(assetTag.unit_description ?? '').trim();
                 const assetTagDescription =
@@ -255,19 +218,40 @@ export const UnitAssetTagAvailableForm: React.FC<UnitAssetTagAvailableFormProps>
                     `${currentUser.nameShort || currentUser.nameFull || currentUser.email}\n` +
                     `${reportedAtFormatted}`;
 
-                // Chamada não bloqueante. Sem grupo de WhatsApp configurado
-                // para o sistema (pai) da unidade, o envio é ignorado.
-                const systemParentId = unit?.systemParentId ?? assetTag?.system_parent_id ?? null;
-                dataService.sendAssetAvailabilityWhatsAppMessage({
-                    message,
-                    imageUrl: finalImageUrl,
-                    systemParentId,
-                }).catch(err => {
-                    console.error('Falha ao enviar notificação WhatsApp:', err);
-                });
+                // Sem grupo de WhatsApp configurado para o sistema (pai) da unidade,
+                // o envio é ignorado.
+                notification = { message, systemParentId: unit?.systemParentId ?? assetTag?.system_parent_id ?? null };
             }
 
-            toast.success('Disponibilidade atualizada com sucesso!');
+            const result = await dataService.submitUnitAvailability({
+                offlineUuid: newOfflineUuid(),
+                reportedAt,
+                label: [assetTag.unit_description, assetTag.asset_tag_tag_sub_description, isAvailable ? 'Disponível' : 'Indisponível']
+                    .map(v => String(v ?? '').trim()).filter(Boolean).join(' · '),
+                unitAssetTagId: assetTagId,
+                unitId: assetTag.unit_id,
+                assetTagId: assetTag.asset_tag_id,
+                assetTagSubId: assetTag.asset_tag_sub_id ?? null,
+                isAvailable,
+                reasonId: isAvailable === false ? reasonId : undefined,
+                comments: comments || undefined,
+                reportedById: currentUser.id.toString(),
+                reportedLatitude: userLocation?.lat ?? null,
+                reportedLongitude: userLocation?.lon ?? null,
+                unitLatitude: unit?.latitude ?? null,
+                unitLongitude: unit?.longitude ?? null,
+                unitReportedDistance: dist,
+                providerCompanyId: currentUser.companyId ? parseInt(currentUser.companyId) : undefined,
+                isWeb: !Capacitor.isNativePlatform(),
+                notification,
+            }, selectedImage);
+
+            // Guardado no aparelho: o aviso é o da própria fila.
+            if (!result.queued) {
+                toast.success(result.applied
+                    ? 'Disponibilidade atualizada com sucesso!'
+                    : 'Registrado no histórico: já existe um informe mais recente neste setor.');
+            }
             if (onSave) onSave();
             onBack();
         } catch (error: any) {

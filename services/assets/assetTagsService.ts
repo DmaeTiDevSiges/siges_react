@@ -1,11 +1,12 @@
 import { supabase } from '../core/supabase';
 import { r2Service } from '../media/r2Service';
-import { AssetTag, AssetTagSub, Company, UnitStructureNode } from '../../types';
+import { AssetTag, AssetTagSub, AssetTagSubLocation, Company, UnitStructureNode } from '../../types';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { formatDateTime, formatRelativeTime } from '../../utils/formatters';
 import { companiesService } from '../companies/companiesService';
 import { collectUnitStructureDescendants } from '../../utils/unitStructureGraph';
+import { mapUnitAssetTagDetail, mapUnitAssetTagGroups, mapUnitAssetTagItems } from './unitAssetTagMappers';
 
 export const assetTagsService = {
     // ── Asset Tags ───────────────────────────────────────────────
@@ -145,6 +146,54 @@ export const assetTagsService = {
         if (error) throw error;
     },
 
+    // ── Asset Tag Sub Locations (Localizações) ───────────────────
+    async getAssetTagSubLocations(status: 'all' | 'active' | 'inactive' = 'all', search?: string): Promise<AssetTagSubLocation[]> {
+        let query = supabase.from('cfg_assets_tags_subs_locations').select('*').eq('is_deleted', false);
+        if (status === 'active') query = query.eq('is_available', true);
+        if (status === 'inactive') query = query.eq('is_available', false);
+        // Vírgula e parênteses são separadores do filtro `or` do PostgREST.
+        const term = search?.replace(/[,()]/g, ' ').trim();
+        if (term) query = query.or(`code.ilike.%${term}%,description.ilike.%${term}%`);
+
+        const { data, error } = await query.order('code');
+        if (error) throw error;
+
+        return (data || []).map(item => ({
+            id: String(item.id),
+            code: item.code || '',
+            description: item.description || '',
+            isAvailable: !!item.is_available
+        }));
+    },
+
+    async createAssetTagSubLocation(item: Omit<AssetTagSubLocation, 'id'>): Promise<AssetTagSubLocation> {
+        const { data, error } = await supabase
+            .from('cfg_assets_tags_subs_locations')
+            .insert({ code: item.code, description: item.description, is_available: item.isAvailable })
+            .select()
+            .single();
+
+        if (error) throw error;
+        return { ...item, id: String(data.id) };
+    },
+
+    async updateAssetTagSubLocation(id: string, item: Partial<AssetTagSubLocation>): Promise<AssetTagSubLocation> {
+        const dbData: { code?: string; description?: string; is_available?: boolean } = {};
+        if (item.code !== undefined) dbData.code = item.code;
+        if (item.description !== undefined) dbData.description = item.description;
+        if (item.isAvailable !== undefined) dbData.is_available = item.isAvailable;
+
+        const { data, error } = await supabase
+            .from('cfg_assets_tags_subs_locations')
+            .update(dbData)
+            .eq('id', id)
+            .select()
+            .single();
+
+        if (error) throw error;
+        return { ...item, id: String(data.id) } as AssetTagSubLocation;
+    },
+
     // ── Unit Asset Tags ──────────────────────────────────────────
     async getUnitsAssetsByUnit(unitId: string): Promise<AssetTag[]> {
         if (!unitId || unitId === 'null') {
@@ -235,58 +284,17 @@ export const assetTagsService = {
             throw error;
         }
 
-        const companyMap = new Map<string, Company>(companies.map(c => [String(c.id), c]));
-        const reasonsMap = new Map<string, string>(reasonsData.map(r => [String(r.id), r.description]));
-
         const userIdsToFetch = [...new Set(data.map((i: any) => i.last_reported_user_id).filter((id: any) => id))];
-        let usersMap = new Map();
+        let users: any[] = [];
         if (userIdsToFetch.length > 0) {
             const { data: usersData } = await supabase
                 .from('users')
                 .select('id, name_short')
                 .in('id', userIdsToFetch);
-            
-            if (usersData) {
-                usersMap = new Map(usersData.map((u: any) => [u.id, u]));
-            }
+            users = usersData || [];
         }
 
-        const items = data.map((item: any) => {
-            let details = '';
-            if (item.flow_rate_is_visible && item.last_flow_rate !== null) {
-                details += `${item.last_flow_rate}${item.flow_rate_unit || 'l/s'} `;
-            }
-            if (item.power_is_visible && item.last_power !== null) {
-                details += `${item.last_power}${item.power_unit || 'CV'} `;
-            }
-
-            const companyId = item.last_provider_company_id;
-            const company = companyId ? companyMap.get(String(companyId)) : null;
-
-            const reportedUser = item.last_reported_user_id ? usersMap.get(item.last_reported_user_id) : null;
-            const unavailableReason = item.last_asset_unavailable_reason_id ? reasonsMap.get(String(item.last_asset_unavailable_reason_id)) : null;
-
-            return {
-                id: String(item.id),
-                name: item.asset_tag_tag_sub_description || 'Desconhecido',
-                details: details.trim(),
-                subtitle: item.last_comments || '',
-                unavailableReason: unavailableReason || null,
-                status: item.last_is_available ? 'ready' : 'not_ready',
-                time: item.last_reported_at ? formatDateTime(item.last_reported_at) : 'N/A',
-                relativeTime: item.last_reported_at ? formatRelativeTime(item.last_reported_at) : '',
-                companyAvatar: company?.logoUrl || null,
-                reportedUserShortName: reportedUser?.name_short || 'N/D',
-                reportedImage: item.last_file_path && item.last_file_name
-                    ? getPublicImageUrl(item.last_file_path, item.last_file_name, { width: 100, height: 100, resize: 'cover', format: 'origin' })
-                    : null,
-                reportedImageOriginal: item.last_file_path && item.last_file_name
-                    ? getPublicImageUrl(item.last_file_path, item.last_file_name, { format: 'origin' })
-                    : null,
-                isActive: item.is_active === true || item.is_active === 'true',
-                originalData: item
-            };
-        });
+        const items = mapUnitAssetTagItems(data, companies, reasonsData, users);
 
         // Cascata: um ancestral raiz de cascata ativa (cascade_parent_id = próprio
         // id) dirige o estado dos descendentes — o informe manual fica bloqueado
@@ -331,23 +339,16 @@ export const assetTagsService = {
             clientName = clientData?.name ?? null;
         }
 
-        const companyLogoUrl = item.last_provider_company_file_path && item.last_provider_company_file_name
-            ? getPublicImageUrl(item.last_provider_company_file_path, item.last_provider_company_file_name, { width: 100, height: 100, resize: 'contain' })
-            : null;
+        // Último informe feito sem internet (migration 20261207; sem ela, segue sem o selo).
+        const { data: lastReport, error: lastReportError } = item.last_asset_available_id
+            ? await supabase.from('assets_available').select('is_offline, created_at').eq('id', item.last_asset_available_id).single()
+            : { data: null, error: null };
+        const offline = !lastReportError && lastReport?.is_offline === true;
 
         return {
-            ...item,
-            client_id: clientId,
-            client_name: clientName,
-            isAvailable: item.last_is_available ?? null,
-            last_reported_by_name: item.last_user_full_name || item.last_user_name,
-            last_reported_user_name_short: item.last_reported_user_name_short,
-            last_reported_by_company_logo: companyLogoUrl,
-            last_reported_image: item.last_file_path && item.last_file_name
-                ? getPublicImageUrl(item.last_file_path, item.last_file_name, { width: 400, height: 400, resize: 'cover' })
-                : null,
-            unit_latitude: unitData?.latitude ?? null,
-            unit_longitude: unitData?.longitude ?? null,
+            ...mapUnitAssetTagDetail(item, unitData, clientName),
+            last_report_is_offline: offline,
+            last_report_arrived_at: offline ? lastReport.created_at : null,
         };
     },
 
@@ -452,13 +453,17 @@ export const assetTagsService = {
     },
 
     async updateUnitAssetTagImageRefs(unitAssetTagId: number, assetAvailableId: number, path: string, filename: string): Promise<void> {
-        await supabase.from('assets_available')
+        const history = await supabase.from('assets_available')
             .update({ file_path: path, file_name: filename })
             .eq('id', assetAvailableId);
+        if (history.error) throw history.error;
 
-        await supabase.from('cfg_units_assets_tags')
+        // Só se este ainda for o informe atual: foto de informe antigo não substitui a recente.
+        const current = await supabase.from('cfg_units_assets_tags')
             .update({ last_file_path: path, last_file_name: filename })
-            .eq('id', unitAssetTagId);
+            .eq('id', unitAssetTagId)
+            .eq('last_asset_available_id', assetAvailableId);
+        if (current.error) throw current.error;
     },
 
     async uploadAssetAvailableImageAfterInsert(assetAvailableId: number, unitId: number, file: File, onProgress?: (progress: number) => void): Promise<{ path: string, filename: string }> {
@@ -544,55 +549,7 @@ export const assetTagsService = {
             throw error;
         }
 
-        const groups: Record<string, {
-            id: string,
-            name: string,
-            totalRate: number,
-            count: number,
-            lastUpdate: string
-        }> = {};
-
-        data.forEach((row: any) => {
-            const tagId = row.asset_tag_id;
-            if (!tagId) return;
-
-            if (!groups[tagId]) {
-                let sectorName = row.tag_description;
-                if (sectorName && sectorName.includes(' - ')) {
-                    sectorName = sectorName.split(' - ')[0];
-                }
-                if (!sectorName && row.asset_tag_tag_sub_description) {
-                    sectorName = row.asset_tag_tag_sub_description.split(' > ')[0];
-                }
-
-                groups[tagId] = {
-                    id: String(tagId),
-                    name: sectorName || 'Setor Indefinido',
-                    totalRate: 0,
-                    count: 0,
-                    lastUpdate: row.last_reported_at
-                };
-            }
-
-            const rate = Number(row.last_asset_available_rate) || 0;
-            groups[tagId].totalRate += rate;
-            groups[tagId].count += 1;
-
-            if (row.last_reported_at && (!groups[tagId].lastUpdate || new Date(row.last_reported_at) > new Date(groups[tagId].lastUpdate))) {
-                groups[tagId].lastUpdate = row.last_reported_at;
-            }
-        });
-
-        return Object.values(groups)
-            .map(g => ({
-                id: g.id,
-                name: g.name,
-                subtitle: `${g.count} Posiç${g.count === 1 ? 'ão' : 'ões'}`,
-                progress: Math.round(g.totalRate * 100),
-                lastUpdate: formatRelativeTime(g.lastUpdate),
-                isAvailable: true
-            }))
-            .sort((a, b) => a.name.localeCompare(b.name));
+        return mapUnitAssetTagGroups(data);
     },
 
     async createUnitAssetTag(payload: {

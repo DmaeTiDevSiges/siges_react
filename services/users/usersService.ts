@@ -1229,6 +1229,10 @@ export const usersService = {
             updateData.is_team_leader = user.isTeamLeader;
         }
 
+        if (user.companyJobId !== undefined) {
+            updateData.company_job_id = user.companyJobId ? parseInt(user.companyJobId) : null;
+        }
+
         const { error: updateError } = await supabase
             .from('users')
             .update(updateData)
@@ -1617,41 +1621,80 @@ export const usersService = {
     },
 
     /**
-     * Impersona um usuário (super admin apenas).
-     * Gera uma sessão temporária via n8n webhook + GoTrue Admin API.
+     * Entra na conta de um usuário (super admin apenas). O banco confere quem chama
+     * e gera uma senha temporária; o login é feito em um cliente à parte e a senha
+     * original volta em seguida, antes de trocar de sessão. Assim ela não depende
+     * de como o admin sai depois (botão, "Sair" ou fechando o app).
      * @param targetUserId ID do usuário a ser impersonado
-     * @returns URL de magic link para login automático
      */
-    async impersonateUser(targetUserId: string): Promise<{ email: string; password: string; uuid: string }> {
-        // 1. Obter o token do super admin atual
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.access_token) {
-            throw new Error('Sessão do super admin não encontrada');
+    async impersonateUser(targetUserId: string): Promise<void> {
+        // Carregado antes: nada pode falhar entre gerar a senha e o bloco que a restaura.
+        const { createClient } = await import('@supabase/supabase-js');
+
+        const { data, error } = await supabase.rpc('generate_impersonation_link', {
+            p_target_user_id: Number(targetUserId),
+        });
+
+        if (error) {
+            console.error('[usersService] Error impersonating user:', error);
+            throw new Error(error.message);
         }
 
-        // Buscar o ID do super admin na tabela users
-        const { data: adminUser } = await supabase
-            .from('users')
-            .select('id')
-            .eq('uuid', session.user.id)
-            .single();
-
-        if (!adminUser?.id) {
-            throw new Error('Usuário admin não encontrado na tabela users');
-        }
-
-        // 2. Chamar n8n webhook para gerar credenciais temporárias
-        const result = await apiN8nService.impersonateUser(
-            targetUserId,
-            session.access_token,
-            String(adminUser.id)
-        );
-
-        if (!result?.email || !result?.password) {
+        if (!data?.uuid) {
             throw new Error('Resposta inválida do servidor de impersonação');
         }
 
-        return { email: result.email, password: result.password, uuid: result.uuid };
+        let session: { access_token: string; refresh_token: string } | null = null;
+        let restoreError: { message: string } | null = null;
+        try {
+            if (!data.email || !data.password) {
+                throw new Error('Resposta inválida do servidor de impersonação');
+            }
+            const tempSupabase = createClient(
+                import.meta.env.VITE_SUPABASE_URL,
+                import.meta.env.VITE_SUPABASE_ANON_KEY,
+                {
+                    auth: {
+                        persistSession: false,
+                        autoRefreshToken: false,
+                        detectSessionInUrl: false,
+                        storageKey: 'siges-impersonation'
+                    }
+                }
+            );
+            const { data: signInData, error: signInError } = await tempSupabase.auth.signInWithPassword({
+                email: data.email,
+                password: data.password,
+            });
+            if (signInError) {
+                throw new Error('Falha ao entrar na conta: ' + signInError.message);
+            }
+            session = signInData.session;
+        } finally {
+            // Ainda na sessão do admin: a função exige super admin.
+            ({ error: restoreError } = await supabase.rpc('restore_original_password', {
+                p_user_uuid: data.uuid,
+            }));
+            if (restoreError) {
+                console.error('[usersService] Error restoring password:', restoreError);
+            }
+        }
+
+        if (restoreError) {
+            throw new Error('A senha original não foi restaurada. Tente entrar novamente neste usuário.');
+        }
+        if (!session) {
+            throw new Error('Falha ao entrar na conta');
+        }
+
+        const { error: sessionError } = await supabase.auth.setSession({
+            access_token: session.access_token,
+            refresh_token: session.refresh_token,
+        });
+        if (sessionError) {
+            throw new Error('Falha ao entrar na conta: ' + sessionError.message);
+        }
+        invalidateCurrentUserCache();
     },
 
     /**

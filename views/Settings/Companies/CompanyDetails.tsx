@@ -6,7 +6,11 @@ import { DepartmentsList } from '../../Departments/DepartmentsList';
 import { UsersList } from '../../Users/UsersList';
 import { ProfilesList } from '../../Users/ProfilesList';
 import { ContractsList } from '../../Contracts/ContractsList';
+import { CompanyJobsList } from './CompanyJobsList';
 import { TabsBar } from '../../../components/ui/TabsBar';
+import { usePermissions } from '../../../contexts/PermissionsContext';
+import { isVehicleRentalEnabled } from '../../../features';
+import { VehicleList } from '../../Vehicles/VehicleList';
 
 interface CompanyDetailsProps {
   company: Company;
@@ -22,6 +26,8 @@ interface CompanyDetailsProps {
   onSelectUser?: (user: User) => void;
   onSelectContract?: (contract: Contract) => void;
   onAddContract?: () => void;
+  /** Mostra a aba Cargos (o banco só deixa super admin cadastrar). */
+  canManageJobs?: boolean;
 }
 
 export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
@@ -37,9 +43,10 @@ export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
   onAddUser,
   onSelectUser,
   onSelectContract,
-  onAddContract
+  onAddContract,
+  canManageJobs = false
 }) => {
-  const [activeTab, setActiveTab] = useState<string>(() => {
+  const [savedTab, setActiveTab] = useState<string>(() => {
     return localStorage.getItem(`activeTab_${company.id}`) || 'Departamentos';
   });
 
@@ -48,6 +55,9 @@ export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
     localStorage.setItem(`activeTab_${company.id}`, tab);
   };
   const [showMenu, setShowMenu] = useState(false);
+  const { canView } = usePermissions();
+  // Mesma regra da aba Veículos de Gestão > Transportes.
+  const canManageVehicles = isVehicleRentalEnabled() && canView('dashboard_vehicles_crud');
 
   // Sync tab when company changes
   useEffect(() => {
@@ -56,6 +66,9 @@ export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
     else setActiveTab('Departamentos');
   }, [company.id]);
 
+  const tabs = ['Departamentos', 'Usuários', 'Permissões', 'Contratos', ...(canManageJobs ? ['Cargos'] : []), ...(canManageVehicles ? ['Veículos'] : [])];
+  // Aba lembrada no aparelho que este usuário não tem volta para a primeira.
+  const activeTab = tabs.includes(savedTab) ? savedTab : 'Departamentos';
 
   return (
     <div className="flex flex-col">
@@ -127,7 +140,7 @@ export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
 
 
       <TabsBar
-        tabs={['Departamentos', 'Usuários', 'Permissões', 'Contratos']}
+        tabs={tabs}
         activeTab={activeTab}
         onTabChange={handleTabChange}
       />
@@ -162,6 +175,14 @@ export const CompanyDetails: React.FC<CompanyDetailsProps> = ({
             onAdd={onAddContract}
           />
         </div>
+      )}
+
+      {activeTab === 'Cargos' && (
+        <CompanyJobsList key={company.id} companyId={company.id} />
+      )}
+
+      {activeTab === 'Veículos' && (
+        <VehicleList key={company.id} companyId={company.id} />
       )}
 
       {activeTab === 'Permissões' && (

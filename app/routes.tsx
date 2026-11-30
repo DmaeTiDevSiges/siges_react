@@ -113,6 +113,7 @@ export const SystemsList = lazyWithRetry(() => import('../views/Settings/Systems
 export const SystemForm = lazyWithRetry(() => import('../views/Settings/Systems/SystemForm').then(m => ({ default: m.SystemForm })));
 export const UnitTypesList = lazyWithRetry(() => import('../views/Settings/UnitTypes/UnitTypesList').then(m => ({ default: m.UnitTypesList })));
 export const UnitTypeForm = lazyWithRetry(() => import('../views/Settings/UnitTypes/UnitTypeForm').then(m => ({ default: m.UnitTypeForm })));
+export const UnitDocumentTypesList = lazyWithRetry(() => import('../views/Settings/UnitDocumentTypes/UnitDocumentTypesList').then(m => ({ default: m.UnitDocumentTypesList })));
 export const UnitsList = lazyWithRetry(() => import('../views/Settings/Clients/Units/UnitsList').then(m => ({ default: m.UnitsList })));
 export const UnitForm = lazyWithRetry(() => import('../views/Settings/Clients/Units/UnitForm').then(m => ({ default: m.UnitForm })));
 export const UnitDetails = lazyWithRetry(() => import('../views/Settings/Clients/Units/UnitView').then(m => ({ default: m.UnitDetails })));
@@ -152,6 +153,8 @@ export const AssetTagsList = lazyWithRetry(() => import('../views/Settings/Asset
 export const AssetTagForm = lazyWithRetry(() => import('../views/Settings/Assets/AssetTags/AssetTagForm').then(m => ({ default: m.AssetTagForm })));
 export const AssetTagSubsList = lazyWithRetry(() => import('../views/Settings/Assets/AssetTagSubs/AssetTagSubsList').then(m => ({ default: m.AssetTagSubsList })));
 export const AssetTagSubForm = lazyWithRetry(() => import('../views/Settings/Assets/AssetTagSubs/AssetTagSubForm').then(m => ({ default: m.AssetTagSubForm })));
+export const AssetTagSubLocationsList = lazyWithRetry(() => import('../views/Settings/Assets/AssetTagSubLocations/AssetTagSubLocationsList').then(m => ({ default: m.AssetTagSubLocationsList })));
+export const AssetTagSubLocationForm = lazyWithRetry(() => import('../views/Settings/Assets/AssetTagSubLocations/AssetTagSubLocationForm').then(m => ({ default: m.AssetTagSubLocationForm })));
 export const TechnicalManualsList = lazyWithRetry(() => import('../views/Settings/Assets/TechnicalManuals/TechnicalManualsList').then(m => ({ default: m.TechnicalManualsList })));
 export const TechnicalManualForm = lazyWithRetry(() => import('../views/Settings/Assets/TechnicalManuals/TechnicalManualForm').then(m => ({ default: m.TechnicalManualForm })));
 export const TechnicalManualDetails = lazyWithRetry(() => import('../views/Settings/Assets/TechnicalManuals/TechnicalManualDetails').then(m => ({ default: m.TechnicalManualDetails })));
@@ -176,6 +179,7 @@ export const ExtraWorkersList = lazyWithRetry(() => import('../views/AppNotices/
 export const AppTipsList = lazyWithRetry(() => import('../views/Settings/AppTips/AppTipsList').then(m => ({ default: m.AppTipsList })));
 export const AuditLogList = lazyWithRetry(() => import('../views/Settings/Audit/AuditLogList').then(m => ({ default: m.AuditLogList })));
 export const AuditTablesConfig = lazyWithRetry(() => import('../views/Settings/Audit/AuditTablesConfig').then(m => ({ default: m.AuditTablesConfig })));
+export const CompanyJobsList = lazyWithRetry(() => import('../views/Settings/Companies/CompanyJobsList').then(m => ({ default: m.CompanyJobsList })));
 export const VehicleCostTypesList = lazyWithRetry(() => import('../views/Settings/VehicleCostTypes/VehicleCostTypesList').then(m => ({ default: m.VehicleCostTypesList })));
 export const ServiceRequestDetail = lazyWithRetry(() => import('../views/ServiceRequest/ServiceRequestDetail').then(m => ({ default: m.ServiceRequestDetail })));
 export const ServiceRequestPage = lazyWithRetry(() => import('../views/ServiceRequest/ServiceRequestScreen').then(m => ({ default: m.ServiceRequestPage })));
@@ -191,7 +195,6 @@ export const VisitEvaluationPage = lazyWithRetry(() => import('../views/Visits/V
 
 export const UsersTracker = lazyWithRetry(() => import('../views/Users/UsersTracker').then(m => ({ default: m.UsersTracker })));
 export const AllUsersList = lazyWithRetry(() => import('../views/Settings/Users/AllUsersList').then(m => ({ default: m.AllUsersList })));
-export const UserViewScreen = lazyWithRetry(() => import('../views/Settings/Users/UserViewScreen').then(m => ({ default: m.UserViewScreen })));
 export const LocationBlockedScreen = lazyWithRetry(() => import('../views/System/LocationBlockedScreen').then(m => ({ default: m.LocationBlockedScreen })));
 export const UserUnavailableScreen = lazyWithRetry(() => import('../views/System/UserUnavailableScreen').then(m => ({ default: m.UserUnavailableScreen })));
 

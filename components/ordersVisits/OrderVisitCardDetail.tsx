@@ -1,4 +1,5 @@
 import React from 'react';
+import { UserJobCode } from '../ui/UserJobCode';
 import { Select } from '../ui/Select';
 import { useVisitTeamAdd } from '../../hooks/useVisitTeamAdd';
 import { useUiVersion } from '../../contexts/UiVersionContext';
@@ -175,6 +176,7 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
                             <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 text-center w-14 truncate">
                                 {member.userName?.split(' ')[0] || 'Nome'}
                             </span>
+                            <UserJobCode member={member} className="w-14 text-center" />
                         </div>
                     ))}
                 </div>

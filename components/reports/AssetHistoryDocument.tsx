@@ -327,10 +327,10 @@ export const AssetHistoryDocument = ({ asset, history, generatedAt }: AssetHisto
     const genStr = generatedAt || `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getFullYear()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 
     const unitDesc = asset.unitDescriptionFull || asset.location || 'Não informada';
-    const system = [asset.tagName, asset.tagSubName]
+    const system = [asset.tagName, asset.tagSubName, asset.tagSubLocationCode]
         .filter(Boolean)
         .filter((item, index, self) => self.indexOf(item) === index)
-        .join(' - ') || 'Sem Tag';
+        .join(' > ') || 'Sem Tag';
     const assetLocation = asset.location || 'N/I';
     const clientName = asset.clientName || '(CLIENTE NÃO INFORMADO)';
 
@@ -363,11 +363,11 @@ export const AssetHistoryDocument = ({ asset, history, generatedAt }: AssetHisto
                             <Text style={styles.infoValue}>{unitDesc}</Text>
                         </View>
                         <View style={[styles.infoCol, { flex: 2 }]}>
-                            <Text style={styles.infoLabel}>Setor - Posição</Text>
+                            <Text style={styles.infoLabel}>Setor &gt; Posição &gt; Localização</Text>
                             <Text style={styles.infoValue}>{system}</Text>
                         </View>
                         <View style={[styles.infoCol, { flex: 1, alignItems: 'flex-end', marginRight: 0 }]}>
-                            <Text style={styles.infoLabel}>Localização</Text>
+                            <Text style={styles.infoLabel}>Complemento</Text>
                             <Text style={styles.infoValue}>{assetLocation}</Text>
                         </View>
                     </View>

@@ -1,6 +1,6 @@
 import { getBrazilNaiveTimestamp, getBrazilTimestamp } from '../../utils/dateUtils';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
-import { offlineUuidOf, vehicleOfflineUuidOf } from './offlineUuid';
+import { newOfflineUuid, offlineUuidOf, vehicleOfflineUuidOf } from './offlineUuid';
 import { cacheKey, findInCachedReads, patchCachedRead, patchCachedReadsOf, readCached, registerReadKey } from './readCache';
 import { getOfflineOpsStore, patchOva, sameId, str, visitOfListItem, type OfflineOpContext, type OfflineOpSpec } from './offlineOps';
 
@@ -29,18 +29,7 @@ import { getOfflineOpsStore, patchOva, sameId, str, visitOfListItem, type Offlin
  * remover ativo que já está no servidor, aprovação.
  */
 
-export const newOfflineUuid = (): string => {
-    try {
-        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-    } catch {
-        /* segue */
-    }
-    // v4 simples (Math.random) — só se crypto.randomUUID não existir.
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-        const r = (Math.random() * 16) | 0;
-        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-    });
-};
+export { newOfflineUuid };
 
 export const TMP_PREFIX = 'tmp:';
 export const isTmpId = (v: unknown): v is string => typeof v === 'string' && v.startsWith(TMP_PREFIX);
@@ -466,6 +455,10 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
                 afterTagSubId: asset?.tagSubId,
                 beforeTagDescription: asset?.tagName,
                 beforeTagSubDescription: asset?.tagSubName,
+                beforeTagSubLocationId: asset?.tagSubLocationId,
+                afterTagSubLocationId: asset?.tagSubLocationId,
+                beforeTagSubLocationCode: asset?.tagSubLocationCode,
+                afterTagSubLocationCode: asset?.tagSubLocationCode,
                 beforeStatusId: asset?.statusId,
                 afterStatusId: asset?.statusId,
                 beforeStatusDescription: asset?.statusDescription,

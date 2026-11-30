@@ -174,11 +174,14 @@ export const ResponsibleToolsDocument = ({
     items,
     generatedAt,
     logoBase64,
+    userJobCode,
 }: {
     userName: string;
     items: UserTool[];
     generatedAt?: string;
     logoBase64?: string;
+    /** Cargo atual do responsável. */
+    userJobCode?: string;
 }) => {
     const sorted = [...items].sort((a, b) => (a.tool_material_description || '').localeCompare(b.tool_material_description || '', 'pt-BR'));
     const now = new Date();
@@ -204,7 +207,11 @@ export const ResponsibleToolsDocument = ({
 
                 {/* RESPONSABLE HEADER */}
                 <View style={styles.responsibleHeader}>
-                    <Text style={styles.responsibleName}>{userName}</Text>
+                    {/* Nome com o cargo abaixo */}
+                    <View>
+                        <Text style={styles.responsibleName}>{userName}</Text>
+                        {userJobCode ? <Text style={styles.responsibleCount}>{userJobCode}</Text> : null}
+                    </View>
                     <Text style={styles.responsibleCount}>{sorted.length} ferramenta(s)</Text>
                 </View>
 

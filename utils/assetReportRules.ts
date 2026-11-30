@@ -13,6 +13,7 @@ export interface MovementDestination {
     afterPriorityId?: number;
     afterStatusId: string;
     afterLocation: string;
+    afterSubLocationId: string;
 }
 
 /** Todos os campos obrigatórios do destino foram preenchidos (local é opcional). */
@@ -26,7 +27,8 @@ export const isSameMovementDestination = (asset: OrderVisitAssetView | null | un
     d.afterUnitAssetTagId === (asset?.beforeUnitAssetTagId || '') &&
     d.afterPriorityId === asset?.beforePriorityId &&
     d.afterStatusId === (asset?.beforeStatusId || '') &&
-    d.afterLocation === (asset?.beforeLocation || '');
+    d.afterLocation === (asset?.beforeLocation || '') &&
+    d.afterSubLocationId === (asset?.beforeTagSubLocationId || '');
 
 /** Plano de manutenção escolhido ('' e '0' significam nenhum). */
 export const hasMaintenancePlan = (planId: string | null | undefined): boolean => !!planId && planId !== '0';

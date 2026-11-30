@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatDateInBrazil } from '../../utils/formatters';
 import type { ReportChatMessage } from '../../utils/visitReportChat';
+import { nameWithCode } from '../../utils/companyJobs';
 
 import { Document, Page, Text, View, StyleSheet, Image, Font } from '@react-pdf/renderer';
 
@@ -21,7 +22,7 @@ const C = {
 const styles = StyleSheet.create({
     page: {
         paddingTop: 82,
-        paddingBottom: 220, // Increased to fit signatures + approval + footer at the bottom
+        paddingBottom: 260, // Increased to fit signatures + approval + footer at the bottom
         paddingHorizontal: 40,
         fontSize: 8,
         fontType: 'Helvetica',
@@ -468,6 +469,15 @@ export interface VisitReportData {
         approvedUserNameShort?: string;
         approvedFiledAt?: string;
         approvedFiledUserNameShort?: string;
+        // Descrição do cargo registrado em cada etapa
+        reportedUserJob?: string;
+        revisedUserJob?: string;
+        disapprovedUserJob?: string;
+        approvedUserJob?: string;
+        approvedFiledUserJob?: string;
+        /** Líder da equipe, impresso no bloco da assinatura. */
+        leaderName?: string;
+        leaderJobCode?: string;
         // Signatures
         signatureLeaderUrl?: string;
         signatureLeaderName?: string;
@@ -480,6 +490,8 @@ export interface VisitReportData {
     team: Array<{
         id: string;
         userName?: string;
+        /** Código do cargo registrado na visita. */
+        jobCode?: string;
         isLeader?: boolean;
         userAvatarUrl?: string;
     }>;
@@ -527,6 +539,8 @@ export interface VisitReportData {
         afterTagDescription?: string;
         beforeTagSubDescription?: string;
         afterTagSubDescription?: string;
+        beforeTagSubLocationCode?: string;
+        afterTagSubLocationCode?: string;
         beforeComments?: string;
         afterComments?: string;
         isMoved?: boolean;
@@ -669,7 +683,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
     const generatedAt = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getFullYear()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 
     // Format team string safely
-    const teamString = (team || []).map(m => m.userName).filter(Boolean).join(', ');
+    const teamString = (team || []).filter(m => m.userName).map(m => nameWithCode(m.userName!, m.jobCode)).join(', ');
     const chatParts = chatMessages.flatMap(splitLongMessage);
 
     return (
@@ -835,6 +849,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                             <View style={{ flexDirection: 'row', gap: 2 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.beforeTagDescription)}</Text>
                                                 <Text style={styles.tdCell}>({fmt(asset.beforeTagSubDescription, 'SEM POSICAO')})</Text>
+                                                {asset.beforeTagSubLocationCode ? <Text style={styles.tdCell}>/ {fmt(asset.beforeTagSubLocationCode)}</Text> : null}
                                             </View>
                                             <View style={{ flexDirection: 'row', gap: 5 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.beforeStatusDescription)}</Text>
@@ -850,6 +865,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                             <View style={{ flexDirection: 'row', gap: 2 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.afterTagDescription)}</Text>
                                                 <Text style={styles.tdCell}>({fmt(asset.afterTagSubDescription, 'SEM POSICAO')})</Text>
+                                                {asset.afterTagSubLocationCode ? <Text style={styles.tdCell}>/ {fmt(asset.afterTagSubLocationCode)}</Text> : null}
                                             </View>
                                             <View style={{ flexDirection: 'row', gap: 5 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.afterStatusDescription)}</Text>
@@ -1012,7 +1028,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
 
                 {/* ── ASSINATURAS (FOOTER - LAST PAGE ONLY) ────────────────── */}
                 <View 
-                    style={{ position: 'absolute', bottom: 125, left: 40, right: 40, paddingVertical: 10, flexDirection: 'row', justifyContent: 'space-around' }} 
+                    style={{ position: 'absolute', bottom: 150, left: 40, right: 40, paddingVertical: 10, flexDirection: 'row', justifyContent: 'space-around' }} 
                     fixed
                     render={({ pageNumber, totalPages }: any) => (
                         pageNumber === totalPages ? (
@@ -1024,6 +1040,8 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                     ) : (
                                         <View style={[styles.signatureImage, { borderBottomWidth: 1, borderBottomColor: C.lightGray }]} />
                                     )}
+                                    {visit.leaderName ? <Text style={styles.signatureName}>{visit.leaderName}</Text> : null}
+                                    {visit.leaderJobCode ? <Text style={styles.signatureName}>{visit.leaderJobCode}</Text> : null}
                                     <Text style={styles.signatureLabel}>Líder da Equipe / Técnico</Text>
                                     {visit.signatureLeaderAt && (
                                         <Text style={styles.signatureDate}>Assinado em: {fmtDate(visit.signatureLeaderAt)} {fmtTime(visit.signatureLeaderAt)}</Text>
@@ -1053,26 +1071,31 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                         <Text style={styles.approvalLabel}>Reportado</Text>
                         <Text style={styles.approvalValue}>{fmtFullDate(visit.reportedAt)}</Text>
                         <Text style={styles.approvalValue}>{fmt(visit.reportedUserNameShort, '')}</Text>
+                        {visit.reportedUserJob ? <Text style={styles.approvalValue}>{visit.reportedUserJob}</Text> : null}
                     </View>
                     <View style={styles.approvalCol}>
                         <Text style={styles.approvalLabel}>Revisado</Text>
                         <Text style={styles.approvalValue}>{fmtFullDate(visit.revisedAt)}</Text>
                         <Text style={styles.approvalValue}>{fmt(visit.revisedUserNameShort, '')}</Text>
+                        {visit.revisedUserJob ? <Text style={styles.approvalValue}>{visit.revisedUserJob}</Text> : null}
                     </View>
                     <View style={styles.approvalCol}>
                         <Text style={styles.approvalLabel}>Rejeitado</Text>
                         <Text style={styles.approvalValue}>{fmtFullDate(visit.disapprovedAt)}</Text>
                         <Text style={styles.approvalValue}>{fmt(visit.disapprovedUserNameShort, '')}</Text>
+                        {visit.disapprovedUserJob ? <Text style={styles.approvalValue}>{visit.disapprovedUserJob}</Text> : null}
                     </View>
                     <View style={styles.approvalCol}>
                         <Text style={styles.approvalLabel}>Aprovado</Text>
                         <Text style={styles.approvalValue}>{fmtFullDate(visit.approvedAt)}</Text>
                         <Text style={styles.approvalValue}>{fmt(visit.approvedUserNameShort, '')}</Text>
+                        {visit.approvedUserJob ? <Text style={styles.approvalValue}>{visit.approvedUserJob}</Text> : null}
                     </View>
                     <View style={styles.approvalCol}>
                         <Text style={styles.approvalLabel}>Arquivado</Text>
                         <Text style={styles.approvalValue}>{fmtFullDate(visit.approvedFiledAt)}</Text>
                         <Text style={styles.approvalValue}>{fmt(visit.approvedFiledUserNameShort, '')}</Text>
+                        {visit.approvedFiledUserJob ? <Text style={styles.approvalValue}>{visit.approvedFiledUserJob}</Text> : null}
                     </View>
                 </View>
 

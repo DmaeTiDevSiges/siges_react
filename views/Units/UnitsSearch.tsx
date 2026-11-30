@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Unit, Client, User } from '../../types';
+import { isOnline, isOfflineSupported } from '../../services/offline/offlineConfig';
+import { filterUnitsByText } from '../../utils/unitTextSearch';
 import { dataService } from '../../services/dataService';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { UnitCardListItem } from '../../components/units/UnitCardListItem';
@@ -379,7 +381,25 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
 
                 const allUnitsMap = new Map();
 
-                if (nearbyEnabled && userLocation) {
+                if (!isOnline() && isOfflineSupported()) {
+                    // Sem internet: tudo sai da lista baixada; sistema, tipo e situação
+                    // são aplicados em `filteredUnits`.
+                    const downloaded = (await dataService.getUnitsForSearch('all')).map(mapRawUnit);
+                    const clientName = (u: Unit) => currentClients.find(c => c.id === u.clientId)?.name;
+                    const named = downloaded.map(u => ({ ...u, clientName: u.clientName || clientName(u) }));
+                    if (nearbyEnabled && userLocation) {
+                        const distances = new Map<string, number>();
+                        named.forEach(u => {
+                            if (u.latitude && u.longitude) {
+                                distances.set(u.id, haversineDistance(userLocation.lat, userLocation.lng, u.latitude, u.longitude));
+                            }
+                        });
+                        named.forEach(u => allUnitsMap.set(u.id, u));
+                        setUnitDistances(distances);
+                    } else {
+                        filterUnitsByText(named, appliedSearch || '').forEach(u => allUnitsMap.set(u.id, u));
+                    }
+                } else if (nearbyEnabled && userLocation) {
                     // Nearby mode: fetch all units with coordinates and calculate distances
                     // (text search is applied client-side in filteredUnits)
                     let statusParam: 'all' | 'active' | 'inactive' = 'active';
@@ -519,16 +539,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
 
         // Apply text search filter when nearby is enabled (search is client-side in nearby mode)
         const textFiltered = nearbyEnabled && appliedSearch && appliedSearch.trim().length > 0
-            ? (() => {
-                const searchNorm = appliedSearch.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                const terms = searchNorm.split(/\s+/).filter(Boolean);
-                return filtered.filter(unit => {
-                    const desc = (unit.descriptionFull || unit.description || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                    const code = (unit.code || '').toLowerCase();
-                    const client = (unit.clientName || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                    return terms.every(term => desc.includes(term) || code.includes(term) || client.includes(term));
-                });
-            })()
+            ? filterUnitsByText(filtered, appliedSearch)
             : filtered;
 
         // Filter by proximity radius when nearby is enabled

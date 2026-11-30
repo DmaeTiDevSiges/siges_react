@@ -16,6 +16,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { getBrazilDateInputValue } from '../../utils/formatters';
 import { ordersService } from './ordersService';
 import { sortColumnsByLeaderName } from './dailyScheduleSort';
+import type { ShiftType, TeamDayAvailabilityRow } from './dailyScheduleAvailability';
 
 export const DAILY_SCHEDULE_STATUS = {
     NOT_PROGRAMMED: 1,
@@ -68,6 +69,16 @@ export interface DailyScheduleTeam {
     leaderId: string;
     leaderName: string;
     leaderAvatarUrl?: string;
+    /** Demais usuários ativos da equipe (todos menos o líder da coluna), por nome. */
+    members?: DailyScheduleTeamMember[];
+}
+
+export interface DailyScheduleTeamMember {
+    id: string;
+    name: string;
+    avatarUrl?: string;
+    /** Líder (co-líder da equipe) não é arrastável. */
+    isLeader?: boolean;
 }
 
 export const scheduleColumnId = (teamId: string, leaderId?: string) => `${teamId}:${leaderId || ''}`;
@@ -215,18 +226,34 @@ export const dailyScheduleService = {
         if (error) throw error;
         if (!teams || teams.length === 0) return [];
 
-        const { data: leaders, error: leadersError } = await supabase
+        const { data: users, error: usersError } = await supabase
             .from('users')
-            .select('id, team_id, name_short, name_full, img_file_path, img_file_name')
-            .eq('is_team_leader', true)
+            .select('id, team_id, is_team_leader, name_short, name_full, img_file_path, img_file_name')
             .eq('status_id', 2)
             .in('team_id', teams.map((t: any) => t.id))
             .order('name_short');
-        if (leadersError) throw leadersError;
+        if (usersError) throw usersError;
+
+        const avatarOf = (user: any): string | undefined => user.img_file_name
+            ? getPublicImageUrl(user.img_file_path, user.img_file_name, { width: 100, height: 100, resize: 'cover' })
+            : undefined;
+
+        const membersByTeam = new Map<string, DailyScheduleTeamMember[]>();
+        for (const user of users || []) {
+            const key = user.team_id?.toString();
+            if (!key) continue;
+            membersByTeam.set(key, [...(membersByTeam.get(key) || []), {
+                id: user.id.toString(),
+                name: user.name_short || user.name_full || 'Sem nome',
+                avatarUrl: avatarOf(user),
+                isLeader: !!user.is_team_leader,
+            }]);
+        }
+        const leaders = (users || []).filter((u: any) => u.is_team_leader);
 
         // Todos os líderes ativos de cada equipe (já em ordem de nome).
         const leadersByTeam = new Map<string, any[]>();
-        for (const leader of leaders || []) {
+        for (const leader of leaders) {
             const key = leader.team_id?.toString();
             if (!key) continue;
             leadersByTeam.set(key, [...(leadersByTeam.get(key) || []), leader]);
@@ -251,9 +278,8 @@ export const dailyScheduleService = {
                     parentId: parentColumn && parentColumn !== id ? parentColumn : undefined,
                     leaderId,
                     leaderName: leader.name_short || leader.name_full || 'Líder',
-                    leaderAvatarUrl: leader.img_file_name
-                        ? getPublicImageUrl(leader.img_file_path, leader.img_file_name, { width: 100, height: 100, resize: 'cover' })
-                        : undefined,
+                    leaderAvatarUrl: avatarOf(leader),
+                    members: (membersByTeam.get(teamId) || []).filter(m => m.id !== leaderId),
                 };
             });
         });
@@ -570,6 +596,48 @@ export const dailyScheduleService = {
     },
 
     /** Avaliação → Autorizada para a equipe/líder da coluna. Falha se a OS já saiu de Avaliação. */
+    /** Empresta o membro para outra equipe (migration 20261212; guarda a equipe de origem). */
+    async moveMember(userId: string, teamId: string): Promise<void> {
+        const { error } = await supabase.rpc('fn_orders_daily_schedule_move_member', {
+            p_user_id: Number(userId),
+            p_team_id: Number(teamId),
+        });
+        if (error) {
+            // PGRST202: função ainda não existe no banco.
+            if (error.code === 'PGRST202') throw new Error('Aplique a migration 20261212 para mover membros.');
+            throw new Error(error.message);
+        }
+        teamsCache.clear();
+    },
+
+    /** Turnos do dia por equipe avaliável do departamento (migration 20261213). */
+    async getTeamsAvailability(departmentId: string, date: string): Promise<TeamDayAvailabilityRow[]> {
+        const { data, error } = await supabase.rpc('fn_orders_daily_schedule_availability', {
+            p_department_id: Number(departmentId),
+            p_date: date,
+        });
+        if (error) throw new Error(error.message);
+        return (data || []).map((row: any) => ({
+            teamId: String(row.team_id),
+            shifts: row.shift_types || [],
+            monthFilled: !!row.month_filled,
+        }));
+    },
+
+    /** Liga/desliga um turno da equipe no calendário (migration 20261214). */
+    async setTeamShift(teamId: string, date: string, shift: ShiftType, active: boolean): Promise<void> {
+        const { error } = await supabase.rpc('fn_orders_daily_schedule_set_shift', {
+            p_team_id: Number(teamId),
+            p_date: date,
+            p_shift_type: shift,
+            p_active: active,
+        });
+        if (error) {
+            if (error.code === 'PGRST202') throw new Error('Aplique a migration 20261214 para alterar turnos.');
+            throw new Error(error.message);
+        }
+    },
+
     async authorizeToTeam(orderId: string, team: DailyScheduleTeam, planId?: string): Promise<void> {
         await ordersService.authorizeOrder(orderId, team.teamId, planId, team.leaderId, DAILY_SCHEDULE_STATUS.EVALUATION);
     },

@@ -448,3 +448,24 @@ describe('equipe offline', () => {
         expect(spec.entityKey(['70', '12'])).toBe(OFFLINE_FLOW_OPS.addTeamMember.entityKey(['70', '12']));
     });
 });
+
+describe('localização do ativo sem internet', () => {
+    it('incluir ativo copia a localização do catálogo em origem e destino', async () => {
+        const store = createMemoryStore();
+        await store.put(OFFLINE_COLLECTIONS.catalog, 'assets:unit:13', [{ id: '501', code: 'MTR-01', tagSubLocationId: '1', tagSubLocationCode: 'SUC' }]);
+        const args = await OFFLINE_FLOW_OPS.addAssetToOrderVisit.prepareArgs!(['70', '501', '3']);
+        await OFFLINE_FLOW_OPS.addAssetToOrderVisit.applyLocal(ctxOf(store), args);
+        const [item] = await read(store, 'getOrderVisitAssets', ['70']);
+        expect(item).toMatchObject({
+            beforeTagSubLocationId: '1', afterTagSubLocationId: '1',
+            beforeTagSubLocationCode: 'SUC', afterTagSubLocationCode: 'SUC',
+        });
+    });
+
+    it('a escolha feita na movimentação aparece no relatório em cache', async () => {
+        const store = createMemoryStore();
+        await put(store, 'getOrderVisitAssetById', ['7'], { id: '7', ovId: '70' });
+        await OFFLINE_OPS.updateOrderVisitAsset.applyLocal(ctxOf(store), ['7', { after_tag_sub_location_id: 2 }]);
+        expect(await read(store, 'getOrderVisitAssetById', ['7'])).toMatchObject({ afterTagSubLocationId: '2' });
+    });
+});

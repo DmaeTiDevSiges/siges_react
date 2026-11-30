@@ -8,6 +8,8 @@ import { urlsToBase64, getLogoBase64, addWhiteBackgroundToImage } from '../../ut
 import { imgproxyService } from '../../services/media/imgproxyService';
 import { PDFButton } from '../ui/PDFButton';
 import { buildReportChat } from '../../utils/visitReportChat';
+import { buildVisitReportJobs } from '../../utils/visitReportJobs';
+import { loadJobDirectory } from '../../services/companies/jobDirectory';
 import { HiOutlineDotsCircleHorizontal } from 'react-icons/hi';
 
 
@@ -63,6 +65,7 @@ export const BatchVisitReportPDFButton = ({
 
         try {
             const logoBase64 = await getLogoBase64();
+            const jobDirectory = await loadJobDirectory();
             const reportsData: VisitReportData[] = [];
 
             // Ordenar as visitas em ordem crescente do início da visita (ovStartedAt), com fallback para a data de criação (ovCreatedAt) e ID
@@ -83,7 +86,7 @@ export const BatchVisitReportPDFButton = ({
                 toast.loading(`Processando visita ${i + 1}/${sortedVisits.length}: ${visitItem.ovMask || visitId}`, { id: toastId });
 
                 // Fetch data for this specific visit
-                const [visit, team, vehicles, assets, services, allActivities, allMaterials, chat] = await Promise.all([
+                const [visit, team, vehicles, assets, services, allActivities, allMaterials, chat, approvals] = await Promise.all([
                     dataService.getActiveOrderVisit(visitId),
                     dataService.getOrderVisitTeam(visitId),
                     dataService.getOrderVisitVehicles(visitId),
@@ -92,6 +95,8 @@ export const BatchVisitReportPDFButton = ({
                     dataService.getOrderVisitAssetsActivitiesByVisit(visitId),
                     dataService.getOrderVisitAssetsMaterialsByVisit(visitId),
                     dataService.getVisitChatMessages(visitId).catch(() => []),
+                    // Sem a leitura o quadro de aprovações sai sem cargos.
+                    dataService.getOrderVisitApprovalJobs(visitId).catch(() => null),
                 ]);
 
                 if (!visit) continue;
@@ -188,6 +193,8 @@ export const BatchVisitReportPDFButton = ({
                     materials: materialsByAssetId[a.id] || []
                 }));
 
+                const jobs = buildVisitReportJobs({ visit, team: team || [], approvals, directory: jobDirectory });
+
                 const reportData: VisitReportData = {
                     chatMessages: buildReportChat(chat),
                     visit: {
@@ -202,8 +209,11 @@ export const BatchVisitReportPDFButton = ({
                         signatureLeaderName: visit.ovSignatureLeaderName,
                         signatureRequesterUrl: visit.ovSignatureRequesterPath,
                         signatureRequesterName: visit.ovSignatureRequesterName,
+                        ...jobs.approvals,
+                        leaderName: jobs.leader.signerName,
+                        leaderJobCode: jobs.leader.signerJobCode,
                     },
-                    team: team || [],
+                    team: jobs.team,
                     vehicles: vehicles || [],
                     services: services || [],
                 assets: assetsWithDetails.map(a => ({

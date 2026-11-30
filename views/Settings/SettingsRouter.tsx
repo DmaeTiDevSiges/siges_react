@@ -12,7 +12,7 @@ import React from 'react';
 import { AppSettings } from './AppSettings';
 import {
   SystemsList, SystemForm,
-  UnitTypesList, UnitTypeForm,
+  UnitTypesList, UnitTypeForm, UnitDocumentTypesList,
   ClientsList, ClientDetails, ClientForm,
   UnitsList, UnitForm, UnitDetails, UnitStructure,
   UnitAssetTagAvailableForm, UnitAssetTagAvailableDetails,
@@ -31,6 +31,7 @@ import {
   AssetTypeAttributesScreen, AssetAttributesBrandsScreen,
   AssetTagsList, AssetTagForm,
   AssetTagSubsList, AssetTagSubForm,
+  AssetTagSubLocationsList, AssetTagSubLocationForm,
   TechnicalManualsList, TechnicalManualForm, TechnicalManualDetails,
   AssetLoanChecklistTypesList, AssetLoanChecklistTypeForm,
   LoansChecklistsList, LoansChecklistForm,
@@ -38,9 +39,9 @@ import {
   AuditLogList,
   AuditTablesConfig,
   VehicleCostTypesList,
+  CompanyJobsList,
   AIKnowledgeAdmin,
   AllUsersList,
-  UserViewScreen,
   ProfilePermissionsScreen,
   RouteManagementScreen, RouteFormScreen,
   MaintenancePlansScreen,
@@ -60,6 +61,7 @@ type System = import('../../types').System;
 type UnitType = import('../../types').UnitType;
 type Route = import('../../types').Route;
 type AssetTagSub_ = import('../../types').AssetTagSub;
+type AssetTagSubLocation_ = import('../../types').AssetTagSubLocation;
 
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { Loading } from '../../components/ui/Loading';
@@ -88,6 +90,7 @@ const ProfilePermissionsGate: React.FC<ProfilePermissionsGateProps> = ({ childre
   return <>{children}</>;
 };
 
+/** Gate de super admin (auditoria de tabelas e cargos). */
 interface AuditTablesConfigGateProps {
   currentUser: User | null;
   children: React.ReactNode;
@@ -232,6 +235,10 @@ export interface SettingsRouterContext {
   selectedAssetTagSub: AssetTagSub_ | null;
   handleAssetTagSubSelect: (sub: AssetTagSub_) => void;
   handleSaveAssetTagSub: (sub: Partial<AssetTagSub_>) => Promise<void>;
+  // AssetTagSubLocations
+  selectedAssetTagSubLocation: AssetTagSubLocation_ | null;
+  handleAssetTagSubLocationSelect: (item: AssetTagSubLocation_) => void;
+  handleSaveAssetTagSubLocation: (item: Partial<AssetTagSubLocation_>) => Promise<void>;
 
   // TechnicalManuals
   selectedTechnicalManual: TechnicalManual | null;
@@ -246,7 +253,7 @@ export interface SettingsRouterContext {
   selectedLoansChecklist: LoansChecklist | null;
   setSelectedLoansChecklist: (item: any) => void;
 
-  // Users (all-users / user-details)
+  // Users (all-users)
   selectedUser: User | null;
   setSelectedUser: (u: User | null) => void;
   setSelectedCompany?: (c: any) => void;
@@ -270,7 +277,7 @@ interface SettingsRouterProps {
 export const SETTINGS_SCREENS = new Set([
   'settings', 'ai-admin',
   'systems', 'system-form', 'system-edit',
-  'unit-types', 'unit-type-form', 'unit-type-edit',
+  'unit-types', 'unit-type-form', 'unit-type-edit', 'unit-document-types',
   'clients', 'client-details', 'client-form', 'client-edit',
   'client-units', 'client-unit-form', 'client-unit-edit',
   'unit-details', 'unit-structure', 'unit-asset-tag-available', 'unit-asset-tag-details',
@@ -289,6 +296,7 @@ export const SETTINGS_SCREENS = new Set([
   'asset-type-attributes', 'asset-attributes-brands',
   'asset-tags', 'asset-tag-form', 'asset-tag-edit',
   'asset-tag-subs', 'asset-tag-sub-form', 'asset-tag-sub-edit',
+  'asset-tag-sub-locations', 'asset-tag-sub-location-form', 'asset-tag-sub-location-edit',
   'technical-manuals', 'technical-manual-form', 'technical-manual-edit', 'technical-manual-details',
   'asset-loan-checklist-types', 'asset-loan-checklist-type-form', 'asset-loan-checklist-type-edit',
   'loans-checklists', 'loans-checklist-form', 'loans-checklist-edit',
@@ -297,7 +305,8 @@ export const SETTINGS_SCREENS = new Set([
   'audit-log',
   'audit-config',
   'vehicle-cost-types',
-  'all-users', 'user-details',
+  'company-jobs',
+  'all-users',
   'profile-permissions',
   'route-management', 'route-form', 'route-edit',
   'maintenance-plans', 'maintenance-plan-form', 'maintenance-plan-edit', 'maintenance-plan-details',
@@ -325,6 +334,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
     selectedAssetPriority, handleAssetPrioritySelect, handleSaveAssetPriority,
     selectedAssetTag, handleAssetTagSelect, handleSaveAssetTag,
     selectedAssetTagSub, handleAssetTagSubSelect, handleSaveAssetTagSub,
+    selectedAssetTagSubLocation, handleAssetTagSubLocationSelect, handleSaveAssetTagSubLocation,
     selectedTechnicalManual, handleTechnicalManualSelect, handleSaveTechnicalManual,
     handleDeleteTechnicalManual, handleAssetSelect,
     selectedChecklistType, setSelectedChecklistType,
@@ -361,6 +371,9 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
       return selectedUnitType
         ? <UnitTypeForm initialUnitType={selectedUnitType} onSave={handleSaveUnitType} onCancel={() => nav('unit-types')} />
         : null;
+
+    case 'unit-document-types':
+      return <UnitDocumentTypesList />;
 
     // ── Clientes ─────────────────────────────────────────────────────────────
     case 'clients':
@@ -590,6 +603,16 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
         ? <AssetTagSubForm initialTagSub={selectedAssetTagSub} onSave={handleSaveAssetTagSub} onCancel={handleBack} />
         : null;
 
+    // ── Localizações ──────────────────────────────────────────────────────────
+    case 'asset-tag-sub-locations':
+      return <AssetTagSubLocationsList onAdd={() => nav('asset-tag-sub-location-form')} onSelect={handleAssetTagSubLocationSelect} />;
+    case 'asset-tag-sub-location-form':
+      return <AssetTagSubLocationForm onSave={handleSaveAssetTagSubLocation} onCancel={handleBack} />;
+    case 'asset-tag-sub-location-edit':
+      return selectedAssetTagSubLocation
+        ? <AssetTagSubLocationForm initialItem={selectedAssetTagSubLocation} onSave={handleSaveAssetTagSubLocation} onCancel={handleBack} />
+        : null;
+
     // ── Manuais Técnicos ──────────────────────────────────────────────────────
     case 'technical-manuals':
       return <TechnicalManualsList onAdd={() => nav('technical-manual-form')} onSelect={handleTechnicalManualSelect} />;
@@ -667,6 +690,12 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
       );
 
     // ── Tipos de custo veicular (rateio de aluguel) ──────────────────────────
+    case 'company-jobs':
+      return (
+        <AuditTablesConfigGate currentUser={currentUser} onForbidden={() => nav('settings')}>
+          <CompanyJobsList />
+        </AuditTablesConfigGate>
+      );
     case 'vehicle-cost-types':
       return <VehicleCostTypesList onBack={handleBack} />;
 
@@ -676,8 +705,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
         <AllUsersList
           onSelectUser={async (user) => {
             setSelectedUser(user);
-            localStorage.setItem('last_screen_before_profile', 'all-users');
-            nav('user-details');
+            nav('profile');
           }}
           onAddUser={
             currentUser?.companyId && currentUser.companyId !== '1'
@@ -690,16 +718,6 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
           currentUser={currentUser}
         />
       );
-    case 'user-details':
-      return selectedUser
-        ? (
-          <UserViewScreen
-            user={selectedUser}
-            onBack={() => { nav('all-users'); setSelectedUser(null); }}
-            onEdit={(user) => { setSelectedUser(user); nav('profile'); }}
-          />
-        )
-        : null;
 
     // ── Permissões de Perfil ──────────────────────────────────────────────────
     case 'profile-permissions':

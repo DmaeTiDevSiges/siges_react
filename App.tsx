@@ -18,7 +18,7 @@ import { LocationDisclosureModal } from './components/permissions/LocationDisclo
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
-import { hasHeaderBack } from './app/screenBack';
+import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
 import { fromLocation, showIdsInUrl, toPath, toUrl, type Selection } from './app/screenRoutes';
 import { useRouteEntity } from './hooks/useRouteEntity';
 import { useScreenHistory } from './hooks/useScreenHistory';
@@ -32,7 +32,8 @@ import { SettingsRouter, SETTINGS_SCREENS } from './views/Settings/SettingsRoute
 import { LoginScreen } from './views/Users/LoginScreen';
 import { Toaster, toast } from 'sonner';
 import { consumeReloadNotice, markReload, setDiagnosticsScreen } from './services/core/clientDiagnosticsService';
-import { Company, Client, Department, Team, User, Priority, OrderType, OrderSubType, OrderPlan, OrderObject, Contract, AssetType, AssetStatus, AssetPriority, AssetTag, AssetTagSub, Asset, UserNotification, Order, OrderVisit, OrderVisitAssetView } from './types';
+import { queryClient } from './services/core/queryClient';
+import { Company, Client, Department, Team, User, Priority, OrderType, OrderSubType, OrderPlan, OrderObject, Contract, AssetType, AssetStatus, AssetPriority, AssetTag, AssetTagSub, AssetTagSubLocation, Asset, UserNotification, Order, OrderVisit, OrderVisitAssetView } from './types';
 import {
   CompaniesList,
   CompanyDetails,
@@ -100,6 +101,7 @@ import {
 import { GrantDashboardScreen } from './views/Dashboards/DashboardGrantScreen';
 import { useLocationTracker } from './hooks/useLocationTracker';
 import { useKeyboard } from './hooks/useKeyboard';
+import { useConnectivityToasts } from './hooks/useConnectivityToasts';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { useShiftMonitor } from './hooks/useShiftMonitor';
@@ -109,10 +111,10 @@ import { GamificationBadge } from './components/ui/GamificationBadge';
 import { GamificationHistoryModal } from './components/ui/GamificationHistoryModal';
 
 
-type Screen = 'ss-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-details' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-available' | 'unit-asset-tag-details' | 'activities'
+type Screen = 'ss-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-available' | 'unit-asset-tag-details' | 'activities'
   | 'asset-loan-checklist-types' | 'asset-loan-checklist-type-form' | 'asset-loan-checklist-type-edit'
   | 'loans-checklists' | 'loans-checklist-form' | 'loans-checklist-edit'
-  | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
+  | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-locations' | 'asset-tag-sub-location-form' | 'asset-tag-sub-location-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'company-jobs' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
 
 import { ActionIcon } from './components/ui/ActionIcon';
 import { imgproxyService } from './services/media/imgproxyService';
@@ -210,27 +212,9 @@ const AppContent: React.FC = () => {
   const { isConnected, connectionType } = useNetworkStatus();
   const { dataQualityStatus, isDataQualityMonitoring } = useCombinedNetwork();
   const { shouldShowQualityWarning, shouldShowStabilityWarning, shouldShowLatencyWarning } = useQualityNotifications();
-  const networkStatusRef = React.useRef<{ isConnected: boolean; connectionType: string | null }>({ isConnected: true, connectionType: null });
   const dataQualityRef = React.useRef(dataQualityStatus);
 
-  useEffect(() => {
-    const prevConnected = networkStatusRef.current.isConnected;
-    networkStatusRef.current = { isConnected, connectionType: connectionType || null };
-
-    if (!isConnected && prevConnected) {
-      // Transitioned from connected to disconnected
-      toast.error('⚠️ Sem conexão de internet', {
-        description: 'Verifique sua conexão WiFi ou dados móveis',
-        duration: 5000,
-      });
-    } else if (isConnected && !prevConnected) {
-      // Transitioned from disconnected to connected
-      const connTypeLabel = connectionType ? ` via ${connectionType.toUpperCase()}` : '';
-      toast.success('✅ Conectado novamente' + connTypeLabel, {
-        duration: 3000,
-      });
-    }
-  }, [isConnected, connectionType]);
+  useConnectivityToasts(isConnected, connectionType);
 
   // Monitor data quality and show notifications
   useEffect(() => {
@@ -277,6 +261,7 @@ const AppContent: React.FC = () => {
         } else if (path.includes('/asset')) {
           setCurrentScreen('assets-search');
         } else if (path.includes('/profile')) {
+          setSelectedUser(null);
           setCurrentScreen('profile');
         }
       } catch (e) {
@@ -498,6 +483,8 @@ const AppContent: React.FC = () => {
   const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  // Perfil aberto pela aba Usuários da empresa (o voltar retorna para ela).
+  const [profileFromCompany, setProfileFromCompany] = useState(false);
   const [selectedSystem, setSelectedSystem] = useState<import('./types').System | null>(null);
   const [selectedUnitType, setSelectedUnitType] = useState<import('./types').UnitType | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<import('./types').Route | null>(null);
@@ -517,6 +504,7 @@ const AppContent: React.FC = () => {
   const [selectedAssetPriority, setSelectedAssetPriority] = useState<AssetPriority | null>(null);
   const [selectedAssetTag, setSelectedAssetTag] = useState<AssetTag | null>(null);
   const [selectedAssetTagSub, setSelectedAssetTagSub] = useState<AssetTagSub | null>(null);
+  const [selectedAssetTagSubLocation, setSelectedAssetTagSubLocation] = useState<AssetTagSubLocation | null>(null);
   const [selectedTechnicalManual, setSelectedTechnicalManual] = useState<import('./types').TechnicalManual | null>(null);
   const [selectedChecklistType, setSelectedChecklistType] = useState<import('./types').AssetLoanChecklistType | null>(null);
   const [selectedLoansChecklist, setSelectedLoansChecklist] = useState<import('./types').LoansChecklist | null>(null);
@@ -727,6 +715,11 @@ const AppContent: React.FC = () => {
   };
 
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
+
+  // Passou pela lista geral de usuários: o Perfil deixa de ter vindo da empresa.
+  useEffect(() => {
+    if (currentScreen === 'all-users') setProfileFromCompany(false);
+  }, [currentScreen]);
 
   const handleCompanySelect = (company: Company) => {
     routeCompany.cancel();
@@ -1040,6 +1033,7 @@ const AppContent: React.FC = () => {
       setCurrentScreen('order-visit-execute');
     } else if (notification.type === 'profile_photo_rejected') {
       // Aviso da revisão de fotos (Ajustes → Usuários): abre o perfil para trocar a foto
+      setSelectedUser(null);
       handleMainTabChange('profile');
     } else if (
       (notification.type === 'Compra Aprovada' || notification.type === 'Compra Cancelada' || notification.type === 'Compra Concluída') &&
@@ -1371,6 +1365,25 @@ const AppContent: React.FC = () => {
     }
   };
 
+  const handleAssetTagSubLocationSelect = (item: AssetTagSubLocation) => {
+    setSelectedAssetTagSubLocation(item);
+    setCurrentScreen('asset-tag-sub-location-edit');
+  };
+
+  const handleSaveAssetTagSubLocation = async (item: Partial<AssetTagSubLocation>) => {
+    try {
+      if (selectedAssetTagSubLocation?.id && currentScreen === 'asset-tag-sub-location-edit') {
+        await dataService.updateAssetTagSubLocation(selectedAssetTagSubLocation.id, item);
+      } else {
+        await dataService.createAssetTagSubLocation(item as Omit<AssetTagSubLocation, 'id'>);
+      }
+      setCurrentScreen('asset-tag-sub-locations');
+    } catch (error) {
+      console.error("Error saving asset tag sub location", error);
+      toast.error("Erro ao salvar localização");
+    }
+  };
+
   const handleTechnicalManualSelect = (tm: import('./types').TechnicalManual) => {
     routeManual.cancel();
     setSelectedTechnicalManual(tm);
@@ -1405,6 +1418,18 @@ const AppContent: React.FC = () => {
     }
   };
 
+  // Voltar do Perfil: o mesmo para a seta da tela, o salvar e o voltar do Android.
+  const leaveProfile = () => {
+    const target = profileBackTarget(!!selectedUser, profileFromCompany);
+    if (!target) {
+      handleMainTabChange(localStorage.getItem('last_main_tab') || 'dashboard');
+      return;
+    }
+    // Saindo do perfil consultado, o usuário deixa de estar selecionado.
+    setSelectedUser(null);
+    setCurrentScreen(target);
+  };
+
   const handleBack = () => {
     if (currentScreen === 'company-details' || currentScreen === 'company-form') {
       setCurrentScreen('companies');
@@ -1418,21 +1443,23 @@ const AppContent: React.FC = () => {
       setCurrentScreen('team-details');
     } else if (currentScreen === 'department-edit') {
       setCurrentScreen('department-details');
-    } else if (currentScreen === 'user-form' || currentScreen === 'user-details') {
-      setCurrentScreen('all-users');
+    } else if (currentScreen === 'user-form') {
+      setCurrentScreen(userFormBackTarget(selectedCompany));
       setSelectedUser(null);
     } else if (currentScreen === 'client-details' || currentScreen === 'client-form') {
       setCurrentScreen('clients');
     } else if (currentScreen === 'client-edit') {
       setCurrentScreen('client-details');
-    } else if (currentScreen === 'profile' || currentScreen === 'settings') {
+    } else if (currentScreen === 'profile') {
+      leaveProfile();
+    } else if (currentScreen === 'settings') {
       const lastTab = localStorage.getItem('last_main_tab') || 'dashboard';
       handleMainTabChange(lastTab);
     } else if (currentScreen === 'systems') {
       setCurrentScreen('settings');
     } else if (currentScreen === 'system-form' || currentScreen === 'system-edit') {
       setCurrentScreen('systems');
-    } else if (currentScreen === 'unit-types') {
+    } else if (currentScreen === 'unit-types' || currentScreen === 'unit-document-types') {
       setCurrentScreen('settings');
     } else if (currentScreen === 'unit-type-form' || currentScreen === 'unit-type-edit') {
       setCurrentScreen('unit-types');
@@ -1448,6 +1475,10 @@ const AppContent: React.FC = () => {
       setCurrentScreen('settings');
     } else if (currentScreen === 'asset-tag-sub-form' || currentScreen === 'asset-tag-sub-edit') {
       setCurrentScreen('asset-tag-subs');
+    } else if (currentScreen === 'asset-tag-sub-locations') {
+      setCurrentScreen('settings');
+    } else if (currentScreen === 'asset-tag-sub-location-form' || currentScreen === 'asset-tag-sub-location-edit') {
+      setCurrentScreen('asset-tag-sub-locations');
     } else if (currentScreen === 'technical-manuals') {
       setCurrentScreen('settings');
     } else if (currentScreen === 'technical-manual-form' || currentScreen === 'technical-manual-edit') {
@@ -1473,6 +1504,8 @@ const AppContent: React.FC = () => {
     } else if (currentScreen === 'audit-log') {
       setCurrentScreen('settings');
     } else if (currentScreen === 'audit-config' || currentScreen === 'settings-api-guaibaflow') {
+      setCurrentScreen('settings');
+    } else if (currentScreen === 'company-jobs') {
       setCurrentScreen('settings');
     } else if (currentScreen === 'vehicle-cost-types') {
       setCurrentScreen('settings');
@@ -1839,6 +1872,7 @@ const AppContent: React.FC = () => {
 
   const handleUserSelect = (user: User) => {
     setSelectedUser(user);
+    setProfileFromCompany(true);
     setCurrentScreen('profile');
   };
 
@@ -2265,6 +2299,7 @@ const AppContent: React.FC = () => {
             selectedAssetPriority, handleAssetPrioritySelect, handleSaveAssetPriority,
             selectedAssetTag, handleAssetTagSelect, handleSaveAssetTag,
             selectedAssetTagSub, handleAssetTagSubSelect, handleSaveAssetTagSub,
+            selectedAssetTagSubLocation, handleAssetTagSubLocationSelect, handleSaveAssetTagSubLocation,
             selectedTechnicalManual, handleTechnicalManualSelect, handleSaveTechnicalManual, handleDeleteTechnicalManual, handleAssetSelect,
             selectedChecklistType, setSelectedChecklistType,
             selectedLoansChecklist, setSelectedLoansChecklist,
@@ -2546,6 +2581,7 @@ const AppContent: React.FC = () => {
             onSelectUser={handleUserSelect}
             onSelectContract={handleContractSelect}
             onAddContract={() => setCurrentScreen('contract-form')}
+            canManageJobs={currentUser?.isAdminSuper === true}
           />
         ) : null;
       case 'company-form':
@@ -2632,28 +2668,18 @@ const AppContent: React.FC = () => {
             onCancel={() => setCurrentScreen('team-details')}
           />
         ) : null;
-      case 'user-form': {
-        const fromAllUsers = selectedCompany && !selectedCompany.name;
+      case 'user-form':
         return selectedCompany ? (
           <UserForm
             companyId={selectedCompany.id}
-            onSave={() => setCurrentScreen(fromAllUsers ? 'all-users' : 'company-details')}
-            onCancel={() => setCurrentScreen(fromAllUsers ? 'all-users' : 'company-details')}
+            onSave={() => setCurrentScreen(userFormBackTarget(selectedCompany))}
+            onCancel={() => setCurrentScreen(userFormBackTarget(selectedCompany))}
           />
         ) : null;
-      }
       case 'profile':
         return <ProfileScreen
           user={selectedUser || (currentUser as User)}
-          onBack={() => {
-            if (selectedUser) {
-              // Se vier do fluxo de consulta, volta para consulta
-              setCurrentScreen('user-details');
-            } else {
-              const lastTab = localStorage.getItem('last_main_tab') || 'dashboard';
-              handleMainTabChange(lastTab);
-            }
-          }}
+          onBack={leaveProfile}
           onThemeToggle={toggleTheme}
           isDarkMode={theme === 'dark'}
           onUserUpdate={(updatedUser) => {
@@ -2664,6 +2690,7 @@ const AppContent: React.FC = () => {
             }
           }}
           onStatusChange={handleUserStatusChange}
+          viewingOtherUser={isViewingOtherUser(selectedUser, currentUser)}
         />;
       case 'app-notices':
         return <AppNoticesList onBack={handleBack} />;
@@ -3195,13 +3222,13 @@ const AppContent: React.FC = () => {
       case 'department-edit': return 'Editar Departamento';
       case 'user-form': return 'Novo Usuário';
       case 'all-users': return 'Usuários';
-      case 'user-details': return 'Detalhes do Usuário';
       case 'profile': return 'Perfil';
       case 'settings': return 'Ajustes';
       case 'systems': return 'Sistemas / Sub-sistemas';
       case 'system-form': return 'Novo Sistema';
       case 'system-edit': return 'Editar Sistema';
       case 'unit-types': return 'Tipos / Sub-tipos';
+      case 'unit-document-types': return 'Tipos de Documento';
       case 'unit-type-form': return 'Novo Tipo';
       case 'unit-type-edit': return 'Editar Tipo';
       case 'clients': return 'Clientes';
@@ -3270,6 +3297,9 @@ const AppContent: React.FC = () => {
       case 'asset-tag-subs': return 'Posições';
       case 'asset-tag-sub-form': return 'Nova Posição';
       case 'asset-tag-sub-edit': return 'Editar Posição';
+      case 'asset-tag-sub-locations': return 'Localizações';
+      case 'asset-tag-sub-location-form': return 'Nova Localização';
+      case 'asset-tag-sub-location-edit': return 'Editar Localização';
       case 'technical-manuals': return 'Manuais';
       case 'technical-manual-form': return 'Novo Manual';
       case 'technical-manual-edit': return 'Editar Manual';
@@ -3308,6 +3338,7 @@ const AppContent: React.FC = () => {
       case 'audit-config': return 'Tabelas auditadas';
       case 'settings-api-guaibaflow': return 'API GuaibaFlow';
       case 'tools': return 'Ferramentas';
+      case 'company-jobs': return 'Cargos';
       case 'vehicle-cost-types': return 'Tipos de Custo Veicular';
       case 'rental-contracts': return 'Gestão Transportes';
       case 'rental-apportionment': return 'Gestão Transportes';
@@ -3679,6 +3710,7 @@ const AppContent: React.FC = () => {
               currentScreen={currentScreen as string}
               onProfileClick={() => {
                 localStorage.setItem('last_main_tab', activeTab);
+                setSelectedUser(null);
                 setCurrentScreen('profile');
                 setActiveTab('profile');
               }}
@@ -3794,6 +3826,7 @@ const AppContent: React.FC = () => {
                 dismissAlert(showShiftAlert.type);
                 toast.success(showShiftAlert.type === 'START' ? 'Você está online!' : 'Check-out realizado com sucesso.');
                 if (showShiftAlert.type !== 'START') {
+                  setSelectedUser(null);
                   setCurrentScreen('profile');
                 }
               } catch (e) {
@@ -3824,32 +3857,22 @@ const AppContent: React.FC = () => {
         {sessionStorage.getItem('is_impersonating') === 'true' && (
           <button
             onClick={async () => {
-              try {
-                // 1. Restore original password before switching back
-                const impersonatedUuid = sessionStorage.getItem('impersonated_user_uuid');
-                if (impersonatedUuid) {
-                  const { apiN8nService } = await import('./services/core/apiN8nService');
-                  await apiN8nService.restorePassword(impersonatedUuid);
-                }
-              } catch (e) {
-                console.error('Erro ao restaurar senha:', e);
-                // Continue even if restore fails — admin can reset password manually
-              }
-
-              // 2. Restore admin session
               const adminToken = sessionStorage.getItem('admin_access_token');
               const adminRefresh = sessionStorage.getItem('admin_refresh_token');
-              if (adminToken && adminRefresh) {
+              try {
+                // 1. Volta para a sessão do admin
+                await dataService.exitImpersonation(adminToken!, adminRefresh!);
+              } catch (e) {
+                console.error('Erro ao sair da conta do usuário:', e);
+                // Sem a sessão do admin, encerra a sessão local para não ficar na conta do usuário
                 const { supabase } = await import('./services/core/supabase');
-                await supabase.auth.setSession({
-                  access_token: adminToken,
-                  refresh_token: adminRefresh,
-                });
+                await supabase.auth.signOut({ scope: 'local' });
+                queryClient.clear();
+                window.alert('Não foi possível voltar à sua conta. Entre novamente.');
               }
 
-              // 3. Clean up
+              // 2. Clean up
               sessionStorage.removeItem('is_impersonating');
-              sessionStorage.removeItem('impersonated_user_uuid');
               sessionStorage.removeItem('admin_access_token');
               sessionStorage.removeItem('admin_refresh_token');
               markReload('impersonation_end');

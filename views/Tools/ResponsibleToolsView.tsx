@@ -75,7 +75,7 @@ export const ResponsibleToolsView: React.FC = () => {
                             )}
                             <p className="font-semibold text-slate-800 dark:text-white text-sm">{userName}</p>
                             <span className="ml-auto text-xs text-slate-400 dark:text-slate-500 mr-2">{items.length} ferramenta(s)</span>
-                            <ResponsibleToolsPDFButton userName={userName} items={items} />
+                            <ResponsibleToolsPDFButton userId={userId} userName={userName} items={items} />
                         </div>
                         {/* Tool Items */}
                         {items.map(ut => (

@@ -51,6 +51,13 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                                 subtitle="Gerenciar posições (Asset Tag Subs)"
                                 onClick={() => onNavigate?.('asset-tag-subs')}
                             />
+                            <div className="h-px bg-slate-100 dark:bg-slate-800 mx-4" />
+                            <SettingItem
+                                icon="pin_drop"
+                                title="Localizações"
+                                subtitle="Gerenciar localizações (ex.: SUC, REC)"
+                                onClick={() => onNavigate?.('asset-tag-sub-locations')}
+                            />
                         </div>
                     </div>
 
@@ -127,6 +134,13 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                                 title="Cadastro"
                                 subtitle="Gerenciar empresas e parceiros"
                                 onClick={() => onNavigate?.('companies')}
+                            />
+                            <div className="h-px bg-slate-100 dark:bg-slate-800 mx-4" />
+                            <SettingItem
+                                icon="work"
+                                title="Cargos"
+                                subtitle="Cargos por empresa"
+                                onClick={() => onNavigate?.('company-jobs')}
                             />
                         </div>
                     </div>
@@ -293,6 +307,23 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                     )}
                 </div>
             </div>
+
+            {/* ── Tipos de documento de unidade (rota units_documents_types) ── */}
+            {canView('units_documents_types') && (
+                <div className="space-y-1 mt-6">
+                    <h3 className="px-1 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+                        Documentos
+                    </h3>
+                    <div className="bg-white dark:bg-surface-dark rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                        <SettingItem
+                            icon="description"
+                            title="Documentos de Unidade"
+                            subtitle="Tipos de documento"
+                            onClick={() => onNavigate?.('unit-document-types')}
+                        />
+                    </div>
+                </div>
+            )}
 
             {/* ── APIs Externas (rota settings_external_apis) ── */}
             {canView('settings_external_apis') && (

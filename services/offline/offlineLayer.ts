@@ -22,6 +22,10 @@ import {
     syncNow,
 } from './offlineSync';
 import { readStoredSessionUserId } from '../core/supabase';
+import { networkService } from '../core/networkService';
+import { createOfflineSavedNotice } from './offlineSavedNotice';
+import { installAvailabilityReads } from './offlineAvailabilityReads';
+import { OFFLINE_AVAILABILITY_OPS } from './offlineAvailabilityOps';
 
 /**
  * Camada offline instalada sobre o dataService (F1).
@@ -55,6 +59,10 @@ export const OFFLINE_READ_METHODS = [
     'getOrderCauseReasons',
     'getUsers',
     'getUserPermissions',
+    // Cargos (código abaixo do nome e no relatório da visita)
+    'getCompanyJobs',
+    'getUserCompanyJobs',
+    'getOrderVisitApprovalJobs',
     // Ativos
     'getOrderVisitAssets',
     'getOrderVisitAssetById',
@@ -64,9 +72,17 @@ export const OFFLINE_READ_METHODS = [
     'getAssetAlerts',
     'getAssetStatuses',
     'getAssetPriorities',
+    'getAssetTagSubLocations',
     'getClients',
     'getUnitsByClient',
     'getAssetTagsByUnit',
+    // Pesquisa de unidades (downloadUnitSearchBase)
+    'getSystemsParent',
+    'getSystems',
+    'getUnitTypesParent',
+    'getUnitTypes',
+    'getUnitsStatuses',
+    'getUnitsForSearch',
     'getManualsWithFilesForAssets',
     // Checklist / planos
     'getMaintenancePlans',
@@ -101,6 +117,7 @@ export const OFFLINE_READ_METHODS = [
 /** Grupos B–F — gravações da visita (B vai para a fila; C–F, ver acima). */
 export const OFFLINE_WRITE_METHODS = [
     // B — simples
+    'submitUnitAvailability', // informe de disponibilidade (offlineAvailabilityOps)
     'updateOrderVisitAsset',
     'updateOrderVisitAssetPlan',
     'updateOrderVisitAssetProgress',
@@ -173,6 +190,35 @@ const OPTIONAL_READ_FALLBACKS: Record<string, () => unknown> = {
     getFuelExpensesByUser: () => [],
     getRentalPeriods: () => [],
     getMaxVehicleOdometer: () => null,
+};
+
+/**
+ * Leituras que as gravações da fila atualizam no aparelho; o primeiro argumento é
+ * o id do ativo da visita ("ova") ou da visita ("visit"). Enquanto houver envio
+ * pendente dele, vale a cópia do aparelho: o servidor ainda não tem o que foi
+ * informado, e buscar nele apagaria a cópia (relatório aparecia vazio).
+ */
+const DEVICE_FIRST_READS: Record<string, 'ova' | 'visit'> = {
+    getOrderVisitAssetById: 'ova',
+    getOrderVisitAssetActivities: 'ova',
+    getOrderVisitAssetMaterials: 'ova',
+    getMaintenanceChecklistItems: 'ova',
+    getMaintenanceChecklistItemsByVisit: 'ova',
+    getActiveOrderVisit: 'visit',
+    getOrderVisitById: 'visit',
+    getOrderVisitAssets: 'visit',
+    getOrderVisitTeam: 'visit',
+    getOrderVisitServices: 'visit',
+    getOrderVisitVehicles: 'visit',
+    getVisitEvaluations: 'visit',
+};
+
+/** Cópia do aparelho que ainda não pode ser substituída pela do servidor. */
+const unsentDeviceCopy = async (name: string, args: unknown[]) => {
+    const kind = DEVICE_FIRST_READS[name];
+    if (!kind || !hasUnsentForScope(`${kind}:${String(args[0])}`)) return null;
+    const hit = await readCached(getOfflineStore(), name, args).catch(() => null);
+    return hit && hit.value != null ? hit : null;
 };
 
 /**
@@ -300,6 +346,8 @@ const behindBarrier = async (spec: OfflineOpSpec, args: any[]): Promise<boolean>
     return !!scope && hasUnsentForScope(scope);
 };
 
+const savedNotice = createOfflineSavedNotice();
+
 /** Guarda a gravação na fila, atualiza o cache e devolve o que a tela espera. */
 const enqueueWrite = async (name: string, rawArgs: any[]): Promise<unknown> => {
     const spec = OFFLINE_OPS[name];
@@ -332,7 +380,7 @@ const enqueueWrite = async (name: string, rawArgs: any[]): Promise<unknown> => {
     } catch (e) {
         console.warn(`[offline] ${name}: alteração na fila, mas o cache local não foi atualizado:`, e);
     }
-    notifyOnce('Sem internet: alteração salva no aparelho. Ela será enviada quando a conexão voltar.');
+    savedNotice.show();
     scheduleSync();
     return value;
 };
@@ -341,9 +389,12 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
     if ((target as any).__offlineLayerInstalled) return;
     Object.defineProperty(target, '__offlineLayerInstalled', { value: true });
     setOfflineOpsStore(getOfflineStore());
+    installAvailabilityReads(target);
+    networkService.subscribe(s => savedNotice.connectionChanged(s.isConnected));
     registerOfflineOps(OFFLINE_FILE_OPS);
     registerOfflineOps(OFFLINE_FLOW_OPS);
     registerOfflineOps(OFFLINE_FUEL_OPS);
+    registerOfflineOps(OFFLINE_AVAILABILITY_OPS);
 
     // F4: busca de materiais sem internet → catálogo baixado no preparo.
     const originalSearch = target.getAvailableMaterials as AnyFn | undefined;
@@ -408,6 +459,8 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
                 if (name in OPTIONAL_READ_FALLBACKS) return OPTIONAL_READ_FALLBACKS[name]();
                 throw new OfflineCacheMissError(name);
             }
+            const device = await unsentDeviceCopy(name, args);
+            if (device) return device.value;
             return cachedRead(offlineReadDeps(), name, args, () => original.apply(this, args)).catch(error => {
                 if (error instanceof OfflineCacheMissError) {
                     if (name in OPTIONAL_READ_FALLBACKS) return OPTIONAL_READ_FALLBACKS[name]();

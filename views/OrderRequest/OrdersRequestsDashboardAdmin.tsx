@@ -44,7 +44,7 @@ const PROVIDER_HIDDEN_FILTERS = [
     'systemParentId', 'systemId',
     'unitTypeParentId', 'unitTypeId',
     'orderObjectId', 'causeReasonId', 'orderPlanId',
-    'orderTeamId', 'responsibleTeamId',
+    'orderTeamId',
 ];
 const clearProviderHiddenFilters = (filters: OrderFilters): OrderFilters => ({
     ...filters,
@@ -56,7 +56,6 @@ const clearProviderHiddenFilters = (filters: OrderFilters): OrderFilters => ({
     causeReasonId: [],
     orderPlanId: [],
     orderTeamId: [],
-    responsibleTeamId: [],
 });
 // Referência estável para "nenhuma equipe selecionada" — evita criar um array
 // novo a cada render e disparar resets/renders desnecessários no TreeFilterModal.

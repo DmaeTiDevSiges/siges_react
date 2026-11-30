@@ -15,6 +15,8 @@
  *   - só `companies/<número>/...` e `users/<número>/...`
  *   - sem `..`, `//`, barra inicial, caracteres de controle; até 512 caracteres
  *   - `users/<id>/...` só pode ser gravado/apagado pelo próprio usuário
+ *   - documentos de unidade (`companies/<n>/units/<n>/documents/...`) só podem
+ *     ser criados e lidos: não são apagados nem sobrescritos
  *   (Restrição por empresa em `companies/<id>/` fica para uma 2ª etapa:
  *    prestadores trabalham em ativos de empresas clientes.)
  */
@@ -33,6 +35,7 @@ interface R2ObjectBody {
     arrayBuffer(): Promise<ArrayBuffer>;
 }
 interface R2Bucket {
+    head(key: string): Promise<unknown | null>;
     get(key: string): Promise<R2ObjectBody | null>;
     put(key: string, value: ReadableStream | ArrayBuffer | null, options?: { httpMetadata?: R2HttpMetadata }): Promise<unknown>;
     delete(key: string): Promise<void>;
@@ -125,6 +128,18 @@ function assertCanWrite(key: string, user: AuthUser) {
     }
 }
 
+// Documentos de unidade: quem pode incluir e excluir é decidido no banco; aqui
+// o arquivo fica imutável para a regra não ser contornada pela API de arquivos.
+const UNIT_DOCUMENT_KEY = /^companies\/\d+\/units\/\d+\/documents\//;
+
+const isUnitDocumentKey = (key: string): boolean => UNIT_DOCUMENT_KEY.test(key);
+
+async function assertCanOverwrite(key: string, env: Env): Promise<void> {
+    if (isUnitDocumentKey(key) && (await env.BUCKET.head(key))) {
+        throw new HttpError(409, 'Documento já existe');
+    }
+}
+
 function keyFromPath(pathname: string): string {
     const raw = pathname.slice('/objects/'.length);
     try {
@@ -162,6 +177,8 @@ async function handleUpload(request: Request, env: Env, key: string, user: AuthU
     if (!length) throw new HttpError(411, 'Content-Length obrigatório');
     if (length > maxBytes) throw new HttpError(413, `Arquivo maior que ${env.MAX_UPLOAD_MB || '25'} MB`);
 
+    await assertCanOverwrite(key, env);
+
     // Encoding do arquivo vem em header próprio: um Content-Encoding no request
     // seria interpretado pela borda da Cloudflare como compressão do transporte.
     const encoding = request.headers.get('X-File-Encoding');
@@ -197,6 +214,7 @@ async function handleCopy(request: Request, env: Env, user: AuthUser) {
     if (!body?.src || !body?.dest) throw new HttpError(400, 'Informe src e dest');
     validateKey(body.src);
     assertCanWrite(body.dest, user);
+    await assertCanOverwrite(body.dest, env);
     const source = await env.BUCKET.get(body.src);
     if (!source) throw new HttpError(404, 'Arquivo de origem não encontrado');
     await env.BUCKET.put(body.dest, await source.arrayBuffer(), {
@@ -225,6 +243,7 @@ export default {
                 if (request.method === 'GET') return await handleDownload(env, key, cors);
                 if (request.method === 'DELETE') {
                     assertCanWrite(key, user);
+                    if (isUnitDocumentKey(key)) throw new HttpError(403, 'Documentos da unidade não podem ser apagados');
                     await env.BUCKET.delete(key);
                     return json({ ok: true }, 200, cors);
                 }

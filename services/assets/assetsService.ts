@@ -81,6 +81,9 @@ export const assetsService = {
                 tagSubId: item.tag_sub_id?.toString(),
                 tagSubName: item.tag_sub_description || item.asset_tag_sub_description || '',
                 unitAssetTagId: item.unit_asset_tag_id?.toString(),
+                tagSubLocationId: item.tag_sub_location_id?.toString(),
+                tagSubLocationCode: item.tag_sub_location_code,
+                tagSubLocationDescription: item.tag_sub_location_description,
                 statusAt: item.status_at,
                 acquisitionAt: item.acquisition_at,
                 typeId: item.type_id?.toString(),
@@ -234,6 +237,9 @@ export const assetsService = {
                 tagSubId: item.tag_sub_id?.toString(),
                 tagSubName: item.tag_sub_description || item.asset_tag_sub_description || '',
                 unitAssetTagId: item.unit_asset_tag_id?.toString(),
+                tagSubLocationId: item.tag_sub_location_id?.toString(),
+                tagSubLocationCode: item.tag_sub_location_code,
+                tagSubLocationDescription: item.tag_sub_location_description,
                 statusAt: item.status_at,
                 acquisitionAt: item.acquisition_at,
                 typeId: item.type_id?.toString(),
@@ -304,6 +310,9 @@ export const assetsService = {
             tagSubId: data.tag_sub_id?.toString(),
             tagSubName: data.tag_sub_description || data.asset_tag_sub_description || '',
             unitAssetTagId: data.unit_asset_tag_id?.toString(),
+            tagSubLocationId: data.tag_sub_location_id?.toString(),
+            tagSubLocationCode: data.tag_sub_location_code,
+            tagSubLocationDescription: data.tag_sub_location_description,
             statusAt: data.status_at,
             typeId: data.type_id?.toString(),
             comments: data.comments,
@@ -406,6 +415,7 @@ export const assetsService = {
             acquisition_value: asset.acquisitionValue,
             type_id: asset.typeId ? parseInt(asset.typeId) : null,
             unit_asset_tag_id: asset.unitAssetTagId ? parseInt(asset.unitAssetTagId) : null,
+            tag_sub_location_id: asset.unitAssetTagId && asset.tagSubLocationId ? parseInt(asset.tagSubLocationId) : null,
             img_file_path: asset.imgFilePath,
             img_file_name: asset.imgFileName,
             updated_at: new Date().toISOString()
@@ -489,6 +499,7 @@ export const assetsService = {
         if (asset.imgFileName !== undefined) dbData.img_file_name = asset.imgFileName;
         if (asset.typeId !== undefined) dbData.type_id = asset.typeId ? parseInt(asset.typeId) : null;
         if (asset.unitAssetTagId !== undefined) dbData.unit_asset_tag_id = asset.unitAssetTagId ? parseInt(asset.unitAssetTagId) : null;
+        if (asset.tagSubLocationId !== undefined) dbData.tag_sub_location_id = asset.tagSubLocationId ? parseInt(asset.tagSubLocationId) : null;
 
         if (dbData.unit_asset_tag_id) {
             const { data: tagMaster } = await supabase
@@ -647,7 +658,7 @@ export const assetsService = {
                 isMoved: !!h.is_moved,
                 beforeStatus: h.before_status_description,
                 beforeUnit: h.before_unit_description,
-                beforeTag: [h.before_tag_description, h.before_tag_sub_description].filter(Boolean).join(' > '),
+                beforeTag: [h.before_tag_description, h.before_tag_sub_description, h.before_tag_sub_location_code].filter(Boolean).join(' > '),
                 beforePriority: h.before_priority_description,
                 beforeComments: h.before_comments,
                 beforeImg: h.before_img_files_names && h.before_img_files_names.length > 0
@@ -655,7 +666,7 @@ export const assetsService = {
                     : undefined,
                 afterStatus: h.after_status_description,
                 afterUnit: h.after_unit_description,
-                afterTag: [h.after_tag_description, h.after_tag_sub_description].filter(Boolean).join(' > '),
+                afterTag: [h.after_tag_description, h.after_tag_sub_description, h.after_tag_sub_location_code].filter(Boolean).join(' > '),
                 afterPriority: h.after_priority_description,
                 afterComments: h.after_comments,
                 afterImg: h.after_img_files_names && h.after_img_files_names.length > 0

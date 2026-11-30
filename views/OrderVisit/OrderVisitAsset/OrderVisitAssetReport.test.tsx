@@ -10,6 +10,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const mockData = {
+    getAssetTagSubLocations: jest.fn().mockResolvedValue([]),
     getOrderVisitAssetById: jest.fn(),
     getOrderVisitAssetActivities: jest.fn(),
     getOrderVisitAssetMaterials: jest.fn(),
@@ -886,10 +887,10 @@ describe('OrderVisitAssetReport — movimentação', () => {
     });
 
     it('carga: destino gravado tem prioridade sobre a origem', async () => {
-        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ ...origin, ...movedTo, isMoved: true, movedComments: 'mudou' }));
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ ...origin, ...movedTo, afterTagSubLocationId: '2', isMoved: true, movedComments: 'mudou' }));
         await setup();
         expect(attr('moved')).toBe('true');
-        expect(values()).toEqual({ clientId: 'C2', unitId: 'U2', unitAssetTagId: 'T2', statusId: 'S2', priorityId: 1, location: 'Sala 8', comments: 'mudou' });
+        expect(values()).toEqual({ clientId: 'C2', unitId: 'U2', unitAssetTagId: 'T2', statusId: 'S2', priorityId: 1, location: 'Sala 8', comments: 'mudou', subLocationId: '2' });
     });
 
     it('origem exibida: cliente, unidade, setor / posição, situação e local', async () => {
@@ -937,11 +938,11 @@ describe('OrderVisitAssetReport — movimentação', () => {
         await click('confirmar Desligar movimentação');
         expect(mockAutosave.saveNow).toHaveBeenCalledWith({
             is_moved: false, after_client_id: null, after_unit_id: null, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null,
-            after_status_id: null, after_priority_id: null, after_location: null, moved_comments: null,
+            after_tag_sub_location_id: null, after_status_id: null, after_priority_id: null, after_location: null, moved_comments: null,
         });
         expect(mockToast.info).toHaveBeenCalledWith('Movimentação desativada e dados de destino resetados');
         expect(attr('moved')).toBe('false');
-        expect(values()).toEqual({ clientId: '', unitId: '', unitAssetTagId: '', statusId: '', location: '', comments: '' });
+        expect(values()).toEqual({ clientId: '', unitId: '', unitAssetTagId: '', statusId: '', location: '', comments: '', subLocationId: '' });
         expect(screen.queryByRole('dialog', { name: 'Desligar movimentação' })).not.toBeInTheDocument();
     });
 
@@ -951,7 +952,7 @@ describe('OrderVisitAssetReport — movimentação', () => {
         await click('trocar cliente');
         expect(values()).toMatchObject({ clientId: 'C9', unitId: '', unitAssetTagId: '' });
         expect(mockAutosave.saveNow).toHaveBeenCalledWith({
-            after_client_id: 'C9', after_unit_id: null, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null,
+            after_client_id: 'C9', after_unit_id: null, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null,
         });
     });
 
@@ -960,7 +961,7 @@ describe('OrderVisitAssetReport — movimentação', () => {
         await setup();
         await click('trocar unidade');
         expect(values()).toMatchObject({ clientId: 'C2', unitId: 'U9', unitAssetTagId: '' });
-        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ after_unit_id: 'U9', after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null });
+        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ after_unit_id: 'U9', after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
     });
 
     it('escolher setor: grava o vínculo e os ids de tag e subtag como texto; limpar grava nulos', async () => {
@@ -968,10 +969,10 @@ describe('OrderVisitAssetReport — movimentação', () => {
         await setup();
         await click('escolher setor');
         expect(values().unitAssetTagId).toBe('T9');
-        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ after_unit_asset_tag_id: 'T9', after_tag_id: '4', after_tag_sub_id: '8' });
+        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ after_unit_asset_tag_id: 'T9', after_tag_id: '4', after_tag_sub_id: '8', after_tag_sub_location_id: null });
         await click('limpar setor');
         expect(values().unitAssetTagId).toBe('');
-        expect(mockAutosave.saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null });
+        expect(mockAutosave.saveNow).toHaveBeenLastCalledWith({ after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
     });
 
     it('situação, prioridade, local e observação: situação/prioridade gravam na hora; local/observação entram na fila do autosave', async () => {

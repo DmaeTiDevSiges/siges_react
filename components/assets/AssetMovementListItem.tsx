@@ -21,8 +21,8 @@ const formatDate = (value?: string) => {
   }
 };
 
-const buildSectorPosition = (label?: string, subLabel?: string) => {
-  const items = [label, subLabel].filter(Boolean);
+const buildSectorPosition = (label?: string, subLabel?: string, subLocationCode?: string) => {
+  const items = [label, subLabel, subLocationCode].filter(Boolean);
   return items.length ? items.join(' > ') : 'Sem setor';
 };
 
@@ -34,12 +34,12 @@ export const AssetMovementListItem: React.FC<AssetMovementListItemProps> = ({ as
   const originClient = asset.beforeClientName || 'Cliente não informado';
   const originUnit = asset.beforeUnitDescription || 'N/I';
   const originLocation = asset.beforeLocation || asset.location || 'N/I';
-  const originSector = buildSectorPosition(asset.beforeTagDescription, asset.beforeTagSubDescription);
+  const originSector = buildSectorPosition(asset.beforeTagDescription, asset.beforeTagSubDescription, asset.beforeTagSubLocationCode);
 
   const destinationClient = asset.afterClientName || 'Cliente não informado';
   const destinationUnit = asset.afterUnitDescription || 'N/I';
   const destinationLocation = asset.afterLocation || 'N/I';
-  const destinationSector = buildSectorPosition(asset.afterTagDescription, asset.afterTagSubDescription || asset.afterUnitAssetTagDescription);
+  const destinationSector = buildSectorPosition(asset.afterTagDescription, asset.afterTagSubDescription || asset.afterUnitAssetTagDescription, asset.afterTagSubLocationCode);
 
   const imageUrl = asset.afterImgUrl || asset.imgUrl;
   const badgeColor = asset.afterStatusColor || asset.beforeStatusColor || '#22c55e';
@@ -100,14 +100,14 @@ export const AssetMovementListItem: React.FC<AssetMovementListItemProps> = ({ as
             <p className="text-xs font-black uppercase text-white mt-0.5">{originUnit}</p>
           </div>
 
-          {/* SETOR > POSIÇÃO + LOCALIZAÇÃO */}
+          {/* SETOR > POSIÇÃO + COMPLEMENTO */}
           <div className="flex justify-between items-start mb-2">
             <div className="flex-1">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">SETOR &gt; POSIÇÃO</p>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">SETOR &gt; POSIÇÃO &gt; LOCALIZAÇÃO</p>
               <p className="text-xs font-black uppercase text-white mt-0.5">{originSector}</p>
             </div>
             <div className="text-right">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">LOCALIZAÇÃO</p>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">COMPLEMENTO</p>
               <p className="text-xs font-black uppercase text-white mt-0.5">{originLocation}</p>
             </div>
           </div>
@@ -139,14 +139,14 @@ export const AssetMovementListItem: React.FC<AssetMovementListItemProps> = ({ as
             <p className="text-xs font-black uppercase text-white mt-0.5">{destinationUnit}</p>
           </div>
 
-          {/* SETOR > POSIÇÃO + LOCALIZAÇÃO */}
+          {/* SETOR > POSIÇÃO + COMPLEMENTO */}
           <div className="flex justify-between items-start mb-2">
             <div className="flex-1">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">SETOR &gt; POSIÇÃO</p>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">SETOR &gt; POSIÇÃO &gt; LOCALIZAÇÃO</p>
               <p className="text-xs font-black uppercase text-white mt-0.5">{destinationSector}</p>
             </div>
             <div className="text-right">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">LOCALIZAÇÃO</p>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">COMPLEMENTO</p>
               <p className="text-xs font-black uppercase text-white mt-0.5">{destinationLocation}</p>
             </div>
           </div>

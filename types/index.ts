@@ -220,6 +220,8 @@ export interface User {
   companyId?: string;
   departmentId?: string;
   profileId?: string;
+  /** Só na gravação do perfil: '' remove o cargo. O cargo atual vem do diretório de cargos. */
+  companyJobId?: string;
   teamIsEvaluable?: boolean;
 
   // Signature
@@ -326,6 +328,33 @@ export interface System {
   code: string;
   description: string;
   isAvailable: boolean;
+}
+
+export interface UnitDocumentType {
+  id: string;
+  description: string;
+  isDeleted: boolean;
+}
+
+export interface UnitDocumentFields {
+  typeId: string;
+  title: string;
+  /** YYYY-MM-DD */
+  documentDate: string;
+  /** YYYY-MM-DD */
+  expiresAt?: string | null;
+}
+
+export interface UnitDocument extends UnitDocumentFields {
+  id: string;
+  unitId: string;
+  typeDescription: string;
+  /** Pasta no R2; o caminho completo é `filePath/fileName`. */
+  filePath: string;
+  fileName: string;
+  originalFileName: string;
+  fileSizeBytes: number;
+  createdAt: string;
 }
 
 export interface UnitType {
@@ -633,6 +662,51 @@ export interface AssetTagSub {
   isAvailable: boolean;
 }
 
+/** Onde o ativo está dentro de uma posição (ex.: SUC, REC). */
+export interface AssetTagSubLocation {
+  id: string;
+  code: string;
+  description: string;
+  isAvailable: boolean;
+}
+
+/** Informe de disponibilidade de um setor, montado no toque em "Salvar". */
+export interface AvailabilityReport {
+  /** Identifica o informe: reenviar não duplica. */
+  offlineUuid: string;
+  /** Texto que identifica o informe na tela de pendências. */
+  label?: string;
+  /** Passou pela fila do aparelho (marca `is_offline` no banco). */
+  queued?: boolean;
+  /** Horário do aparelho no toque, em São Paulo. */
+  reportedAt: string;
+  unitAssetTagId: string;
+  unitId: number;
+  assetTagId: number;
+  assetTagSubId: number | null;
+  isAvailable: boolean;
+  reasonId?: string;
+  comments?: string;
+  reportedById: string;
+  reportedLatitude: number | null;
+  reportedLongitude: number | null;
+  unitLatitude: number | null;
+  unitLongitude: number | null;
+  unitReportedDistance: number | null;
+  providerCompanyId?: number;
+  isWeb: boolean;
+  /** Mensagem de WhatsApp; null quando não há o que avisar. */
+  notification: { message: string; systemParentId: string | number | null } | null;
+}
+
+export interface AvailabilitySubmitResult {
+  id: number;
+  /** false = há informe mais recente: este ficou só no histórico. */
+  applied: boolean;
+  /** true = guardado no aparelho para envio posterior. */
+  queued?: boolean;
+}
+
 export interface AssetAttribute {
   id: string;
   assetTypeId: string;
@@ -773,6 +847,9 @@ export interface Asset {
   tagName?: string;
   tagSubId?: string;
   tagSubName?: string;
+  tagSubLocationId?: string;
+  tagSubLocationCode?: string;
+  tagSubLocationDescription?: string;
   statusAt?: string;
   typeId?: string;
   searchable?: string;
@@ -1155,12 +1232,38 @@ export interface OrderVisit {
   hasOpenChat?: boolean;
 }
 
+/** Cargo de uma empresa (cfg_companies_jobs). */
+export interface CompanyJob {
+  id: string;
+  companyId: string;
+  code: string;
+  description: string;
+  isAvailable: boolean;
+}
+
+/** Cargos da época em cada etapa do quadro de aprovações da visita (id do cargo). */
+export interface VisitApprovalJobs {
+  reported: string | null;
+  revised: string | null;
+  disapproved: string | null;
+  approved: string | null;
+  approvedFiled: string | null;
+}
+
+/** Cargos cadastrados e o cargo atual de cada usuário (userId → jobId). */
+export interface JobDirectory {
+  jobs: CompanyJob[];
+  userJobs: Record<string, string>;
+}
+
 export interface OrderVisitTeam {
   id: string;
   ovId: string;
   userId: string;
   isLeader: boolean;
   orderId: number;
+  /** Cargo da época. Ausente em membro "tmp:" (incluído sem internet) ou em cópia antiga do aparelho. */
+  companyJobId?: string | null;
 
   // UI Helpers
   userName?: string;
@@ -1234,6 +1337,8 @@ export interface OrderVisitAsset {
   afterTagId?: string;
   beforeTagSubId?: string;
   afterTagSubId?: string;
+  beforeTagSubLocationId?: string;
+  afterTagSubLocationId?: string;
   beforePriorityId?: number;
   afterPriorityId?: number;
   isFiled?: boolean;
@@ -1279,6 +1384,8 @@ export interface OrderVisitAssetView extends OrderVisitAsset {
   afterComments?: string;
   afterTagDescription?: string;
   afterTagSubDescription?: string;
+  beforeTagSubLocationCode?: string;
+  afterTagSubLocationCode?: string;
   afterUnitAssetTagDescription?: string;
   afterStatusAt?: string;
   beforeStatusAt?: string;

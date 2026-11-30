@@ -3,6 +3,7 @@ import { getOfflineStore } from './offlineConfig';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { materialsCatalogKey, vehiclesCatalogKey } from './offlineFlowOps';
 import { MATERIALS_CATALOG_LIMIT, VEHICLES_CATALOG_LIMIT } from './offlineCatalog';
+import { readAvailabilityBase, saveAvailabilityBase } from './availabilityStore';
 
 /**
  * Download dos catálogos usados sem internet (busca local), com a data do
@@ -77,4 +78,42 @@ export const downloadUnitAssets = async (unitId: string, maxAgeMs = 0): Promise<
     const list = await dataService.getAssets('all', '', unitId);
     await saveCatalog(key, list || []);
     return list || [];
+};
+
+/**
+ * Tela de pesquisa de unidades sem internet: opções dos filtros, clientes e a
+ * lista completa de unidades. As chamadas têm os mesmos argumentos das da tela
+ * (o cache é por argumentos).
+ */
+export const downloadUnitSearchBase = async (): Promise<void> => {
+    const [systemsParent, typesParent, , , units] = await Promise.all([
+        dataService.getSystemsParent(),
+        dataService.getUnitTypesParent(),
+        dataService.getUnitsStatuses(),
+        dataService.getClients(),
+        dataService.getUnitsForSearch('all'),
+    ]);
+    // O serviço devolve [] quando falha: sem lista, a próxima rodada tenta de novo.
+    if (!units?.length) throw new Error('Lista de unidades não baixada');
+    await Promise.all([
+        ...(systemsParent || []).map(s => dataService.getSystems(String(s.id))),
+        ...(typesParent || []).map(t => dataService.getUnitTypes(String(t.id))),
+    ]);
+};
+
+const STATUS_MIN_INTERVAL_MS = 30 * 60 * 1000;
+
+/**
+ * Base das telas de unidade e disponibilidade (todas as unidades e setores).
+ * `statusOnly`: atualiza só a situação dos setores, mantendo o restante.
+ */
+export const downloadAvailabilityBase = async (statusOnly = false): Promise<void> => {
+    const current = statusOnly ? await readAvailabilityBase() : null;
+    // Reconexões seguidas (sinal oscilando) não baixam tudo de novo.
+    if (current?.statusAt && Date.now() - current.statusAt < STATUS_MIN_INTERVAL_MS) return;
+    const base = current
+        ? { ...current, ...(await dataService.getUnitAvailabilityStatus()) }
+        : await dataService.getUnitAvailabilityBase();
+    if (!base.nodes?.length || !base.units?.length) throw new Error('Dados de disponibilidade não baixados');
+    await saveAvailabilityBase({ ...base, statusAt: Date.now() });
 };

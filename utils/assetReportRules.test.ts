@@ -5,11 +5,11 @@ import {
 import type { OrderVisitAssetView } from '../types';
 
 const asset = {
-    clientId: 'C1', beforeUnitId: 'U1', beforeUnitAssetTagId: 'T1', beforePriorityId: 2, beforeStatusId: 'S1', beforeLocation: 'Sala 3',
+    clientId: 'C1', beforeUnitId: 'U1', beforeUnitAssetTagId: 'T1', beforePriorityId: 2, beforeStatusId: 'S1', beforeLocation: 'Sala 3', beforeTagSubLocationId: '1',
 } as unknown as OrderVisitAssetView;
 
 const sameDest: MovementDestination = {
-    afterClientId: 'C1', afterUnitId: 'U1', afterUnitAssetTagId: 'T1', afterPriorityId: 2, afterStatusId: 'S1', afterLocation: 'Sala 3',
+    afterClientId: 'C1', afterUnitId: 'U1', afterUnitAssetTagId: 'T1', afterPriorityId: 2, afterStatusId: 'S1', afterLocation: 'Sala 3', afterSubLocationId: '1',
 };
 
 describe('isMovementComplete', () => {
@@ -32,12 +32,12 @@ describe('isSameMovementDestination', () => {
     });
     it.each([
         ['afterClientId', 'C2'], ['afterUnitId', 'U2'], ['afterUnitAssetTagId', 'T2'],
-        ['afterPriorityId', 3], ['afterStatusId', 'S2'], ['afterLocation', 'Sala 4'],
+        ['afterPriorityId', 3], ['afterStatusId', 'S2'], ['afterLocation', 'Sala 4'], ['afterSubLocationId', '2'],
     ] as const)('qualquer diferença em %s deixa de ser igual', (key, value) => {
         expect(isSameMovementDestination(asset, { ...sameDest, [key]: value })).toBe(false);
     });
     it('ativo ainda não carregado: só é igual se tudo estiver vazio', () => {
-        const empty: MovementDestination = { afterClientId: '', afterUnitId: '', afterUnitAssetTagId: '', afterPriorityId: undefined, afterStatusId: '', afterLocation: '' };
+        const empty: MovementDestination = { afterClientId: '', afterUnitId: '', afterUnitAssetTagId: '', afterPriorityId: undefined, afterStatusId: '', afterLocation: '', afterSubLocationId: '' };
         expect(isSameMovementDestination(null, empty)).toBe(true);
         expect(isSameMovementDestination(null, sameDest)).toBe(false);
     });

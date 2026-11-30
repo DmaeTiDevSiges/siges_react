@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     footer: { position: 'absolute', bottom: 20, left: 30, right: 30, flexDirection: 'row', justifyContent: 'space-between', fontSize: 7, color: '#A0AEC0', borderTop: '2px solid #1A365D', paddingTop: 8 }
 });
 
-export const OrdersListDocument = ({ orders, logoBase64 }: { orders: any[]; logoBase64?: string }) => (
+export const OrdersListDocument = ({ orders, logoBase64, leaderJobs = {} }: { orders: any[]; logoBase64?: string; /** teamLeaderId → código do cargo */ leaderJobs?: Record<string, string> }) => (
     <Document title="Relatório de Ordens de Serviço">
         <Page size="A4" orientation="landscape" style={styles.page}>
             <View style={styles.header} fixed>
@@ -96,6 +96,7 @@ export const OrdersListDocument = ({ orders, logoBase64 }: { orders: any[]; logo
                                 <Text style={styles.tableCell}>{order.contractDescription || '-'}</Text>
                                 <Text style={styles.tableCellSub}>{order.teamCode || order.teamDescription || '-'}</Text>
                                 <Text style={styles.tableCellSub}>{order.teamLeaderNameShort || '-'}</Text>
+                                {leaderJobs[order.teamLeaderId] ? <Text style={styles.tableCellSub}>{leaderJobs[order.teamLeaderId]}</Text> : null}
                             </View>
                         </View>
                     );

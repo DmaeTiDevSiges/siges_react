@@ -46,7 +46,9 @@ export interface OfflineOpSpec {
      */
     tmpIdTable?: string;
     /** F4 — depois de enviada (ex.: soltar a trava ao relatar o ativo). */
-    afterSync?: (args: any[], helpers: { unlockOva: (ovaId: string) => Promise<void> }) => Promise<void>;
+    afterSync?: (args: any[], helpers: { unlockOva: (ovaId: string) => Promise<void>; result?: unknown }) => Promise<void>;
+    /** Recusada pelo servidor não segura as seguintes do mesmo registro. */
+    releasesOnConflict?: boolean;
     /** Online deu certo: não mexe no cache (a leitura seguinte traz o servidor). */
     skipLocalOnOnline?: boolean;
     /** Online deu certo: grava no aparelho só o que a rede perdida deixaria desatualizado (ex.: perfil). */
@@ -86,6 +88,7 @@ const OVA_FIELD_MAP: Record<string, string> = {
     after_unit_id: 'afterUnitId',
     after_tag_id: 'afterTagId',
     after_tag_sub_id: 'afterTagSubId',
+    after_tag_sub_location_id: 'afterTagSubLocationId',
     after_priority_id: 'afterPriorityId',
     moved_comments: 'movedComments',
     after_unit_asset_tag_id: 'afterUnitAssetTagId',

@@ -6,6 +6,8 @@ import { AssetLoan, Asset } from '../../types';
 import { ChecklistItemState } from '../assetLoans/AssetLoanChecklistForm';
 import { getLogoBase64, addWhiteBackgroundToImage } from '../../utils/PdfImageUtils';
 import { dataService } from '../../services/dataService';
+import { loadJobDirectory } from '../../services/companies/jobDirectory';
+import { jobOfUser } from '../../utils/companyJobs';
 import { imgproxyService } from '../../services/media/imgproxyService';
 import { FileUtils } from '../../utils/FileUtils';
 import { toast } from 'sonner';
@@ -198,6 +200,12 @@ export const AssetLoanReportPDFButton: React.FC<AssetLoanReportPDFButtonProps> =
             const prefix = { loan: 'Emprestimo', receipt: 'Recebimento', cedencia: 'Cedencia' }[loan.recordType] || 'Emprestimo';
             const fileName = `${prefix}_${assetCode}_${borrower}_${timestamp}.pdf`;
 
+            const jobDirectory = await loadJobDirectory();
+            const inspectorJobs = {
+                delivery: jobOfUser(jobDirectory, loan.inspectorDeliveryUserId)?.code,
+                return: jobOfUser(jobDirectory, loan.inspectorReturnUserId)?.code,
+            };
+
             const blob = await pdf(
                 <AssetLoanReportDocument
                     loan={loan}
@@ -208,6 +216,7 @@ export const AssetLoanReportPDFButton: React.FC<AssetLoanReportPDFButtonProps> =
                     signatureDeliveryBase64={signatureDeliveryBase64}
                     signatureReturnBase64={signatureReturnBase64}
                     signatureRecipientBase64={signatureRecipientBase64}
+                    inspectorJobs={inspectorJobs}
                 />
             ).toBlob();
 

@@ -4,7 +4,7 @@
 
 **Goal:** Biblioteca de PDFs por unidade (tipo, título, data, validade), com consulta, download e cadastro de tipos, em que só quem tem permissão inclui e exclui.
 
-**Architecture:** Duas tabelas novas com RLS e gatilho de proteção; arquivos no R2 pelo worker `r2-files`, que passa a recusar exclusão e sobrescrita nesses caminhos; serviço próprio exposto pelo `dataService`; seção "Documentos" na tela da unidade e tela de tipos em Ajustes.
+**Architecture:** Duas tabelas novas com RLS e gatilho de proteção; arquivos no R2 pelo worker `r2-files`, que passa a recusar exclusão e sobrescrita nesses caminhos; serviço próprio exposto pelo `dataService`; abas "Setores" e "Documentos" na tela da unidade e tela de tipos em Ajustes.
 
 **Tech Stack:** React 19 + TypeScript, TanStack Query, Supabase (SQL aplicado à mão), Cloudflare Worker + R2, Jest + Testing Library.
 
@@ -16,7 +16,7 @@
 - Só funciona com internet: **nenhuma** entrada em `services/offline/`.
 - Somente PDF; limite `getMaxUploadBytes()` (25 MB com o worker).
 - Caminho no R2: `companies/<units.company_id>/units/<unitId>/documents/<Date.now()>-<6 aleatórios>.pdf`.
-- Permissões: rotas `units_documents` e `settings_units_documents_types`. Incluir e excluir exigem permissão **na tela e no banco**; editar também. Ver a unidade (`units`) permite só consultar e baixar.
+- Permissões: rotas `units_documents` e `units_documents_types`. Incluir e excluir exigem permissão **na tela e no banco**; editar também. Ver a unidade (`units`) permite só consultar e baixar.
 - Exclusão sempre lógica (`is_deleted`); o arquivo permanece no R2.
 - Datas na tela com `formatDateInBrazil`; "hoje" com `getBrazilDateInputValue()`. Nunca `toLocale*String`.
 - Leituras com `useQuery`; método novo no `dataService` no formato `nome: (...args: Parameters<typeof svc.nome>): ReturnType<typeof svc.nome> => svc.nome(...args)`.
@@ -40,7 +40,8 @@
 | `services/units/unitDocumentsService.ts` (+ teste) | acesso a dados e envio |
 | `types/index.ts`, `services/dataService.ts` | tipos e fachada |
 | `views/Settings/UnitDocumentTypes/UnitDocumentTypesList.tsx` (+ teste) | cadastro de tipos |
-| `components/units/UnitDocumentsSection.tsx`, `UnitDocumentFormModal.tsx` (+ teste) | seção na unidade |
+| `components/units/UnitDocumentsSection.tsx`, `UnitDocumentFormModal.tsx` (+ teste) | conteúdo da aba Documentos |
+| `views/Settings/Clients/Units/UnitView.tsx` (+ `UnitView.tabs.test.tsx`) | abas Setores e Documentos |
 
 ---
 
@@ -54,13 +55,13 @@
 
 - [ ] **Step 1: Escrever a migration** (transação, idempotente, horários `timezone('America/Sao_Paulo', now())`):
   - tabelas acima e carga `Desenho, Planta, Diagrama, Laudo, Análise de risco, Outros` (só se não existir a descrição);
-  - rotas em `cfg_routes`, `ON CONFLICT (route_key) DO NOTHING`: `units_documents` (path `/units/documents`, descrição "Documentos das Unidades", ícone `picture_as_pdf`, pai = rota `units`) e `settings_units_documents_types` (path `/settings/unit-document-types`, "Tipos de Documento (Unidades)", ícone `description`, pai = rota `settings`);
+  - rotas em `cfg_routes`, `ON CONFLICT (route_key) DO NOTHING`: `units_documents` (path `/units/documents`, descrição "Documentos das Unidades", ícone `picture_as_pdf`, pai = rota `units`) e `units_documents_types` (path `/settings/unit-document-types`, "Tipos de Documento (Unidades)", ícone `description`, pai = rota `settings`);
   - RLS ligada, `REVOKE ALL ... FROM anon`, `GRANT SELECT, INSERT, UPDATE ... TO authenticated` (sem DELETE). Políticas com `fc_has_route_permission`:
 
 | Tabela | SELECT | INSERT | UPDATE |
 |---|---|---|---|
 | `units_documents` | `('units','view')` | `('units_documents','create') AND is_deleted = false` | `('units_documents','edit') OR ('units_documents','delete')` |
-| tipos | `true` | `('settings_units_documents_types','create')` | `... 'edit' OR ... 'delete'` |
+| tipos | `true` | `('units_documents_types','create')` | `... 'edit' OR ... 'delete'` |
 
   - gatilho `BEFORE INSERT OR UPDATE` em cada tabela (`fc_units_documents_guard`, `fc_units_documents_types_guard`, `SECURITY DEFINER`, `search_path = public, pg_temp`):
     - com `auth.uid()` nulo (SQL Editor, service_role) não restringe;
@@ -194,20 +195,20 @@ Regras: `getUnitDocuments` traz `cfg_units_documents_types(description)` **sem**
 
 **Interfaces — Consumes:** métodos de tipos (Task 4), `usePermissions`. **Produces:** `UnitDocumentTypesList: React.FC`; tela `'unit-document-types'`.
 
-Uma tela só: lista com busca; formulário em `Modal` (campo "Descrição", obrigatório); excluir com `ConfirmDeleteModal`; chave de consulta `['unit-document-types']`, invalidada após gravar. Botões conforme `canCreate/canEdit/canDelete('settings_units_documents_types')`; sem `canView`, mostrar "Sem permissão para ver os tipos de documento.". Erros em `toast.error` com a mensagem do serviço.
+Uma tela só: lista com busca; formulário em `Modal` (campo "Descrição", obrigatório); excluir com `ConfirmDeleteModal`; chave de consulta `['unit-document-types']`, invalidada após gravar. Botões conforme `canCreate/canEdit/canDelete('units_documents_types')`; sem `canView`, mostrar "Sem permissão para ver os tipos de documento.". Erros em `toast.error` com a mensagem do serviço.
 
 - [ ] **Step 1: Testes que falham** (mocks de `dataService` e `PermissionsContext`):
   - lista os tipos; sem permissões não há "Adicionar", "Editar" nem "Excluir";
   - com `create`: salvar `"  Memorial "` chama `createUnitDocumentType('Memorial')`; vazio não chama;
   - com `delete`: confirmar chama `deleteUnitDocumentType(id)`; erro do serviço aparece no toast.
 - [ ] **Step 2:** `npx jest --config jest.config.cjs UnitDocumentTypes` → FALHA.
-- [ ] **Step 3: Implementar** a tela e ligá-la: lazy em `app/routes.tsx`; `SETTINGS_SCREENS` e `case` em `SettingsRouter.tsx`; em `App.tsx` incluir `'unit-document-types'` no tipo `Screen`, no título (`'Tipos de Documento'`) e no mesmo tratamento de voltar de `'unit-types'`. Em `AppSettings.tsx`, `SettingItem` (ícone `description`, título "Documentos de Unidade", subtítulo "Tipos de documento") num bloco logo após "Unidades", **fora** do `isSuperAdmin`, visível com `canView('settings_units_documents_types')`.
+- [ ] **Step 3: Implementar** a tela e ligá-la: lazy em `app/routes.tsx`; `SETTINGS_SCREENS` e `case` em `SettingsRouter.tsx`; em `App.tsx` incluir `'unit-document-types'` no tipo `Screen`, no título (`'Tipos de Documento'`) e no mesmo tratamento de voltar de `'unit-types'`. Em `AppSettings.tsx`, `SettingItem` (ícone `description`, título "Documentos de Unidade", subtítulo "Tipos de documento") num bloco logo após "Unidades", **fora** do `isSuperAdmin`, visível com `canView('units_documents_types')`.
 - [ ] **Step 4:** teste → PASSA; `npx tsc --noEmit` sem erros.
 - [ ] **Step 5: Commit** — `feat(ajustes): cadastro de tipos de documento de unidade`
 
-### Task 6: Seção Documentos na unidade
+### Task 6: Conteúdo da aba Documentos
 
-**Files:** Create `components/units/UnitDocumentsSection.tsx`, `UnitDocumentFormModal.tsx`, `UnitDocumentsSection.test.tsx`; Modify `views/Settings/Clients/Units/UnitView.tsx` (logo antes do comentário `{/* Assets Modal */}`).
+**Files:** Create `components/units/UnitDocumentsSection.tsx`, `UnitDocumentFormModal.tsx`, `UnitDocumentsSection.test.tsx`.
 
 **Interfaces — Consumes:** Tasks 3 e 4; `useNetworkStatus().isConnected`; `r2Service.downloadFile(path)`; `FileUtils.downloadFile(blob, nome)`.
 **Produces:**
@@ -217,7 +218,7 @@ UnitDocumentFormModal: React.FC<{ isOpen: boolean; unitId: string; types: UnitDo
   document?: UnitDocument; onClose: () => void; onSaved: () => void }>
 ```
 Comportamento (textos exatos):
-- Título "Documentos"; consultas `['unit-documents', unitId]` e `['unit-document-types']`, `enabled: isConnected`.
+- Sem título próprio (a aba já se chama "Documentos"); consultas `['unit-documents', unitId]` e `['unit-document-types']`, `enabled: isConnected`.
 - Sem internet: só "Os documentos exigem conexão com a internet.". Vazio: "Nenhum documento nesta unidade.". Filtro sem resultado: "Nenhum documento encontrado.". Erro de leitura: "Não foi possível carregar os documentos." com "Tentar de novo".
 - Item: título, tipo, data, tamanho; "Válido até dd/mm/aaaa" ou selo "Vencido".
 - Ações com `aria-label` "Abrir", "Baixar" (sempre), "Editar" (`canEdit`), "Excluir" (`canDelete`); botão "Adicionar" (`canCreate`), todas em `units_documents`.
@@ -235,10 +236,35 @@ Comportamento (textos exatos):
   - formulário: validade anterior à data → mensagem e `uploadUnitDocument` não chamado;
   - excluir confirmado chama `deleteUnitDocument(id)`; erro mostra toast e o item continua.
 - [ ] **Step 2:** `npx jest --config jest.config.cjs UnitDocumentsSection` → FALHA.
-- [ ] **Step 3: Implementar** os dois componentes (reusar `Modal`, `Input`, `Select`, `SearchInput`, `ConfirmDeleteModal`, `Loading`) e inserir `<UnitDocumentsSection unitId={unit.id} />` na `UnitView`.
+- [ ] **Step 3: Implementar** os dois componentes (reusar `Modal`, `Input`, `Select`, `SearchInput`, `ConfirmDeleteModal`, `Loading`).
 - [ ] **Step 4:** teste → PASSA; `npx tsc --noEmit && npm test && npm run lint:eslint`.
-- [ ] **Step 5: Commit** — `feat(unidades): seção de documentos na tela da unidade`
-- [ ] **Step 6: Conferência manual** (migration aplicada, worker publicado, permissões concedidas em Perfis): enviar, abrir, baixar na web e no Android, editar, excluir; entrar com perfil sem permissão e confirmar que não há botões de incluir/excluir.
+- [ ] **Step 5: Commit** — `feat(unidades): lista e formulário de documentos`
+### Task 7: Abas na tela da unidade
+
+**Files:** Modify `views/Settings/Clients/Units/UnitView.tsx`; Create `views/Settings/Clients/Units/UnitView.tabs.test.tsx`.
+
+**Interfaces — Consumes:** `UnitDocumentsSection: React.FC<{ unitId: string }>` (Task 6); `TabsBar` (`components/ui/TabsBar.tsx`, props `tabs`, `activeTab`, `onTabChange`).
+
+Comportamento:
+- `TabsBar` com `['Setores', 'Documentos']` logo abaixo de `<UnitCardDetail>`; foto, cartão e menu "Mais opções" ficam fora das abas.
+- Aba lembrada em `localStorage` na chave `unit_tab_<unit.id>`; ausente ou desconhecida → `Setores`; ao trocar de unidade, vale a aba da nova (mesmo padrão de `CompanyDetails.tsx`).
+- **Setores:** os blocos atuais de Setores/organograma e de Disponibilidade, dentro de um `div` com `data-testid="unit-tab-setores"`. Fora da aba, ele recebe a classe `hidden` e **continua montado** (preserva setor selecionado, organograma e rolagem).
+- O título "Setores" sai (repete a aba); os botões de organograma, Excel e PDF continuam, alinhados à direita.
+- **Documentos:** `<UnitDocumentsSection unitId={unit.id} />` montado só quando a aba está ativa.
+- Os modais da tela continuam fora das abas.
+- O efeito "Scroll to selected sector on load" passa a depender também da aba: abrindo em Documentos e voltando a Setores, o setor selecionado é centralizado.
+
+- [ ] **Step 1: Testes que falham** (mocks de `dataService`, `supabase`, `PermissionsContext`, `useUnitEditScope`; `UnitDocumentsSection` trocado por `<div data-testid="docs">{unitId}</div>`; unidade com `id: '7'`):
+  - sem valor salvo: `queryByTestId('docs')` é nulo e `unit-tab-setores` não tem a classe `hidden`;
+  - clicar em "Documentos": `docs` mostra `7`, `unit-tab-setores` tem `hidden` e `localStorage.getItem('unit_tab_7') === 'Documentos'`;
+  - com `unit_tab_7 = 'Documentos'` salvo: abre com `docs` montado;
+  - com `unit_tab_7 = 'Outra'`: abre em Setores;
+  - `rerender` com a unidade `'8'`, sem valor salvo: abre em Setores.
+- [ ] **Step 2:** `npx jest --config jest.config.cjs UnitView.tabs` → FALHA.
+- [ ] **Step 3: Implementar** as abas na `UnitView`.
+- [ ] **Step 4:** mesmo comando → PASSA; `npx tsc --noEmit && npm test && npm run lint:eslint`.
+- [ ] **Step 5: Commit** — `feat(unidades): abas Setores e Documentos na unidade`
+- [ ] **Step 6: Conferência manual** (migration aplicada, worker publicado, permissões concedidas em Perfis): alternar as abas com um setor selecionado e conferir que ele permanece; enviar, abrir, baixar na web e no Android, editar, excluir; entrar com perfil sem permissão e confirmar que não há botões de incluir/excluir.
 
 ## Publicação (ordem)
 

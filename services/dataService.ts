@@ -40,6 +40,8 @@ import type {
     SaveVehicleRateContractInput
 } from './orders/vehicleRateService';
 import { assetTagsService } from './assets/assetTagsService';
+import { unitAvailabilityService } from './assets/unitAvailabilityService';
+import { availabilityBaseService } from './assets/availabilityBaseService';
 import { assetsAvailableIntegrationsService } from './assets/assetsAvailableIntegrationsService';
 import type {
     AssetsAvailableIntegration,
@@ -53,8 +55,10 @@ import type {
 import { assetAvailabilityNotificationService } from './assets/assetAvailabilityNotificationService';
 import type { AvailabilityNotificationResult } from './assets/assetAvailabilityNotificationService';
 import { companiesService } from './companies/companiesService';
+import { companyJobsService } from './companies/companyJobsService';
 import { evaluationService } from './companies/evaluationService';
 import { unitsService } from './core/unitsService';
+import { unitDocumentsService } from './units/unitDocumentsService';
 import { visitChatService } from './orders/visitChatService';
 import { assetsService } from './assets/assetsService';
 import { assetConfigService } from './assets/assetConfigService';
@@ -352,6 +356,16 @@ export const dataService = {
 
     // Private helper for mapping raw database items (v_orders) to Order type
     _mapOrder: (...args: Parameters<typeof ordersService._mapOrder>): ReturnType<typeof ordersService._mapOrder> => ordersService._mapOrder(...args),
+
+    getCompanyJobs: (...args: Parameters<typeof companyJobsService.getCompanyJobs>): ReturnType<typeof companyJobsService.getCompanyJobs> => companyJobsService.getCompanyJobs(...args),
+
+    createCompanyJob: (...args: Parameters<typeof companyJobsService.createCompanyJob>): ReturnType<typeof companyJobsService.createCompanyJob> => companyJobsService.createCompanyJob(...args),
+
+    updateCompanyJob: (...args: Parameters<typeof companyJobsService.updateCompanyJob>): ReturnType<typeof companyJobsService.updateCompanyJob> => companyJobsService.updateCompanyJob(...args),
+
+    getUserCompanyJobs: (...args: Parameters<typeof companyJobsService.getUserCompanyJobs>): ReturnType<typeof companyJobsService.getUserCompanyJobs> => companyJobsService.getUserCompanyJobs(...args),
+
+    getOrderVisitApprovalJobs: (...args: Parameters<typeof companyJobsService.getOrderVisitApprovalJobs>): ReturnType<typeof companyJobsService.getOrderVisitApprovalJobs> => companyJobsService.getOrderVisitApprovalJobs(...args),
 
     getContracts: (...args: Parameters<typeof companiesService.getContracts>): ReturnType<typeof companiesService.getContracts> => companiesService.getContracts(...args),
 
@@ -872,6 +886,13 @@ export const dataService = {
 
     deleteAssetTagSub: (...args: Parameters<typeof assetTagsService.deleteAssetTagSub>): ReturnType<typeof assetTagsService.deleteAssetTagSub> => assetTagsService.deleteAssetTagSub(...args),
 
+    // ASSET TAG SUB LOCATIONS (Localizações)
+    getAssetTagSubLocations: (...args: Parameters<typeof assetTagsService.getAssetTagSubLocations>): ReturnType<typeof assetTagsService.getAssetTagSubLocations> => assetTagsService.getAssetTagSubLocations(...args),
+
+    createAssetTagSubLocation: (...args: Parameters<typeof assetTagsService.createAssetTagSubLocation>): ReturnType<typeof assetTagsService.createAssetTagSubLocation> => assetTagsService.createAssetTagSubLocation(...args),
+
+    updateAssetTagSubLocation: (...args: Parameters<typeof assetTagsService.updateAssetTagSubLocation>): ReturnType<typeof assetTagsService.updateAssetTagSubLocation> => assetTagsService.updateAssetTagSubLocation(...args),
+
     // -------------------------------------------------------------------------
     // UNIT ASSET TAGS (Sectors)
     // -------------------------------------------------------------------------
@@ -880,6 +901,12 @@ export const dataService = {
     getUnitAssetTagItemById: (...args: Parameters<typeof assetTagsService.getUnitAssetTagItemById>): ReturnType<typeof assetTagsService.getUnitAssetTagItemById> => assetTagsService.getUnitAssetTagItemById(...args),
 
     updateUnitAssetTagAvailability: (...args: Parameters<typeof assetTagsService.updateUnitAssetTagAvailability>): ReturnType<typeof assetTagsService.updateUnitAssetTagAvailability> => assetTagsService.updateUnitAssetTagAvailability(...args),
+
+    getUnitAvailabilityBase: (...args: Parameters<typeof availabilityBaseService.getUnitAvailabilityBase>): ReturnType<typeof availabilityBaseService.getUnitAvailabilityBase> => availabilityBaseService.getUnitAvailabilityBase(...args),
+
+    getUnitAvailabilityStatus: (...args: Parameters<typeof availabilityBaseService.getUnitAvailabilityStatus>): ReturnType<typeof availabilityBaseService.getUnitAvailabilityStatus> => availabilityBaseService.getUnitAvailabilityStatus(...args),
+
+    submitUnitAvailability: (...args: Parameters<typeof unitAvailabilityService.submitUnitAvailability>): ReturnType<typeof unitAvailabilityService.submitUnitAvailability> => unitAvailabilityService.submitUnitAvailability(...args),
 
     updateUnitAssetTagImageRefs: (...args: Parameters<typeof assetTagsService.updateUnitAssetTagImageRefs>): ReturnType<typeof assetTagsService.updateUnitAssetTagImageRefs> => assetTagsService.updateUnitAssetTagImageRefs(...args),
 
@@ -1082,6 +1109,22 @@ export const dataService = {
         }
         return data || [];
     },
+
+    getUnitDocumentTypes: (...args: Parameters<typeof unitDocumentsService.getUnitDocumentTypes>): ReturnType<typeof unitDocumentsService.getUnitDocumentTypes> => unitDocumentsService.getUnitDocumentTypes(...args),
+
+    createUnitDocumentType: (...args: Parameters<typeof unitDocumentsService.createUnitDocumentType>): ReturnType<typeof unitDocumentsService.createUnitDocumentType> => unitDocumentsService.createUnitDocumentType(...args),
+
+    updateUnitDocumentType: (...args: Parameters<typeof unitDocumentsService.updateUnitDocumentType>): ReturnType<typeof unitDocumentsService.updateUnitDocumentType> => unitDocumentsService.updateUnitDocumentType(...args),
+
+    deleteUnitDocumentType: (...args: Parameters<typeof unitDocumentsService.deleteUnitDocumentType>): ReturnType<typeof unitDocumentsService.deleteUnitDocumentType> => unitDocumentsService.deleteUnitDocumentType(...args),
+
+    getUnitDocuments: (...args: Parameters<typeof unitDocumentsService.getUnitDocuments>): ReturnType<typeof unitDocumentsService.getUnitDocuments> => unitDocumentsService.getUnitDocuments(...args),
+
+    uploadUnitDocument: (...args: Parameters<typeof unitDocumentsService.uploadUnitDocument>): ReturnType<typeof unitDocumentsService.uploadUnitDocument> => unitDocumentsService.uploadUnitDocument(...args),
+
+    updateUnitDocument: (...args: Parameters<typeof unitDocumentsService.updateUnitDocument>): ReturnType<typeof unitDocumentsService.updateUnitDocument> => unitDocumentsService.updateUnitDocument(...args),
+
+    deleteUnitDocument: (...args: Parameters<typeof unitDocumentsService.deleteUnitDocument>): ReturnType<typeof unitDocumentsService.deleteUnitDocument> => unitDocumentsService.deleteUnitDocument(...args),
 
     getUnits: (...args: Parameters<typeof unitsService.getUnits>): ReturnType<typeof unitsService.getUnits> => unitsService.getUnits(...args),
 
@@ -1391,6 +1434,9 @@ export const dataService = {
     authorizeOrderToScheduleTeam: (...args: Parameters<typeof dailyScheduleService.authorizeToTeam>): ReturnType<typeof dailyScheduleService.authorizeToTeam> => dailyScheduleService.authorizeToTeam(...args),
 
     moveAuthorizedOrderToScheduleTeam: (...args: Parameters<typeof dailyScheduleService.moveAuthorizedToTeam>): ReturnType<typeof dailyScheduleService.moveAuthorizedToTeam> => dailyScheduleService.moveAuthorizedToTeam(...args),
+    moveDailyScheduleMember: (...args: Parameters<typeof dailyScheduleService.moveMember>): ReturnType<typeof dailyScheduleService.moveMember> => dailyScheduleService.moveMember(...args),
+    getDailyScheduleAvailability: (...args: Parameters<typeof dailyScheduleService.getTeamsAvailability>): ReturnType<typeof dailyScheduleService.getTeamsAvailability> => dailyScheduleService.getTeamsAvailability(...args),
+    setDailyScheduleShift: (...args: Parameters<typeof dailyScheduleService.setTeamShift>): ReturnType<typeof dailyScheduleService.setTeamShift> => dailyScheduleService.setTeamShift(...args),
 
     hasActiveChildOrders: (...args: Parameters<typeof ordersService.hasActiveChildOrders>): ReturnType<typeof ordersService.hasActiveChildOrders> => ordersService.hasActiveChildOrders(...args),
 

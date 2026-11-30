@@ -26,6 +26,7 @@ export const useReportMovement = (
     const [afterStatusId, setAfterStatusId] = useState('');
     const [afterPriorityId, setAfterPriorityId] = useState<number | undefined>(undefined);
     const [afterLocation, setAfterLocation] = useState('');
+    const [afterSubLocationId, setAfterSubLocationId] = useState('');
     const [movedComments, setMovedComments] = useState(initialAsset?.movedComments || '');
 
     const clearMovement = async () => {
@@ -37,6 +38,7 @@ export const useReportMovement = (
         setAfterStatusId('');
         setAfterPriorityId(undefined);
         setAfterLocation('');
+        setAfterSubLocationId('');
         setMovedComments('');
         await saveNow({
             is_moved: false,
@@ -45,6 +47,7 @@ export const useReportMovement = (
             after_unit_asset_tag_id: null,
             after_tag_id: null,
             after_tag_sub_id: null,
+            after_tag_sub_location_id: null,
             after_status_id: null,
             after_priority_id: null,
             after_location: null,
@@ -84,6 +87,12 @@ export const useReportMovement = (
             setAfterLocation(asset.beforeLocation);
             updates.after_location = asset.beforeLocation;
         }
+        // Só quando o destino continua no Setor / Posição de origem.
+        const destinationTagId = afterUnitAssetTagId || asset?.beforeUnitAssetTagId;
+        if (!afterSubLocationId && asset?.beforeTagSubLocationId && destinationTagId === asset.beforeUnitAssetTagId) {
+            setAfterSubLocationId(asset.beforeTagSubLocationId);
+            updates.after_tag_sub_location_id = asset.beforeTagSubLocationId;
+        }
         await saveNow(updates);
     };
 
@@ -91,31 +100,41 @@ export const useReportMovement = (
         setAfterClientId(clientId);
         setAfterUnitId('');
         setAfterUnitAssetTagId('');
+        setAfterSubLocationId('');
         saveNow({
             after_client_id: clientId,
             after_unit_id: null,
             after_unit_asset_tag_id: null,
             after_tag_id: null,
-            after_tag_sub_id: null
+            after_tag_sub_id: null,
+            after_tag_sub_location_id: null
         });
     };
 
     const handleAfterUnitChange = (unitId: string) => {
         setAfterUnitId(unitId);
         setAfterUnitAssetTagId('');
-        saveNow({ after_unit_id: unitId, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null });
+        setAfterSubLocationId('');
+        saveNow({ after_unit_id: unitId, after_unit_asset_tag_id: null, after_tag_id: null, after_tag_sub_id: null, after_tag_sub_location_id: null });
     };
 
     const handleUnitAssetTagChange = (tag: UnitAssetTagOption | null) => {
         setAfterUnitAssetTagId(tag?.id || '');
+        setAfterSubLocationId('');
         saveNow({
             after_unit_asset_tag_id: tag?.id || null,
             after_tag_id: tag?.asset_tag_id?.toString() || null,
-            after_tag_sub_id: tag?.asset_tag_sub_id?.toString() || null
+            after_tag_sub_id: tag?.asset_tag_sub_id?.toString() || null,
+            after_tag_sub_location_id: null
         });
     };
 
-    const movementDestination = { afterClientId, afterUnitId, afterUnitAssetTagId, afterPriorityId, afterStatusId, afterLocation };
+    const handleAfterSubLocationChange = (subLocationId: string) => {
+        setAfterSubLocationId(subLocationId);
+        saveNow({ after_tag_sub_location_id: subLocationId || null });
+    };
+
+    const movementDestination = { afterClientId, afterUnitId, afterUnitAssetTagId, afterPriorityId, afterStatusId, afterLocation, afterSubLocationId };
     const isMovementComplete = destinationIsComplete(movementDestination);
 
     return {
@@ -123,6 +142,7 @@ export const useReportMovement = (
         isMoved, setIsMoved, afterClientId, setAfterClientId, afterUnitId, setAfterUnitId,
         afterUnitAssetTagId, setAfterUnitAssetTagId, afterStatusId, setAfterStatusId,
         afterPriorityId, setAfterPriorityId, afterLocation, setAfterLocation, movedComments, setMovedComments,
+        afterSubLocationId, setAfterSubLocationId, handleAfterSubLocationChange,
         clearMovement, handleToggleMoved, handleAfterClientChange, handleAfterUnitChange, handleUnitAssetTagChange,
         movementDestination, isMovementComplete,
     };

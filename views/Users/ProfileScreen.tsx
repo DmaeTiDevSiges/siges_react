@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { UserJobCode } from '../../components/ui/UserJobCode';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { Layout } from '../../components/shell/Layout';
@@ -27,6 +28,9 @@ import { useUiVersion } from '../../contexts/UiVersionContext';
 import { ProfileRankingTab } from './components/ProfileRankingTab';
 import { ProfileSignatureTab } from './components/ProfileSignatureTab';
 import { ProfileToolsTab } from './components/ProfileToolsTab';
+import { useQueryClient } from '@tanstack/react-query';
+import { ProfileJobField } from './ProfileJobField';
+import { jobIdToSave } from '../../utils/companyJobs';
 
 const DesignKitScreen = React.lazy(() => import('../Dev/DesignKitScreen').then(m => ({ default: m.DesignKitScreen })));
 
@@ -41,6 +45,8 @@ interface ProfileScreenProps {
     isDarkMode?: boolean;
     onUserUpdate?: (user: User) => void;
     onStatusChange?: (isAvailable: boolean, ovIdInProgress: string) => Promise<void>;
+    /** Consultando outra pessoa: sem ações de sessão e disponibilidade só para leitura. */
+    viewingOtherUser?: boolean;
 }
 
 type UserStatus = 'available' | 'unavailable' | 'busy';
@@ -63,7 +69,8 @@ const statusConfig = {
     }
 };
 
-export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange }) => {
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange, viewingOtherUser = false }) => {
+    const title = viewingOtherUser ? 'Detalhe Usuário' : 'Perfil';
     const { refreshPermissions } = usePermissions();
     const { available: uiV2Available, isV2, setUiVersion } = useUiVersion();
     const [showDesignKit, setShowDesignKit] = useState(false);
@@ -94,6 +101,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
     const [teamId, setTeamId] = useState('');
     const [companyId, setCompanyId] = useState('');
     const [isTeamLeader, setIsTeamLeader] = useState(false);
+    // Cargo: `undefined` = não mexeu (o campo mostra o atual).
+    const queryClient = useQueryClient();
+    const [jobSelection, setJobSelection] = useState<string | undefined>(undefined);
     const [profiles, setProfiles] = useState<Profile[]>([]);
     const [companies, setCompanies] = useState<import('../../types').Company[]>([]);
     const [teams, setTeams] = useState<import('../../types').Team[]>([]);
@@ -205,6 +215,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
         };
 
         loadLoggedUserAndPermissions();
+
+        setJobSelection(undefined);
 
         if (initialUser) {
             setUser(initialUser);
@@ -341,6 +353,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
         setCompanyId(newCompanyId);
         setProfileId('');
         setTeamId('');
+        setJobSelection('');
         if (newCompanyId) {
             try {
                 const [profilesData, teamsData] = await Promise.all([
@@ -400,10 +413,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 isTeamLeader,
                 shiftStart: shiftStart,
                 shiftEnd: shiftEnd,
-                statusId: statusId ? parseInt(statusId) : undefined
+                statusId: statusId ? parseInt(statusId) : undefined,
+                companyJobId: jobIdToSave(jobSelection, isAdmin)
             }, (progress) => {
                 setUploadProgress(progress);
             });
+
+            // Cargo ou empresa podem ter mudado (o banco limpa o cargo de outra empresa).
+            await queryClient.invalidateQueries({ queryKey: ['company-jobs'] });
+            setJobSelection(undefined);
 
             if (shouldUpdateVehicle) {
                 await dataService.updateUserVehicle(user.uuid, currentVehicle?.id || null);
@@ -742,7 +760,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
 
     if (loading) {
         return (
-            <Layout title="Perfil" onMenuClick={onMenuClick} showBackButton onBackClick={onBack}>
+            <Layout title={title} onMenuClick={onMenuClick} showBackButton onBackClick={onBack}>
                 <div className="flex items-center justify-center h-full">
                     <Loading size="sm" />
                 </div>
@@ -752,13 +770,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
 
     return (
         <Layout
-            title="Perfil"
+            title={title}
             onMenuClick={onMenuClick}
             showBackButton={true}
             showUserHeader={false}
             onBackClick={onBack}
             currentUser={user}
-            rightAction={
+            rightAction={viewingOtherUser ? undefined : (
                 <div className="flex items-center gap-2">
                     {uiV2Available && (
                         <button
@@ -801,7 +819,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         </span>
                     </button>
                 </div>
-            }
+            )}
         >
             {showDesignKit && (
                 <React.Suspense fallback={null}>
@@ -968,6 +986,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
                             {user?.nameFull || 'Nome do Usuário'}
                         </h2>
+                        <UserJobCode userId={user?.id} className="mb-2 text-xs" />
 
                         <div className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-primary dark:text-blue-300 text-xs font-semibold mb-2">
                             {user?.profileName || 'Cargo/Função'}
@@ -978,6 +997,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         </p>
 
                         <button
+                            disabled={viewingOtherUser}
                             onClick={() => {
                                 if (currentStatus === 'busy') {
                                     setModal({
@@ -990,14 +1010,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                 }
                                 setShowStatusModal(true);
                             }}
-                            className={`mt-6 inline-flex items-center justify-center py-4 px-6 rounded-2xl transition-colors border group ${currentStatus === 'busy'
-                                ? 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-100 dark:border-slate-800/50 cursor-not-allowed opacity-80'
-                                : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                            className={`mt-6 inline-flex items-center justify-center py-4 px-6 rounded-2xl transition-colors border group ${viewingOtherUser
+                                ? 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-700/50 cursor-default'
+                                : currentStatus === 'busy'
+                                    ? 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-100 dark:border-slate-800/50 cursor-not-allowed opacity-80'
+                                    : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                         >
                             <div className="flex items-center gap-3" id="availability-button">
                                 <span className={`w-3 h-3 rounded-full ${statusConfig[currentStatus].color}`}></span>
                                 <div className="text-left">
-                                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none mb-1">Estou</div>
+                                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none mb-1">{viewingOtherUser ? 'Está' : 'Estou'}</div>
                                     <div className="text-sm font-bold text-slate-900 dark:text-white leading-none">
                                         {statusConfig[currentStatus].label}
                                     </div>
@@ -1107,6 +1129,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                             disabled={!isEditing || !canEditTeamAndVehicle}
                                             options={teams.map(t => ({ value: t.id, label: t.name }))}
                                         />
+                                        <ProfileJobField
+                                            userId={user?.id || ''}
+                                            companyId={companyId}
+                                            value={jobSelection}
+                                            onChange={setJobSelection}
+                                            disabled={!isEditing || !isAdmin}
+                                        />
                                         <div>
                                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide block mb-1.5">Líder de Equipe</label>
                                             <div className="flex items-center justify-between h-10">
@@ -1200,6 +1229,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                                                     <UserAvatar src={result.avatarUrl} name={result.nameFull || ''} size="xs" status={result.isAvailable ? (result.ovIdInProgress ? 'busy' : 'available') : 'unavailable'} className="w-8 h-8 rounded-full" />
                                                                     <div className="text-sm">
                                                                         <div className="font-bold text-slate-900 dark:text-white">{result.nameFull}</div>
+                                                                        <UserJobCode userId={result.id} />
                                                                         <div className="text-xs text-slate-500">{result.email}</div>
                                                                     </div>
                                                                 </div>
@@ -1222,6 +1252,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                                                     <UserAvatar src={member.avatarUrl} name={member.nameFull || member.nameShort || ''} size="xs" status={member.isAvailable ? (member.ovIdInProgress ? 'busy' : 'available') : 'unavailable'} className="w-8 h-8 rounded-full shadow-sm" />
                                                                     <div className="text-sm">
                                                                         <div className="font-medium text-slate-900 dark:text-white">{member.nameShort || member.nameFull}</div>
+                                                                        <UserJobCode userId={member.id} />
                                                                     </div>
                                                                 </div>
                                                                 {canEditTeamAndVehicle && <button onClick={() => setMemberToRemove(member)} className="w-8 h-8 flex items-center justify-center rounded-full border border-red-500/50 text-red-500 hover:bg-red-500 hover:text-white transition-colors" title="Remover da equipe">
@@ -1328,6 +1359,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         }}
                         onCancel={() => {
                             setVehicleChanged(false);
+                            setJobSelection(undefined);
                             setIsEditing(false);
                         }}
                         isSaving={saving}

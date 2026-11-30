@@ -1,4 +1,5 @@
 import React from 'react';
+import { UserJobCode } from '../ui/UserJobCode';
 import { Select } from '../ui/Select';
 import { Loading } from '../ui/Loading';
 import { RemoveMemberButton } from './RemoveMemberButton';
@@ -150,6 +151,7 @@ export const OrderVisitCardDetailV2: React.FC<OrderVisitCardDetailProps> = ({
                                 )}
                             </div>
                             <span className="w-14 truncate text-center text-caption text-fg-muted">{firstName}</span>
+                            <UserJobCode member={member} className="w-14 text-center" />
                         </div>
                     );
                 })}

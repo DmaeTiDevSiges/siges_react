@@ -5,6 +5,8 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { dataService } from '../../../../services/dataService';
+import { subLocationOptions } from '../../../../utils/assetSubLocation';
+import type { AssetTagSubLocation } from '../../../../types';
 import { Select } from '../../../ui/Select';
 import { ReportEmptyState, ReportSection, ReportSwitch, reportLabelClass, reportTextareaClass } from './assetReportShared';
 
@@ -21,6 +23,7 @@ export interface MovementOrigin {
     clientName?: string;
     unitDescription?: string;
     tagDescription?: string;
+    subLocationCode?: string;
     statusDescription?: string;
     location?: string;
 }
@@ -29,6 +32,7 @@ export interface MovementValues {
     clientId: string;
     unitId: string;
     unitAssetTagId: string;
+    subLocationId: string;
     statusId: string;
     priorityId?: number;
     location: string;
@@ -48,6 +52,7 @@ interface Props {
     onClientChange: (clientId: string) => void;
     onUnitChange: (unitId: string) => void;
     onUnitAssetTagChange: (tag: UnitAssetTagOption | null) => void;
+    onSubLocationChange: (subLocationId: string) => void;
     onStatusChange: (statusId: string) => void;
     onPriorityChange: (priorityId: number | undefined) => void;
     onLocationChange: (value: string) => void;
@@ -74,7 +79,7 @@ const OriginDestRow: React.FC<{ label: string; from?: string; to?: string }> = (
 
 export const AssetReportMovementSection: React.FC<Props> = ({
     id, className, isMoved, isReadOnly, origin, values, showMissing,
-    onToggle, onClientChange, onUnitChange, onUnitAssetTagChange, onStatusChange, onPriorityChange,
+    onToggle, onClientChange, onUnitChange, onUnitAssetTagChange, onSubLocationChange, onStatusChange, onPriorityChange,
     onLocationChange, onCommentsChange, onTextBlur,
 }) => {
     const [clients, setClients] = useState<Option[]>([]);
@@ -82,10 +87,17 @@ export const AssetReportMovementSection: React.FC<Props> = ({
     const [priorities, setPriorities] = useState<Option[]>([]);
     const [units, setUnits] = useState<Option[]>([]);
     const [tags, setTags] = useState<UnitAssetTagOption[]>([]);
+    const [subLocations, setSubLocations] = useState<AssetTagSubLocation[]>([]);
 
     useEffect(() => {
         if (!isMoved) return;
         let active = true;
+        dataService.getAssetTagSubLocations('all')
+            .then(list => { if (active) setSubLocations(list); })
+            .catch(error => {
+                console.error('Error loading sub locations:', error);
+                if (active) toast.error('Erro ao carregar localizações');
+            });
         Promise.all([dataService.getClients(), dataService.getAssetStatuses(), dataService.getAssetPriorities()])
             .then(([c, s, p]) => {
                 if (!active) return;
@@ -132,10 +144,12 @@ export const AssetReportMovementSection: React.FC<Props> = ({
     }, [values.unitId, isMoved]);
 
     const tagOptions = tags.map(t => ({ value: t.id, label: t.description }));
+    const subLocationCode = subLocations.find(s => s.id === values.subLocationId)?.code;
+    const withSubLocation = (tag?: string, code?: string) => [tag, code].filter(Boolean).join(' / ') || undefined;
     const dest = {
         client: labelOf(clients, values.clientId),
         unit: labelOf(units, values.unitId),
-        tag: labelOf(tagOptions, values.unitAssetTagId),
+        tag: withSubLocation(labelOf(tagOptions, values.unitAssetTagId), subLocationCode),
         status: labelOf(statuses, values.statusId),
     };
 
@@ -160,9 +174,9 @@ export const AssetReportMovementSection: React.FC<Props> = ({
                         </div>
                         <OriginDestRow label="Cliente" from={origin.clientName} to={dest.client} />
                         <OriginDestRow label="Unidade" from={origin.unitDescription} to={dest.unit} />
-                        <OriginDestRow label="Setor" from={origin.tagDescription} to={dest.tag} />
+                        <OriginDestRow label="Setor" from={withSubLocation(origin.tagDescription, origin.subLocationCode)} to={dest.tag} />
                         <OriginDestRow label="Situação" from={origin.statusDescription} to={dest.status} />
-                        <OriginDestRow label="Local" from={origin.location} to={values.location} />
+                        <OriginDestRow label="Complemento" from={origin.location} to={values.location} />
                     </div>
 
                     <div className="grid gap-4 @lg:grid-cols-2">
@@ -191,6 +205,13 @@ export const AssetReportMovementSection: React.FC<Props> = ({
                             disabled={isReadOnly || !values.unitId}
                         />
                         <Select
+                            label="Localização"
+                            options={subLocationOptions(subLocations, { id: values.subLocationId })}
+                            value={values.subLocationId}
+                            onChange={(e) => onSubLocationChange(e.target.value)}
+                            disabled={isReadOnly || !values.unitAssetTagId}
+                        />
+                        <Select
                             label="Situação *"
                             options={statuses}
                             value={values.statusId}
@@ -207,14 +228,14 @@ export const AssetReportMovementSection: React.FC<Props> = ({
                     </div>
 
                     <div>
-                        <label className={reportLabelClass} htmlFor={`${id}-location`}>Localização</label>
+                        <label className={reportLabelClass} htmlFor={`${id}-location`}>Complemento</label>
                         <textarea
                             id={`${id}-location`}
                             value={values.location}
                             onChange={(e) => onLocationChange(e.target.value)}
                             onBlur={onTextBlur}
                             disabled={isReadOnly}
-                            placeholder="Localização específica..."
+                            placeholder="Ex: Pavimento 2, Sala 104"
                             className={`${reportTextareaClass} min-h-[56px]`}
                         />
                     </div>

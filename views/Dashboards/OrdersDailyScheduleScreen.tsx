@@ -36,7 +36,7 @@ import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyb
 import { toast } from 'sonner';
 import type { Contract, Order, User } from '../../types';
 import { dataService } from '../../services/dataService';
-import type { DailyScheduleBoard, DailyScheduleItemInput, DailyScheduleMoveLog, DailyScheduleOrder, DailyScheduleTeam } from '../../services/orders/dailyScheduleService';
+import type { DailyScheduleBoard, DailyScheduleItemInput, DailyScheduleMoveLog, DailyScheduleOrder, DailyScheduleTeam, DailyScheduleTeamMember } from '../../services/orders/dailyScheduleService';
 import { sortTeamsByScheduledLoad } from '../../services/orders/dailyScheduleTeamOrder';
 import { DAILY_SCHEDULE_STATUS, ORDER_STATUS_CONFLICT, ownScheduleColumnId } from '../../services/orders/dailyScheduleService';
 import { usePermissions } from '../../contexts/PermissionsContext';
@@ -51,12 +51,22 @@ import { Loading } from '../../components/ui/Loading';
 import { DailySchedulePDFButton } from '../../components/reports/DailySchedulePDFButton';
 import type { DailyScheduleReportOrder, DailyScheduleReportPriority, DailyScheduleReportTeam } from '../../components/reports/DailyScheduleDocument';
 import { OPEN_ID_PREFIX, PRIORITY_ID_PREFIX, PriorityOrderCard, ScheduleOrderCardView, canChangeTeam, canReturnFromTeam, isScheduleLocked, scheduleTeamRule } from '../../components/orderRequests/dailySchedule/ScheduleOrderCard';
-import { ScheduleTeamColumn } from '../../components/orderRequests/dailySchedule/ScheduleTeamColumn';
+import { MEMBER_ID_PREFIX, ScheduleMemberChip, ScheduleTeamColumn } from '../../components/orderRequests/dailySchedule/ScheduleTeamColumn';
+import { moveTeamMember } from '../../services/orders/dailyScheduleMembers';
 import { ScheduleAuthorizeModal } from '../../components/orderRequests/dailySchedule/ScheduleAuthorizeModal';
 import { ScheduleOrderActionsModal, type ScheduleActionTarget } from '../../components/orderRequests/dailySchedule/ScheduleOrderActionsModal';
+import { ScheduleMemberTeamModal, type ScheduleMemberTarget } from '../../components/orderRequests/dailySchedule/ScheduleMemberTeamModal';
+import { ScheduleUnavailableModal } from '../../components/orderRequests/dailySchedule/ScheduleUnavailableModal';
 import { ScheduleWhatsAppModal } from '../../components/orderRequests/dailySchedule/ScheduleWhatsAppModal';
 import { FaWhatsapp } from 'react-icons/fa';
+import { ScheduleAvailabilityCalendarModal } from '../../components/orderRequests/dailySchedule/ScheduleAvailabilityCalendarModal';
 import { buildDailyScheduleMessage } from '../../services/orders/dailyScheduleMessage';
+import { useDailyScheduleAvailability } from '../../hooks/useDailyScheduleAvailability';
+import { availabilityOf, type ShiftType } from '../../services/orders/dailyScheduleAvailability';
+import { useShiftThenRun } from '../../hooks/useShiftThenRun';
+import { isShiftRuleRejection, removesLastShiftWithOrders } from '../../services/orders/dailyScheduleShiftRule';
+import { useJobDirectory } from '../../hooks/useJobDirectory';
+import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
 
 const PRIORITY = 'priority';
 const OPEN = 'open';
@@ -182,6 +192,8 @@ const uniqueOptions = (pairs: Array<[string | undefined, string | undefined]>) =
 
 /** Prioriza o card sob o ponteiro (define a posição); a coluna/faixa só vale quando não há card. */
 const collisionDetection: CollisionDetection = (args) => {
+    // Membro: só vale a coluna sob o ponteiro (soltar no vazio não move ninguém).
+    if (String(args.active.id).startsWith(MEMBER_ID_PREFIX) && args.pointerCoordinates) return pointerWithin(args);
     const hits = pointerWithin(args);
     if (hits.length > 0) {
         const cards = hits.filter(h => !isContainerId(h.id));
@@ -279,6 +291,7 @@ interface OrdersDailyScheduleScreenProps {
 
 export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps> = ({ currentUser, onSelectOrder }) => {
     const { canCreate } = usePermissions();
+    const jobDirectory = useJobDirectory();
     /** Rolagem das colunas das equipes com o mouse (a roda continua rolando a página). */
     const teamsScroll = useHorizontalScroll(false);
     const today = getBrazilDateInputValue();
@@ -293,6 +306,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const [calendarOpen, setCalendarOpen] = useState(false);
     const [contractModalOpen, setContractModalOpen] = useState(false);
     const [whatsAppOpen, setWhatsAppOpen] = useState(false);
+    /** Calendário "Disponibilidade das Equipes" (calendarOpen é o seletor de dia). */
+    const [availabilityOpen, setAvailabilityOpen] = useState(false);
     /** Filtro EQ.RESPONSAVEL: vazio = todas as equipes. Salvo por contrato. */
     const [teamFilter, setTeamFilter] = useState<string[]>(() => loadFilters(contractId).team);
     /** Filtros das faixas ABERTAS / PRIORIDADE: vazio = todos. Unidade/setor salvos por contrato. */
@@ -327,7 +342,13 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const [active, setActive] = useState<{ order: DailyScheduleOrder; container: string } | null>(null);
     const [pendingAuth, setPendingAuth] = useState<PendingAuthorization | null>(null);
     const [authSaving, setAuthSaving] = useState(false);
+    /** Movimento aguardando confirmação: a equipe de destino está sem turno no dia. */
+    const [pendingUnavailable, setPendingUnavailable] = useState<(PendingAuthorization & { from: string; to: string }) | null>(null);
     const [actionTarget, setActionTarget] = useState<ScheduleActionTarget | null>(null);
+    /** Membro clicado: escolha da nova equipe. */
+    const [memberTarget, setMemberTarget] = useState<ScheduleMemberTarget | null>(null);
+    /** Membro sendo arrastado entre equipes. */
+    const [activeMember, setActiveMember] = useState<{ member: DailyScheduleTeamMember; fromTeamId: string } | null>(null);
 
     const pendingSaveRef = useRef<PendingSave | null>(null);
     const pendingPriorityRef = useRef<PendingPrioritySave | null>(null);
@@ -336,6 +357,22 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
 
     const contract = useMemo(() => contracts.find(c => c.id === contractId), [contracts, contractId]);
     const isPast = date < today;
+    const { availability, toggleShift, isSavingShift, refetch: refetchAvailability } = useDailyScheduleAvailability(contract?.providerDepartmentId, date);
+    const isUnavailable = (teamId: string) => availabilityOf(availability, teamId).status === 'unavailable';
+    /** Clique em TN/TE no card: equipe com OS no dia não fica sem turno. */
+    const toggleCardShift = (teamId: string, shift: ShiftType, active: boolean) => {
+        if (board && removesLastShiftWithOrders({ teamId, shift, active, availability, teams: board.teams, columns: board.columns })) {
+            toast.error('Equipe com OS programada neste dia não pode ficar sem turno.');
+            return;
+        }
+        void toggleShift(teamId, shift, active);
+    };
+    const shiftThenRun = useShiftThenRun(toggleShift, `${contractId}:${date}`);
+    // Versões atuais, para rodar depois que o turno gravar.
+    const requestMoveRef = useRef<(order: DailyScheduleOrder, from: string, to: string, index: number, confirmed?: boolean) => void>(() => {});
+    const confirmAuthorizationRef = useRef<(planId?: string) => Promise<void>>(async () => {});
+    // Outro dia ou contrato: o aviso aberto fecha sem mover a OS.
+    useEffect(() => { setPendingUnavailable(null); }, [contractId, date]);
     /** canCreate('orders_daily_schedule'): ordenar prioridades, mover para equipes, reordenar e trocar de equipe. */
     const hasCreatePermission = canCreate(ROUTE_KEY);
     const readOnly = isPast || !hasCreatePermission;
@@ -372,6 +409,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     }, [currentUser?.id, currentUser?.isAdminSuper]);
 
     // ── Gravação automática ───────────────────────────────────────────────────
+    /** Recusa por falta de turno: o quadro volta ao que está no banco. */
+    const reloadAfterRejectionRef = useRef<() => void>(() => {});
     const runSave = useCallback(async (save: Omit<PendingSave, 'timer'>) => {
         if (mountedRef.current) setSaveState('saving');
         try {
@@ -382,6 +421,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
             if (mountedRef.current) {
                 setSaveState('error');
                 toast.error(`Sequência não salva: ${errorMessage(err)}`);
+                // Sem recarregar, o item recusado faria toda gravação seguinte do dia falhar.
+                if (isShiftRuleRejection(err)) reloadAfterRejectionRef.current();
             }
         }
     }, []);
@@ -490,6 +531,15 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     }, [contract, date]);
 
     useEffect(() => { void loadBoard(); }, [loadBoard]);
+    reloadAfterRejectionRef.current = () => {
+        // Uma gravação na fila levaria o mesmo item recusado.
+        if (pendingSaveRef.current) {
+            clearTimeout(pendingSaveRef.current.timer);
+            pendingSaveRef.current = null;
+        }
+        refetchAvailability();
+        void loadBoard();
+    };
 
     // Hoje com prioridade herdada: registra já como a do dia (histórico completo mesmo sem mexer).
     useEffect(() => {
@@ -722,8 +772,24 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         }
     };
 
+    /** Equipe sem turno: lança o escolhido e só então autoriza; se falhar, fecha a janela. */
+    const authorizeWithShift = async (planId: string | undefined, shift: ShiftType) => {
+        if (!pendingAuth) return;
+        let ran = false;
+        setAuthSaving(true);
+        await shiftThenRun(pendingAuth.team.teamId, shift, () => {
+            ran = true;
+            void confirmAuthorizationRef.current(planId);
+        });
+        if (!ran) {
+            setAuthSaving(false);
+            setPendingAuth(null);
+        }
+    };
+    confirmAuthorizationRef.current = confirmAuthorization;
+
     /** Regra única para arraste e menu "Mover para…". */
-    const requestMove = (order: DailyScheduleOrder, from: string, to: string, index: number) => {
+    const requestMove = (order: DailyScheduleOrder, from: string, to: string, index: number, confirmed = false) => {
         if (!board) return;
         if (isScheduleLocked(order)) {
             toast.error(`A OS ${order.orderMask} está em execução e não pode ser movimentada.`);
@@ -754,12 +820,17 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         if (readOnly) return;
         const team = board.teams.find(t => t.id === to);
         if (!team) return;
+        /** A OS vai ENTRAR na equipe: se ela está sem turno no dia, pede confirmação antes. */
+        const enter = (run: () => void) => {
+            if (!confirmed && isUnavailable(team.teamId)) setPendingUnavailable({ order, team, index, from, to });
+            else run();
+        };
 
         if (from === PRIORITY) {
             const placed = placedTeamOf(order.id);
             if (placed && canChangeTeam(order) && placed !== team.id) {
                 // Já está noutra coluna: troca de equipe (sai de lá).
-                void moveAuthorized(order, team, index);
+                enter(() => void moveAuthorized(order, team, index));
                 return;
             }
             if (placed) {
@@ -773,10 +844,10 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 setPendingAuth({ order, team, index });
             } else if (rule === 'any') {
                 // Autorizada: mesmo líder/equipe só entra na coluna; outro líder troca equipe e líder na OS.
-                if (order.teamId === team.teamId && order.teamLeaderId === team.leaderId) placeInOwnTeam(order, team, index);
-                else void moveAuthorized(order, team, index);
+                if (order.teamId === team.teamId && order.teamLeaderId === team.leaderId) enter(() => placeInOwnTeam(order, team, index));
+                else enter(() => void moveAuthorized(order, team, index));
             } else if (rule === team.id) {
-                placeInOwnTeam(order, team, index);
+                enter(() => placeInOwnTeam(order, team, index));
             } else if (rule) {
                 const own = board.teams.find(t => t.id === rule);
                 toast.error(`A OS ${order.orderMask} já tem equipe definida e só pode ir para ${own ? `o líder ${own.leaderName} (${own.code})` : 'a própria equipe'}.`);
@@ -791,11 +862,12 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
             return;
         }
         if (canChangeTeam(order)) {
-            void moveAuthorized(order, team, index);
+            enter(() => void moveAuthorized(order, team, index));
             return;
         }
         toast.error('Só OS Autorizada troca de equipe. Esta só é reordenada na própria coluna.');
     };
+    requestMoveRef.current = requestMove;
 
     // ── Drag & drop ───────────────────────────────────────────────────────────
     const sensors = useSensors(
@@ -805,7 +877,28 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     );
 
+    // ── Membros entre equipes (empréstimo) ───────────────────────────────────
+    const moveMember = async (member: DailyScheduleTeamMember, fromTeamId: string, toColumnId: string) => {
+        const target = board?.teams.find(t => t.id === toColumnId);
+        // Colunas sem líder atual (histórico) não recebem membros.
+        if (!target?.leaderId || target.teamId === fromTeamId) return;
+        const apply = (teamId: string) => setBoard(current => current && { ...current, teams: moveTeamMember(current.teams, member.id, teamId) });
+        apply(target.teamId);
+        try {
+            await dataService.moveDailyScheduleMember(member.id, target.teamId);
+            toast.success(`${member.name} agora está na equipe ${target.code}`);
+        } catch (err) {
+            apply(fromTeamId);
+            toast.error(`Membro não movido: ${errorMessage(err)}`);
+        }
+    };
+
     const handleDragStart = ({ active: dragged }: DragStartEvent) => {
+        const data = dragged.data.current as any;
+        if (data?.member) {
+            setActiveMember({ member: data.member, fromTeamId: data.fromTeamId });
+            return;
+        }
         const found = locate(String(dragged.id));
         if (found) setActive(found);
     };
@@ -813,6 +906,13 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const handleDragEnd = ({ active: dragged, over }: DragEndEvent) => {
         const current = active;
         setActive(null);
+        if (activeMember) {
+            setActiveMember(null);
+            const target: string | undefined = (over?.data.current as any)?.container
+                ?? (over && String(over.id).startsWith('team:') ? String(over.id).slice(5) : undefined);
+            if (target) void moveMember(activeMember.member, activeMember.fromTeamId, target);
+            return;
+        }
         if (!current || !over || !board) return;
 
         const overId = String(over.id);
@@ -837,6 +937,10 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     };
 
     const acceptsDrop = (teamId: string): boolean | undefined => {
+        if (activeMember) {
+            const target = board?.teams.find(t => t.id === teamId);
+            return !!target?.leaderId && target.teamId !== activeMember.fromTeamId;
+        }
         if (!active) return undefined;
         if (active.container === OPEN) return false;
         if (active.container === PRIORITY) {
@@ -906,7 +1010,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const activeTeamFilter = board ? teamFilter.filter(id => board.teams.some(t => t.id === id)) : teamFilter;
     // Com OS programada primeiro, depois os sem OS; cada grupo em ordem alfabética do líder.
     const visibleTeams = board
-        ? sortTeamsByScheduledLoad(board.teams, board.columns).filter(t => activeTeamFilter.length === 0 || activeTeamFilter.includes(t.id))
+        ? sortTeamsByScheduledLoad(board.teams, board.columns, availability).filter(t => activeTeamFilter.length === 0 || activeTeamFilter.includes(t.id))
         : [];
 
     const totalScheduled = board ? Object.values(board.columns).reduce((acc, list) => acc + list.length, 0) : 0;
@@ -922,8 +1026,11 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         requestedServices: o.requestedServices,
         responsibleTeam: [o.teamCode, o.teamLeaderName].filter(Boolean).join(' | '),
     });
-    const reportTeams: DailyScheduleReportTeam[] = visibleTeams
-        .filter(t => (board?.columns[t.id] || []).length > 0)
+    /** Apelido com o código do cargo atual, como no card da equipe. */
+    const withJobCode = (name: string, userId: string) => nameWithCode(name, jobOfUser(jobDirectory, userId)?.code);
+    const memberLabels = (team: DailyScheduleTeam) => (team.members || []).map(m => withJobCode(m.name, m.id));
+    const scheduledTeams = visibleTeams.filter(t => (board?.columns[t.id] || []).length > 0);
+    const reportTeams: DailyScheduleReportTeam[] = scheduledTeams
         .map(t => ({ code: t.code, name: t.name, leaderName: t.leaderName, orders: (board?.columns[t.id] || []).map(toReportOrder) }));
     const reportEmptyTeams = visibleTeams
         .filter(t => (board?.columns[t.id] || []).length === 0)
@@ -1114,6 +1221,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                             const startedAt = Date.now();
                             setRefreshing(true);
                             flushSave();
+                            refetchAvailability();
                             void loadBoard(true).finally(() => {
                                 setTimeout(() => setRefreshing(false), Math.max(0, 700 - (Date.now() - startedAt)));
                             });
@@ -1175,6 +1283,17 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                             {saveLabel[saveState]}
                         </span>
                     )}
+                    <button
+                        type="button"
+                        onClick={() => setAvailabilityOpen(true)}
+                        // Turno ainda gravando: o calendário abriria sem ele e confirmar o apagaria.
+                        disabled={!contract?.providerDepartmentId || isSavingShift}
+                        className="flex items-center gap-1.5 h-8 px-3 shrink-0 rounded-[8px] text-[11px] font-black uppercase tracking-wider text-primary bg-primary/10 border border-primary/30 hover:bg-primary/20 active:scale-95 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        title="Disponibilidade das equipes"
+                    >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">event_available</span>
+                        DISPONIBILIDADE
+                    </button>
                     <DailySchedulePDFButton
                         contractLabel={contract ? (contract.description || contractLabel(contract)) : ''}
                         date={date}
@@ -1238,7 +1357,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                     collisionDetection={collisionDetection}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
-                    onDragCancel={() => setActive(null)}
+                    onDragCancel={() => { setActive(null); setActiveMember(null); }}
                 >
                     <div className={loading ? 'opacity-60 pointer-events-none transition-opacity' : 'transition-opacity'}>
                         {/* Faixas OS's ABERTAS (acima) e OS's PRIORIDADE DE ATENDIMENTO */}
@@ -1272,6 +1391,10 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                                         orders={board.columns[team.id] || []}
                                         readOnly={readOnly}
                                         accepts={acceptsDrop(team.id)}
+                                        availability={availability[team.teamId]}
+                                        onToggleShift={toggleCardShift}
+                                        canMoveMembers={!isPast}
+                                        onSelectMember={(member, fromTeamId) => setMemberTarget({ member, fromTeamId })}
                                         onOpenActions={openActions}
                                         onOpenOrder={openOrder}
                                     />
@@ -1284,6 +1407,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                         e fundos com blur do layout) o deslocaria para longe do mouse. */}
                     {createPortal(
                         <DragOverlay zIndex={1000}>
+                            {activeMember ? <ScheduleMemberChip member={activeMember.member} /> : null}
                             {active ? <div className="w-[280px]"><ScheduleOrderCardView order={active.order} isOverlay showTeam={active.container === PRIORITY || active.container === OPEN} /></div> : null}
                         </DragOverlay>,
                         document.body,
@@ -1331,26 +1455,72 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 message={whatsAppOpen ? buildDailyScheduleMessage({
                     contractLabel: contract ? (contract.description || contractLabel(contract)) : '',
                     dateLabel,
-                    teams: reportTeams,
+                    // reportTeams segue a mesma ordem e filtro de scheduledTeams.
+                    teams: reportTeams.map((team, i) => ({
+                        ...team,
+                        leaderName: withJobCode(scheduledTeams[i].leaderName, scheduledTeams[i].leaderId),
+                        members: memberLabels(scheduledTeams[i]),
+                    })),
                     // Mesma regra do título da equipe: descrição, sem o código.
                     emptyTeams: visibleTeams
                         .filter(t => (board?.columns[t.id] || []).length === 0)
-                        .map(t => `${t.name || t.code} (${t.leaderName})`),
+                        .map(t => ({
+                            label: `${t.name || t.code} (${withJobCode(t.leaderName, t.leaderId)})`,
+                            members: memberLabels(t),
+                        })),
                     priorities: reportPriorities,
                 }) : ''}
             />
+
+            <ScheduleUnavailableModal
+                target={pendingUnavailable && { orderMask: pendingUnavailable.order.orderMask, team: pendingUnavailable.team }}
+                onCancel={() => setPendingUnavailable(null)}
+                onConfirm={shift => {
+                    const pending = pendingUnavailable;
+                    setPendingUnavailable(null);
+                    if (!pending) return;
+                    // Turno primeiro; o movimento é reavaliado com o quadro atual.
+                    void shiftThenRun(pending.team.teamId, shift,
+                        () => requestMoveRef.current(pending.order, pending.from, pending.to, pending.index, true));
+                }}
+            />
+
+            {availabilityOpen && contract?.providerDepartmentId && (
+                <ScheduleAvailabilityCalendarModal
+                    companyId={contract.providerCompanyId}
+                    departmentId={contract.providerDepartmentId}
+                    date={date}
+                    onClose={() => setAvailabilityOpen(false)}
+                    onSaved={refetchAvailability}
+                />
+            )}
 
             <ScheduleAuthorizeModal
                 order={pendingAuth?.order || null}
                 team={pendingAuth?.team || null}
                 isSaving={authSaving}
+                unavailable={!isPast && !!pendingAuth && isUnavailable(pendingAuth.team.teamId)}
                 onCancel={() => setPendingAuth(null)}
-                onConfirm={confirmAuthorization}
+                onConfirm={(planId, shift) => {
+                    if (shift) void authorizeWithShift(planId, shift);
+                    else void confirmAuthorization(planId);
+                }}
+            />
+
+            <ScheduleMemberTeamModal
+                target={memberTarget}
+                teams={board?.teams || []}
+                onClose={() => setMemberTarget(null)}
+                onSelect={team => {
+                    if (memberTarget) void moveMember(memberTarget.member, memberTarget.fromTeamId, team.id);
+                    setMemberTarget(null);
+                }}
             />
 
             <ScheduleOrderActionsModal
                 target={actionTarget}
                 teams={board?.teams || []}
+                unavailableTeamIds={isPast ? undefined : new Set((board?.teams || []).map(t => t.teamId).filter(isUnavailable))}
                 placedTeamId={actionTarget?.container === PRIORITY ? placedTeamOf(actionTarget.order.id) : undefined}
                 onClose={() => setActionTarget(null)}
                 onMoveUp={() => {

@@ -195,10 +195,10 @@ const doSync = async (): Promise<SyncResult> => {
                     if (!realId) throw new Error('O item criado sem internet ainda não chegou ao servidor.');
                     args[0] = realId;
                 }
-                await fn(...args);
+                const result = await fn(...args);
                 for (const ref of refs) await markOfflineFileUploaded(ref.name);
                 if (spec?.afterSync) {
-                    await spec.afterSync(args, { unlockOva: id => unlockOvaAfterSync(id, op.visitId) }).catch(e =>
+                    await spec.afterSync(args, { unlockOva: id => unlockOvaAfterSync(id, op.visitId), result }).catch(e =>
                         console.warn(`[offline] ${op.method}: pós-envio falhou:`, e),
                     );
                 }
@@ -207,6 +207,7 @@ const doSync = async (): Promise<SyncResult> => {
             failureCount: networkFailureCount,
             classifyError: classifySyncError,
             entityKey: op => opEntityKey(op.method, op.args),
+            releasesOnConflict: op => !!OFFLINE_OPS[op.method]?.releasesOnConflict,
             barrier: op => OFFLINE_OPS[op.method]?.barrier,
             isTemporaryId: isTmpId,
         });
@@ -250,7 +251,10 @@ export const initOfflineSync = (originalMethods: Record<string, AnyFn>): void =>
     outbox = createOutbox(platformStorage());
     outbox.subscribe((summary, ops) => {
         // Toda operação na fila (pendente, erro ou conflito) ainda não chegou ao servidor.
-        unsentKeys = new Set(ops.map(o => opEntityKey(o.method, o.args)));
+        // Recusada que não segura o registro também não manda as novas para a fila.
+        unsentKeys = new Set(
+            ops.filter(o => !(o.status === 'conflict' && OFFLINE_OPS[o.method]?.releasesOnConflict)).map(o => opEntityKey(o.method, o.args)),
+        );
         unsentScopes = new Set(
             ops.flatMap(o => [o.ovaId ? `ova:${o.ovaId}` : '', o.visitId ? `visit:${o.visitId}` : ''].filter(Boolean)),
         );

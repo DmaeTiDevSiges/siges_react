@@ -249,6 +249,7 @@ export const UserToolsView: React.FC<UserToolsViewProps> = ({ companyId }) => {
                             <p className="font-semibold text-slate-800 dark:text-white text-sm">{userName}</p>
                             <span className="ml-auto text-xs text-slate-400 dark:text-slate-500 mr-2">{items.length} ferramenta(s)</span>
                             <ResponsibleToolsPDFButton
+                                userId={userId}
                                 userName={userName}
                                 items={items.filter(i => i.userTool).map(i => i.userTool!)}
                             />
