@@ -139,7 +139,7 @@ export const UnitDocumentsSection: React.FC<{ unitId: string }> = ({ unitId }) =
                     <button type="button" className="text-primary font-bold" onClick={() => refetch()}>Tentar de novo</button>
                 </Message>
             ) : isPending ? (
-                <Loading />
+                <Loading overlay={false} />
             ) : documents.length === 0 ? (
                 <Message>Nenhum documento nesta unidade.</Message>
             ) : filtered.length === 0 ? (

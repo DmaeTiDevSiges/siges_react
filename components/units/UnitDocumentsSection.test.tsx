@@ -71,6 +71,13 @@ beforeEach(() => {
 });
 
 describe('UnitDocumentsSection — consulta', () => {
+    it('carrega dentro da aba, sem cobrir a tela inteira', () => {
+        mockData.getUnitDocuments.mockReturnValue(new Promise(() => {}));
+        const { container } = open();
+        expect(screen.getByAltText('Loading...')).toBeInTheDocument();
+        expect(container.querySelector('.fixed.inset-0')).toBeNull();
+    });
+
     it('sem permissão só abre e baixa', async () => {
         open();
         expect(await screen.findByText('Laudo SPDA')).toBeInTheDocument();
