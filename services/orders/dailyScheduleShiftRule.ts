@@ -18,3 +18,7 @@ export const removesLastShiftWithOrders = ({ teamId, shift, active, availability
     if (current.status !== 'available' || current.shifts.some(s => s !== shift)) return false;
     return teams.some(t => t.teamId === teamId && (columns[t.id]?.length ?? 0) > 0);
 };
+
+/** O banco recusou a programação porque a equipe está sem turno no dia (migration 20261216)? */
+export const isShiftRuleRejection = (err: unknown): boolean =>
+    String((err as { message?: unknown } | undefined)?.message ?? '').includes('está sem turno em');

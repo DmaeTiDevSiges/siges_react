@@ -1,4 +1,4 @@
-import { removesLastShiftWithOrders } from './dailyScheduleShiftRule';
+import { isShiftRuleRejection, removesLastShiftWithOrders } from './dailyScheduleShiftRule';
 import type { AvailabilityByTeam } from './dailyScheduleAvailability';
 
 const only: AvailabilityByTeam = { '2': { status: 'available', shifts: ['TN'] } };
@@ -8,6 +8,16 @@ const base = {
     teamId: '2', shift: 'TN' as const, active: false, availability: only, teams,
     columns: { '2:a': [{}], '2:b': [] } as Record<string, unknown[]>,
 };
+
+describe('isShiftRuleRejection', () => {
+    it('reconhece a recusa da migration 20261216', () => expect(isShiftRuleRejection({
+        code: 'P0001', message: 'Equipe EQ-2 está sem turno em 30/11/2026. Lance TN ou TE antes de programar a OS 10.1.',
+    })).toBe(true));
+    it('outros erros não', () => {
+        expect(isShiftRuleRejection(new Error('Failed to fetch'))).toBe(false);
+        expect(isShiftRuleRejection(undefined)).toBe(false);
+    });
+});
 
 describe('removesLastShiftWithOrders', () => {
     it('desligar o único turno com OS', () => expect(removesLastShiftWithOrders(base)).toBe(true));

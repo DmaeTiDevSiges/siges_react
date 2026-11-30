@@ -64,7 +64,7 @@ import { buildDailyScheduleMessage } from '../../services/orders/dailyScheduleMe
 import { useDailyScheduleAvailability } from '../../hooks/useDailyScheduleAvailability';
 import { availabilityOf, type ShiftType } from '../../services/orders/dailyScheduleAvailability';
 import { useShiftThenRun } from '../../hooks/useShiftThenRun';
-import { removesLastShiftWithOrders } from '../../services/orders/dailyScheduleShiftRule';
+import { isShiftRuleRejection, removesLastShiftWithOrders } from '../../services/orders/dailyScheduleShiftRule';
 import { useJobDirectory } from '../../hooks/useJobDirectory';
 import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
 
@@ -409,6 +409,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     }, [currentUser?.id, currentUser?.isAdminSuper]);
 
     // ── Gravação automática ───────────────────────────────────────────────────
+    /** Recusa por falta de turno: o quadro volta ao que está no banco. */
+    const reloadAfterRejectionRef = useRef<() => void>(() => {});
     const runSave = useCallback(async (save: Omit<PendingSave, 'timer'>) => {
         if (mountedRef.current) setSaveState('saving');
         try {
@@ -419,6 +421,8 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
             if (mountedRef.current) {
                 setSaveState('error');
                 toast.error(`Sequência não salva: ${errorMessage(err)}`);
+                // Sem recarregar, o item recusado faria toda gravação seguinte do dia falhar.
+                if (isShiftRuleRejection(err)) reloadAfterRejectionRef.current();
             }
         }
     }, []);
@@ -527,6 +531,15 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     }, [contract, date]);
 
     useEffect(() => { void loadBoard(); }, [loadBoard]);
+    reloadAfterRejectionRef.current = () => {
+        // Uma gravação na fila levaria o mesmo item recusado.
+        if (pendingSaveRef.current) {
+            clearTimeout(pendingSaveRef.current.timer);
+            pendingSaveRef.current = null;
+        }
+        refetchAvailability();
+        void loadBoard();
+    };
 
     // Hoje com prioridade herdada: registra já como a do dia (histórico completo mesmo sem mexer).
     useEffect(() => {

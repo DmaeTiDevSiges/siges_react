@@ -163,6 +163,7 @@ BEGIN
               FROM public.teams_shifts_calendar c
               JOIN public.cfg_teams d ON d.id = c.team_id
              WHERE d.department_id = t.department_id
+               AND d.is_evaluable IS TRUE
                AND c.shift_date >= date_trunc('month', p_date)::date
                AND c.shift_date < (date_trunc('month', p_date) + INTERVAL '1 month')::date
            )
