@@ -24,6 +24,30 @@ const mapClientRow = (item: any): Client => ({
         }) as Client;
 
 
+/** user_id → id de uma visita em aberto (status 1) em que o usuário está na equipe. */
+async function getOpenVisitIdByUser(userIds: number[]): Promise<Map<number, number>> {
+    const result = new Map<number, number>();
+    if (userIds.length === 0) return result;
+    const { data: links, error } = await supabase
+        .from('orders_visits_teams')
+        .select('ov_id, user_id')
+        .in('user_id', userIds)
+        .not('is_deleted', 'is', true);
+    if (error || !links?.length) return result;
+    const { data: open, error: visitsError } = await supabase
+        .from('orders_visits')
+        .select('id')
+        .in('id', Array.from(new Set(links.map((l: any) => l.ov_id))))
+        .eq('ov_status_id', 1)
+        .not('is_deleted', 'is', true)
+        .not('is_canceled', 'is', true)
+        .not('ov_is_filed', 'is', true);
+    if (visitsError) return result;
+    const openIds = new Set((open || []).map((v: any) => Number(v.id)));
+    links.forEach((l: any) => { if (openIds.has(Number(l.ov_id))) result.set(Number(l.user_id), Number(l.ov_id)); });
+    return result;
+}
+
 export const companiesService = {
     async getCompanies(): Promise<Company[]> {
         const { data: companies, error } = await supabase
@@ -906,6 +930,10 @@ export const companiesService = {
 
         await applyTrackerPositions(data || []);
 
+        // A equipe da visita (orders_visits_teams) é a fonte da verdade; users.ov_id_in_progress
+        // é uma cópia que pode ficar defasada (ex.: membro incluído depois da criação).
+        const openVisitByUser = await getOpenVisitIdByUser((data || []).map((u: any) => u.id));
+
         return (data || []).map((item: any) => ({
             id: item.id.toString(),
             uuid: item.uuid,
@@ -922,7 +950,9 @@ export const companiesService = {
             mobile: item.mobile,
             phone: item.phone,
             isAvailable: item.is_available,
-            ovIdInProgress: item.ov_id_in_progress,
+            ovIdInProgress: Number(item.ov_id_in_progress) > 0
+                ? item.ov_id_in_progress
+                : openVisitByUser.get(Number(item.id)) ?? item.ov_id_in_progress,
             companyId: item.company_id?.toString(),
             avatarUrl: getPublicImageUrl(item.img_file_path, item.img_file_name, { width: 100, height: 100, resize: 'cover' })
         })) as User[];
