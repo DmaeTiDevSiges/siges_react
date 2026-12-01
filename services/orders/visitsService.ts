@@ -466,6 +466,14 @@ export const visitsService = {
             return;
         }
 
+        // Regra: líder com visita em aberto está ocupado e não inicia outra. A v2 não
+        // valida isso (só o trigger de equipe, com mensagem pouco clara); checa aqui
+        // pela equipe das visitas abertas, que é a fonte da verdade.
+        const conflicts = (await visitsService.getOpenVisitConflicts([String(currentUser.id)]))[String(currentUser.id)];
+        if (conflicts?.length) {
+            throw new Error(`Você já está na visita em aberto ${conflicts.map(c => c.mask).join(', ')}. Conclua ou saia dela antes de iniciar outra.`);
+        }
+
         const { data, error } = await supabase.rpc('flow_order_visit_create_v2', {
             payload
         });
