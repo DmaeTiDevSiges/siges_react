@@ -19,6 +19,7 @@ const defaults: Record<string, () => unknown> = {
     getCanceledSS: () => Promise.resolve({ data: [], total: 0 }),
     clearMetadataCache: () => undefined,
 };
+jest.mock('../../hooks/useTeamConflicts', () => ({ useTeamConflicts: () => () => undefined }));
 jest.mock('../../services/dataService', () => ({
     dataService: new Proxy({}, {
         get: (_t, name: string) => {

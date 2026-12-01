@@ -1471,6 +1471,7 @@ export const dataService = {
     getActiveOrderVisit: (...args: Parameters<typeof visitsService.getActiveOrderVisit>): ReturnType<typeof visitsService.getActiveOrderVisit> => visitsService.getActiveOrderVisit(...args),
 
     getOfflineChangeVersions: (...args: Parameters<typeof offlineVersionsService.getOfflineChangeVersions>): ReturnType<typeof offlineVersionsService.getOfflineChangeVersions> => offlineVersionsService.getOfflineChangeVersions(...args),
+    getOpenVisitConflicts: (...args: Parameters<typeof visitsService.getOpenVisitConflicts>): ReturnType<typeof visitsService.getOpenVisitConflicts> => visitsService.getOpenVisitConflicts(...args),
     getOpenVisitIdsByUser: (...args: Parameters<typeof visitsService.getOpenVisitIdsByUser>): ReturnType<typeof visitsService.getOpenVisitIdsByUser> => visitsService.getOpenVisitIdsByUser(...args),
     getOrderVisitTeam: (...args: Parameters<typeof visitsService.getOrderVisitTeam>): ReturnType<typeof visitsService.getOrderVisitTeam> => visitsService.getOrderVisitTeam(...args),
 

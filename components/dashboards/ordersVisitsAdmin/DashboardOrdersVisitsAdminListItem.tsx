@@ -3,6 +3,7 @@ import { OrderVisit, OrderVisitTeam } from '../../../types';
 import { Card } from '../../ui/Card';
 import { UserAvatar } from '../../ui/UserAvatar';
 import { UserJobCode } from '../../ui/UserJobCode';
+import { useTeamConflicts } from '../../../hooks/useTeamConflicts';
 import { formatDateTime, getPriorityColor, formatCurrency, getStatusConfig, getTextColorForBg } from '../../../utils/formatters';
 import { IconButton } from '../../ui/IconButton';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
@@ -72,6 +73,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     teamMembers = [],
     onClick
 }) => {
+    const conflictOf = useTeamConflicts(visit, teamMembers);
     return (
         <Card
             id={`visit-admin-item-${visit.id}`}
@@ -188,6 +190,15 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                                         size="md"
                                         visitOpen={Number(visit.ovStatusId) === 1}
                                     />
+                                    {conflictOf(member.userId) && (
+                                        <span
+                                            title={`Também está na visita em aberto ${conflictOf(member.userId)}`}
+                                            aria-label={`Conflito: também está na visita em aberto ${conflictOf(member.userId)}`}
+                                            className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white shadow"
+                                        >
+                                            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span>
+                                        </span>
+                                    )}
                                 </div>
                                 <div className="flex flex-col items-center">
                                     <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">

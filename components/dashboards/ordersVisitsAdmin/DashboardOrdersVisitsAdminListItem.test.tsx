@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
+jest.mock('../../../hooks/useTeamConflicts', () => ({ useTeamConflicts: () => () => undefined }));
 jest.mock('../../reports/VisitReportPDFButton', () => ({ VisitReportPDFButton: () => <span>pdf</span> }));
 jest.mock('../../../hooks/useJobDirectory', () => ({
     useJobDirectory: () => ({

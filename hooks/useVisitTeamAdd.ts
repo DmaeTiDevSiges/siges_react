@@ -8,7 +8,8 @@ import type { OrderVisit, OrderVisitTeam, User } from '../types';
  * carrega os usuários que podem entrar e cuida da escolha e do envio.
  *
  * Pode entrar: ativo (status 2), do mesmo departamento prestador da OS, que não seja o
- * líder da visita nem já esteja na equipe; em ordem alfabética (pt-BR).
+ * líder da visita nem já esteja na equipe, e que não esteja em outra visita em aberto
+ * (indisponível até ser removido dela); em ordem alfabética (pt-BR).
  */
 export const useVisitTeamAdd = (
     visit: OrderVisit,
@@ -35,7 +36,8 @@ export const useVisitTeamAdd = (
                 !teamUserIds.has(u.id)
             ).sort((a, b) => (a.nameShort || '').localeCompare(b.nameShort || '', 'pt-BR'));
 
-            setAvailableUsers(filtered);
+            const conflicts = await dataService.getOpenVisitConflicts(filtered.map(u => String(u.id)), String(visit.id));
+            setAvailableUsers(filtered.filter(u => !conflicts[String(u.id)]?.length));
         } catch (error) {
             console.error('Error loading available users:', error);
         }

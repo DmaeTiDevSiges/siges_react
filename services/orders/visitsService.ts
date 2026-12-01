@@ -796,6 +796,54 @@ export const visitsService = {
         return open;
     },
 
+    /**
+     * Conflitos de equipe: para cada usuário, as OUTRAS visitas em aberto (status 1, não
+     * excluídas/arquivadas/canceladas) em que ele já está. Membro em visita em aberto é
+     * indisponível: só entra em outra depois de ser removido da primeira.
+     */
+    async getOpenVisitConflicts(
+        userIds: string[],
+        excludeVisitId?: string,
+    ): Promise<Record<string, { visitId: string; mask: string }[]>> {
+        const ids = Array.from(new Set(userIds.map(Number).filter(Number.isFinite)));
+        const result: Record<string, { visitId: string; mask: string }[]> = {};
+        if (ids.length === 0) return result;
+
+        const { data: links, error } = await supabase
+            .from('orders_visits_teams')
+            .select('ov_id, user_id')
+            .in('user_id', ids)
+            .not('is_deleted', 'is', true);
+        if (error) throw error;
+
+        const visitIds = Array.from(new Set((links || [])
+            .map((l: any) => Number(l.ov_id))
+            .filter(id => Number.isFinite(id) && String(id) !== String(excludeVisitId))));
+        if (visitIds.length === 0) return result;
+
+        const openMasks = new Map<number, string>();
+        for (let i = 0; i < visitIds.length; i += 200) {
+            const { data, error: visitsError } = await supabase
+                .from('orders_visits')
+                .select('id, ov_mask')
+                .in('id', visitIds.slice(i, i + 200))
+                .eq('ov_status_id', 1)
+                .not('is_deleted', 'is', true)
+                .not('is_canceled', 'is', true)
+                .not('ov_is_filed', 'is', true);
+            if (visitsError) throw visitsError;
+            (data || []).forEach((v: any) => openMasks.set(Number(v.id), v.ov_mask || String(v.id)));
+        }
+
+        (links || []).forEach((l: any) => {
+            const mask = openMasks.get(Number(l.ov_id));
+            if (mask === undefined || String(l.ov_id) === String(excludeVisitId)) return;
+            const key = String(l.user_id);
+            (result[key] ||= []).push({ visitId: String(l.ov_id), mask });
+        });
+        return result;
+    },
+
     async getOrderVisitTeam(visitId: string): Promise<OrderVisitTeam[]> {
         // 1. Fetch team links
         const { data: teamLinks, error: teamError } = await supabase
@@ -982,6 +1030,15 @@ export const visitsService = {
 
         if (checkError) throw checkError;
         if (existing && !options?.idempotent) throw new Error('Usuário já faz parte da equipe desta visita');
+
+        // Regra: membro em outra visita em aberto está indisponível. Na reexecução
+        // idempotente (fila offline) o vínculo já existe e não há o que checar.
+        if (!existing) {
+            const conflicts = (await visitsService.getOpenVisitConflicts([userId], visitId))[String(userId)];
+            if (conflicts?.length) {
+                throw new Error(`Usuário indisponível: já está na visita em aberto ${conflicts.map(c => c.mask).join(', ')}. Remova-o dela antes de associá-lo a esta.`);
+            }
+        }
 
         // 2. Fetch Visit and Order Data
         const { data: visit, error: visitError } = await supabase

@@ -6,6 +6,7 @@ import { RemoveMemberButton } from './RemoveMemberButton';
 import { UserAvatar } from '../ui/UserAvatar';
 import { formatDateTime, getStatusConfig } from '../../utils/formatters';
 import { useVisitTeamAdd } from '../../hooks/useVisitTeamAdd';
+import { useTeamConflicts } from '../../hooks/useTeamConflicts';
 import { OrderVisitProcessingButton } from './OrderVisitProcessingButton';
 import type { OrderVisitCardDetailProps } from './OrderVisitCardDetail';
 
@@ -58,6 +59,7 @@ export const OrderVisitCardDetailV2: React.FC<OrderVisitCardDetailProps> = ({
     isRevising = false, isReverseApprovalLoading = false, hideHeaderActions = false,
 }) => {
     const { availableUsers, selectedUserId, setSelectedUserId, isAdding, handleAddClick } = useVisitTeamAdd(visit, team, onAddTeamMember);
+    const conflictOf = useTeamConflicts(visit, team);
 
     const processingId = Number(visit.ovProcessingId || 1);
     const progress = visit.progress || 0;
@@ -146,6 +148,15 @@ export const OrderVisitCardDetailV2: React.FC<OrderVisitCardDetailProps> = ({
                                     size="md"
                                     visitOpen={Number(visit.ovStatusId) === 1}
                                 />
+                                {conflictOf(member.userId) && (
+                                    <span
+                                        title={`Também está na visita em aberto ${conflictOf(member.userId)}`}
+                                        aria-label={`Conflito: também está na visita em aberto ${conflictOf(member.userId)}`}
+                                        className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white shadow"
+                                    >
+                                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span>
+                                    </span>
+                                )}
                                 {onRemoveTeamMember && !member.isLeader && !visit.isFiled && (
                                     <RemoveMemberButton label={`Remover ${firstName} da equipe`} onClick={() => onRemoveTeamMember(member.userId)} />
                                 )}

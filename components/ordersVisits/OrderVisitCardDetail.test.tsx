@@ -9,10 +9,12 @@ jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV
 jest.mock('../../services/dataService', () => ({
     dataService: {
         getUsers: (...a: unknown[]) => mockData.getUsers(...a),
+        getOpenVisitConflicts: async () => ({}),
         getCompanyJobs: (...a: unknown[]) => mockData.getCompanyJobs(...a),
         getUserCompanyJobs: (...a: unknown[]) => mockData.getUserCompanyJobs(...a),
     },
 }));
+jest.mock('../../hooks/useTeamConflicts', () => ({ useTeamConflicts: () => () => undefined }));
 jest.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => mockToast.error(...a) } }));
 jest.mock('./OrderVisitProcessingButton', () => ({
     OrderVisitProcessingButton: (p: { processingId?: number }) => <div data-testid="processing" data-id={p.processingId} />,
