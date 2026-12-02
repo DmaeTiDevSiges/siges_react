@@ -19,6 +19,9 @@ import { AssetMovementsDocument } from '../../components/reports/AssetMovementsD
 import { pdf } from '@react-pdf/renderer';
 import { RiFileExcel2Fill } from 'react-icons/ri';
 import { PDFButton } from '../../components/ui/PDFButton';
+import { pickSingleContractId } from '../../utils/visitsContractFilter';
+import { canBatchFileVisits } from '../../utils/visitsBatchPermission';
+import { BatchFileVisitsModal, BatchFileVisitItem } from '../../components/ordersVisits/BatchFileVisitsModal';
 import { useMovedAssetsExport } from '../../hooks/useMovedAssetsExport';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
 import { useClientScope } from '../../hooks/useClientScope';
@@ -73,6 +76,18 @@ const clearProviderVisitFilters = (filters: OrderFilters): OrderFilters => ({
 
 
 
+
+/** Ícone/cor dos cards de etapa fixados no código (a cor da configuração vinha branca). */
+const STAGE_CARD_STYLE: Record<number, { icon: string; color: string }> = {
+    1: { icon: 'edit_note', color: 'text-slate-500' },
+    2: { icon: 'send', color: 'text-sky-600' },
+    3: { icon: 'fact_check', color: 'text-amber-600' },
+    4: { icon: 'thumb_down', color: 'text-rose-600' },
+    5: { icon: 'verified', color: 'text-emerald-600' },
+    6: { icon: 'inventory_2', color: 'text-emerald-600' },
+};
+
+const VISITS_CONTRACT_STORAGE_KEY = 'visits_dashboard_contract_id';
 
 export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProps> = ({ 
     currentUser, 
@@ -318,6 +333,17 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         sectors: [] as any[],
         causeReasons: [] as any[]
     });
+    const [contractsLoaded, setContractsLoaded] = useState(false);
+    const noContractsRef = useRef(false);
+    // Contrato único desta aba: estado próprio, sem propagar ao pai nem ao localStorage compartilhado
+    // com as abas de OS (que continuam multicontrato).
+    const [contractId, setContractIdState] = useState<string | null>(null);
+    const contractIdRef = useRef<string | null>(null);
+    const setContractId = (id: string | null) => {
+        contractIdRef.current = id;
+        setContractIdState(id);
+        try { if (id) localStorage.setItem(VISITS_CONTRACT_STORAGE_KEY, id); } catch { /* sem storage */ }
+    };
     const [unitSubTypes, setUnitSubTypes] = useState<any[]>([]);
     const [assetTagSubOptions, setAssetTagSubOptions] = useState<any[]>([]);
     const [orderSubTypes, setOrderSubTypes] = useState<any[]>([]);
@@ -338,7 +364,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 dataService.getOrdersObjects(),
                 dataService.getOrderTypes(),
                 dataService.getPlans(),
-                dataService.getManagedContracts(currentUser.id.toString()),
+                dataService.getContractsForVisitsDashboard(currentUser.id.toString(), !!currentUser.isAdminSuper),
                 dataService.getTeams(undefined, currentUser?.departmentId),
                 dataService.getAssetTags('active'),
                 dataService.getCauseReasons()
@@ -364,31 +390,20 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
             setAssetTagSubOptions(await dataService.getAssetTagSubs(undefined, 'active'));
 
-            if (contracts.length > 0) {
-                const defaultContractIds = contracts.map((c: any) => String(c.id));
-                setAdvancedFilters(prev => {
-                    const hasContracts = Array.isArray(prev.contractId) && prev.contractId.length > 0;
-                    if (!hasContracts) return { ...prev, contractId: defaultContractIds };
-                    return prev;
-                });
-                setAppliedFilters(prev => {
-                    const hasContracts = Array.isArray(prev.contractId) && prev.contractId.length > 0;
-                    if (!hasContracts) return { ...prev, contractId: defaultContractIds };
-                    return prev;
-                });
-            }
+            // Um contrato por vez: mantém o último escolhido nesta aba se ainda for válido.
+            noContractsRef.current = contracts.length === 0;
+            let saved: string | null = null;
+            try { saved = localStorage.getItem(VISITS_CONTRACT_STORAGE_KEY); } catch { /* sem storage */ }
+            setContractId(pickSingleContractId(contractIdRef.current ?? saved, contracts));
+            setContractsLoaded(true);
         } catch (error) {
             console.error('Error loading filter options:', error);
         }
-    }, [currentUser.id, scopeReady, systemsScope]);
+    }, [currentUser.id, currentUser.isAdminSuper, scopeReady, systemsScope]);
 
     useEffect(() => {
         let active = true;
-        const selectedContractIds = Array.isArray(advancedFilters.contractId)
-            ? advancedFilters.contractId.map(String)
-            : advancedFilters.contractId != null && advancedFilters.contractId !== ''
-                ? [String(advancedFilters.contractId)]
-                : [];
+        const selectedContractIds = contractId ? [contractId] : [];
         const selectedContractClientIds = [...new Set<string>(
             filterOptions.contracts
                 .filter((contract: any) =>
@@ -414,7 +429,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             });
 
         return () => { active = false; };
-    }, [advancedFilters.contractId, filterOptions.contracts, scopeReady]);
+    }, [contractId, filterOptions.contracts, scopeReady]);
 
     const [isFetchingAll, setIsFetchingAll] = useState(false);
 
@@ -439,8 +454,9 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         startDate: dateRange.start,
         endDate: dateRange.end,
         ...appliedFilters,
+        contractId: contractId ? [contractId] : [],
         searchQuery: debouncedSearchQuery,
-    }), [dateRange, appliedFilters, debouncedSearchQuery]);
+    }), [dateRange, appliedFilters, contractId, debouncedSearchQuery]);
 
     /** Modo fallback: todas as visitas do período (sem filtro de etapa). */
     const fetchAllVisitsUnfiltered = React.useCallback(async (): Promise<OrderVisitExtended[]> => {
@@ -470,6 +486,16 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
      */
     const loadData = React.useCallback(async (forceLoading = false, resetList = false) => {
         const currentFetchId = ++fetchIdRef.current;
+        if (!contractIdRef.current) {
+            // Sem contrato escolhido o filtro vazio traria visitas de todos: não consulta.
+            // Ainda carregando as opções → segue no skeleton; sem contratos → estado vazio.
+            if (noContractsRef.current) {
+                setVisits([]);
+                setLoading(false);
+                initialLoadDone.current = true;
+            }
+            return;
+        }
         try {
             if (forceLoading || !initialLoadDone.current) {
                 setLoading(true);
@@ -484,7 +510,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
             const [summaryResult, pageResult] = await Promise.all([
                 dataService.getOrdersVisitsDashboardSummary({
-                    filters: appliedFilters as Record<string, unknown>,
+                    filters: { ...appliedFilters, contractId: contractId ? [contractId] : [] } as Record<string, unknown>,
                     startDate: dateRange.start,
                     endDate: dateRange.end,
                     searchQuery: debouncedSearchQuery,
@@ -537,7 +563,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 initialLoadDone.current = true;
             }
         }
-    }, [appliedFilters, dateRange, debouncedSearchQuery, getSelection, listParams, sortOrder, fetchAllVisitsUnfiltered, sortVisits]);
+    }, [appliedFilters, contractId, dateRange, debouncedSearchQuery, getSelection, listParams, sortOrder, fetchAllVisitsUnfiltered, sortVisits]);
 
     /** Próxima página (rolagem infinita). */
     const loadMoreVisits = React.useCallback(async () => {
@@ -591,6 +617,66 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         return rows;
     }, [processingStages, listParams, sortOrder, fetchAllVisitsUnfiltered, sortVisits]);
 
+    // ── Arquivamento em lote (Aprovadas do contrato selecionado) ──
+    const selectedContractId = contractId ?? '';
+    const currentUserId = currentUser.id;
+    const currentUserIsAdminSuper = currentUser.isAdminSuper === true;
+    const [canBatchFile, setCanBatchFile] = useState(false);
+    const [batchModal, setBatchModal] = useState<{ visits: BatchFileVisitItem[]; ineligibleCount: number } | null>(null);
+    const [isPreparingBatch, setIsPreparingBatch] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        setCanBatchFile(false);
+        canBatchFileVisits({ id: currentUserId, isAdminSuper: currentUserIsAdminSuper }, selectedContractId || undefined, (uid, cid) => dataService.isUserContractManager(uid, cid))
+            .then(ok => { if (active) setCanBatchFile(ok); });
+        return () => { active = false; };
+    }, [currentUserId, currentUserIsAdminSuper, selectedContractId]);
+
+    const openBatchFileModal = async () => {
+        if (isPreparingBatch) return;
+        setIsPreparingBatch(true);
+        try {
+            const approved = (await loadAllVisitsFor(['5'])).filter(v => String(v.contractId) === selectedContractId && !v.isFiled);
+            const eligibleIds = new Set(await dataService.getBatchFilingEligibleIds(approved.map(v => String(v.id)), selectedContractId));
+            const eligible = approved.filter(v => eligibleIds.has(String(v.id)));
+            if (eligible.length === 0) {
+                toast.info('Nenhuma visita aprovada elegível para arquivar neste contrato.');
+                return;
+            }
+            setBatchModal({
+                visits: eligible.map(v => ({ id: String(v.id), mask: v.ovMask || String(v.id), unitDescription: v.unitDescription, totalValue: v.totalValue || 0 })),
+                ineligibleCount: approved.length - eligible.length,
+            });
+        } catch (error) {
+            console.error('Error preparing batch filing:', error);
+            toast.error('Erro ao carregar as visitas aprovadas');
+        } finally {
+            setIsPreparingBatch(false);
+        }
+    };
+
+    const confirmBatchFile = async (params: { visitIds: string[]; paymentAt: string; paymentDoc?: string }) => {
+        if (!navigator.onLine) {
+            toast.error('Arquivar em lote exige conexão com a internet.');
+            return;
+        }
+        try {
+            const { filedIds, ignoredCount } = await dataService.fileOrderVisitsBatch({
+                ...params,
+                contractId: selectedContractId,
+                userId: String(currentUser.id),
+            });
+            toast.success(`${filedIds.length} visita(s) arquivada(s).`);
+            if (ignoredCount > 0) toast.warning(`${ignoredCount} visita(s) não puderam ser arquivadas (já arquivadas ou fora do critério).`);
+            setBatchModal(null);
+            loadData(true);
+        } catch (error) {
+            console.error('Error filing visits in batch:', error);
+            toast.error('Erro ao arquivar visitas. Tente novamente.');
+        }
+    };
+
     const loadDataRef = useRef(loadData);
     const loadFilterOptionsRef = useRef(loadFilterOptions);
     const realtimeDebounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -598,6 +684,12 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     useEffect(() => {
         loadDataRef.current = loadData;
     }, [loadData]);
+
+    // (declarado depois da atualização do ref, para usar o loadData já com o contrato novo)
+    // A carga da montagem sai sem contrato; assim que ele é definido, faz a primeira carga.
+    useEffect(() => {
+        if (contractId && !initialLoadDone.current) loadDataRef.current(true);
+    }, [contractId]);
 
     useEffect(() => {
         loadFilterOptionsRef.current = loadFilterOptions;
@@ -932,8 +1024,30 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         return () => { if (currentRef) observer.unobserve(currentRef); };
     }, [visits.length, selectedTotalCount, loadMoreVisits]);
 
+    // A barra enxerga o contrato local; mudanças do filtro Contrato ficam aqui e as demais vão ao estado compartilhado.
+    const barFilters: OrderFilters = { ...advancedFilters, contractId: contractId ? [contractId] : [] };
+    const handleBarFilters = (update: any) => {
+        const next = typeof update === 'function' ? update(barFilters) : update;
+        const picked = Array.isArray(next?.contractId) ? String(next.contractId[0] ?? '') : '';
+        if (picked && picked !== contractId) setContractId(picked);
+        const { contractId: _ignored, ...others } = next || {};
+        setAdvancedFilters(prev => ({ ...prev, ...others }));
+    };
+
     if (loading) {
         return <VisitsDashboardSkeleton />;
+    }
+
+    if (contractsLoaded && filterOptions.contracts.length === 0) {
+        return (
+            <div className="flex flex-col items-center justify-center gap-2 p-10 text-center text-slate-500 dark:text-slate-400">
+                <span className="material-symbols-outlined text-4xl">contract</span>
+                <p className="font-bold">Você não tem contratos disponíveis para visualizar.</p>
+                <button type="button" onClick={() => { setContractsLoaded(false); loadFilterOptions(); }} className="mt-2 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-black uppercase">
+                    Tentar novamente
+                </button>
+            </div>
+        );
     }
 
     return (
@@ -944,8 +1058,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                         <div className="flex items-center gap-2 pb-1 pt-0 mt-0">
                             <FilterBarResponsive
                                 ref={filterBarRef}
-                                advancedFilters={advancedFilters}
-                                setAdvancedFilters={setAdvancedFilters}
+                                advancedFilters={barFilters}
+                                setAdvancedFilters={handleBarFilters}
                                 filterSelectOptions={filterOptions}
                                 handleSystemChange={handleSystemChange}
                                 onClearSystem={() => handleSystemChange(filterOptions.systems.map((system: any) => String(system.id)))}
@@ -957,9 +1071,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 orderSubTypes={orderSubTypes}
                                 hiddenFilters={hiddenVisitFilters}
                                 requireContract
+                                singleContract
                                 onActiveFiltersChange={(count) => { setVisitFilterCount(count); onActiveFiltersChange?.(count); }}
                                 onApply={() => {
-                                    const selectedContracts = Array.isArray(advancedFilters.contractId) ? advancedFilters.contractId : [];
+                                    const selectedContracts = contractId ? [contractId] : [];
                                     if (selectedContracts.length === 0) {
                                         toast.error('Selecione ao menos um contrato para filtrar');
                                         return;
@@ -970,7 +1085,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             />
                                 <button
                                     onClick={() => {
-                                        const selectedContracts = Array.isArray(advancedFilters.contractId) ? advancedFilters.contractId : [];
+                                        const selectedContracts = contractId ? [contractId] : [];
                                         if (selectedContracts.length === 0) {
                                             toast.error('Selecione ao menos um contrato para filtrar');
                                             return;
@@ -1085,15 +1200,26 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                         </>
                                     )}
                                     <StatCard
-                                        icon={stage.icon || 'circle'}
+                                        icon={STAGE_CARD_STYLE[stage.id]?.icon ?? (stage.icon || 'circle')}
                                         label={stage.description}
                                         count={stats[stage.id]?.count || 0}
                                         totalValue={stats[stage.id]?.total || 0}
-                                        color={!isHex ? stage.icon_color : ''}
-                                        styleColor={isHex ? stage.icon_color : undefined}
+                                        color={STAGE_CARD_STYLE[stage.id]?.color ?? (!isHex ? stage.icon_color : '')}
+                                        styleColor={!STAGE_CARD_STYLE[stage.id] && isHex ? stage.icon_color : undefined}
                                         active={activeOrderVisitProcessingIdSelected.includes(String(stage.id))}
                                         onClick={() => toggleProcessingSelection(String(stage.id))}
                                         loadVisits={() => loadAllVisitsFor([String(stage.id)])}
+                                        footerAction={stage.id === 5 && canBatchFile && (stats[stage.id]?.count || 0) > 0 ? (
+                                            <button
+                                                type="button"
+                                                onClick={openBatchFileModal}
+                                                disabled={isPreparingBatch}
+                                                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 text-[11px] font-black uppercase tracking-wide disabled:opacity-60"
+                                            >
+                                                <span className="material-symbols-outlined text-[14px]">inventory_2</span>
+                                                {isPreparingBatch ? 'Aguarde...' : 'Arquivar'}
+                                            </button>
+                                        ) : undefined}
                                     />
                                 </React.Fragment>
                             );
@@ -1479,6 +1605,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                     </div>
                 </div>
             </Modal>
+            <BatchFileVisitsModal
+                isOpen={!!batchModal}
+                visits={batchModal?.visits || []}
+                ineligibleCount={batchModal?.ineligibleCount || 0}
+                onClose={() => setBatchModal(null)}
+                onConfirm={confirmBatchFile}
+            />
         </>
     );
 };

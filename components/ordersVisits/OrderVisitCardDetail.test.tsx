@@ -212,19 +212,19 @@ describe('OrderVisitCardDetail — adicionar membro (visual atual, v1)', () => {
 
 describe('OrderVisitCardDetail — botões de ação (visual atual, v1)', () => {
     const all = {
-        onEndVisit: jest.fn(), onReportVisit: jest.fn(), onMarkAsRevised: jest.fn(), onApproveVisit: jest.fn(), onFileVisit: jest.fn(),
+        onEndVisit: jest.fn(), onReportVisit: jest.fn(), onMarkAsRevised: jest.fn(), onApproveVisit: jest.fn(),
         onDisapproveVisit: jest.fn(), onReverseApproval: jest.fn(), onDeleteVisit: jest.fn(),
     };
 
-    it('visita em rascunho com todos os tratadores (menos o de rejeitar): encerrar, reportar, aprovar, arquivar, estornar e excluir, nesta ordem', () => {
+    it('visita em rascunho com todos os tratadores (menos o de rejeitar): encerrar, reportar, aprovar, estornar e excluir, nesta ordem', () => {
         const { onDisapproveVisit, ...rest } = all;
         renderCard(rest);
-        expect(labels()).toEqual(['Encerrar Visita', 'Reportar Visita', 'Aprovar Visita', 'ARQUIVAR VISITA', 'Estornar Aprovação', 'Excluir Visita']);
+        expect(labels()).toEqual(['Encerrar Visita', 'Reportar Visita', 'Aprovar Visita', 'Estornar Aprovação', 'Excluir Visita']);
     });
 
-    it('com onDisapproveVisit (revisão): encerrar, arquivar, rejeitar, estornar e excluir — reportar, revisada e aprovar somem', () => {
+    it('com onDisapproveVisit (revisão): encerrar, rejeitar, estornar e excluir — reportar, revisada e aprovar somem', () => {
         renderCard({ ...all, visit: visit({ ovProcessingId: 2 }) });
-        expect(labels()).toEqual(['Encerrar Visita', 'ARQUIVAR VISITA', 'REJEITAR VISITA', 'Estornar Aprovação', 'Excluir Visita']);
+        expect(labels()).toEqual(['Encerrar Visita', 'REJEITAR VISITA', 'Estornar Aprovação', 'Excluir Visita']);
     });
 
     it('revisada só com processamento 2 e sem onDisapproveVisit; reportar só com 1 ou 4', () => {
@@ -246,22 +246,20 @@ describe('OrderVisitCardDetail — botões de ação (visual atual, v1)', () => 
     });
 
     it('cada botão chama o seu tratador', () => {
-        const fns = { onEndVisit: jest.fn(), onReportVisit: jest.fn(), onFileVisit: jest.fn(), onReverseApproval: jest.fn(), onDeleteVisit: jest.fn() };
+        const fns = { onEndVisit: jest.fn(), onReportVisit: jest.fn(), onReverseApproval: jest.fn(), onDeleteVisit: jest.fn() };
         renderCard(fns);
         fireEvent.click(screen.getByText('Encerrar Visita'));
         fireEvent.click(screen.getByText('Reportar Visita'));
-        fireEvent.click(screen.getByText('ARQUIVAR VISITA'));
         fireEvent.click(screen.getByText('Estornar Aprovação'));
         fireEvent.click(screen.getByText('Excluir Visita'));
         Object.values(fns).forEach(f => expect(f).toHaveBeenCalledTimes(1));
     });
 
-    it('carregando: troca o texto e desabilita (reportar, aprovar, arquivar, rejeitar, estornar, revisar)', () => {
+    it('carregando: troca o texto e desabilita (reportar, aprovar, rejeitar, estornar, revisar)', () => {
         renderCard({
-            onReportVisit: jest.fn(), isReportLoading: true, onFileVisit: jest.fn(), isFileLoading: true,
+            onReportVisit: jest.fn(), isReportLoading: true,
             onReverseApproval: jest.fn(), isReverseApprovalLoading: true,
         });
-        expect(screen.getByText('ARQUIVANDO...').closest('button')).toBeDisabled();
         expect(screen.getAllByText('CARREGANDO...')).toHaveLength(2);
         screen.getAllByText('CARREGANDO...').forEach(t => expect(t.closest('button')).toBeDisabled());
     });
@@ -402,7 +400,7 @@ describe('OrderVisitCardDetail — visual novo (v2)', () => {
 
     describe('botões de ação', () => {
         const handlers = () => ({
-            onEndVisit: jest.fn(), onReportVisit: jest.fn(), onMarkAsRevised: jest.fn(), onApproveVisit: jest.fn(), onFileVisit: jest.fn(),
+            onEndVisit: jest.fn(), onReportVisit: jest.fn(), onMarkAsRevised: jest.fn(), onApproveVisit: jest.fn(),
             onDisapproveVisit: jest.fn(), onReverseApproval: jest.fn(), onDeleteVisit: jest.fn(),
         });
         /** Rótulo sem diferenças de caixa/pontuação entre os dois visuais. */
@@ -435,11 +433,10 @@ describe('OrderVisitCardDetail — visual novo (v2)', () => {
         });
 
         it('cada botão chama o seu tratador', () => {
-            const fns = { onEndVisit: jest.fn(), onReportVisit: jest.fn(), onFileVisit: jest.fn(), onReverseApproval: jest.fn(), onDeleteVisit: jest.fn() };
+            const fns = { onEndVisit: jest.fn(), onReportVisit: jest.fn(), onReverseApproval: jest.fn(), onDeleteVisit: jest.fn() };
             renderCard(fns);
             fireEvent.click(screen.getByRole('button', { name: 'Encerrar visita' }));
             fireEvent.click(screen.getByRole('button', { name: 'Reportar visita' }));
-            fireEvent.click(screen.getByRole('button', { name: 'Arquivar visita' }));
             fireEvent.click(screen.getByRole('button', { name: 'Estornar aprovação' }));
             fireEvent.click(screen.getByRole('button', { name: 'Excluir visita' }));
             Object.values(fns).forEach(f => expect(f).toHaveBeenCalledTimes(1));
@@ -447,11 +444,10 @@ describe('OrderVisitCardDetail — visual novo (v2)', () => {
 
         it('carregando: troca o texto e desabilita', () => {
             renderCard({
-                onReportVisit: jest.fn(), isReportLoading: true, onFileVisit: jest.fn(), isFileLoading: true,
+                onReportVisit: jest.fn(), isReportLoading: true,
                 onReverseApproval: jest.fn(), isReverseApprovalLoading: true,
             });
             // (o <Loading> acrescenta "Loading..." ao nome, igual ao visual atual)
-            expect(screen.getByRole('button', { name: /Arquivando\.\.\./ })).toBeDisabled();
             expect(screen.getAllByRole('button', { name: /Carregando\.\.\./ })).toHaveLength(2);
         });
 
@@ -494,5 +490,14 @@ describe.each([['v1', false], ['v2', true]])('OrderVisitCardDetail — cargo da 
         );
         expect(await screen.findByText('LID')).toBeInTheDocument();
         expect(screen.queryByText('TEC-II')).not.toBeInTheDocument();
+    });
+});
+
+describe('OrderVisitCardDetail — arquivamento unitário removido', () => {
+    it.each([false, true])('v2=%s: não mostra "Arquivar visita" para ninguém, mesmo recebendo onFileVisit', (isV2) => {
+        mockUi.isV2 = isV2;
+        renderCard({ onFileVisit: jest.fn(), onEndVisit: jest.fn() } as any);
+        expect(screen.queryByText(/arquivar visita/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/arquivando/i)).not.toBeInTheDocument();
     });
 });

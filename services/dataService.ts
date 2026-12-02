@@ -333,7 +333,8 @@ export const dataService = {
         }
     },
 
-    fileOrderVisit: (...args: Parameters<typeof visitsService.fileOrderVisit>): ReturnType<typeof visitsService.fileOrderVisit> => visitsService.fileOrderVisit(...args),
+    getBatchFilingEligibleIds: (...args: Parameters<typeof visitsService.getBatchFilingEligibleIds>): ReturnType<typeof visitsService.getBatchFilingEligibleIds> => visitsService.getBatchFilingEligibleIds(...args),
+    fileOrderVisitsBatch: (...args: Parameters<typeof visitsService.fileOrderVisitsBatch>): ReturnType<typeof visitsService.fileOrderVisitsBatch> => visitsService.fileOrderVisitsBatch(...args),
 
 
     deleteOrderVisitSignature: (...args: Parameters<typeof visitsService.deleteOrderVisitSignature>): ReturnType<typeof visitsService.deleteOrderVisitSignature> => visitsService.deleteOrderVisitSignature(...args),
@@ -714,6 +715,7 @@ export const dataService = {
 
     getManagedContracts: (...args: Parameters<typeof companiesService.getManagedContracts>): ReturnType<typeof companiesService.getManagedContracts> => companiesService.getManagedContracts(...args),
 
+    getContractsForVisitsDashboard: (...args: Parameters<typeof companiesService.getContractsForVisitsDashboard>): ReturnType<typeof companiesService.getContractsForVisitsDashboard> => companiesService.getContractsForVisitsDashboard(...args),
     isUserContractManager: (...args: Parameters<typeof companiesService.isUserContractManager>): ReturnType<typeof companiesService.isUserContractManager> => companiesService.isUserContractManager(...args),
 
     addContractManager: (...args: Parameters<typeof companiesService.addContractManager>): ReturnType<typeof companiesService.addContractManager> => companiesService.addContractManager(...args),

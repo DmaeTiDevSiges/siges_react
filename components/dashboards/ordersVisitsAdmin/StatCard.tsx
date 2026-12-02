@@ -15,6 +15,8 @@ export interface StatCardProps {
     visits?: OrderVisitExtended[];
     /** Busca as visitas do card só no clique do PDF (lista paginada no servidor). */
     loadVisits?: () => Promise<OrderVisitExtended[]>;
+    /** Ação extra à esquerda do PDF (ex.: arquivar em lote); o clique não alterna o card. */
+    footerAction?: React.ReactNode;
 }
 
 export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string }> = ({ value, active, color }) => {
@@ -42,7 +44,7 @@ export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: 
     );
 };
 
-export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, color, active, onClick, styleColor, visits, loadVisits }) => {
+export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, color, active, onClick, styleColor, visits, loadVisits, footerAction }) => {
     const getIconBgStyle = () => {
         if (styleColor) return { backgroundColor: `${styleColor} 1A` };
         return undefined;
@@ -76,14 +78,17 @@ export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalVal
                             {formatCurrency(totalValue)}
                         </span>
                     )}
-                    {(loadVisits ? count > 0 : !!visits && visits.length > 0) && (
-                        <BatchVisitReportPDFButton 
-                            visits={visits} 
-                            loadVisits={loadVisits}
-                            count={loadVisits ? count : undefined}
-                            filename={`relatorios-${label.toLowerCase().replace(/\s+/g, '-')}`}
-                        />
-                    )}
+                    <div className="flex items-center gap-2">
+                        {footerAction && <div onClick={e => e.stopPropagation()}>{footerAction}</div>}
+                        {(loadVisits ? count > 0 : !!visits && visits.length > 0) && (
+                            <BatchVisitReportPDFButton 
+                                visits={visits} 
+                                loadVisits={loadVisits}
+                                count={loadVisits ? count : undefined}
+                                filename={`relatorios-${label.toLowerCase().replace(/\s+/g, '-')}`}
+                            />
+                        )}
+                    </div>
                 </div>
             </div>
             <div className="flex justify-between items-center gap-5 mt-4">

@@ -95,7 +95,7 @@ com `assetReportFlow.test.ts`. `actionFlags` da tela passa a ser derivado dele.
    - recalcula os contadores de `orders_visits` no servidor (substitui `syncOrderVisitAssetsProcessing`);
    - bloqueia mudanças se a visita estiver aprovada/arquivada (exceto `file`);
    - `NOTIFY pgrst, 'reload schema'` ao final.
-3. Arquivar a visita (`fileOrderVisit`) passa a marcar `is_filed` dos ativos aprovados (decidir se
+3. Arquivar a visita (hoje só em lote: `fileOrderVisitsBatch`; o unitário foi removido) passa a marcar `is_filed` dos ativos aprovados (decidir se
    o arquivamento é só em cascata ou também por ativo).
 
 ### 3.3 Serviço / fachada / offline

@@ -4,6 +4,7 @@ import { Company, Client, Contract, ContractManager, ContractService, Department
 import { getPublicImageUrl } from '../media/imageUtils';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { getBrazilDateInputValue } from '../../utils/formatters';
+import { loadContractsForVisitsDashboard } from './contractsForVisitsDashboard';
 import { usersService } from '../users/usersService';
 import { applyTrackerPositions } from '../users/userTrackerService';
 
@@ -838,6 +839,14 @@ export const companiesService = {
 
         const contractIds = managed.map(m => m.contract_id.toString());
         return companiesService.getContracts(contractIds);
+    },
+
+    /** Contratos do filtro do dashboard de visitas (admin super vê todos). */
+    getContractsForVisitsDashboard(userId: string, isAdminSuper: boolean): Promise<Contract[]> {
+        return loadContractsForVisitsDashboard(userId, isAdminSuper, {
+            all: () => companiesService.getContracts(),
+            managed: (id) => companiesService.getManagedContracts(id),
+        });
     },
 
     async isUserContractManager(userId: string, contractId: string): Promise<boolean> {

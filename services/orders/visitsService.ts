@@ -7,6 +7,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { formatRelativeTime, getBrazilDateInputValue, toBrazilNaiveDateTime } from '../../utils/formatters';
 import type { Order, User, OrderVisit, OrderVisitTeam, OrderVisitVehicle, OrderVisitService, OrderVisitAssetView, OrderVisitAssetActivity, OrderVisitAssetMaterial, ServiceHistoryItem, Activity, Material, OrderVisitChatMessage, OrderVisitChatParticipant, MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetLockResult, OrderVisitAssetUnlockResult, OrderVisitAssetsLocks } from '../../types';
 import { ordersService } from './ordersService';
+import { isVisitEligibleForBatchFiling, normalizePaymentDoc } from './visitsBatchFiling';
 import { vehicleRentalService } from './vehicleRentalService';
 
 let processingConfigurationsCache: any[] | null = null;
@@ -4855,22 +4856,82 @@ export const visitsService = {
         }
     },
 
-    async fileOrderVisit(visitId: string, userId: string): Promise<void> {
-        try {
-            const { error } = await supabase
-                .from('orders_visits')
-                .update({
-                    ov_is_filed: true,
-                    ov_approved_filed_user_id: userId,
-                    ov_approved_filed_at: getBrazilTimestamp()
-                })
-                .eq('id', visitId);
+    /**
+     * Ids elegíveis ao arquivamento em lote: visita Aprovada (processamento 5), não arquivada, do
+     * contrato (se informado) e com todos os ativos aprovados (processing_id 5). A contagem dos ativos
+     * vem de orders_visits_assets: a view v_orders_visits não expõe os totais aprovado/arquivado.
+     */
+    async getBatchFilingEligibleIds(visitIds: string[], contractId?: string): Promise<string[]> {
+        const ids = visitIds.map(Number);
+        if (ids.length === 0) return [];
 
-            if (error) throw error;
-        } catch (error) {
-            console.error('[visitsService] Error filing order visit:', error);
-            throw error;
-        }
+        let query = supabase.from('v_orders_visits').select('id, ov_processing_id, ov_is_filed').in('id', ids);
+        if (contractId) query = query.eq('o_contract_id', Number(contractId));
+        const { data: rows, error } = await query;
+        if (error) throw error;
+
+        const candidates = (rows || []).filter((r: any) => Number(r.ov_processing_id) === 5 && !r.ov_is_filed).map((r: any) => Number(r.id));
+        if (candidates.length === 0) return [];
+
+        const { data: assets, error: assetsError } = await supabase
+            .from('orders_visits_assets')
+            .select('ov_id, processing_id')
+            .in('ov_id', candidates);
+        if (assetsError) throw assetsError;
+
+        const totals = new Map<number, { total: number; approved: number }>();
+        (assets || []).forEach((a: any) => {
+            const t = totals.get(Number(a.ov_id)) || { total: 0, approved: 0 };
+            t.total += 1;
+            if (Number(a.processing_id) === 5) t.approved += 1;
+            totals.set(Number(a.ov_id), t);
+        });
+
+        return candidates
+            .filter(id => isVisitEligibleForBatchFiling({
+                ovProcessingId: 5,
+                isFiled: false,
+                ovAssetsAmount: totals.get(id)?.total || 0,
+                ovAssetsApprovedAmount: totals.get(id)?.approved || 0,
+            }))
+            .map(String);
+    },
+
+    /**
+     * Arquiva em lote visitas aprovadas de UM contrato, gravando data e documento de pagamento.
+     * Reaplica a elegibilidade (getBatchFilingEligibleIds) e faz um único update guardado por
+     * `ov_is_filed` não verdadeiro e `ov_processing_id = 5` (um estorno no meio do caminho não arquiva).
+     * Exige conexão (não passa pela camada offline).
+     */
+    async fileOrderVisitsBatch(params: {
+        visitIds: string[];
+        contractId: string;
+        userId: string;
+        paymentAt: string;
+        paymentDoc?: string;
+    }): Promise<{ filedIds: string[]; ignoredCount: number }> {
+        if (params.visitIds.length === 0) return { filedIds: [], ignoredCount: 0 };
+
+        const eligibleIds = (await visitsService.getBatchFilingEligibleIds(params.visitIds, params.contractId)).map(Number);
+        if (eligibleIds.length === 0) return { filedIds: [], ignoredCount: params.visitIds.length };
+
+        const { data: updated, error } = await supabase
+            .from('orders_visits')
+            .update({
+                ov_is_filed: true,
+                ov_approved_filed_user_id: params.userId,
+                ov_approved_filed_at: getBrazilTimestamp(),
+                ov_payment_at: params.paymentAt,
+                ov_payment_doc: normalizePaymentDoc(params.paymentDoc),
+            })
+            .in('id', eligibleIds)
+            .eq('ov_processing_id', 5)
+            .not('ov_is_filed', 'is', true)
+            .select('id');
+        if (error) throw error;
+
+        const filedIds = (updated || []).map((r: any) => String(r.id));
+        return { filedIds, ignoredCount: params.visitIds.length - filedIds.length };
     },
 
     async deleteOrderVisitSignature(visitId: string, type: 'leader' | 'requester'): Promise<void> {

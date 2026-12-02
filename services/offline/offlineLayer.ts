@@ -165,7 +165,6 @@ export const OFFLINE_WRITE_METHODS = [
     // F — só online
     'disapproveOrderVisitAsset',
     'disapproveOrderVisit',
-    'fileOrderVisit',
     'markOrderVisitAsRevised',
     'reverseOrderVisitApproval',
     'deleteOrderVisit',

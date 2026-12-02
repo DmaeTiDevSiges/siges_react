@@ -78,8 +78,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
     const [isApproving, setIsApproving] = useState(false);
     const [isDisapproving, setIsDisapproving] = useState(false);
     const [isDisapproveModalOpen, setIsDisapproveModalOpen] = useState(false);
-    const [isFileModalOpen, setIsFileModalOpen] = useState(false);
-    const [isFiling, setIsFiling] = useState(false);
     const [isRevising, setIsRevising] = useState(false);
     const [isReviseModalOpen, setIsReviseModalOpen] = useState(false);
     const [reviseValues, setReviseValues] = useState<Partial<VisitSituation>>({});
@@ -517,27 +515,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
         }
     };
     
-    const handleFileVisit = () => {
-        setIsFileModalOpen(true);
-    };
-
-    const handleConfirmFileVisit = async () => {
-        if (!visit || !currentUser) return;
-
-        try {
-            setIsFiling(true);
-            await dataService.fileOrderVisit(visit.id, currentUser.id);
-            toast.success('Visita arquivada com sucesso!');
-            await refreshVisit();
-            setIsFileModalOpen(false);
-        } catch (error) {
-            console.error('Error filing visit:', error);
-            toast.error('Erro ao arquivar visita');
-        } finally {
-            setIsFiling(false);
-        }
-    };
-
     const handleMarkAsRevised = async () => {
         if (!visit) return;
         try {
@@ -733,7 +710,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                             isReportLoading={isReporting}
                             isApproveLoading={isApproving}
                             isDisapproveLoading={isDisapproving}
-                            isFileLoading={isFiling}
                             hideHeaderActions={true}
                             onViewOrder={onViewOrder}
                             onReportVisit={(
@@ -758,13 +734,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                                 (visit.ovProcessingId || 1) !== 4 &&
                                 (visit.ovAssetsDisapprovedAmount || 0) > 0
                             ) ? handleDisapproveVisit : undefined}
-                            onFileVisit={(
-                                isContractManagerAdminSuper &&
-                                (visit.ovProcessingId || 1) === 5 &&
-                                !visit.isFiled &&
-                                (visit.ovAssetsAmount || 0) > 0 &&
-                                (visit.ovAssetsAmount || 0) === (visit.ovAssetsApprovedAmount || 0)
-                            ) ? handleFileVisit : undefined}
                             onMarkAsRevised={(
                                 canView('orders_visits_processing_review') &&
                                 visit.ovStatusId === 2 &&
@@ -1001,30 +970,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={handleConfirmDeleteVisit}
                 isLoading={isDeleting}
-            />
-
-            {/* Modal de Arquivamento */}
-            <AlertModal
-                isOpen={isFileModalOpen}
-                onClose={() => setIsFileModalOpen(false)}
-                icon="inventory_2"
-                iconClassName="text-emerald-500"
-                iconBgClassName="bg-emerald-50 dark:bg-emerald-900/20"
-                iconRingClassName="ring-emerald-50/50 dark:ring-emerald-900/10"
-                title="Arquivar Visita"
-                description="Deseja realmente arquivar esta visita? Esta ação registrará sua aprovação final e marcará a visita como arquivada."
-                primaryAction={{
-                    label: isFiling ? 'ARQUIVANDO...' : 'Confirmar Arquivamento',
-                    icon: 'inventory_2',
-                    onClick: handleConfirmFileVisit,
-                    variant: 'success',
-                    disabled: isFiling
-                }}
-                secondaryAction={{
-                    label: 'Cancelar',
-                    onClick: () => setIsFileModalOpen(false),
-                    variant: 'ghost'
-                }}
             />
 
             {/* Modal de Marcar como Revisada: confere a situação da OS */}
