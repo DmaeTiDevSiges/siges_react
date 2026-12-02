@@ -19,6 +19,7 @@ import { AssetMovementsDocument } from '../../components/reports/AssetMovementsD
 import { pdf } from '@react-pdf/renderer';
 import { RiFileExcel2Fill } from 'react-icons/ri';
 import { PDFButton } from '../../components/ui/PDFButton';
+import { pickSingleContractId } from '../../utils/visitsContractFilter';
 import { useMovedAssetsExport } from '../../hooks/useMovedAssetsExport';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
 import { useClientScope } from '../../hooks/useClientScope';
@@ -318,6 +319,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         sectors: [] as any[],
         causeReasons: [] as any[]
     });
+    const [contractsLoaded, setContractsLoaded] = useState(false);
+    const noContractsRef = useRef(false);
     const [unitSubTypes, setUnitSubTypes] = useState<any[]>([]);
     const [assetTagSubOptions, setAssetTagSubOptions] = useState<any[]>([]);
     const [orderSubTypes, setOrderSubTypes] = useState<any[]>([]);
@@ -338,7 +341,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 dataService.getOrdersObjects(),
                 dataService.getOrderTypes(),
                 dataService.getPlans(),
-                dataService.getManagedContracts(currentUser.id.toString()),
+                dataService.getContractsForVisitsDashboard(currentUser.id.toString(), !!currentUser.isAdminSuper),
                 dataService.getTeams(undefined, currentUser?.departmentId),
                 dataService.getAssetTags('active'),
                 dataService.getCauseReasons()
@@ -364,19 +367,15 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
             setAssetTagSubOptions(await dataService.getAssetTagSubs(undefined, 'active'));
 
-            if (contracts.length > 0) {
-                const defaultContractIds = contracts.map((c: any) => String(c.id));
-                setAdvancedFilters(prev => {
-                    const hasContracts = Array.isArray(prev.contractId) && prev.contractId.length > 0;
-                    if (!hasContracts) return { ...prev, contractId: defaultContractIds };
-                    return prev;
-                });
-                setAppliedFilters(prev => {
-                    const hasContracts = Array.isArray(prev.contractId) && prev.contractId.length > 0;
-                    if (!hasContracts) return { ...prev, contractId: defaultContractIds };
-                    return prev;
-                });
-            }
+            // Um contrato por vez: mantém o atual se válido (filtros salvos com vários colapsam no primeiro).
+            noContractsRef.current = contracts.length === 0;
+            const withSingleContract = (prev: OrderFilters): OrderFilters => {
+                const id = pickSingleContractId(prev.contractId, contracts);
+                return { ...prev, contractId: id ? [id] : [] };
+            };
+            setAdvancedFilters(withSingleContract);
+            setAppliedFilters(withSingleContract);
+            setContractsLoaded(true);
         } catch (error) {
             console.error('Error loading filter options:', error);
         }
@@ -470,6 +469,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
      */
     const loadData = React.useCallback(async (forceLoading = false, resetList = false) => {
         const currentFetchId = ++fetchIdRef.current;
+        if (noContractsRef.current) {
+            // Sem contratos disponíveis: não consulta (filtro vazio traria visitas de todos).
+            setVisits([]);
+            setLoading(false);
+            initialLoadDone.current = true;
+            return;
+        }
         try {
             if (forceLoading || !initialLoadDone.current) {
                 setLoading(true);
@@ -936,6 +942,15 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         return <VisitsDashboardSkeleton />;
     }
 
+    if (contractsLoaded && filterOptions.contracts.length === 0) {
+        return (
+            <div className="flex flex-col items-center justify-center gap-2 p-10 text-center text-slate-500 dark:text-slate-400">
+                <span className="material-symbols-outlined text-4xl">contract</span>
+                <p className="font-bold">Você não tem contratos disponíveis para visualizar.</p>
+            </div>
+        );
+    }
+
     return (
         <>
             <div className="flex flex-col h-full bg-background-light dark:bg-background-dark text-slate-900 dark:text-white animate-in fade-in duration-500 relative">
@@ -957,6 +972,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 orderSubTypes={orderSubTypes}
                                 hiddenFilters={hiddenVisitFilters}
                                 requireContract
+                                singleContract
                                 onActiveFiltersChange={(count) => { setVisitFilterCount(count); onActiveFiltersChange?.(count); }}
                                 onApply={() => {
                                     const selectedContracts = Array.isArray(advancedFilters.contractId) ? advancedFilters.contractId : [];
