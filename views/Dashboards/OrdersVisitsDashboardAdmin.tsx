@@ -82,6 +82,7 @@ const STAGE_CARD_STYLE: Record<number, { icon: string; color: string }> = {
     1: { icon: 'edit_note', color: 'text-slate-500' },
     2: { icon: 'send', color: 'text-sky-600' },
     3: { icon: 'fact_check', color: 'text-amber-600' },
+    4: { icon: 'thumb_down', color: 'text-rose-600' },
     5: { icon: 'verified', color: 'text-emerald-600' },
     6: { icon: 'inventory_2', color: 'text-emerald-600' },
 };
