@@ -1483,6 +1483,8 @@ export const dataService = {
 
     removeTeamMember: (...args: Parameters<typeof visitsService.removeTeamMember>): ReturnType<typeof visitsService.removeTeamMember> => visitsService.removeTeamMember(...args),
 
+    getVisitSetupConfirmation: (...args: Parameters<typeof visitsService.getVisitSetupConfirmation>): ReturnType<typeof visitsService.getVisitSetupConfirmation> => visitsService.getVisitSetupConfirmation(...args),
+    confirmVisitSetup: (...args: Parameters<typeof visitsService.confirmVisitSetup>): ReturnType<typeof visitsService.confirmVisitSetup> => visitsService.confirmVisitSetup(...args),
     addTeamMember: (...args: Parameters<typeof visitsService.addTeamMember>): ReturnType<typeof visitsService.addTeamMember> => visitsService.addTeamMember(...args),
 
     getVisitsByOrderId: (...args: Parameters<typeof visitsService.getVisitsByOrderId>): ReturnType<typeof visitsService.getVisitsByOrderId> => visitsService.getVisitsByOrderId(...args),

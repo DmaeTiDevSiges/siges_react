@@ -1027,6 +1027,33 @@ export const visitsService = {
         }
     },
 
+    /** Confirmação de equipe/transporte feita pelo líder ao iniciar a visita. */
+    async getVisitSetupConfirmation(visitId: string): Promise<{ confirmedAt: string | null; confirmedBy: string | null }> {
+        const { data, error } = await supabase
+            .from('orders_visits')
+            .select('ov_setup_confirmed_at, ov_setup_confirmed_by')
+            .eq('id', Number(visitId))
+            .single();
+        if (error) throw error;
+        return {
+            confirmedAt: data?.ov_setup_confirmed_at ?? null,
+            confirmedBy: data?.ov_setup_confirmed_by != null ? String(data.ov_setup_confirmed_by) : null,
+        };
+    },
+
+    /** Idempotente: só grava se ainda não houver confirmação (reenvio da fila não sobrescreve). */
+    async confirmVisitSetup(visitId: string, userId: string): Promise<void> {
+        const { error } = await supabase
+            .from('orders_visits')
+            .update({
+                ov_setup_confirmed_at: toBrazilNaiveDateTime(new Date().toISOString()),
+                ov_setup_confirmed_by: Number(userId),
+            })
+            .eq('id', Number(visitId))
+            .is('ov_setup_confirmed_at', null);
+        if (error) throw error;
+    },
+
     async addTeamMember(visitId: string, userId: string, options?: { idempotent?: boolean }): Promise<void> {
         // 1. Business Rule: No duplicate members.
         // idempotent (fila offline): se o envio anterior já incluiu o membro, não é
