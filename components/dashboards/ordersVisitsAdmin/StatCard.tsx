@@ -15,7 +15,7 @@ export interface StatCardProps {
     visits?: OrderVisitExtended[];
     /** Busca as visitas do card só no clique do PDF (lista paginada no servidor). */
     loadVisits?: () => Promise<OrderVisitExtended[]>;
-    /** Ação extra abaixo do PDF (ex.: arquivar em lote); o clique não alterna o card. */
+    /** Ação extra à esquerda do PDF (ex.: arquivar em lote); o clique não alterna o card. */
     footerAction?: React.ReactNode;
 }
 
@@ -78,15 +78,17 @@ export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalVal
                             {formatCurrency(totalValue)}
                         </span>
                     )}
-                    {(loadVisits ? count > 0 : !!visits && visits.length > 0) && (
-                        <BatchVisitReportPDFButton 
-                            visits={visits} 
-                            loadVisits={loadVisits}
-                            count={loadVisits ? count : undefined}
-                            filename={`relatorios-${label.toLowerCase().replace(/\s+/g, '-')}`}
-                        />
-                    )}
-                    {footerAction && <div onClick={e => e.stopPropagation()}>{footerAction}</div>}
+                    <div className="flex items-center gap-2">
+                        {footerAction && <div onClick={e => e.stopPropagation()}>{footerAction}</div>}
+                        {(loadVisits ? count > 0 : !!visits && visits.length > 0) && (
+                            <BatchVisitReportPDFButton 
+                                visits={visits} 
+                                loadVisits={loadVisits}
+                                count={loadVisits ? count : undefined}
+                                filename={`relatorios-${label.toLowerCase().replace(/\s+/g, '-')}`}
+                            />
+                        )}
+                    </div>
                 </div>
             </div>
             <div className="flex justify-between items-center gap-5 mt-4">
