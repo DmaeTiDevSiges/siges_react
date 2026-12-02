@@ -223,6 +223,9 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
             });
         },
         prepareArgs: async a => {
+            // Já preparado (a tentativa online gerou o uuid): reaproveita o MESMO offline_uuid no
+            // reenvio da fila, senão a v3 não reconhece a visita já criada e duplica.
+            if (offlineUuidOf(a[3])) return a;
             const [order, user, startedAt] = [a[0] || {}, a[1] || {}, a[2]];
             // Mesmas regras da tela (OrderRequestView.canStartVisit) e da v3.
             if (CLOSED_ORDER_STATUS.includes(Number(order.statusId))) {

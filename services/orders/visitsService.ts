@@ -440,7 +440,7 @@ export const visitsService = {
         const offlineUuid = offlineUuidOf(options);
         const vehicleOfflineUuid = vehicleOfflineUuidOf(options);
         if (offlineUuid) {
-            const { error: v3Error } = await supabase.rpc('flow_order_visit_create_v3', {
+            const { data: v3Data, error: v3Error } = await supabase.rpc('flow_order_visit_create_v3', {
                 payload: {
                     ...payload,
                     // Nomes novos (20261125) e antigos: funciona antes e depois da migration.
@@ -463,7 +463,8 @@ export const visitsService = {
             if (order.parentId) {
                 await ordersService.updateServiceRequestStatus(order.parentId.toString());
             }
-            return;
+            const v3VisitId = (v3Data as { visit_id?: number } | null)?.visit_id;
+            return v3VisitId !== undefined ? { visitId: String(v3VisitId) } : undefined;
         }
 
         // Regra: líder com visita em aberto está ocupado e não inicia outra. A v2 não

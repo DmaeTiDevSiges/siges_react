@@ -506,6 +506,10 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
                     if (!real) return enqueueWrite(name, args);
                     args = args.map(a => replaceDeep(a, scopeOva, real));
                 }
+                // Iniciar visita: o uuid nasce ANTES da tentativa online e segue o mesmo para a fila.
+                // Assim, se a visita chegou ao servidor e só a resposta se perdeu, o reenvio é
+                // reconhecido pela v3 (already_applied) em vez de criar uma segunda visita.
+                if (name === 'startOrderVisit' && spec.prepareArgs && isOnline()) args = await spec.prepareArgs(args);
                 const behindQueue = hasUnsentFor(spec.entityKey(args)) || (await behindBarrier(spec, args));
                 if (isOnline() && !behindQueue) {
                     const before = networkFailureCount();

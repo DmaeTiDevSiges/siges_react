@@ -8,7 +8,7 @@
 -- Ocupado = o líder está na equipe de OUTRA visita em aberto (ov_status_id = 1, não
 -- excluída/cancelada/arquivada) OU users.ov_id_in_progress aponta para uma visita
 -- em aberto.
--- Visita vinda da fila offline (client_uuid preenchido) levanta SG409, para o app
+-- Visita vinda da fila offline (offline_uuid preenchido) levanta SG409, para o app
 -- tratar como conflito ("Recusada") em vez de erro. Idempotente. Só vale para INSERT.
 -- Reverter: 20261218_block_leader_start_visit_when_busy_DOWN.sql
 
@@ -47,7 +47,7 @@ BEGIN
 
     IF v_mask IS NOT NULL THEN
         RAISE EXCEPTION 'Líder ocupado: já está na visita em aberto %. Conclua ou saia dela antes de iniciar outra.', v_mask
-            USING ERRCODE = CASE WHEN NEW.client_uuid IS NOT NULL THEN 'SG409' ELSE 'P0001' END;
+            USING ERRCODE = CASE WHEN NEW.offline_uuid IS NOT NULL THEN 'SG409' ELSE 'P0001' END;
     END IF;
 
     RETURN NEW;

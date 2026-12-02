@@ -23,6 +23,14 @@ beforeEach(() => {
 });
 
 describe('Iniciar visita offline — preparo', () => {
+    it('preparar duas vezes mantém o mesmo offline_uuid (online + reenvio da fila)', async () => {
+        const first = await spec.prepareArgs!([order, user, undefined]);
+        const second = await spec.prepareArgs!(first);
+        expect(second).toBe(first);
+        expect(second[3].offlineUuid).toBe(first[3].offlineUuid);
+        expect(second[3].preview.order.orderMask).toBe('OS-100');
+    });
+
     it('fila leva só os ids + offline_uuid, hora do aparelho e uuid do veículo', async () => {
         const args = await spec.prepareArgs!([order, user, undefined]);
         expect(args[0]).toEqual({ id: '100', parentId: 99 });
