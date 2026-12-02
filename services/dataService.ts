@@ -715,6 +715,7 @@ export const dataService = {
 
     getManagedContracts: (...args: Parameters<typeof companiesService.getManagedContracts>): ReturnType<typeof companiesService.getManagedContracts> => companiesService.getManagedContracts(...args),
 
+    getContractsForVisitsDashboard: (...args: Parameters<typeof companiesService.getContractsForVisitsDashboard>): ReturnType<typeof companiesService.getContractsForVisitsDashboard> => companiesService.getContractsForVisitsDashboard(...args),
     isUserContractManager: (...args: Parameters<typeof companiesService.isUserContractManager>): ReturnType<typeof companiesService.isUserContractManager> => companiesService.isUserContractManager(...args),
 
     addContractManager: (...args: Parameters<typeof companiesService.addContractManager>): ReturnType<typeof companiesService.addContractManager> => companiesService.addContractManager(...args),
