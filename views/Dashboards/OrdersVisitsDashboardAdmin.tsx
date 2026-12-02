@@ -77,6 +77,15 @@ const clearProviderVisitFilters = (filters: OrderFilters): OrderFilters => ({
 
 
 
+/** Ícone/cor dos cards de etapa fixados no código (a cor da configuração vinha branca). */
+const STAGE_CARD_STYLE: Record<number, { icon: string; color: string }> = {
+    1: { icon: 'edit_note', color: 'text-slate-500' },
+    2: { icon: 'send', color: 'text-sky-600' },
+    3: { icon: 'fact_check', color: 'text-amber-600' },
+    5: { icon: 'verified', color: 'text-emerald-600' },
+    6: { icon: 'inventory_2', color: 'text-emerald-600' },
+};
+
 const VISITS_CONTRACT_STORAGE_KEY = 'visits_dashboard_contract_id';
 
 export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProps> = ({ 
@@ -1190,12 +1199,12 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                         </>
                                     )}
                                     <StatCard
-                                        icon={stage.id === 5 ? 'verified' : stage.id === 6 ? 'inventory_2' : (stage.icon || 'circle')}
+                                        icon={STAGE_CARD_STYLE[stage.id]?.icon ?? (stage.icon || 'circle')}
                                         label={stage.description}
                                         count={stats[stage.id]?.count || 0}
                                         totalValue={stats[stage.id]?.total || 0}
-                                        color={stage.id === 5 || stage.id === 6 ? 'text-emerald-600' : (!isHex ? stage.icon_color : '')}
-                                        styleColor={stage.id !== 5 && stage.id !== 6 && isHex ? stage.icon_color : undefined}
+                                        color={STAGE_CARD_STYLE[stage.id]?.color ?? (!isHex ? stage.icon_color : '')}
+                                        styleColor={!STAGE_CARD_STYLE[stage.id] && isHex ? stage.icon_color : undefined}
                                         active={activeOrderVisitProcessingIdSelected.includes(String(stage.id))}
                                         onClick={() => toggleProcessingSelection(String(stage.id))}
                                         loadVisits={() => loadAllVisitsFor([String(stage.id)])}
