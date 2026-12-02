@@ -1194,8 +1194,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                         label={stage.description}
                                         count={stats[stage.id]?.count || 0}
                                         totalValue={stats[stage.id]?.total || 0}
-                                        color={!isHex ? (stage.icon_color || (stage.id === 5 ? 'text-emerald-600' : '')) : ''}
-                                        styleColor={isHex ? stage.icon_color : undefined}
+                                        color={stage.id === 5 ? 'text-emerald-600' : (!isHex ? stage.icon_color : '')}
+                                        styleColor={stage.id !== 5 && isHex ? stage.icon_color : undefined}
                                         active={activeOrderVisitProcessingIdSelected.includes(String(stage.id))}
                                         onClick={() => toggleProcessingSelection(String(stage.id))}
                                         loadVisits={() => loadAllVisitsFor([String(stage.id)])}
