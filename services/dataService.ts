@@ -333,6 +333,7 @@ export const dataService = {
         }
     },
 
+    getBatchFilingEligibleIds: (...args: Parameters<typeof visitsService.getBatchFilingEligibleIds>): ReturnType<typeof visitsService.getBatchFilingEligibleIds> => visitsService.getBatchFilingEligibleIds(...args),
     fileOrderVisitsBatch: (...args: Parameters<typeof visitsService.fileOrderVisitsBatch>): ReturnType<typeof visitsService.fileOrderVisitsBatch> => visitsService.fileOrderVisitsBatch(...args),
 
 
