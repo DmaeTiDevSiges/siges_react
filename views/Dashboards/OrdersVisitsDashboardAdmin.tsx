@@ -20,6 +20,9 @@ import { pdf } from '@react-pdf/renderer';
 import { RiFileExcel2Fill } from 'react-icons/ri';
 import { PDFButton } from '../../components/ui/PDFButton';
 import { pickSingleContractId } from '../../utils/visitsContractFilter';
+import { canBatchFileVisits } from '../../utils/visitsBatchPermission';
+import { isVisitEligibleForBatchFiling } from '../../services/orders/visitsBatchFiling';
+import { BatchFileVisitsModal, BatchFileVisitItem } from '../../components/ordersVisits/BatchFileVisitsModal';
 import { useMovedAssetsExport } from '../../hooks/useMovedAssetsExport';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
 import { useClientScope } from '../../hooks/useClientScope';
@@ -597,6 +600,68 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         return rows;
     }, [processingStages, listParams, sortOrder, fetchAllVisitsUnfiltered, sortVisits]);
 
+    // ── Arquivamento em lote (Aprovadas do contrato selecionado) ──
+    const selectedContractId = Array.isArray(appliedFilters.contractId) ? String(appliedFilters.contractId[0] ?? '') : '';
+    const [canBatchFile, setCanBatchFile] = useState(false);
+    const [batchModal, setBatchModal] = useState<{ visits: BatchFileVisitItem[]; ineligibleCount: number } | null>(null);
+    const [isPreparingBatch, setIsPreparingBatch] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        canBatchFileVisits(currentUser, selectedContractId || undefined, (uid, cid) => dataService.isUserContractManager(uid, cid))
+            .then(ok => { if (active) setCanBatchFile(ok); });
+        return () => { active = false; };
+    }, [currentUser, selectedContractId]);
+
+    const openBatchFileModal = async () => {
+        if (isPreparingBatch) return;
+        setIsPreparingBatch(true);
+        try {
+            const approved = (await loadAllVisitsFor(['5'])).filter(v => String(v.contractId) === selectedContractId);
+            const eligible = approved.filter(v => isVisitEligibleForBatchFiling({
+                ovProcessingId: v.ovProcessingId,
+                isFiled: v.isFiled,
+                ovAssetsAmount: v.ovAssetsAmount,
+                ovAssetsApprovedAmount: (v.ovAssetsApprovedNoFiledAmount || 0) + (v.ovAssetsApprovedFiledAmount || 0),
+            }));
+            const alreadyFiled = approved.filter(v => v.isFiled).length;
+            if (eligible.length === 0) {
+                toast.info('Nenhuma visita aprovada elegível para arquivar neste contrato.');
+                return;
+            }
+            setBatchModal({
+                visits: eligible.map(v => ({ id: String(v.id), mask: v.ovMask || String(v.id), unitDescription: v.unitDescription, totalValue: v.totalValue || 0 })),
+                ineligibleCount: approved.length - eligible.length - alreadyFiled,
+            });
+        } catch (error) {
+            console.error('Error preparing batch filing:', error);
+            toast.error('Erro ao carregar as visitas aprovadas');
+        } finally {
+            setIsPreparingBatch(false);
+        }
+    };
+
+    const confirmBatchFile = async (params: { visitIds: string[]; paymentAt: string; paymentDoc?: string }) => {
+        if (!navigator.onLine) {
+            toast.error('Arquivar em lote exige conexão com a internet.');
+            return;
+        }
+        try {
+            const { filedIds, ignoredCount } = await dataService.fileOrderVisitsBatch({
+                ...params,
+                contractId: selectedContractId,
+                userId: String(currentUser.id),
+            });
+            toast.success(`${filedIds.length} visita(s) arquivada(s).`);
+            if (ignoredCount > 0) toast.warning(`${ignoredCount} visita(s) não puderam ser arquivadas (já arquivadas ou fora do critério).`);
+            setBatchModal(null);
+            loadData(true);
+        } catch (error) {
+            console.error('Error filing visits in batch:', error);
+            toast.error('Erro ao arquivar visitas. Tente novamente.');
+        }
+    };
+
     const loadDataRef = useRef(loadData);
     const loadFilterOptionsRef = useRef(loadFilterOptions);
     const realtimeDebounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -1110,6 +1175,17 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                         active={activeOrderVisitProcessingIdSelected.includes(String(stage.id))}
                                         onClick={() => toggleProcessingSelection(String(stage.id))}
                                         loadVisits={() => loadAllVisitsFor([String(stage.id)])}
+                                        footerAction={stage.id === 5 && canBatchFile && (stats[stage.id]?.count || 0) > 0 ? (
+                                            <button
+                                                type="button"
+                                                onClick={openBatchFileModal}
+                                                disabled={isPreparingBatch}
+                                                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 text-[11px] font-black uppercase tracking-wide disabled:opacity-60"
+                                            >
+                                                <span className="material-symbols-outlined text-[14px]">inventory_2</span>
+                                                {isPreparingBatch ? 'Aguarde...' : 'Arquivar'}
+                                            </button>
+                                        ) : undefined}
                                     />
                                 </React.Fragment>
                             );
@@ -1495,6 +1571,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                     </div>
                 </div>
             </Modal>
+            <BatchFileVisitsModal
+                isOpen={!!batchModal}
+                visits={batchModal?.visits || []}
+                ineligibleCount={batchModal?.ineligibleCount || 0}
+                onClose={() => setBatchModal(null)}
+                onConfirm={confirmBatchFile}
+            />
         </>
     );
 };

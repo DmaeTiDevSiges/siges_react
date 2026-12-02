@@ -15,6 +15,8 @@ export interface StatCardProps {
     visits?: OrderVisitExtended[];
     /** Busca as visitas do card só no clique do PDF (lista paginada no servidor). */
     loadVisits?: () => Promise<OrderVisitExtended[]>;
+    /** Ação extra abaixo do PDF (ex.: arquivar em lote); o clique não alterna o card. */
+    footerAction?: React.ReactNode;
 }
 
 export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string }> = ({ value, active, color }) => {
@@ -42,7 +44,7 @@ export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: 
     );
 };
 
-export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, color, active, onClick, styleColor, visits, loadVisits }) => {
+export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, color, active, onClick, styleColor, visits, loadVisits, footerAction }) => {
     const getIconBgStyle = () => {
         if (styleColor) return { backgroundColor: `${styleColor} 1A` };
         return undefined;
@@ -84,6 +86,7 @@ export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalVal
                             filename={`relatorios-${label.toLowerCase().replace(/\s+/g, '-')}`}
                         />
                     )}
+                    {footerAction && <div onClick={e => e.stopPropagation()}>{footerAction}</div>}
                 </div>
             </div>
             <div className="flex justify-between items-center gap-5 mt-4">

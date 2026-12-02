@@ -51,6 +51,7 @@ export const mapVisitRow = (row: any): OrderVisitExtended => ({
         priorityId: row.o_priority_id?.toString(),
         priorityCode: row.o_priority_code,
         priorityColor: row.o_priority_color,
+        isFiled: row.ov_is_filed,
         ovAssetsAmount: row.ov_assets_amount,
         ovAssetsReportedAmount: row.ov_assets_reported_amount,
         ovAssetsDraftAmount: row.ov_assets_draft_amount,
