@@ -445,7 +445,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         isUpdatingStatus,
         uploadingCount,
         onReport: handleReportClick,
-        onKeepDraft: onBack,
+        onKeepDraft: processingId === OVA_PROCESSING.REVIEWED ? handleRevertDraft : onBack,
         onRevertDraft: handleRevertDraft,
         onReject: () => setShowRejectionModal(true),
         onStartReview: () => setLocalEditMode('review'),
