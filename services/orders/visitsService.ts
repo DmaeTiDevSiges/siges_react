@@ -4907,24 +4907,6 @@ export const visitsService = {
         return { filedIds, ignoredCount: ids.length - filedIds.length };
     },
 
-    async fileOrderVisit(visitId: string, userId: string): Promise<void> {
-        try {
-            const { error } = await supabase
-                .from('orders_visits')
-                .update({
-                    ov_is_filed: true,
-                    ov_approved_filed_user_id: userId,
-                    ov_approved_filed_at: getBrazilTimestamp()
-                })
-                .eq('id', visitId);
-
-            if (error) throw error;
-        } catch (error) {
-            console.error('[visitsService] Error filing order visit:', error);
-            throw error;
-        }
-    },
-
     async deleteOrderVisitSignature(visitId: string, type: 'leader' | 'requester'): Promise<void> {
         try {
             const updateData: any = {};

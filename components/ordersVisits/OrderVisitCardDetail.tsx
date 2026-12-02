@@ -25,14 +25,12 @@ export interface OrderVisitCardDetailProps {
     onReportVisit?: () => void;
     onApproveVisit?: () => void;
     onDisapproveVisit?: () => void;
-    onFileVisit?: () => void;
     onMarkAsRevised?: () => void;
     onReverseApproval?: () => void;
     onViewOrder?: () => void;
     isReportLoading?: boolean;
     isApproveLoading?: boolean;
     isDisapproveLoading?: boolean;
-    isFileLoading?: boolean;
     isRevising?: boolean;
     isReverseApprovalLoading?: boolean;
     hideHeaderActions?: boolean;
@@ -50,14 +48,12 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
     onReportVisit,
     onApproveVisit,
     onDisapproveVisit,
-    onFileVisit,
     onMarkAsRevised,
     onReverseApproval,
     onViewOrder,
     isReportLoading = false,
     isApproveLoading = false,
     isDisapproveLoading = false,
-    isFileLoading = false,
     isRevising = false,
     isReverseApprovalLoading = false,
     hideHeaderActions = false
@@ -283,22 +279,6 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
                         <span className="material-symbols-outlined">verified</span>
                     )}
                     {isApproveLoading ? 'Aguarde ...' : 'Aprovar Visita'}
-                </button>
-            )}
-
-            {/* File (Archive) Visit Button */}
-            {onFileVisit && (
-                <button
-                    onClick={onFileVisit}
-                    disabled={isFileLoading}
-                    className="w-full mt-4 py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-sm rounded-2xl shadow-lg shadow-emerald-600/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                >
-                    {isFileLoading ? (
-                        <Loading size="xs" />
-                    ) : (
-                        <span className="material-symbols-outlined">inventory_2</span>
-                    )}
-                    {isFileLoading ? 'ARQUIVANDO...' : 'ARQUIVAR VISITA'}
                 </button>
             )}
 

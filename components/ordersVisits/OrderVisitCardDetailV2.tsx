@@ -54,8 +54,8 @@ const OS_HIDDEN = 8;
 
 export const OrderVisitCardDetailV2: React.FC<OrderVisitCardDetailProps> = ({
     visit, team, onRemoveTeamMember, onAddTeamMember, onEndVisit, onDeleteVisit, onEditVisit, onReportVisit, onApproveVisit,
-    onDisapproveVisit, onFileVisit, onMarkAsRevised, onReverseApproval, onViewOrder,
-    isReportLoading = false, isApproveLoading = false, isDisapproveLoading = false, isFileLoading = false,
+    onDisapproveVisit, onMarkAsRevised, onReverseApproval, onViewOrder,
+    isReportLoading = false, isApproveLoading = false, isDisapproveLoading = false,
     isRevising = false, isReverseApprovalLoading = false, hideHeaderActions = false,
 }) => {
     const { availableUsers, selectedUserId, setSelectedUserId, isAdding, handleAddClick } = useVisitTeamAdd(visit, team, onAddTeamMember);
@@ -214,9 +214,6 @@ export const OrderVisitCardDetailV2: React.FC<OrderVisitCardDetailProps> = ({
             )}
             {onApproveVisit && !onDisapproveVisit && (
                 <ActionButton icon="verified" label="Aprovar visita" loadingLabel="Aguarde..." loading={isApproveLoading} onClick={onApproveVisit} />
-            )}
-            {onFileVisit && (
-                <ActionButton icon="inventory_2" label="Arquivar visita" loadingLabel="Arquivando..." loading={isFileLoading} onClick={onFileVisit} />
             )}
             {onDisapproveVisit && (
                 <ActionButton icon="rebase_edit" label="Rejeitar visita" loadingLabel="Rejeitando..." loading={isDisapproveLoading} tone="danger" onClick={onDisapproveVisit} />

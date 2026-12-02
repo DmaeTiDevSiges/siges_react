@@ -334,7 +334,6 @@ export const dataService = {
     },
 
     fileOrderVisitsBatch: (...args: Parameters<typeof visitsService.fileOrderVisitsBatch>): ReturnType<typeof visitsService.fileOrderVisitsBatch> => visitsService.fileOrderVisitsBatch(...args),
-    fileOrderVisit: (...args: Parameters<typeof visitsService.fileOrderVisit>): ReturnType<typeof visitsService.fileOrderVisit> => visitsService.fileOrderVisit(...args),
 
 
     deleteOrderVisitSignature: (...args: Parameters<typeof visitsService.deleteOrderVisitSignature>): ReturnType<typeof visitsService.deleteOrderVisitSignature> => visitsService.deleteOrderVisitSignature(...args),
