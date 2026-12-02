@@ -20,7 +20,7 @@ export const UserJobCode: React.FC<UserJobCodeProps> = ({ userId, member, withDe
     return (
         <span
             title={job.description}
-            className={`block max-w-full truncate text-[10px] font-bold uppercase leading-tight tracking-wide text-slate-500 dark:text-slate-400 ${className}`}
+            className={`block max-w-full truncate text-[8px] font-bold uppercase leading-tight tracking-wide text-slate-500 dark:text-slate-400 ${className}`}
         >
             {job.code}
             {withDescription && (
