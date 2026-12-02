@@ -1,0 +1,114 @@
+import React from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { VisitSetupWizard } from './VisitSetupWizard';
+import { dataService } from '../../services/dataService';
+
+jest.mock('../../services/dataService', () => ({
+    dataService: {
+        getOrderVisitTeam: jest.fn(),
+        addTeamMember: jest.fn(),
+        removeTeamMember: jest.fn(),
+        getOrderVisitVehicles: jest.fn(),
+        confirmVisitSetup: jest.fn(),
+        getUsers: jest.fn(),
+        getOpenVisitConflicts: jest.fn(),
+    },
+}));
+jest.mock('../../views/OrderVisit/OrderVisitVehicle/OrderVisitVehiclesList', () => ({
+    OrderVisitVehiclesList: () => <div>lista-de-veiculos</div>,
+}));
+jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
+
+const svc = dataService as unknown as Record<string, jest.Mock>;
+const visit = { id: '70', ovTeamLeadId: '3', providerCompanyId: '1', providerDepartmentId: '4' } as any;
+
+const renderWizard = (onConfirmed = jest.fn()) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+        <QueryClientProvider client={client}>
+            <VisitSetupWizard visit={visit} currentUserId="3" onConfirmed={onConfirmed} />
+        </QueryClientProvider>,
+    );
+    return onConfirmed;
+};
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    svc.getOrderVisitTeam.mockResolvedValue([
+        { id: '1', userId: '3', isLeader: true, userName: 'Lider Silva' },
+        { id: '2', userId: '12', isLeader: false, userName: 'Messias Souza' },
+    ]);
+    svc.getOrderVisitVehicles.mockResolvedValue([]);
+    svc.getUsers.mockResolvedValue([]);
+    svc.getOpenVisitConflicts.mockResolvedValue({});
+    svc.removeTeamMember.mockResolvedValue(undefined);
+    svc.confirmVisitSetup.mockResolvedValue(undefined);
+});
+
+describe('VisitSetupWizard — passo 1 (equipe)', () => {
+    it('mostra a equipe; o líder não tem botão de remover e o outro membro tem', async () => {
+        renderWizard();
+        await screen.findByText('Messias');
+        expect(screen.getAllByRole('button', { name: 'Remover membro da equipe' })).toHaveLength(1);
+    });
+
+    it('remover o membro chama removeTeamMember(visita, usuário)', async () => {
+        renderWizard();
+        await screen.findByText('Messias');
+        fireEvent.click(screen.getByRole('button', { name: 'Remover membro da equipe' }));
+        await waitFor(() => expect(svc.removeTeamMember).toHaveBeenCalledWith('70', '12'));
+    });
+
+    it('não oferece fechar nem cancelar', async () => {
+        renderWizard();
+        await screen.findByText('Messias');
+        expect(screen.queryByRole('button', { name: /fechar|cancelar/i })).toBeNull();
+    });
+});
+
+describe('VisitSetupWizard — passo 2 (transporte)', () => {
+    const goToStep2 = async () => {
+        await screen.findByText('Messias');
+        fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
+        await screen.findByText('lista-de-veiculos');
+    };
+
+    it('sem veículo e sem marcar "Não usei veículo" não confirma', async () => {
+        renderWizard();
+        await goToStep2();
+        expect((screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('veículo sem km inicial não confirma', async () => {
+        svc.getOrderVisitVehicles.mockResolvedValue([{ id: '9', vehicleId: '5', recorderStart: undefined }]);
+        renderWizard();
+        await goToStep2();
+        expect((screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('veículo com km inicial confirma: grava e avisa', async () => {
+        svc.getOrderVisitVehicles.mockResolvedValue([{ id: '9', vehicleId: '5', recorderStart: 1000 }]);
+        const onConfirmed = renderWizard();
+        await goToStep2();
+        const btn = screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement;
+        await waitFor(() => expect(btn.disabled).toBe(false));
+        fireEvent.click(btn);
+        await waitFor(() => expect(svc.confirmVisitSetup).toHaveBeenCalledWith('70', '3'));
+        await waitFor(() => expect(onConfirmed).toHaveBeenCalled());
+    });
+
+    it('"Não usei veículo" libera a confirmação', async () => {
+        renderWizard();
+        await goToStep2();
+        fireEvent.click(screen.getByLabelText('Não usei veículo'));
+        expect((screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('"Voltar" retorna ao passo da equipe', async () => {
+        renderWizard();
+        await goToStep2();
+        fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+        await screen.findByText('Messias');
+    });
+});
