@@ -57,6 +57,11 @@ export const OFFLINE_READ_METHODS = [
     'checkContractUsesManus',
     'getSuspendedReasons',
     'getOrderCauseReasons',
+    'getCauseReasons',
+    // Equipes (cadastro de apoio baixado pelo download automático)
+    'getTeams',
+    'getTeamsByCompany',
+    'getTeamsByDepartment',
     'getUsers',
     'getUserPermissions',
     // Cargos (código abaixo do nome e no relatório da visita)

@@ -117,3 +117,24 @@ export const downloadAvailabilityBase = async (statusOnly = false): Promise<void
     if (!base.nodes?.length || !base.units?.length) throw new Error('Dados de disponibilidade não baixados');
     await saveAvailabilityBase({ ...base, statusAt: Date.now() });
 };
+
+/**
+ * Cadastros de apoio usados ao encerrar/suspender visitas e ao escolher equipes:
+ * motivos de suspensão, causas da OS e equipes. As chamadas têm os mesmos
+ * argumentos das telas (o cache é por argumentos).
+ */
+export const downloadReferenceData = async (companyId?: string, departmentId?: string): Promise<void> => {
+    const calls: Promise<unknown>[] = [
+        dataService.getSuspendedReasons(),
+        dataService.getOrderCauseReasons(),
+        dataService.getCauseReasons(),
+        dataService.getTeams(),
+    ];
+    if (departmentId) {
+        calls.push(dataService.getTeams(undefined, departmentId), dataService.getTeamsByDepartment(departmentId));
+    }
+    if (companyId) calls.push(dataService.getTeamsByCompany(companyId));
+    const results = await Promise.allSettled(calls);
+    const failed = results.find(r => r.status === 'rejected') as PromiseRejectedResult | undefined;
+    if (failed) throw failed.reason;
+};

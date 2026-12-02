@@ -8,7 +8,7 @@ import { getOfflineStore, isOfflineSupported, isOnline } from './offlineConfig';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { prepareFieldPackage } from './fieldPackageService';
 import { getOfflineSyncState, hasUnsentForScope, subscribeOfflineSync } from './offlineSync';
-import { downloadMaterialsCatalog, downloadUnitAssets, downloadVehiclesCatalog, removeCatalog, unitAssetsCatalogKey, downloadUnitSearchBase, downloadAvailabilityBase } from './offlineCatalogDownload';
+import { downloadMaterialsCatalog, downloadUnitAssets, downloadVehiclesCatalog, removeCatalog, unitAssetsCatalogKey, downloadUnitSearchBase, downloadAvailabilityBase, downloadReferenceData } from './offlineCatalogDownload';
 import {
     assetTypesToFetch,
     emptyAutoSyncSaved,
@@ -79,6 +79,7 @@ type Trigger = 'start' | 'reconnect' | 'resume' | 'interval' | 'manual' | 'enter
 interface AutoSyncUser {
     id?: string | number;
     companyId?: string | number;
+    departmentId?: string | number;
 }
 
 let status: AutoSyncStatus = { running: false, phase: '', done: 0, total: 0 };
@@ -201,6 +202,12 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
             await dataService.getUsers();
             saved.usersAt = Date.now();
             if (remote?.users) v.users = remote.users;
+        });
+    }
+    if (saved.referenceAt === undefined || now - saved.referenceAt >= USERS_MAX_AGE_MS) {
+        tasks.push(async () => {
+            await downloadReferenceData(companyId, currentUser?.departmentId ? String(currentUser.departmentId) : undefined);
+            saved.referenceAt = Date.now();
         });
     }
     if (saved.unitSearchAt === undefined || now - saved.unitSearchAt >= USERS_MAX_AGE_MS) {

@@ -41,6 +41,8 @@ export interface AutoSyncSaved {
     visits: Record<string, number>;
     /** Lista de usuários baixada em (ms). */
     usersAt?: number;
+    /** Motivos de suspensão, causas da OS e equipes baixados em (ms). */
+    referenceAt?: number;
     /** Último download da base da pesquisa de unidades. */
     unitSearchAt?: number;
     /** Último download completo da base de disponibilidade. */
