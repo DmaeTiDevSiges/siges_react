@@ -1,6 +1,6 @@
-import { enqueueArrival, type NotificationArrival } from './useNotificationArrival';
+import { ARRIVAL_DURATION_MS, enqueueArrival, type NotificationArrival } from './useNotificationArrival';
 
-const n = (id: string, senderId: string | null, avatarUrl: string | null = null): NotificationArrival => ({ id, senderId, avatarUrl });
+const n = (id: string, senderId: string | null, avatarUrl: string | null = null): NotificationArrival => ({ id, senderId, avatarUrl, senderName: null, title: 't', message: 'm' });
 
 describe('enqueueArrival', () => {
     it('enfileira notificações de remetentes diferentes', () => {
@@ -28,5 +28,11 @@ describe('enqueueArrival', () => {
         let q: NotificationArrival[] = [];
         for (const [id, s] of [['1', 'a'], ['2', 'b'], ['3', 'c'], ['4', 'd']] as const) q = enqueueArrival(q, n(id, s), new Set());
         expect(q.map(x => x.id)).toEqual(['2', '3', '4']);
+    });
+});
+
+describe('ARRIVAL_DURATION_MS', () => {
+    it('cobre 1,5 s visível + 250 ms de entrada + 250 ms de saída', () => {
+        expect(ARRIVAL_DURATION_MS).toBe(2000);
     });
 });

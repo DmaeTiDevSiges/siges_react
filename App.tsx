@@ -993,6 +993,9 @@ const AppContent: React.FC = () => {
               id: notificationId,
               senderId,
               avatarUrl: senderId && loaded?.relatedUserHasPhoto ? loaded.relatedUserAvatarUrl ?? null : null,
+              senderName: loaded?.userFromNameShort ?? null,
+              title: loaded?.title ?? newNotif?.title ?? '',
+              message: loaded?.body ?? newNotif?.body ?? '',
             });
           });
         }

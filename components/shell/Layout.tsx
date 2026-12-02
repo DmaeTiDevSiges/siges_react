@@ -1,5 +1,7 @@
 import React from 'react';
 import { Header } from './Header';
+import { NotificationArrivalToast } from '../notifications/NotificationArrivalToast';
+import { useNotificationArrival } from '../../hooks/useNotificationArrival';
 import { HeroHeader } from './HeroHeader';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 import { UserProfileHeader } from '../ui/UserProfileHeader';
@@ -62,6 +64,7 @@ export const Layout: React.FC<LayoutProps> = ({
   currentScreen
 }) => {
   const mainRef = React.useRef<HTMLElement>(null);
+  const arrival = useNotificationArrival();
   const { isV2 } = useUiVersion();
   // Visual novo: a home usa o topo "hero" na cor da marca.
   const useHero = isV2 && currentScreen === 'dashboard';
@@ -98,6 +101,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 currentUser={showUserHeader ? currentUser : null}
                 onStatusChange={onStatusChange}
                 onNotificationsClick={onNotificationsClick}
+                arrival={arrival}
                 onProfileClick={onProfileClick}
                 rightAction={rightAction}
                 userLeftElement={userLeftElement}
@@ -119,6 +123,13 @@ export const Layout: React.FC<LayoutProps> = ({
             )}
         </div>
         )}
+
+        {/* Chip de chegada de notificação: abaixo do header, encostado na margem direita */}
+        <div className="relative h-0 z-40 pointer-events-none">
+          <div className="absolute right-0 top-2">
+            <NotificationArrivalToast arrival={arrival} onClick={onNotificationsClick} />
+          </div>
+        </div>
 
         <main ref={mainRef} className={`flex-1 min-w-0 ${isDashboard ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'} no-scrollbar ${hidePadding ? 'pb-0 md:pb-0' : 'pb-[var(--bottom-nav-h,calc(4.5rem+env(safe-area-inset-bottom,0px)))] md:pb-6'} relative`}>
           {loading && (

@@ -2,15 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Efeito de chegada de notificação no botão de notificações do cabeçalho:
- * o logo do SIGES dá lugar ao avatar do remetente por 3 s; sem foto do
- * remetente (ou notificação do sistema), o badge pulsa.
+ * um chip (avatar + remetente + trecho da mensagem) desliza da margem
+ * direita abaixo do header, fica 1,5 s e recolhe; o badge pulsa junto.
  *
  * App.tsx anuncia a chegada (announceNotificationArrival) e o Header consome
  * (useNotificationArrival) — evento de janela, sem prop drilling.
  */
 
 export const NOTIFICATION_ARRIVAL_EVENT = 'siges:notification-arrival';
-export const ARRIVAL_DURATION_MS = 3000;
+/** Total do efeito: 250 ms entrando + 1,5 s visível + 250 ms saindo. */
+export const ARRIVAL_DURATION_MS = 2000;
 const PRELOAD_TIMEOUT_MS = 800;
 const MAX_QUEUE = 3;
 
@@ -19,14 +20,20 @@ export interface NotificationArrival {
     id: string;
     /** users.id do remetente; null = notificação do sistema */
     senderId: string | null;
-    /** Foto do remetente; null = efeito no badge */
+    /** Foto do remetente; null = iniciais ou logo */
     avatarUrl: string | null;
+    senderName: string | null;
+    title: string;
+    message: string;
 }
 
 export interface ArrivalShow {
     /** Muda a cada exibição: reinicia a animação mesmo com o mesmo avatar. */
     key: string;
     avatarUrl: string | null;
+    senderName: string | null;
+    title: string;
+    message: string;
 }
 
 /**
@@ -85,7 +92,13 @@ export function useNotificationArrival(): ArrivalShow | null {
         const avatarUrl = item.avatarUrl && (await preloadImage(item.avatarUrl)) ? item.avatarUrl : null;
         if (!mountedRef.current) return;
 
-        setCurrent({ key: `${item.id}-${Date.now()}`, avatarUrl });
+        setCurrent({
+            key: `${item.id}-${Date.now()}`,
+            avatarUrl,
+            senderName: item.senderName,
+            title: item.title,
+            message: item.message,
+        });
         timerRef.current = setTimeout(() => {
             if (!mountedRef.current) return;
             setCurrent(null);
