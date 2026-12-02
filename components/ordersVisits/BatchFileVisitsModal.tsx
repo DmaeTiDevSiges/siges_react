@@ -72,9 +72,12 @@ export const BatchFileVisitsModal: React.FC<BatchFileVisitsModalProps> = ({ isOp
     return (
         <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Arquivar visitas aprovadas" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm pad-safe-4 outline-none" onClick={() => !isSaving && onClose()}>
             <div onClick={e => e.stopPropagation()} className="w-full max-w-lg">
-                <Card className="bg-white dark:bg-slate-900 shadow-2xl rounded-[24px]! overflow-hidden">
+                <Card className="relative bg-white dark:bg-slate-900 shadow-2xl rounded-[24px]! overflow-hidden">
+                    <button type="button" onClick={onClose} disabled={isSaving} aria-label="Fechar" className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50">
+                        <span className="material-symbols-outlined text-[22px]">close</span>
+                    </button>
                     <div className="p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
-                        <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <h2 className="pr-10 text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
                             <span className="material-symbols-outlined text-emerald-600">inventory_2</span>
                             Arquivar visitas aprovadas
                         </h2>
@@ -120,7 +123,6 @@ export const BatchFileVisitsModal: React.FC<BatchFileVisitsModalProps> = ({ isOp
                                 {isSaving ? <Loading size="xs" /> : <span className="material-symbols-outlined text-[20px]">inventory_2</span>}
                                 {isSaving ? 'Arquivando...' : `Arquivar ${chosen.length} visita(s)`}
                             </button>
-                            <button onClick={onClose} disabled={isSaving} className="w-full py-3 text-slate-400 hover:text-slate-600 font-black uppercase tracking-widest text-xs">Voltar</button>
                         </div>
                     </div>
                 </Card>

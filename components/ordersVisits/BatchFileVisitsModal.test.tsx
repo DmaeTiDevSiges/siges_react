@@ -74,6 +74,13 @@ describe('BatchFileVisitsModal', () => {
         expect(screen.getByText(/3 visita\(s\) não elegível/)).toBeTruthy();
     });
 
+    it('fecha pelo X no canto e não tem botão Voltar', () => {
+        const { onClose } = renderModal();
+        expect(screen.queryByText('Voltar')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     it('não aparece fechado', () => {
         renderModal({ isOpen: false });
         expect(screen.queryByLabelText('Data do pagamento')).toBeNull();
