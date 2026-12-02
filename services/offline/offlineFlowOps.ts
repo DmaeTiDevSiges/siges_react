@@ -617,6 +617,19 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
         },
     },
 
+    // confirmVisitSetup(visitId, userId) — líder confirma equipe/transporte ao iniciar a visita
+    confirmVisitSetup: {
+        visitId: a => str(a[0]),
+        entityKey: a => `visit:${str(a[0])}:setup-confirmation`,
+        applyLocal: async (ctx, a) => {
+            const [visitId, userId] = [str(a[0]), str(a[1])];
+            await putRead(ctx, 'getVisitSetupConfirmation', [visitId], {
+                confirmedAt: new Date(ctx.now() || Date.now()).toISOString().slice(0, 19),
+                confirmedBy: userId,
+            });
+        },
+    },
+
     // removeTeamMember(visitId, userId)
     removeTeamMember: {
         visitId: a => str(a[0]),

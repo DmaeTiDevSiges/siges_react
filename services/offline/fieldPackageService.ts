@@ -139,6 +139,7 @@ export const prepareFieldPackage = async (
     const tasks: (() => Promise<unknown>)[] = [
         () => dataService.getOrderVisitById(visitId),
         () => dataService.getOrderVisitTeam(visitId),
+        () => dataService.getVisitSetupConfirmation(visitId),
         () => dataService.getVisitEvaluations(visitId),
         () => dataService.getOrderVisitServices(visitId),
         () => (visit.oId ? dataService.getOrderById(String(visit.oId)) : Promise.resolve()),

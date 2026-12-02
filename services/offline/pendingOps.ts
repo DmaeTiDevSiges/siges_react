@@ -39,6 +39,7 @@ export const OP_LABELS: Record<string, string> = {
     removeVehicleFromOrderVisit: 'Remover veículo',
     addTeamMember: 'Incluir membro da equipe',
     removeTeamMember: 'Remover membro da equipe',
+    confirmVisitSetup: 'Confirmar equipe e transporte',
     addAssetToOrderVisit: 'Incluir ativo na visita',
     removeAssetFromOrderVisit: 'Remover ativo da visita',
     // Disponibilidade

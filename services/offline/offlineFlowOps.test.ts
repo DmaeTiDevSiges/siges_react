@@ -449,6 +449,17 @@ describe('equipe offline', () => {
     });
 });
 
+describe('confirmação de equipe/transporte sem internet', () => {
+    it('aplica no cache a confirmação do líder e usa uma só chave por visita', async () => {
+        const store = createMemoryStore();
+        await put(store, 'getVisitSetupConfirmation', ['70'], { confirmedAt: null, confirmedBy: null });
+        await OFFLINE_FLOW_OPS.confirmVisitSetup.applyLocal(ctxOf(store), ['70', '3']);
+        expect(await read(store, 'getVisitSetupConfirmation', ['70'])).toMatchObject({ confirmedBy: '3' });
+        expect((await read(store, 'getVisitSetupConfirmation', ['70'])).confirmedAt).toEqual(expect.any(String));
+        expect(OFFLINE_FLOW_OPS.confirmVisitSetup.entityKey(['70', '3'])).toBe(OFFLINE_FLOW_OPS.confirmVisitSetup.entityKey(['70', '9']));
+    });
+});
+
 describe('localização do ativo sem internet', () => {
     it('incluir ativo copia a localização do catálogo em origem e destino', async () => {
         const store = createMemoryStore();
