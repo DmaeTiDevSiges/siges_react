@@ -609,6 +609,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
     // ── Arquivamento em lote (Aprovadas do contrato selecionado) ──
     const selectedContractId = contractId ?? '';
+    const currentUserId = currentUser.id;
+    const currentUserIsAdminSuper = currentUser.isAdminSuper === true;
     const [canBatchFile, setCanBatchFile] = useState(false);
     const [batchModal, setBatchModal] = useState<{ visits: BatchFileVisitItem[]; ineligibleCount: number } | null>(null);
     const [isPreparingBatch, setIsPreparingBatch] = useState(false);
@@ -616,10 +618,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     useEffect(() => {
         let active = true;
         setCanBatchFile(false);
-        canBatchFileVisits(currentUser, selectedContractId || undefined, (uid, cid) => dataService.isUserContractManager(uid, cid))
+        canBatchFileVisits({ id: currentUserId, isAdminSuper: currentUserIsAdminSuper }, selectedContractId || undefined, (uid, cid) => dataService.isUserContractManager(uid, cid))
             .then(ok => { if (active) setCanBatchFile(ok); });
         return () => { active = false; };
-    }, [currentUser, selectedContractId]);
+    }, [currentUserId, currentUserIsAdminSuper, selectedContractId]);
 
     const openBatchFileModal = async () => {
         if (isPreparingBatch) return;
