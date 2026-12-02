@@ -18123,6 +18123,7 @@ CREATE TABLE public.orders_visits (
     finger_print character varying,
     ov_payment_at timestamp without time zone,
     ov_payment_invoices text,
+    ov_payment_doc text,
     ov_started_year smallint,
     ov_started_month smallint,
     ov_invoices character varying,
