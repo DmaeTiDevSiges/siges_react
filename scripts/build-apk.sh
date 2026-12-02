@@ -28,8 +28,17 @@ elif [ -z "$JAVA_HOME" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
     exit 1
 fi
 
-# Versão do app (opcional: ./build-apk.sh 2.0.0)
-VERSION_ARG="${1:-}"
+# Uso: ./build-apk.sh [versão] [--release]
+#   npm run apk                      -> APK debug (debuggable=true)
+#   npm run apk -- 2.0.5 --release   -> APK release (debuggable=false, assinado, R8) com build web + cap sync
+RELEASE=0
+VERSION_ARG=""
+for a in "$@"; do
+    case "$a" in
+        --release) RELEASE=1 ;;
+        *) VERSION_ARG="$a" ;;
+    esac
+done
 if [ -n "$VERSION_ARG" ]; then
     export APP_VERSION="$VERSION_ARG"
     echo "[Version] $VERSION_ARG"
@@ -46,6 +55,38 @@ node scripts/fix-bin-symlinks.js
 # Cache do Gradle no SSD Linux nativo para evitar erros de I/O e locks na partição NTFS
 GRADLE_CACHE_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/siges-project-cache"
 mkdir -p "$GRADLE_CACHE_DIR"
+
+if [ "$RELEASE" = "1" ]; then
+    echo "[1/3] Build web (modo android)..."
+    node scripts/generate-version.js "${VERSION_ARG:---auto}"
+    npx vite build --mode android
+    echo "[2/3] Capacitor sync..."
+    npx cap sync android
+
+    # sdk.dir local (arquivo fora do Git) — evita "SDK location not found"
+    if [ -n "$ANDROID_HOME" ]; then
+        echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+    fi
+
+    echo "[3/3] Gerando APK Release..."
+    cd android
+    ./gradlew assembleRelease --warning-mode none --project-cache-dir "$GRADLE_CACHE_DIR"
+    cd ..
+
+    APK="android/app/build/outputs/apk/release/app-release.apk"
+    AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
+    if [ -n "$AAPT" ]; then
+        DBG=$("$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -i debuggable || true)
+        echo "[Check] debuggable: ${DBG:-ausente (= false)}"
+        if echo "$DBG" | grep -q "0xffffffff"; then
+            echo "ERRO: APK release está debuggable=true"; exit 1
+        fi
+    fi
+    echo ""
+    echo "[OK] APK Release gerado com sucesso!"
+    echo "[APK] $APK"
+    exit 0
+fi
 
 echo "[1/1] Gerando APK Debug..."
 cd android
