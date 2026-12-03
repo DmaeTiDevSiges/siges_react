@@ -25,7 +25,7 @@ import { readStoredSessionUserId } from '../core/supabase';
 import { networkService } from '../core/networkService';
 import { createOfflineSavedNotice } from './offlineSavedNotice';
 import { markDeviceList, readLocalAssets, readLocalMaterials, readLocalVehicles, searchCatalogFirst, searchServerFirst } from './catalogSearch';
-import { liveRead, markDeviceWrite, usesDeadline } from './liveRead';
+import { liveRead, markCopiesStale, markDeviceWrite, usesDeadline } from './liveRead';
 import { registerServerMethod } from './serverData';
 import { installAvailabilityReads } from './offlineAvailabilityReads';
 import { OFFLINE_AVAILABILITY_OPS } from './offlineAvailabilityOps';
@@ -579,7 +579,10 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
                         if (networkFailureCount() === before) {
                             // Mantém o cache igual ao servidor (se cair a rede logo depois).
                             if (!spec.skipLocalOnOnline) spec.applyLocal(opContext(), args).catch(() => undefined);
-                            else spec.afterOnline?.(opContext(), args, result).catch(() => undefined);
+                            else {
+                                markCopiesStale();
+                                spec.afterOnline?.(opContext(), args, result).catch(() => undefined);
+                            }
                             return result;
                         }
                         // O serviço "engoliu" uma falha de rede: reenviar pela fila (idempotente).
@@ -614,7 +617,12 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
                     throw error;
                 }
             }
-            return original.apply(this, args);
+            if (NO_SYNC_GATE.has(name)) return original.apply(this, args);
+            try {
+                return await original.apply(this, args);
+            } finally {
+                markCopiesStale();
+            }
         };
     }
 

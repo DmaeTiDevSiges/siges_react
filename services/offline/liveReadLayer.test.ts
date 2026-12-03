@@ -22,6 +22,7 @@ let delay = 0;
 let answer = 'primeira';
 const api: any = {
     getOrderVisitTeam: (_id: string) => new Promise(r => setTimeout(() => r(answer), delay)),
+    deleteOrderVisit: async () => true,
 };
 installOfflineLayer(api);
 
@@ -40,5 +41,19 @@ describe('prazo na camada offline', () => {
         expect(await screen).toBe('primeira');
         await jest.advanceTimersByTimeAsync(3000);
         expect(await download).toBe('segunda');
+    });
+
+    it('depois de uma gravação que não atualiza a cópia, a tela espera o servidor', async () => {
+        delay = 0;
+        answer = 'antes';
+        await api.getOrderVisitTeam('2');
+        await new Promise(r => setTimeout(r, 10));
+        await api.deleteOrderVisit('2');
+        jest.useFakeTimers();
+        delay = 5000;
+        answer = 'depois';
+        const screen = api.getOrderVisitTeam('2');
+        await jest.advanceTimersByTimeAsync(5000);
+        expect(await screen).toBe('depois');
     });
 });

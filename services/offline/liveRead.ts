@@ -25,6 +25,16 @@ export const markDeviceWrite = (): void => {
     writes++;
 };
 
+let staleBefore = 0;
+
+/**
+ * Gravação feita no servidor sem atualizar a cópia: o que foi guardado antes
+ * dela não serve de resposta por prazo (a tela mostraria o estado anterior).
+ */
+export const markCopiesStale = (): void => {
+    staleBefore = Date.now();
+};
+
 export const liveRead = <T>(
     deps: ReadCacheDeps,
     method: string,
@@ -39,7 +49,10 @@ export const liveRead = <T>(
     const guarded: ReadCacheDeps = { ...deps, shouldStore: () => !late || (writes === writesAtStart && !hasPending()) };
     return withDeadline<T>(
         () => cachedRead(guarded, method, args, fetcher),
-        async () => (await readCached<T>(deps.store, method, args))?.value,
+        async () => {
+            const hit = await readCached<T>(deps.store, method, args);
+            return hit && hit.savedAt >= staleBefore ? hit.value : undefined;
+        },
         deadlineMs,
         () => { late = true; },
     );
