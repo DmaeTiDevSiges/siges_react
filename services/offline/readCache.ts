@@ -17,6 +17,8 @@ export interface ReadCacheDeps {
     failureCount: () => number;
     now?: () => number;
     onWriteError?: (error: unknown) => void;
+    /** false = a resposta chegou tarde demais para substituir a cópia. */
+    shouldStore?: () => boolean;
 }
 
 export interface CachedRead<T = unknown> {
@@ -106,6 +108,8 @@ export const cachedRead = async <T>(
         const hit = await fromCache();
         return hit ? hit.value : value;
     }
+
+    if (deps.shouldStore && !deps.shouldStore()) return value;
 
     // Grava sem segurar a tela.
     const entry: CachedRead<T> = { value, savedAt: (deps.now ?? Date.now)() };

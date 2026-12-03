@@ -1,0 +1,44 @@
+// Camada real: a tela recebe a cópia no prazo; o download (serverData) espera o servidor.
+jest.mock('./offlineConfig', () => {
+    const { createMemoryStore } = require('./store/memoryStore');
+    const store = createMemoryStore();
+    return { getOfflineStore: () => store, isOfflinePlatform: () => true, isOfflineSupported: () => true, isOnline: () => true };
+});
+jest.mock('./offlineSync', () => ({
+    getOutbox: () => null, getOfflineSyncState: () => ({ summary: { pending: 0, errors: 0, total: 0 } }),
+    hasUnsentFor: () => false, hasUnsentForScope: () => false,
+    initOfflineSync: jest.fn(), startOfflineSync: jest.fn(), scheduleSync: jest.fn(), syncNow: jest.fn(),
+}));
+jest.mock('../core/supabase', () => ({ supabase: {}, readStoredSessionUserId: async () => 'uuid-1' }));
+jest.mock('../core/networkService', () => ({ networkService: { subscribe: () => () => {}, isInitialized: () => false, isConnected: () => true } }));
+jest.mock('../media/imageCompressionService', () => ({ compressAndGenerateVariants: jest.fn() }));
+jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: () => '' }));
+jest.mock('sonner', () => ({ toast: { warning: jest.fn(), info: jest.fn(), error: jest.fn(), success: jest.fn() } }));
+
+import { installOfflineLayer } from './offlineLayer';
+import { serverData } from './serverData';
+
+let delay = 0;
+let answer = 'primeira';
+const api: any = {
+    getOrderVisitTeam: (_id: string) => new Promise(r => setTimeout(() => r(answer), delay)),
+};
+installOfflineLayer(api);
+
+describe('prazo na camada offline', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('tela recebe a cópia; download espera o servidor', async () => {
+        expect(await api.getOrderVisitTeam('1')).toBe('primeira');
+        await new Promise(r => setTimeout(r, 10));
+        jest.useFakeTimers();
+        delay = 5000;
+        answer = 'segunda';
+        const screen = api.getOrderVisitTeam('1');
+        const download = serverData(api).getOrderVisitTeam('1');
+        await jest.advanceTimersByTimeAsync(2000);
+        expect(await screen).toBe('primeira');
+        await jest.advanceTimersByTimeAsync(3000);
+        expect(await download).toBe('segunda');
+    });
+});

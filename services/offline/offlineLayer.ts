@@ -25,6 +25,7 @@ import { readStoredSessionUserId } from '../core/supabase';
 import { networkService } from '../core/networkService';
 import { createOfflineSavedNotice } from './offlineSavedNotice';
 import { markDeviceList, readLocalAssets, readLocalMaterials, readLocalVehicles, searchCatalogFirst, searchServerFirst } from './catalogSearch';
+import { liveRead, markDeviceWrite, usesDeadline } from './liveRead';
 import { registerServerMethod } from './serverData';
 import { installAvailabilityReads } from './offlineAvailabilityReads';
 import { OFFLINE_AVAILABILITY_OPS } from './offlineAvailabilityOps';
@@ -222,6 +223,11 @@ const DEVICE_FIRST_READS: Record<string, 'ova' | 'visit'> = {
     getOrderVisitServices: 'visit',
     getOrderVisitVehicles: 'visit',
     getVisitEvaluations: 'visit',
+};
+
+const hasPendingRead = (name: string, args: unknown[]): boolean => {
+    const kind = DEVICE_FIRST_READS[name];
+    return !!kind && hasUnsentForScope(`${kind}:${String(args[0])}`);
 };
 
 /** Cópia do aparelho que ainda não pode ser substituída pela do servidor. */
@@ -487,41 +493,49 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
             console.warn(`[offline] dataService.${name} não existe — fora do cache.`);
             continue;
         }
-        const read = async function (this: unknown, ...args: any[]): Promise<unknown> {
-            if (!isOfflineSupported()) return original.apply(this, args);
-            const tmp = args.find(isTmpId) as string | undefined;
-            if (tmp) {
-                const real = tmpOvaReady(tmp) ? await resolveTmpOva(tmp) : null;
-                if (real) return (read as AnyFn).apply(this, args.map(a => replaceDeep(a, tmp, real)));
-                // Inclusão ainda no aparelho: o servidor não tem este ativo.
-                const hit = await readCached(getOfflineStore(), name, args).catch(() => null);
-                if (hit && hit.value != null) return hit.value;
-                // Relatório do ativo: remonta pela lista da visita (cópia vazia de
-                // uma consulta antiga ao servidor com "tmp:" não vale).
-                if (name === 'getOrderVisitAssetById') {
-                    const fromList = await findInCachedReads<any[], any>(getOfflineStore(), 'getOrderVisitAssets', list =>
-                        Array.isArray(list) ? list.find(x => x?.id === tmp) : undefined,
-                    ).catch(() => undefined);
-                    if (fromList) return fromList;
-                }
-                if (hit) return hit.value;
-                if (name in TMP_READ_FALLBACKS) return TMP_READ_FALLBACKS[name]();
-                if (name in OPTIONAL_READ_FALLBACKS) return OPTIONAL_READ_FALLBACKS[name]();
-                throw new OfflineCacheMissError(name);
-            }
-            const device = await unsentDeviceCopy(name, args);
-            if (device) return device.value;
-            return cachedRead(offlineReadDeps(), name, args, () => original.apply(this, args)).catch(error => {
-                if (error instanceof OfflineCacheMissError) {
+        const makeRead = (withLimit: boolean) => {
+            const read = async function (this: unknown, ...args: any[]): Promise<unknown> {
+                if (!isOfflineSupported()) return original.apply(this, args);
+                const tmp = args.find(isTmpId) as string | undefined;
+                if (tmp) {
+                    const real = tmpOvaReady(tmp) ? await resolveTmpOva(tmp) : null;
+                    if (real) return (read as AnyFn).apply(this, args.map(a => replaceDeep(a, tmp, real)));
+                    // Inclusão ainda no aparelho: o servidor não tem este ativo.
+                    const hit = await readCached(getOfflineStore(), name, args).catch(() => null);
+                    if (hit && hit.value != null) return hit.value;
+                    // Relatório do ativo: remonta pela lista da visita (cópia vazia de
+                    // uma consulta antiga ao servidor com "tmp:" não vale).
+                    if (name === 'getOrderVisitAssetById') {
+                        const fromList = await findInCachedReads<any[], any>(getOfflineStore(), 'getOrderVisitAssets', list =>
+                            Array.isArray(list) ? list.find(x => x?.id === tmp) : undefined,
+                        ).catch(() => undefined);
+                        if (fromList) return fromList;
+                    }
+                    if (hit) return hit.value;
+                    if (name in TMP_READ_FALLBACKS) return TMP_READ_FALLBACKS[name]();
                     if (name in OPTIONAL_READ_FALLBACKS) return OPTIONAL_READ_FALLBACKS[name]();
-                    if (name in TMP_READ_FALLBACKS && args.some(isTmpId)) return TMP_READ_FALLBACKS[name]();
-                    notifyOnce(error.message);
+                    throw new OfflineCacheMissError(name);
                 }
-                throw error;
-            });
+                const device = await unsentDeviceCopy(name, args);
+                if (device) return device.value;
+                const fetcher = () => original.apply(this, args);
+                const result = withLimit && usesDeadline(name)
+                    ? liveRead(offlineReadDeps(), name, args, fetcher, () => hasPendingRead(name, args))
+                    : cachedRead(offlineReadDeps(), name, args, fetcher);
+                return result.catch(error => {
+                    if (error instanceof OfflineCacheMissError) {
+                        if (name in OPTIONAL_READ_FALLBACKS) return OPTIONAL_READ_FALLBACKS[name]();
+                        if (name in TMP_READ_FALLBACKS && args.some(isTmpId)) return TMP_READ_FALLBACKS[name]();
+                        notifyOnce(error.message);
+                    }
+                    throw error;
+                });
+            };
+            return read;
         };
-        target[name] = read;
-        registerServerMethod(name, (...args: any[]) => read.apply(target, args));
+        target[name] = makeRead(true);
+        const direct = makeRead(false);
+        registerServerMethod(name, (...args: any[]) => direct.apply(target, args));
     }
 
     for (const name of OFFLINE_WRITE_METHODS) {
@@ -601,6 +615,20 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
                 }
             }
             return original.apply(this, args);
+        };
+    }
+
+    // Toda gravação invalida as leituras atrasadas que estiverem em andamento.
+    for (const name of OFFLINE_WRITE_METHODS) {
+        const write = target[name] as AnyFn | undefined;
+        if (typeof write !== 'function') continue;
+        target[name] = async function (this: unknown, ...args: any[]) {
+            markDeviceWrite();
+            try {
+                return await write.apply(this, args);
+            } finally {
+                markDeviceWrite();
+            }
         };
     }
 
