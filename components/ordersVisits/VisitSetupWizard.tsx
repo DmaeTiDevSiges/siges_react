@@ -90,6 +90,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
             onClose={() => { if (step === 2) setStep(1); }}
             title={step === 1 ? 'Confirme a equipe da visita' : 'Confirme o transporte'}
             hideHeader
+            noPadding
             maxWidth="lg"
         >
         <div className="flex flex-col min-h-0">
@@ -119,16 +120,16 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
-                {/* Passo 2 segue a aba Transporte: a lista traz seus próprios cartões, sem cartão externo. */}
-                <div className={step === 1 ? 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xl p-5 mt-2' : 'mt-2'}>
+                {/* Conteúdo direto no modal: um cartão aqui dentro parecia um modal sobre outro. */}
+                <div className="mt-4">
                     <h3 className="text-sm font-black text-slate-900 dark:text-white">
                         {step === 1 ? 'Confirme a equipe da visita' : 'Confirme o transporte'}
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1 mb-4">
-                        {step === 1
-                            ? 'Remova quem não está na visita e inclua quem foi com você.'
-                            : 'Informe o veículo usado e o km inicial. A foto do odômetro é opcional.'}
-                    </p>
+                    {step === 2 ? (
+                        <p className="text-xs text-slate-400 mt-1 mb-4">
+                            Informe o veículo usado e o km inicial. A foto do odômetro é opcional.
+                        </p>
+                    ) : <div className="mb-4" />}
 
                     {step === 1 && (
                         <>
@@ -195,7 +196,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
             </div>
 
             {/* Rodapé */}
-            <div className="shrink-0 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div className="shrink-0 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-800">
                 <div className="flex gap-3">
                     {step === 2 ? (
                         <Button type="button" variant="secondary" fullWidth onClick={() => setStep(1)}>

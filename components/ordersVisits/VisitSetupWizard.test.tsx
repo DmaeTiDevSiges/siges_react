@@ -70,6 +70,24 @@ describe('VisitSetupWizard — passo 1 (equipe)', () => {
         await waitFor(() => expect(svc.removeTeamMember).toHaveBeenCalledWith('70', '12'));
     });
 
+    it('o conteúdo fica direto no modal, sem um cartão interno (borda/sombra)', async () => {
+        renderWizard();
+        await screen.findByText('Messias');
+        let el: HTMLElement | null = screen.getByText('Confirme a equipe da visita', { selector: 'h3' });
+        const dialog = screen.getByRole('dialog');
+        while (el && el !== dialog) {
+            // o contêiner do próprio modal usa shadow-2xl; cartão interno usaria shadow-xl + borda
+            expect(el.className).not.toMatch(/(^|\s)shadow-xl(\s|$)/);
+            el = el.parentElement;
+        }
+    });
+
+    it('não mostra o texto de instrução no passo da equipe', async () => {
+        renderWizard();
+        await screen.findByText('Messias');
+        expect(screen.queryByText(/Remova quem não está na visita/)).toBeNull();
+    });
+
     it('é um modal que não fecha: sem Fechar/Cancelar/Sair, e Esc ou clique fora não saem', async () => {
         renderWizard();
         await screen.findByText('Messias');
