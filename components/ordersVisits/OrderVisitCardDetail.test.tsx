@@ -262,6 +262,22 @@ describe('OrderVisitCardDetail — botões de ação (visual atual, v1)', () => 
         expect(btn.className).toContain('text-white');
     });
 
+    it('clicar no card de identificação abre a OS (uma única vez, também pelo selo)', () => {
+        const onViewOrder = jest.fn();
+        renderCard({ onViewOrder });
+        fireEvent.click(screen.getByText('Loja Centro'));
+        expect(onViewOrder).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByText('Trocar compressor'));
+        expect(onViewOrder).toHaveBeenCalledTimes(2);
+        fireEvent.click(screen.getByText('12.03.2026'));
+        expect(onViewOrder).toHaveBeenCalledTimes(3);
+    });
+
+    it('sem onViewOrder o card de identificação não é clicável', () => {
+        renderCard();
+        expect(screen.queryByRole('link', { name: /abrir os/i })).toBeNull();
+    });
+
     it('carregando: troca o texto e desabilita (reportar, aprovar, rejeitar, estornar, revisar)', () => {
         renderCard({
             onReportVisit: jest.fn(), isReportLoading: true,

@@ -68,11 +68,21 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
             id={`visit-detail-${visit.id}`}
             className="rounded-2xl! shadow-xl p-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 relative"
         >
+            {/* Card de identificação (selo, OS, unidade, serviço): clicar abre a OS */}
+            <div
+                {...(onViewOrder ? {
+                    role: 'link',
+                    tabIndex: 0,
+                    'aria-label': 'Abrir OS',
+                    onClick: onViewOrder,
+                    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') onViewOrder(); },
+                } : {})}
+                className={onViewOrder ? 'cursor-pointer' : ''}
+            >
             {/* Top Bar: Masks and Progress */}
             <div className="flex justify-between items-start mb-6">
                 <div
-                    onClick={onViewOrder}
-                    className={`${badgeColor} text-white px-4 py-2 rounded-[16px] shadow-lg flex flex-col min-w-[120px] ${onViewOrder ? 'cursor-pointer hover:opacity-90 active:scale-95 transition-all' : ''}`}
+                    className={`${badgeColor} text-white px-4 py-2 rounded-[16px] shadow-lg flex flex-col min-w-[120px] ${onViewOrder ? 'hover:opacity-90 active:scale-95 transition-all' : ''}`}
                 >
                     <span className="text-[22px] font-black leading-none tracking-tight">{visit.ovMask || '??.??.????'}</span>
                     <div className="flex justify-between items-center mt-1">
@@ -140,6 +150,8 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mt-2">
                     {visit.requestedServices || 'Nenhum serviço descrito'}
                 </p>
+            </div>
+
             </div>
 
             {/* Team Section */}

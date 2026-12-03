@@ -27,7 +27,7 @@ interface OrderVisitPageProps {
     onApproveVisitRequest?: (visit: OrderVisit, order: Order) => void;
     onNavigateToEvaluation?: (visitId: string) => void;
     onChatEntered?: (visitId: string) => void;
-    onViewOrder?: () => void;
+    onViewOrder?: (orderId?: string) => void;
 }
 
 
@@ -714,7 +714,7 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                             isApproveLoading={isApproving}
                             isDisapproveLoading={isDisapproving}
                             hideHeaderActions={true}
-                            onViewOrder={onViewOrder}
+                            onViewOrder={onViewOrder ? () => onViewOrder(visit.oId) : undefined}
                             onReportVisit={(
                                 visit.ovStatusId === 2 &&
                                 [1, 4].includes(Number(visit.ovProcessingId || 1)) &&

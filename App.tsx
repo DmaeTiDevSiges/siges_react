@@ -2986,10 +2986,12 @@ const AppContent: React.FC = () => {
               }
             }}
             onChatEntered={handleChatEntered}
-            onViewOrder={async () => {
-              if (selectedVisit?.oId) {
+            onViewOrder={async (orderId?: string) => {
+              // O id da OS vem da própria visita aberta; selectedVisit pode estar vazio (URL, visita em andamento).
+              const oId = orderId || selectedVisit?.oId;
+              if (oId) {
                 try {
-                  const orderData = await dataService.getOrderById(selectedVisit.oId);
+                  const orderData = await dataService.getOrderById(oId);
                   if (orderData) {
                     setSelectedOrder(orderData);
                     setCurrentScreen('order-detail');
