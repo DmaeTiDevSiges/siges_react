@@ -8,6 +8,17 @@ import { DateInput } from '../../components/ui/DateInput';
 import { CurrencyInput } from '../../components/ui/CurrencyInput';
 import { ButtonSave } from '../../components/ui/ButtonSave';
 import { getBrazilDateInputValue } from '../../utils/formatters';
+import { AD_TOOLTIP, AdjustHint, NumberInput } from '../../components/ordersVisits/ordersVisitsCosts/CostFields';
+import { sanitizeCostNumber } from '../../hooks/useCostRowEditor';
+
+const AD_FIELDS = [
+    { key: 'adServicesFactor', source: 'services', label: 'A/D serviços' },
+    { key: 'adMaterialsFactor', source: 'materials', label: 'A/D materiais' },
+    { key: 'adKmFactor', source: 'km', label: 'A/D Km rodado' },
+] as const;
+type AdTexts = Record<(typeof AD_FIELDS)[number]['key'], string>;
+const NEW_AD: AdTexts = { adServicesFactor: '1', adMaterialsFactor: '1', adKmFactor: '1' };
+const adValue = (text: string) => sanitizeCostNumber(text, 4).value;
 
 interface ContractFormProps {
     initialContract?: Contract;
@@ -27,6 +38,10 @@ export const ContractForm: React.FC<ContractFormProps> = ({
     const [partnerDepartments, setPartnerDepartments] = useState<Department[]>([]);
     const [clients, setClients] = useState<Client[]>([]);
     const [isSaving, setIsSaving] = useState(false);
+    // A/D vem de consulta própria: as listas de contrato não trazem essas colunas.
+    const contractId = initialContract?.id;
+    const [ad, setAd] = useState<AdTexts | null>(contractId ? null : NEW_AD);
+    const [adError, setAdError] = useState(false);
     const [formData, setFormData] = useState<Partial<Contract>>({
         clientCompanyId: companyId || initialContract?.clientCompanyId || '',
         clientDepartmentId: initialContract?.clientDepartmentId || '',
@@ -78,6 +93,27 @@ export const ContractForm: React.FC<ContractFormProps> = ({
         }
     }, [initialContract, companyId]);
 
+    useEffect(() => {
+        let active = true;
+        setAdError(false);
+        if (!contractId) {
+            setAd(NEW_AD);
+            return;
+        }
+        setAd(null);
+        dataService.getContractAdFactors(contractId)
+            .then(factors => {
+                if (!active) return;
+                const text = (n: number) => String(n).replace('.', ',');
+                setAd({ adServicesFactor: text(factors.services), adMaterialsFactor: text(factors.materials), adKmFactor: text(factors.km) });
+            })
+            .catch(error => {
+                console.error('Failed to load contract A/D', error);
+                if (active) setAdError(true);
+            });
+        return () => { active = false; };
+    }, [contractId]);
+
     // Load company departments
     useEffect(() => {
         const loadDepartments = async () => {
@@ -122,9 +158,18 @@ export const ContractForm: React.FC<ContractFormProps> = ({
             }
         }
 
+        if (ad && AD_FIELDS.some(field => !(Number(adValue(ad[field.key])) > 0))) {
+            toast.error('Informe um A/D maior que zero.');
+            return;
+        }
+        // Sem leitura confirmada, o A/D não vai no salvamento (não sobrescreve o gravado).
+        const factors = ad
+            ? Object.fromEntries(AD_FIELDS.map(field => [field.key, adValue(ad[field.key]) as number]))
+            : {};
+
         try {
             setIsSaving(true);
-            await onSave(formData);
+            await onSave({ ...formData, ...factors });
         } catch (error) {
             console.error("Error saving contract", error);
         } finally {
@@ -197,6 +242,28 @@ export const ContractForm: React.FC<ContractFormProps> = ({
                         onChange={(val) => setFormData({ ...formData, totalValue: val })}
                         required
                     />
+                </div>
+
+                <div className="space-y-2">
+                    <div className="grid grid-cols-3 gap-3" title={AD_TOOLTIP}>
+                        {AD_FIELDS.map(field => (
+                            <div key={field.key}>
+                                <NumberInput
+                                    label={field.label}
+                                    value={ad?.[field.key] ?? ''}
+                                    disabled={!ad}
+                                    onChange={(t) => setAd(prev => prev && { ...prev, [field.key]: sanitizeCostNumber(t, 4).display })}
+                                    onBlur={() => undefined}
+                                />
+                                {ad && <AdjustHint factor={adValue(ad[field.key]) ?? 1} />}
+                            </div>
+                        ))}
+                    </div>
+                    {adError && (
+                        <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                            Não foi possível carregar o A/D do contrato. Os demais dados podem ser salvos; o A/D fica como está.
+                        </p>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

@@ -28,6 +28,7 @@ const renderModal = (props: Partial<React.ComponentProps<typeof AddContractServi
                 isOpen
                 contractId="7"
                 existingServiceIds={[]}
+                adFactor={1}
                 onClose={onClose}
                 onSaved={onSaved}
                 {...props}
@@ -74,11 +75,12 @@ describe('AddContractServiceModal', () => {
         expect(screen.queryByText('AUXILIAR ELETRO-MECANICA - H')).not.toBeInTheDocument();
     });
 
-    it('escolhido o serviço, pede valor, desconto e quantidade (desconto começa em 1,0000)', async () => {
+    it('escolhido o serviço, pede valor, desconto e quantidade (A/D vem do contrato, somente leitura)', async () => {
         renderModal();
         await searchAndPick('aux', /#1\.1\.4\.3\./);
         expect(screen.getByLabelText(/valor unitário/i)).toBeInTheDocument();
-        expect(screen.getByLabelText(/acréscimo\/desconto/i)).toHaveValue('1,0000');
+        expect(screen.queryByLabelText(/acréscimo\/desconto/i)).not.toBeInTheDocument();
+        expect(screen.getByTestId('ad-contrato')).toHaveTextContent('1,0000');
         expect(screen.getByLabelText(/qte prevista/i)).toBeInTheDocument();
     });
 
@@ -104,6 +106,16 @@ describe('AddContractServiceModal', () => {
         );
         expect(onSaved).toHaveBeenCalledTimes(1);
         expect(onClose).toHaveBeenCalled();
+    });
+
+    it('usa o A/D do contrato no total e na gravação', async () => {
+        renderModal({ adFactor: 0.9 });
+        await searchAndPick('aux', /#1\.1\.4\.3\./);
+        await userEvent.type(screen.getByLabelText(/valor unitário/i), '10000');
+        await userEvent.type(screen.getByLabelText(/qte prevista/i), '200');
+        expect(screen.getByTestId('total-previsto')).toHaveTextContent('180,00');
+        await userEvent.click(screen.getByRole('button', { name: /^adicionar ao contrato$/i }));
+        await waitFor(() => expect(mockAddContractService).toHaveBeenCalledWith(expect.objectContaining({ discount: 0.9 })));
     });
 
     it('se salvar falhar, mantém o formulário aberto e não chama onSaved', async () => {

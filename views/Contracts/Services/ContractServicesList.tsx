@@ -27,6 +27,16 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
     const [dirtyIds, setDirtyIds] = useState<Set<string>>(new Set());
     const [editingService, setEditingService] = useState<ContractService | null>(null);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    // A/D único do contrato; o banco o impõe aos serviços incluídos.
+    const [adFactor, setAdFactor] = useState(1);
+
+    useEffect(() => {
+        let active = true;
+        dataService.getContractAdFactors(contractId)
+            .then(f => { if (active) setAdFactor(f.services); })
+            .catch(error => console.error('Error loading contract A/D:', error));
+        return () => { active = false; };
+    }, [contractId]);
 
     useEffect(() => {
         loadData();
@@ -73,7 +83,7 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
                 contractId,
                 serviceId: service.id,
                 valueUnit: 0,
-                discount: 1,
+                discount: adFactor,
                 amount: 0
             });
             setSearchQuery('');
@@ -103,7 +113,6 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
             setSavingIds(prev => new Set(prev).add(item.id));
             await dataService.updateContractService(item.id, {
                 valueUnit: item.valueUnit,
-                discount: item.discount,
                 amount: item.amount
             });
             setDirtyIds(prev => {
@@ -257,6 +266,7 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
                 contractId={contractId}
                 existingServiceIds={contractServices.map(cs => String(cs.serviceId))}
                 onClose={() => setIsAddModalOpen(false)}
+                adFactor={adFactor}
                 onSaved={loadData}
             />
 
@@ -291,17 +301,12 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
                                 value={editingService.valueUnit}
                                 onChange={(val) => handleLocalUpdate(editingService.id, 'valueUnit', val)}
                             />
-                            <DecimalInput
-                                label="Acréscimo/Desconto"
-                                value={editingService.discount}
-                                onChange={(val) => handleLocalUpdate(editingService.id, 'discount', val)}
-                                precision={4}
-                                rightIcon={
-                                    <span className={`text-[10px] font-black ${editingService.discount < 1 ? 'text-green-500' : editingService.discount > 1 ? 'text-orange-500' : 'hidden'}`}>
-                                        {editingService.discount < 1 ? `-${Math.round((1 - editingService.discount) * 100)}%` : `+${Math.round((editingService.discount - 1) * 100)}%`}
-                                    </span>
-                                }
-                            />
+                            <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
+                                A/D (definido no contrato):{' '}
+                                <span className="text-slate-900 dark:text-white tabular-nums">
+                                    {editingService.discount.toLocaleString('pt-BR', { minimumFractionDigits: 4 })}
+                                </span>
+                            </p>
 
                             <DecimalInput
                                 label="Qte Prevista"

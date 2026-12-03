@@ -47,6 +47,9 @@ export interface Contract {
   totalValue?: number;
   isUseManus?: boolean; // Integration with Manus system
   isManualVisitStartEnd?: boolean; // Exige apontamento manual de início/fim da visita
+  adServicesFactor?: number; // A/D padrão de serviços
+  adMaterialsFactor?: number; // A/D padrão de materiais
+  adKmFactor?: number; // A/D padrão do Km rodado
 
   // UI helpers
   clientCompanyName?: string;
@@ -56,6 +59,13 @@ export interface Contract {
   clientName?: string;
   logoUrl?: string;
   providerCompanyCode?: string;
+}
+
+/** A/D padrão do contrato (fator multiplicador; 1 = sem ajuste). */
+export interface ContractAdFactors {
+  services: number;
+  materials: number;
+  km: number;
 }
 
 export interface Company {

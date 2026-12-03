@@ -13,6 +13,8 @@ interface AddContractServiceModalProps {
     contractId: string;
     /** Serviços que já estão no contrato: não aparecem na busca. */
     existingServiceIds: string[];
+    /** A/D de serviços do contrato (somente leitura aqui). */
+    adFactor: number;
     onClose: () => void;
     /** Chamado depois de salvar (a tela recarrega a lista). */
     onSaved: () => void | Promise<void>;
@@ -21,13 +23,14 @@ interface AddContractServiceModalProps {
 const SEARCH_DEBOUNCE_MS = 300;
 
 /**
- * Associa um serviço ao contrato já com valor unitário, acréscimo/desconto e
+ * Associa um serviço ao contrato já com valor unitário e
  * quantidade prevista (antes: associava com zeros e editava em outro passo).
  */
 export const AddContractServiceModal: React.FC<AddContractServiceModalProps> = ({
     isOpen,
     contractId,
     existingServiceIds,
+    adFactor,
     onClose,
     onSaved,
 }) => {
@@ -36,7 +39,6 @@ export const AddContractServiceModal: React.FC<AddContractServiceModalProps> = (
     const [searching, setSearching] = useState(false);
     const [selected, setSelected] = useState<Service | null>(null);
     const [valueUnit, setValueUnit] = useState(0);
-    const [discount, setDiscount] = useState(1);
     const [amount, setAmount] = useState(0);
     const [saving, setSaving] = useState(false);
 
@@ -47,7 +49,6 @@ export const AddContractServiceModal: React.FC<AddContractServiceModalProps> = (
         setResults([]);
         setSelected(null);
         setValueUnit(0);
-        setDiscount(1);
         setAmount(0);
         setSaving(false);
     }, [isOpen]);
@@ -77,7 +78,7 @@ export const AddContractServiceModal: React.FC<AddContractServiceModalProps> = (
         };
     }, [query, isOpen, selected, existingServiceIds]);
 
-    const total = useMemo(() => (valueUnit || 0) * (discount || 0) * (amount || 0), [valueUnit, discount, amount]);
+    const total = useMemo(() => (valueUnit || 0) * (adFactor || 0) * (amount || 0), [valueUnit, adFactor, amount]);
 
     const handleSave = async () => {
         if (!selected || saving) return;
@@ -87,7 +88,7 @@ export const AddContractServiceModal: React.FC<AddContractServiceModalProps> = (
                 contractId,
                 serviceId: selected.id,
                 valueUnit,
-                discount,
+                discount: adFactor,
                 amount,
             });
         } catch (error) {
@@ -161,17 +162,12 @@ export const AddContractServiceModal: React.FC<AddContractServiceModalProps> = (
 
                         <div className="space-y-4">
                             <CurrencyInput label="Valor Unitário" value={valueUnit} onChange={setValueUnit} />
-                            <DecimalInput
-                                label="Acréscimo/Desconto"
-                                value={discount}
-                                onChange={setDiscount}
-                                precision={4}
-                                rightIcon={
-                                    <span className={`text-[10px] font-black ${discount < 1 ? 'text-green-500' : discount > 1 ? 'text-orange-500' : 'hidden'}`}>
-                                        {discount < 1 ? `-${Math.round((1 - discount) * 100)}%` : `+${Math.round((discount - 1) * 100)}%`}
-                                    </span>
-                                }
-                            />
+                            <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
+                                A/D do contrato:{' '}
+                                <span data-testid="ad-contrato" className="text-slate-900 dark:text-white tabular-nums">
+                                    {adFactor.toLocaleString('pt-BR', { minimumFractionDigits: 4 })}
+                                </span>
+                            </p>
                             <DecimalInput
                                 label="Qte Prevista"
                                 value={amount}
