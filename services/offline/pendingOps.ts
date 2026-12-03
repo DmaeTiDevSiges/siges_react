@@ -36,6 +36,7 @@ export const OP_LABELS: Record<string, string> = {
     removeServiceFromOrderVisit: 'Remover serviço',
     addVehicleToOrderVisit: 'Incluir veículo',
     updateVehicleKm: 'Km do veículo',
+    updateVehicleDiscount: 'A/D do veículo',
     removeVehicleFromOrderVisit: 'Remover veículo',
     addTeamMember: 'Incluir membro da equipe',
     removeTeamMember: 'Remover membro da equipe',

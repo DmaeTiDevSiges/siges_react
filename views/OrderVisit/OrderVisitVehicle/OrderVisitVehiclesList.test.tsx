@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { UiVersionProvider } from '../../../contexts/UiVersionContext';
 import { OrderVisitVehiclesList } from './OrderVisitVehiclesList';
 import { dataService } from '../../../services/dataService';
 
@@ -10,6 +11,11 @@ jest.mock('../../../services/dataService', () => ({
         getPreviousVehicleOdometer: jest.fn(),
         getCurrentUser: jest.fn(),
         updateVehicleKm: jest.fn(),
+        updateVehicleDiscount: jest.fn(),
+        searchVehicles: jest.fn(),
+        addVehicleToOrderVisit: jest.fn(),
+        getOrderVisitById: jest.fn(),
+        getContractAdFactors: jest.fn(),
     },
     competenceLabel: (m: string) => m,
     previousCompetenceMonth: (m: string) => m,
@@ -17,6 +23,7 @@ jest.mock('../../../services/dataService', () => ({
 jest.mock('../../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ canView: () => true }),
 }));
+jest.mock('../../../contexts/AuthContext', () => ({ useOptionalAuth: () => null, useAuth: () => ({ currentUser: { id: '1' } }) }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), warning: jest.fn(), success: jest.fn() } }));
 
 const svc = dataService as unknown as Record<string, jest.Mock>;
@@ -150,5 +157,80 @@ describe('OrderVisitVehiclesList - foto do odômetro', () => {
         render(<OrderVisitVehiclesList visitId="1" initialPhotoOnly />);
         expect(await screen.findByRole('button', { name: 'Anexar foto do odômetro inicial' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Anexar foto do odômetro final' })).toBeNull();
+    });
+});
+
+describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
+    const linha = { id: '10', vehicleId: '5', plates: 'ABC1D23', recorderStart: 1000, recorderEnd: 1020, valueUnit: 1, valueTotal: 18, discount: 0.9, costType: 'odometer' };
+    beforeEach(() => {
+        jest.clearAllMocks();
+        svc.getOrderVisitVehicles.mockResolvedValue([linha]);
+        svc.getRentalContracts.mockResolvedValue([]);
+        svc.getPreviousVehicleOdometer.mockResolvedValue(990);
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+        svc.updateVehicleKm.mockResolvedValue(undefined);
+        svc.updateVehicleDiscount.mockResolvedValue(undefined);
+    });
+    const ad = () => screen.findByLabelText('A / D (fator)') as Promise<HTMLInputElement>;
+
+    it('editar o A/D grava e atualiza o total', async () => {
+        render(<OrderVisitVehiclesList visitId="1" />);
+        const campo = await ad();
+        expect(campo.value).toBe('0,9');
+        digitar(campo, '0,8');
+        await waitFor(() => expect(svc.updateVehicleDiscount).toHaveBeenCalledWith('10', 0.8));
+        expect(screen.getAllByText('R$ 16.00').length).toBeGreaterThan(0);
+    });
+
+    it('valor inválido volta ao anterior sem gravar', async () => {
+        render(<OrderVisitVehiclesList visitId="1" />);
+        const campo = await ad();
+        digitar(campo, '0');
+        expect(campo.value).toBe('0,9');
+        expect(svc.updateVehicleDiscount).not.toHaveBeenCalled();
+    });
+
+    it('falha ao gravar restaura o valor', async () => {
+        svc.updateVehicleDiscount.mockRejectedValue(new Error('Visita arquivada'));
+        render(<OrderVisitVehiclesList visitId="1" />);
+        const campo = await ad();
+        digitar(campo, '0,8');
+        await waitFor(() => expect(campo.value).toBe('0,9'));
+    });
+
+    it('alterar o Km mantém o A/D no total', async () => {
+        render(<OrderVisitVehiclesList visitId="1" />);
+        await ad();
+        digitar(screen.getByLabelText('FIM') as HTMLInputElement, '1030');
+        expect(screen.getAllByText('R$ 27.00').length).toBeGreaterThan(0);
+    });
+
+    it('somente leitura quando não editável', async () => {
+        render(<OrderVisitVehiclesList visitId="1" isEditable={false} />);
+        expect(await ad()).toBeDisabled();
+    });
+
+    it.each(['idle', 'rental', 'variable', 'rate'])('linha %s não tem campo de A/D', async (costType) => {
+        svc.getOrderVisitVehicles.mockResolvedValue([{ ...linha, costType }]);
+        render(<OrderVisitVehiclesList visitId="1" />);
+        await screen.findByText('ABC1D23', { exact: false });
+        expect(screen.queryByLabelText('A / D (fator)')).toBeNull();
+    });
+
+    it('associar veículo pede o A/D e envia no lançamento', async () => {
+        svc.getOrderVisitVehicles.mockResolvedValue([]);
+        svc.searchVehicles.mockResolvedValue([{ id: '6', plates: 'XYZ9K88', model: 'Strada' }]);
+        svc.getOrderVisitById.mockResolvedValue({ id: '1', contractId: '7' });
+        svc.getContractAdFactors.mockResolvedValue({ services: 1, materials: 1, km: 0.9 });
+        svc.addVehicleToOrderVisit.mockResolvedValue(undefined);
+        render(<UiVersionProvider><OrderVisitVehiclesList visitId="1" /></UiVersionProvider>);
+        fireEvent.click(await screen.findByRole('button', { name: /associar/i }));
+        fireEvent.change(screen.getByLabelText('Buscar placa ou modelo...'), { target: { value: 'xyz' } });
+        const card = (await screen.findByText('XYZ9K88')).closest('.justify-between') as HTMLElement;
+        fireEvent.click(within(card).getByRole('button'));
+        await waitFor(() => expect(screen.getByLabelText('A / D (fator)')).toHaveValue('0,9'));
+        expect(svc.addVehicleToOrderVisit).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: /^incluir$/i }));
+        await waitFor(() => expect(svc.addVehicleToOrderVisit).toHaveBeenCalledWith('1', '6', '1', { discount: 0.9 }));
     });
 });

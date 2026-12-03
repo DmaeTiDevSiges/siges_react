@@ -1644,6 +1644,7 @@ export const dataService = {
 
     removeVehicleOdometerPhoto: (...args: Parameters<typeof visitsService.removeVehicleOdometerPhoto>): ReturnType<typeof visitsService.removeVehicleOdometerPhoto> => visitsService.removeVehicleOdometerPhoto(...args),
 
+    updateVehicleDiscount: (...args: Parameters<typeof visitsService.updateVehicleDiscount>): ReturnType<typeof visitsService.updateVehicleDiscount> => visitsService.updateVehicleDiscount(...args),
     updateVehicleKm: (...args: Parameters<typeof visitsService.updateVehicleKm>): ReturnType<typeof visitsService.updateVehicleKm> => visitsService.updateVehicleKm(...args),
 
     // -------------------------------------------------------------------------

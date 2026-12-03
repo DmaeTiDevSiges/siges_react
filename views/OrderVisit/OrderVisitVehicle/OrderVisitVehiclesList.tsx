@@ -12,6 +12,9 @@ import { AlertModal } from '../../../components/ui/AlertModal';
 import { OdometerPhotoField } from '../../../components/vehicles/OdometerPhotoField';
 import { needsKmConfirmation } from '../../../utils/vehicleKm';
 import { toast } from 'sonner';
+import { LaunchAdModal } from '../../../components/ordersVisits/ordersVisitsCosts/LaunchAdModal';
+import { AD_TOOLTIP, AdjustHint, NumberInput } from '../../../components/ordersVisits/ordersVisitsCosts/CostFields';
+import { sanitizeCostNumber } from '../../../hooks/useCostRowEditor';
 import { Loading } from '../../../components/ui/Loading';
 
 
@@ -78,6 +81,10 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     const [searching, setSearching] = useState(false);
     const [addingVehicleId, setAddingVehicleId] = useState<string | null>(null);
     const [successVehicleId, setSuccessVehicleId] = useState<string | null>(null);
+
+    // A/D: veículo aguardando confirmação no lançamento e texto em edição por linha
+    const [launching, setLaunching] = useState<Vehicle | null>(null);
+    const [adDrafts, setAdDrafts] = useState<Record<string, string>>({});
 
     useEffect(() => {
         loadVehicles();
@@ -188,7 +195,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         }
     };
 
-    const handleAddVehicle = async (vehicle: Vehicle, userId: string) => {
+    const handleAddVehicle = async (vehicle: Vehicle, userId: string, discount: number) => {
         if (visitVehicles.some(v => v.vehicleId === vehicle.id)) {
             toast.warning('Veículo já adicionado a esta visita.');
             return;
@@ -196,7 +203,8 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
 
         try {
             setAddingVehicleId(vehicle.id);
-            await dataService.addVehicleToOrderVisit(visitId, vehicle.id, userId);
+            await dataService.addVehicleToOrderVisit(visitId, vehicle.id, userId, { discount });
+            setLaunching(null);
             
             setAddingVehicleId(null);
             setSuccessVehicleId(vehicle.id);
@@ -323,7 +331,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
             if (v.id !== visitVehicleId) return v;
             // Recalculate total optimistically
             const valueTotal = newStart != null && newEnd != null
-                ? Math.max(0, newEnd - newStart) * (v.valueUnit || 0)
+                ? Math.max(0, newEnd - newStart) * (v.valueUnit || 0) * (v.discount ?? 1)
                 : v.valueTotal;
             return { ...v, recorderStart: newStart, recorderEnd: newEnd, valueTotal };
         }));
@@ -348,6 +356,33 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                     valueTotal: targetVehicle.valueTotal,
                 }
                 : v));
+        }
+    };
+
+    const saveDiscount = async (vv: OrderVisitVehicle) => {
+        const draft = adDrafts[vv.id];
+        if (draft === undefined) return;
+        const clearDraft = () => setAdDrafts(({ [vv.id]: _, ...rest }) => rest);
+        const value = sanitizeCostNumber(draft, 4).value;
+        const previous = vv.discount ?? 1;
+        if (value === null || value <= 0 || value === previous) {
+            clearDraft();
+            return;
+        }
+        const apply = (discount: number, valueTotal?: number) =>
+            setVisitVehicles(prev => prev.map(v => v.id === vv.id ? { ...v, discount, valueTotal } : v));
+        const total = vv.recorderStart != null && vv.recorderEnd != null
+            ? Math.max(0, vv.recorderEnd - vv.recorderStart) * (vv.valueUnit || 0) * value
+            : vv.valueTotal;
+        apply(value, total);
+        clearDraft();
+        try {
+            await dataService.updateVehicleDiscount(vv.id, value);
+            onVisitRefresh?.();
+        } catch (error: any) {
+            console.error('Error updating vehicle A/D:', error);
+            toast.error(error?.message || 'Erro ao salvar o A/D');
+            apply(previous, vv.valueTotal);
         }
     };
 
@@ -448,7 +483,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                 <ButtonNew
                                     isLoading={addingVehicleId === vehicle.id}
                                     isSuccess={successVehicleId === vehicle.id}
-                                    onClick={() => handleAddVehicle(vehicle, currentUserId)}
+                                    onClick={() => setLaunching(vehicle)}
                                 />
                             </div>
                         ))}
@@ -628,6 +663,20 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         </div>
                         )}
 
+                        {/* A/D só na linha de Km rodado */}
+                        {(vv.costType || 'odometer') === 'odometer' && (
+                            <div className="mt-3 max-w-[10rem]" title={AD_TOOLTIP}>
+                                <NumberInput
+                                    label="A / D (fator)"
+                                    value={adDrafts[vv.id] ?? String(vv.discount ?? 1).replace('.', ',')}
+                                    disabled={!isEditable}
+                                    onChange={(t) => setAdDrafts(prev => ({ ...prev, [vv.id]: sanitizeCostNumber(t, 4).display }))}
+                                    onBlur={() => saveDiscount(vv)}
+                                />
+                                <AdjustHint factor={vv.discount} />
+                            </div>
+                        )}
+
                         {/* Registrar ociosidade: veículo parado com contrato só-aluguel e sem Km */}
                         {isEditable && !isRateioLine(vv.costType) && !isIdleLine(vv.costType)
                             && isRentalOnlyContract(rentalContracts[vv.vehicleId])
@@ -746,6 +795,15 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                     </div>
                 )}
             </div>
+            <LaunchAdModal
+                isOpen={!!launching}
+                visitId={visitId}
+                kind="km"
+                itemLabel={launching ? `${launching.plates} ${launching.model || ''}`.trim() : ''}
+                onClose={() => setLaunching(null)}
+                onConfirm={async (discount) => { if (launching) await handleAddVehicle(launching, currentUserId, discount); }}
+            />
+
             {/* Confirmação do percurso alto */}
             <AlertModal
                 isOpen={!!kmConfirm}

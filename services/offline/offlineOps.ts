@@ -316,6 +316,25 @@ export const OFFLINE_OPS: Record<string, OfflineOpSpec> = {
         },
     },
 
+    // updateVehicleDiscount(visitVehicleId, discount)
+    updateVehicleDiscount: {
+        entityKey: a => `vehicle:${str(a[0])}`,
+        tmpIdTable: 'orders_visits_vehicles',
+        visitId: a => visitOfListItem('getOrderVisitVehicles', a[0]),
+        applyLocal: async (ctx, a) => {
+            const [id, discount] = [str(a[0]), Number(a[1])];
+            await patchCachedReadsOf<any[]>(ctx.store, 'getOrderVisitVehicles', list =>
+                patchList(list, id, v => ({
+                    ...v,
+                    discount,
+                    ...(v.recorderStart != null && v.recorderEnd != null
+                        ? { valueTotal: Math.max(0, v.recorderEnd - v.recorderStart) * Number(v.valueUnit || 0) * discount }
+                        : {}),
+                })),
+            );
+        },
+    },
+
     // updateVehicleKm(visitVehicleId, kmInitial?, kmFinal?)
     updateVehicleKm: {
         entityKey: a => `vehicle:${str(a[0])}`,

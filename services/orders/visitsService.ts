@@ -1451,6 +1451,7 @@ export const visitsService = {
                 recorderEnd: item.recorder_end,
                 amount,
                 valueUnit: item.value_unit,
+                discount: item.discount != null ? Number(item.discount) : 1,
                 valueTotal: item.value_total,
                 createdUserId: item.created_user_id?.toString(),
                 createdAt: item.created_at,
@@ -2769,6 +2770,15 @@ export const visitsService = {
             console.error('Error updating materials asset_id during swap:', matError);
             // Não bloqueamos o sucesso total por causa dos materiais, mas logamos
         }
+    },
+
+    /** A/D da linha de Km; o gatilho recalcula o total e recusa em visita arquivada. */
+    async updateVehicleDiscount(visitVehicleId: string, discount: number): Promise<void> {
+        const { error } = await supabase
+            .from('orders_visits_vehicles')
+            .update({ discount, updated_at: new Date().toISOString() })
+            .eq('id', visitVehicleId);
+        if (error) throw error;
     },
 
     async updateVehicleKm(visitVehicleId: string, kmInitial?: number | null, kmFinal?: number | null): Promise<void> {

@@ -552,3 +552,13 @@ describe('A/D informado no lançamento', () => {
         insertCalls.forEach(row => expect(row).not.toHaveProperty('discount'));
     });
 });
+
+describe('A/D do Km rodado offline', () => {
+    it('updateVehicleDiscount atualiza o A/D e o total no cache', async () => {
+        const store = createMemoryStore();
+        await put(store, 'getOrderVisitVehicles', ['70'], [{ id: '10', recorderStart: 1000, recorderEnd: 1020, valueUnit: 1, valueTotal: 20, discount: 1 }]);
+        await OFFLINE_OPS.updateVehicleDiscount.applyLocal(ctxOf(store), ['10', 0.9]);
+        expect((await read(store, 'getOrderVisitVehicles', ['70']))[0]).toMatchObject({ discount: 0.9, valueTotal: 18 });
+        expect(OFFLINE_OPS.updateVehicleDiscount.entityKey(['10', 0.9])).toBe(OFFLINE_OPS.updateVehicleKm.entityKey(['10']));
+    });
+});

@@ -134,6 +134,7 @@ export const OFFLINE_WRITE_METHODS = [
     'updateMaterialInAsset',
     'updateOrderVisitService',
     'updateVehicleKm',
+    'updateVehicleDiscount',
     'updateAssetAlert',
     'toggleOrderVisitAssetActivity',
     'upsertMaintenanceChecklistItem',

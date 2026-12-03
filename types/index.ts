@@ -1294,6 +1294,7 @@ export interface OrderVisitVehicle {
   recorderEnd?: number;
   amount?: number;
   valueUnit?: number;
+  discount?: number; // A/D (fator)
   valueTotal?: number;
   createdUserId?: string;
   createdAt: string;
