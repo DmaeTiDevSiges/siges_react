@@ -1,3 +1,4 @@
+import { toBrazilNaiveDateTime } from '../../utils/formatters';
 import { getBrazilNaiveTimestamp, getBrazilTimestamp } from '../../utils/dateUtils';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { newOfflineUuid, offlineUuidOf, vehicleOfflineUuidOf } from './offlineUuid';
@@ -613,6 +614,19 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
                     userAvatarUrl: user?.avatarUrl,
                 };
                 return [...team, member];
+            });
+        },
+    },
+
+    // confirmVisitSetup(visitId, userId) — líder confirma equipe/transporte ao iniciar a visita
+    confirmVisitSetup: {
+        visitId: a => str(a[0]),
+        entityKey: a => `visit:${str(a[0])}:setup-confirmation`,
+        applyLocal: async (ctx, a) => {
+            const [visitId, userId] = [str(a[0]), str(a[1])];
+            await putRead(ctx, 'getVisitSetupConfirmation', [visitId], {
+                confirmedAt: toBrazilNaiveDateTime(new Date(ctx.now() || Date.now()).toISOString()),
+                confirmedBy: userId,
             });
         },
     },

@@ -49,6 +49,7 @@ export const OFFLINE_READ_METHODS = [
     'getActiveOrderVisit',
     'getOrderVisitById',
     'getOrderVisitTeam',
+    'getVisitSetupConfirmation',
     'getOrderById',
     'getContractManagers',
     'isUserContractManager',
@@ -145,6 +146,7 @@ export const OFFLINE_WRITE_METHODS = [
     'removeAssetFromOrderVisit',
     'addTeamMember',
     'removeTeamMember',
+    'confirmVisitSetup',
     // D — arquivos
     'uploadOrderVisitAssetPhoto',
     'removeOrderVisitAssetPhoto',
@@ -212,6 +214,7 @@ const DEVICE_FIRST_READS: Record<string, 'ova' | 'visit'> = {
     getOrderVisitById: 'visit',
     getOrderVisitAssets: 'visit',
     getOrderVisitTeam: 'visit',
+    getVisitSetupConfirmation: 'visit',
     getOrderVisitServices: 'visit',
     getOrderVisitVehicles: 'visit',
     getVisitEvaluations: 'visit',
@@ -232,6 +235,7 @@ const unsentDeviceCopy = async (name: string, args: unknown[]) => {
 const TMP_READ_FALLBACKS: Record<string, () => unknown> = {
     // Visita iniciada sem internet (etapa 3), sem resposta no aparelho.
     getOrderVisitTeam: () => [],
+    getVisitSetupConfirmation: () => ({ confirmedAt: null, confirmedBy: null }),
     getOrderVisitAssets: () => [],
     getOrderVisitServices: () => [],
     getOrderVisitVehicles: () => [],
