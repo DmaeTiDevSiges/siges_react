@@ -650,23 +650,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
         );
     }
 
-    // Líder de visita em andamento: confirma equipe e transporte antes de entrar.
-    if (visit && currentUser && setupGuard.needsSetup) {
-        return (
-            <VisitSetupWizard
-                visit={visit}
-                currentUserId={String(currentUser.id)}
-                onExit={onBack}
-                onConfirmed={() => {
-                    // Equipe e veículos foram corrigidos no assistente: recarrega o que a tela mostra.
-                    dataService.getOrderVisitTeam(visitId).then(setTeam).catch(() => undefined);
-                    refreshVisit();
-                    queryClient.invalidateQueries({ queryKey: ['visit-setup', visit.id] });
-                }}
-            />
-        );
-    }
-
     if (!visit) {
         return (
             <div className="h-screen w-full flex flex-col items-center justify-center bg-background-light dark:bg-background-dark p-6">
@@ -863,6 +846,19 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
 
     return (
         <div className="flex flex-col h-full bg-background-light dark:bg-background-dark text-slate-900 dark:text-white">
+            {/* Líder de visita em andamento: confirma equipe e transporte antes de seguir (modal sem fechar). */}
+            {currentUser && setupGuard.needsSetup && (
+                <VisitSetupWizard
+                    visit={visit}
+                    currentUserId={String(currentUser.id)}
+                    onConfirmed={() => {
+                        // Equipe e veículos foram corrigidos no assistente: recarrega o que a tela mostra.
+                        dataService.getOrderVisitTeam(visitId).then(setTeam).catch(() => undefined);
+                        refreshVisit();
+                        queryClient.invalidateQueries({ queryKey: ['visit-setup', visit.id] });
+                    }}
+                />
+            )}
             {activeTab === 'chat' || activeTab === 'assistant' ? (
                 <div className="flex-1 min-h-0 overflow-hidden flex flex-col pb-[var(--bottom-nav-h,calc(5rem+env(safe-area-inset-bottom,0px)))]">
                     {renderTabContent()}

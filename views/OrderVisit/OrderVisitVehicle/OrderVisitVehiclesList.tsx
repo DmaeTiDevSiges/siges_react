@@ -21,6 +21,8 @@ interface OrderVisitVehiclesListProps {
     isEditable?: boolean;
     companyId?: string; // To filter vehicle search
     onVisitRefresh?: () => void;
+    /** Dentro de um modal/coluna estreita: tudo empilhado, a busca na largura toda e o resultado abaixo. */
+    stacked?: boolean;
 }
 
 /** Linhas geradas pela apuração mensal (nunca editáveis/removíveis aqui):
@@ -41,7 +43,8 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     visitId,
     isEditable = true,
     companyId,
-    onVisitRefresh
+    onVisitRefresh,
+    stacked = false
 }) => {
     const [visitVehicles, setVisitVehicles] = useState<OrderVisitVehicle[]>([]);
     const [loading, setLoading] = useState(true);
@@ -355,9 +358,9 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     return (
         // Desktop (lg+): incluindo → busca à esquerda (fixa ao rolar) e veículos à direita;
         // sem incluir → veículos na largura toda, 2 colunas. Mobile: empilhado como antes.
-        <div className={`flex flex-col gap-4 ${isAdding ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-6 lg:items-start' : ''}`}>
+        <div className={`flex flex-col gap-4 ${isAdding && !stacked ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-6 lg:items-start' : ''}`}>
             {/* Header / Add Button */}
-            <div className="flex justify-between items-center lg:col-span-2">
+            <div className={`flex justify-between items-center ${stacked ? '' : 'lg:col-span-2'}`}>
                 <h3 className="text-sm font-black text-slate-500 uppercase tracking-widest">
                     TRANSPORTE
                 </h3>
@@ -386,7 +389,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
 
             {/* Add Vehicle Search Area */}
             {isAdding && (
-                <div className="animate-in slide-in-from-top-2 duration-300 mb-4 lg:mb-0 lg:col-start-1 lg:row-start-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60">
+                <div className={`animate-in slide-in-from-top-2 duration-300 mb-4 ${stacked ? 'w-full' : 'lg:mb-0 lg:col-start-1 lg:row-start-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60'}`}>
 
                     <div className="relative">
                         <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
@@ -414,7 +417,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         </div>
                     )}
 
-                    <div className="mt-2 max-h-60 lg:max-h-[calc(100vh-20rem)] overflow-y-auto space-y-2">
+                    <div className={`mt-2 max-h-60 ${stacked ? '' : 'lg:max-h-[calc(100vh-20rem)]'} overflow-y-auto space-y-2`}>
                         {searchResults.filter(vehicle => !visitVehicles.some(vv => vv.vehicleId === vehicle.id)).map(vehicle => (
                             <div key={vehicle.id} className="flex items-center justify-between p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-white/5 shadow-sm">
                                 <div className="flex items-center gap-3">
@@ -443,7 +446,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
             )}
 
             {/* List */}
-            <div className={`grid gap-4 content-start min-w-0 lg:col-start-2 lg:row-start-2`}>
+            <div className={`grid gap-4 content-start min-w-0 ${stacked ? '' : 'lg:col-start-2 lg:row-start-2'}`}>
                 {visitVehicles.length === 0 && !isAdding && (
                     <div className="text-center py-8 opacity-50">
                         <span className="material-symbols-outlined text-4xl mb-2">no_crash</span>

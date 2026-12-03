@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
-import { useBackToClose } from '../../hooks/useBackToClose';
 import { useVisitTeamAdd } from '../../hooks/useVisitTeamAdd';
 import type { OrderVisit } from '../../types';
-import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
+import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
 import { UserAvatar } from '../ui/UserAvatar';
 import { Loading } from '../ui/Loading';
+import { UserJobCode } from '../ui/UserJobCode';
 import { RemoveMemberButton } from './RemoveMemberButton';
 import { OrderVisitVehiclesList } from '../../views/OrderVisit/OrderVisitVehicle/OrderVisitVehiclesList';
 
@@ -16,26 +17,20 @@ interface VisitSetupWizardProps {
     visit: Pick<OrderVisit, 'id' | 'ovTeamLeadId' | 'providerCompanyId'> & Partial<OrderVisit>;
     currentUserId: string;
     onConfirmed: () => void;
-    /** Deixa a tela sem confirmar (a confirmação continua pendente e o assistente volta na próxima entrada). */
-    onExit?: () => void;
 }
 
-const primaryBtn = 'h-11 px-5 rounded-xl font-black text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed';
-const secondaryBtn = 'h-11 px-5 rounded-xl font-black text-slate-600 bg-slate-100 hover:bg-slate-200 active:scale-95 transition';
+const STEP_LABELS = ['Equipe', 'Transporte'];
 
 /**
  * Início da visita: o líder confirma/corrige a equipe (passo 1) e o transporte com
  * o km inicial (passo 2). Sem botão de fechar: só sai confirmando.
  */
-export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, currentUserId, onConfirmed, onExit }) => {
+export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, currentUserId, onConfirmed }) => {
     const visitId = String(visit.id);
     const queryClient = useQueryClient();
     const [step, setStep] = useState<1 | 2>(1);
-    const [noVehicle, setNoVehicle] = useState(false);
     const [confirming, setConfirming] = useState(false);
 
-    // Mantém o voltar do Android dentro do assistente.
-    useBackToClose(true, () => { if (step === 2) setStep(1); else onExit?.(); });
 
     const teamQuery = useQuery({
         queryKey: ['visit-setup-team', visitId],
@@ -72,7 +67,8 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
     const { availableUsers, selectedUserId, setSelectedUserId, isAdding, handleAddClick } =
         useVisitTeamAdd(visit as OrderVisit, team, handleAdd);
 
-    const transportOk = noVehicle || (vehicles.length > 0 && vehicles.every(v => v.recorderStart != null));
+    // Sem veículo informado também confirma; havendo veículo, todos precisam de km inicial.
+    const transportOk = vehicles.every(v => v.recorderStart != null);
 
     const handleConfirm = async () => {
         if (confirming) return;
@@ -87,97 +83,136 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
         }
     };
 
+    // Modal padrão que não fecha: Esc, clique fora e voltar do Android só retornam do passo 2 ao 1.
     return (
-        <div className="space-y-4 p-4">
-            <header>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Passo {step} de 2</p>
-                <h1 className="text-lg font-black">{step === 1 ? 'Confirme a equipe' : 'Confirme o transporte'}</h1>
-                <p className="text-sm text-slate-500">
-                    {step === 1
-                        ? 'Remova quem não está na visita e inclua quem foi com você.'
-                        : 'Informe o veículo usado e o km inicial.'}
+        <Modal
+            isOpen
+            onClose={() => { if (step === 2) setStep(1); }}
+            title={step === 1 ? 'Confirme a equipe da visita' : 'Confirme o transporte'}
+            hideHeader
+            maxWidth="lg"
+        >
+        <div className="flex flex-col min-h-0">
+            {/* Indicador de passos (mesmo padrão do AssetCloneWizard) */}
+            <div className="px-4 pt-2">
+                <div className="flex items-center justify-center gap-2 py-4" aria-label={`Passo ${step} de 2`}>
+                    {[1, 2].map(n => (
+                        <React.Fragment key={n}>
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                                step === n
+                                    ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30'
+                                    : step > n
+                                        ? 'bg-emerald-500 text-white'
+                                        : 'bg-slate-200 dark:bg-slate-700 text-slate-500'
+                            }`}>
+                                {step > n ? '✓' : n}
+                            </div>
+                            {n < 2 && (
+                                <div className={`w-12 h-1 rounded-full transition-all ${step > n ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}`} />
+                            )}
+                        </React.Fragment>
+                    ))}
+                </div>
+                <p className="text-center text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    {STEP_LABELS[step - 1]}
                 </p>
-            </header>
+            </div>
 
-            {step === 1 && (
-                <Card>
-                    {teamQuery.isLoading ? <Loading /> : (
-                        <div className="flex flex-wrap gap-3 mb-4 pt-1">
-                            {team.map(member => (
-                                <div key={member.userId} className="flex flex-col items-center gap-1">
-                                    <div className="relative h-14 w-14 flex items-center justify-center">
-                                        <UserAvatar src={member.userAvatarUrl} name={member.userName || 'Membro'} size="md" />
-                                        {!member.isLeader && (
-                                            <RemoveMemberButton label="Remover membro da equipe" onClick={() => handleRemove(member.userId)} />
-                                        )}
-                                    </div>
-                                    <span className="text-[10px] font-black text-slate-500 text-center w-14 truncate">
-                                        {member.userName?.split(' ')[0] || 'Nome'}
-                                    </span>
+            <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
+                {/* Passo 2 segue a aba Transporte: a lista traz seus próprios cartões, sem cartão externo. */}
+                <div className={step === 1 ? 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xl p-5 mt-2' : 'mt-2'}>
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                        {step === 1 ? 'Confirme a equipe da visita' : 'Confirme o transporte'}
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-1 mb-4">
+                        {step === 1
+                            ? 'Remova quem não está na visita e inclua quem foi com você.'
+                            : 'Informe o veículo usado e o km inicial.'}
+                    </p>
+
+                    {step === 1 && (
+                        <>
+                            {teamQuery.isLoading ? <Loading size="md" /> : (
+                                <div className="flex flex-wrap gap-4 mb-4 pt-1">
+                                    {team.map(member => (
+                                        <div key={member.userId} className="flex flex-col items-center gap-1">
+                                            <div className="relative h-14 w-14 flex items-center justify-center">
+                                                <UserAvatar src={member.userAvatarUrl} name={member.userName || 'Membro'} size="md" />
+                                                {!member.isLeader && (
+                                                    <RemoveMemberButton label="Remover membro da equipe" onClick={() => handleRemove(member.userId)} />
+                                                )}
+                                            </div>
+                                            <span className="text-[10px] font-black text-slate-500 text-center w-14 truncate">
+                                                {member.userName?.split(' ')[0] || 'Nome'}
+                                            </span>
+                                            <UserJobCode member={member} className="w-14 text-center" />
+                                            {member.isLeader && (
+                                                <span className="text-[9px] font-black text-blue-500 uppercase tracking-wider">Líder</span>
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
+                            )}
+                            <div className="pt-2 flex gap-2">
+                                <div className="flex-1">
+                                    <Select
+                                        id="setup-user-selector"
+                                        value={selectedUserId}
+                                        onChange={e => setSelectedUserId(e.target.value)}
+                                        placeholder="Adicionar membro..."
+                                        options={availableUsers.map(u => ({ value: u.id, label: u.nameShort || u.nameFull || 'Sem nome' }))}
+                                        className="h-11!"
+                                    />
+                                </div>
+                                <Button
+                                    type="button"
+                                    aria-label="Adicionar membro"
+                                    onClick={handleAddClick}
+                                    disabled={isAdding || !selectedUserId}
+                                    className="w-11 h-11 px-0!"
+                                >
+                                    {isAdding ? <Loading size="xs" /> : <span className="material-symbols-outlined font-black" aria-hidden="true">add</span>}
+                                </Button>
+                            </div>
+                        </>
+                    )}
+
+                    {step === 2 && (
+                        <div className="space-y-4">
+                            {(
+                                <OrderVisitVehiclesList
+                                    visitId={visitId}
+                                    isEditable
+                                    stacked
+                                    companyId={visit.providerCompanyId}
+                                    onVisitRefresh={() => { vehiclesQuery.refetch(); }}
+                                />
+                            )}
                         </div>
                     )}
-                    <div className="pt-2 flex gap-2">
-                        <div className="flex-1">
-                            <Select
-                                id="setup-user-selector"
-                                value={selectedUserId}
-                                onChange={e => setSelectedUserId(e.target.value)}
-                                placeholder="Adicionar membro..."
-                                options={availableUsers.map(u => ({ value: u.id, label: u.nameShort || u.nameFull || 'Sem nome' }))}
-                                className="h-11!"
-                            />
-                        </div>
-                        <button
-                            type="button"
-                            aria-label="Adicionar membro"
-                            onClick={handleAddClick}
-                            disabled={isAdding || !selectedUserId}
-                            className={primaryBtn}
-                        >
-                            {isAdding ? <Loading size="xs" /> : <span className="material-symbols-outlined font-black">add</span>}
-                        </button>
-                    </div>
-                </Card>
-            )}
+                </div>
+            </div>
 
-            {step === 2 && (
-                <>
-                    <label className="flex items-center gap-2 text-sm font-bold">
-                        <input
-                            type="checkbox"
-                            checked={noVehicle}
-                            disabled={vehicles.length > 0}
-                            onChange={e => setNoVehicle(e.target.checked)}
-                        />
-                        Não usei veículo
-                    </label>
-                    {!noVehicle && (
-                        <OrderVisitVehiclesList
-                            visitId={visitId}
-                            isEditable
-                            companyId={visit.providerCompanyId}
-                            onVisitRefresh={() => { vehiclesQuery.refetch(); }}
-                        />
+            {/* Rodapé */}
+            <div className="shrink-0 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div className="flex gap-3">
+                    {step === 2 ? (
+                        <Button type="button" variant="secondary" fullWidth onClick={() => setStep(1)}>
+                            <span className="material-symbols-outlined mr-1 text-base" aria-hidden="true">arrow_back</span>Voltar
+                        </Button>
+                    ) : null}
+                    {step === 1 ? (
+                        <Button type="button" fullWidth onClick={() => setStep(2)}>
+                            Próximo<span className="material-symbols-outlined ml-1 text-base" aria-hidden="true">arrow_forward</span>
+                        </Button>
+                    ) : (
+                        <Button type="button" fullWidth disabled={!transportOk || confirming} onClick={handleConfirm}>
+                            Confirmar e entrar
+                        </Button>
                     )}
-                </>
-            )}
-
-            <footer className="flex justify-between gap-3 pt-2">
-                {step === 2 ? (
-                    <button type="button" className={secondaryBtn} onClick={() => setStep(1)}>Voltar</button>
-                ) : (
-                    onExit ? <button type="button" className={secondaryBtn} onClick={onExit}>Sair</button> : <span />
-                )}
-                {step === 1 ? (
-                    <button type="button" className={primaryBtn} onClick={() => setStep(2)}>Próximo</button>
-                ) : (
-                    <button type="button" className={primaryBtn} disabled={!transportOk || confirming} onClick={handleConfirm}>
-                        Confirmar e entrar
-                    </button>
-                )}
-            </footer>
+                </div>
+            </div>
         </div>
+        </Modal>
     );
 };

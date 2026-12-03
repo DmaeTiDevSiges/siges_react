@@ -107,3 +107,27 @@ describe('OrderVisitVehiclesList - quilometragem', () => {
         expect(screen.queryByText('Confirmar quilometragem')).toBeNull();
     });
 });
+
+describe('OrderVisitVehiclesList - modo empilhado (dentro de modal)', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        svc.getOrderVisitVehicles.mockResolvedValue([]);
+        svc.getRentalContracts.mockResolvedValue([]);
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+    });
+
+    it('stacked: a busca ocupa a largura toda (sem grade de 2 colunas nem cartão lateral)', async () => {
+        const { container } = render(<OrderVisitVehiclesList visitId="1" stacked />);
+        fireEvent.click(await screen.findByText('ASSOCIAR'));
+        await screen.findByLabelText('Buscar placa ou modelo...');
+        expect(container.querySelector('.lg\\:grid')).toBeNull();
+        expect(container.querySelector('.lg\\:sticky')).toBeNull();
+    });
+
+    it('sem stacked mantém a grade de 2 colunas no desktop', async () => {
+        const { container } = render(<OrderVisitVehiclesList visitId="1" />);
+        fireEvent.click(await screen.findByText('ASSOCIAR'));
+        await screen.findByLabelText('Buscar placa ou modelo...');
+        expect(container.querySelector('.lg\\:grid')).not.toBeNull();
+    });
+});

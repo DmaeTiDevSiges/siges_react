@@ -18,16 +18,19 @@ jest.mock('../../services/dataService', () => ({
 jest.mock('../../views/OrderVisit/OrderVisitVehicle/OrderVisitVehiclesList', () => ({
     OrderVisitVehiclesList: () => <div>lista-de-veiculos</div>,
 }));
+jest.mock('../ui/UserJobCode', () => ({
+    UserJobCode: ({ member }: any) => <span>{`cargo-${member.userId}`}</span>,
+}));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 
 const svc = dataService as unknown as Record<string, jest.Mock>;
 const visit = { id: '70', ovTeamLeadId: '3', providerCompanyId: '1', providerDepartmentId: '4' } as any;
 
-const renderWizard = (onConfirmed = jest.fn(), onExit = jest.fn()) => {
+const renderWizard = (onConfirmed = jest.fn()) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
         <QueryClientProvider client={client}>
-            <VisitSetupWizard visit={visit} currentUserId="3" onConfirmed={onConfirmed} onExit={onExit} />
+            <VisitSetupWizard visit={visit} currentUserId="3" onConfirmed={onConfirmed} />
         </QueryClientProvider>,
     );
     return onConfirmed;
@@ -47,6 +50,13 @@ beforeEach(() => {
 });
 
 describe('VisitSetupWizard — passo 1 (equipe)', () => {
+    it('mostra o cargo de cada membro abaixo do nome', async () => {
+        renderWizard();
+        await screen.findByText('Messias');
+        expect(screen.getByText('cargo-3')).toBeTruthy();
+        expect(screen.getByText('cargo-12')).toBeTruthy();
+    });
+
     it('mostra a equipe; o líder não tem botão de remover e o outro membro tem', async () => {
         renderWizard();
         await screen.findByText('Messias');
@@ -60,19 +70,15 @@ describe('VisitSetupWizard — passo 1 (equipe)', () => {
         await waitFor(() => expect(svc.removeTeamMember).toHaveBeenCalledWith('70', '12'));
     });
 
-    it('"Sair" deixa a tela sem confirmar (a confirmação continua pendente)', async () => {
-        const onExit = jest.fn();
-        renderWizard(jest.fn(), onExit);
-        await screen.findByText('Messias');
-        fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
-        expect(onExit).toHaveBeenCalled();
-        expect(svc.confirmVisitSetup).not.toHaveBeenCalled();
-    });
-
-    it('não oferece fechar nem cancelar', async () => {
+    it('é um modal que não fecha: sem Fechar/Cancelar/Sair, e Esc ou clique fora não saem', async () => {
         renderWizard();
         await screen.findByText('Messias');
-        expect(screen.queryByRole('button', { name: /fechar|cancelar/i })).toBeNull();
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /fechar|cancelar|sair/i })).toBeNull();
+        fireEvent.keyDown(document, { key: 'Escape' });
+        fireEvent.click(document.querySelector('.backdrop-blur-sm') as Element);
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        expect(screen.getByText('Messias')).toBeTruthy();
     });
 });
 
@@ -83,10 +89,12 @@ describe('VisitSetupWizard — passo 2 (transporte)', () => {
         await screen.findByText('lista-de-veiculos');
     };
 
-    it('sem veículo e sem marcar "Não usei veículo" não confirma', async () => {
+    it('sem nenhum veículo informado já pode confirmar', async () => {
         renderWizard();
         await goToStep2();
-        expect((screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement).disabled).toBe(true);
+        const btn = screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement;
+        await waitFor(() => expect(btn.disabled).toBe(false));
+        expect(screen.queryByLabelText('Não usei veículo')).toBeNull();
     });
 
     it('veículo sem km inicial não confirma', async () => {
@@ -107,13 +115,6 @@ describe('VisitSetupWizard — passo 2 (transporte)', () => {
         await waitFor(() => expect(onConfirmed).toHaveBeenCalled());
     });
 
-    it('"Não usei veículo" libera a confirmação', async () => {
-        renderWizard();
-        await goToStep2();
-        fireEvent.click(screen.getByLabelText('Não usei veículo'));
-        expect((screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement).disabled).toBe(false);
-    });
-
     it('linhas de rateio/aluguel e ociosidade não exigem km inicial', async () => {
         svc.getOrderVisitVehicles.mockResolvedValue([
             { id: '9', vehicleId: '5', recorderStart: 1000, costType: 'odometer' },
@@ -124,13 +125,6 @@ describe('VisitSetupWizard — passo 2 (transporte)', () => {
         await goToStep2();
         const btn = screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement;
         await waitFor(() => expect(btn.disabled).toBe(false));
-    });
-
-    it('só linhas de rateio: "Não usei veículo" continua disponível', async () => {
-        svc.getOrderVisitVehicles.mockResolvedValue([{ id: '10', vehicleId: '5', costType: 'rental' }]);
-        renderWizard();
-        await goToStep2();
-        await waitFor(() => expect((screen.getByLabelText('Não usei veículo') as HTMLInputElement).disabled).toBe(false));
     });
 
     it('toque duplo em confirmar grava uma vez só', async () => {
