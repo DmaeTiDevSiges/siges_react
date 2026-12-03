@@ -35,6 +35,8 @@ import { OrderVisitBottomNav, VisitTab } from '../../components/ordersVisits/Ord
 import { CloseVisitModal, type VisitSituation } from '../../components/ordersVisits/CloseVisitModal';
 import { ConfirmDisapproveVisitModal } from '../../components/ordersVisits/ConfirmDisapproveVisitModal';
 import { DeleteVisitModal } from '../../components/ordersVisits/DeleteVisitModal';
+import { VisitSetupWizard } from '../../components/ordersVisits/VisitSetupWizard';
+import { useVisitSetupGuard } from '../../hooks/useVisitSetupGuard';
 import { OrderVisitVehiclesList } from './OrderVisitVehicle/OrderVisitVehiclesList';
 import { VisitReportPDFButton } from '../../components/reports/VisitReportPDFButton';
 import { OrderVisitServicesList } from './OrderVisitService/OrderVisitServicesList';
@@ -92,6 +94,7 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
     const [isSavingTimes, setIsSavingTimes] = useState(false);
     const { isConnected } = useNetworkStatus();
     const queryClient = useQueryClient();
+    const setupGuard = useVisitSetupGuard(visit, currentUser?.id);
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
     const [evaluationCount, setEvaluationCount] = useState(0);
     const [totalRequirements, setTotalRequirements] = useState(0);
@@ -638,12 +641,28 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
 
 
 
-    if (loading) {
+    if (loading || setupGuard.loading) {
         return (
             <div className="h-screen w-full flex flex-col items-center justify-center bg-background-light dark:bg-background-dark">
                 <Loading size="md" />
                 <p className="text-slate-500 font-bold animate-pulse">CARREGANDO VISITA...</p>
             </div>
+        );
+    }
+
+    // Líder de visita em andamento: confirma equipe e transporte antes de entrar.
+    if (visit && currentUser && setupGuard.needsSetup) {
+        return (
+            <VisitSetupWizard
+                visit={visit}
+                currentUserId={String(currentUser.id)}
+                onConfirmed={() => {
+                    // Equipe e veículos foram corrigidos no assistente: recarrega o que a tela mostra.
+                    dataService.getOrderVisitTeam(visitId).then(setTeam).catch(() => undefined);
+                    refreshVisit();
+                    queryClient.invalidateQueries({ queryKey: ['visit-setup', visit.id] });
+                }}
+            />
         );
     }
 
