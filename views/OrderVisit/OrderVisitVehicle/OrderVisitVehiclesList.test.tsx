@@ -235,7 +235,7 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         mockShowCosts = true;
     });
 
-    it('associar veículo pede o A/D e envia no lançamento', async () => {
+    it('com permissão de custos associa direto, sem janela', async () => {
         svc.getOrderVisitVehicles.mockResolvedValue([]);
         svc.searchVehicles.mockResolvedValue([{ id: '6', plates: 'XYZ9K88', model: 'Strada' }]);
         svc.getOrderVisitById.mockResolvedValue({ id: '1', contractId: '7' });
@@ -246,9 +246,7 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         fireEvent.change(screen.getByLabelText('Buscar placa ou modelo...'), { target: { value: 'xyz' } });
         const card = (await screen.findByText('XYZ9K88')).closest('.justify-between') as HTMLElement;
         fireEvent.click(within(card).getByRole('button'));
-        await waitFor(() => expect(screen.getByLabelText('A / D (fator)')).toHaveValue('0,9'));
-        expect(svc.addVehicleToOrderVisit).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole('button', { name: /^incluir$/i }));
         await waitFor(() => expect(svc.addVehicleToOrderVisit).toHaveBeenCalledWith('1', '6', '1', { discount: 0.9 }));
+        expect(screen.queryByRole('button', { name: /^incluir$/i })).toBeNull();
     });
 });

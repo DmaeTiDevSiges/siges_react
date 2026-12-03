@@ -12,7 +12,7 @@ import { AlertModal } from '../../../components/ui/AlertModal';
 import { OdometerPhotoField } from '../../../components/vehicles/OdometerPhotoField';
 import { needsKmConfirmation } from '../../../utils/vehicleKm';
 import { toast } from 'sonner';
-import { LaunchAdModal, loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/LaunchAdModal';
+import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
 import { AD_TOOLTIP, AdjustHint, NumberInput } from '../../../components/ordersVisits/ordersVisitsCosts/CostFields';
 import { sanitizeCostNumber } from '../../../hooks/useCostRowEditor';
 import { Loading } from '../../../components/ui/Loading';
@@ -82,8 +82,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     const [addingVehicleId, setAddingVehicleId] = useState<string | null>(null);
     const [successVehicleId, setSuccessVehicleId] = useState<string | null>(null);
 
-    // A/D: veículo aguardando confirmação no lançamento e texto em edição por linha
-    const [launching, setLaunching] = useState<Vehicle | null>(null);
+    // A/D: texto em edição por linha
     const [adDrafts, setAdDrafts] = useState<Record<string, string>>({});
 
     useEffect(() => {
@@ -195,28 +194,16 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         }
     };
 
-    // Quem vê custos confirma o A/D; os demais lançam com o padrão do contrato.
-    const startAdd = async (vehicle: Vehicle) => {
-        if (canView('orders_visits_costs')) {
-            setLaunching(vehicle);
-            return;
-        }
-        setAddingVehicleId(vehicle.id);
-        const discount = await loadVisitAdFactor(visitId, 'km').catch(() => undefined);
-        await handleAddVehicle(vehicle, currentUserId, discount);
-    };
-
-    const handleAddVehicle = async (vehicle: Vehicle, userId: string, discount?: number) => {
+    const handleAddVehicle = async (vehicle: Vehicle, userId: string) => {
         if (visitVehicles.some(v => v.vehicleId === vehicle.id)) {
             toast.warning('Veículo já adicionado a esta visita.');
-            setAddingVehicleId(null);
             return;
         }
 
         try {
             setAddingVehicleId(vehicle.id);
+            const discount = await loadVisitAdFactor(visitId, 'km');
             await dataService.addVehicleToOrderVisit(visitId, vehicle.id, userId, { discount });
-            setLaunching(null);
             
             setAddingVehicleId(null);
             setSuccessVehicleId(vehicle.id);
@@ -495,7 +482,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                 <ButtonNew
                                     isLoading={addingVehicleId === vehicle.id}
                                     isSuccess={successVehicleId === vehicle.id}
-                                    onClick={() => startAdd(vehicle)}
+                                    onClick={() => handleAddVehicle(vehicle, currentUserId)}
                                 />
                             </div>
                         ))}
@@ -807,15 +794,6 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                     </div>
                 )}
             </div>
-            <LaunchAdModal
-                isOpen={!!launching}
-                visitId={visitId}
-                kind="km"
-                itemLabel={launching ? `${launching.plates} ${launching.model || ''}`.trim() : ''}
-                onClose={() => setLaunching(null)}
-                onConfirm={async (discount) => { if (launching) await handleAddVehicle(launching, currentUserId, discount); }}
-            />
-
             {/* Confirmação do percurso alto */}
             <AlertModal
                 isOpen={!!kmConfirm}

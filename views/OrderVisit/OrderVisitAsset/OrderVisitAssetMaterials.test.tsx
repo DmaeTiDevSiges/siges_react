@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UiVersionProvider } from '../../../contexts/UiVersionContext';
 import { OrderVisitAssetMaterials } from './OrderVisitAssetMaterials';
+import { toast } from 'sonner';
 import { dataService } from '../../../services/dataService';
 
 jest.mock('../../../services/dataService', () => ({
@@ -22,7 +23,7 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCa
 let mockShowCosts = true;
 jest.mock('../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => mockShowCosts }) }));
 jest.mock('../../../contexts/AuthContext', () => ({ useOptionalAuth: () => null, useAuth: () => ({ currentUser: { id: '1' } }) }));
-jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
+jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn(), warning: jest.fn() } }));
 
 // A suíte completa roda sob carga: o padrão de 5 s estoura em telas com busca.
 jest.setTimeout(20000);
@@ -48,21 +49,20 @@ describe('OrderVisitAssetMaterials - A/D', () => {
         svc.addMaterialToAsset.mockResolvedValue(undefined);
     });
 
-    it('confirma na janela e inclui com o A/D', async () => {
-        renderScreen();
-        await tapAdd();
-        await waitFor(() => expect(screen.getByLabelText('A / D (fator)')).toHaveValue('0,9'));
-        expect(svc.addMaterialToAsset).not.toHaveBeenCalled();
-        await userEvent.click(screen.getByRole('button', { name: /^incluir$/i }));
-        await waitFor(() => expect(svc.addMaterialToAsset).toHaveBeenCalledWith('3', '8', 1, 10, '1', { discount: 0.9 }));
-    });
-
-    it('sem permissão de custos, inclui direto com o A/D do contrato', async () => {
-        mockShowCosts = false;
+    it.each([true, false])('inclui direto, sem janela, com o A/D do contrato (vê custos: %s)', async (showCosts) => {
+        mockShowCosts = showCosts;
         renderScreen();
         await tapAdd();
         await waitFor(() => expect(svc.addMaterialToAsset).toHaveBeenCalledWith('3', '8', 1, 10, '1', { discount: 0.9 }));
         expect(screen.queryByRole('button', { name: /^incluir$/i })).not.toBeInTheDocument();
+    });
+
+    it('sem o padrão disponível inclui e avisa para conferir o A/D', async () => {
+        svc.getContractAdFactors.mockRejectedValue(new Error('offline'));
+        renderScreen();
+        await tapAdd();
+        await waitFor(() => expect(svc.addMaterialToAsset).toHaveBeenCalledWith('3', '8', 1, 10, '1', { discount: undefined }));
+        expect(toast.warning).toHaveBeenCalledWith(expect.stringMatching(/confira o a\/d/i));
     });
 
     it('visita arquivada: A/D somente leitura', async () => {
