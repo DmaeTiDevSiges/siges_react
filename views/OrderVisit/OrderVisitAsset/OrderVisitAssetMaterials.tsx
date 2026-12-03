@@ -21,6 +21,8 @@ import { toast } from 'sonner';
 import { usePermissions } from '../../../contexts/PermissionsContext';
 import { useAuth } from '../../../contexts/AuthContext';
 import { dataService } from '../../../services/dataService';
+import { deviceCatalogDate } from '../../../services/offline/catalogSearch';
+import { catalogStockNotice } from '../../../services/offline/catalogStockNotice';
 import { Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../../types';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
@@ -224,6 +226,10 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                     <span className="material-symbols-outlined text-3xl text-slate-300">search_off</span>
                     <p className="mt-1 text-sm font-bold text-slate-500">Nada encontrado para "{searchTerm}".</p>
                 </div>
+            )}
+
+            {showResults && !searching && results.length > 0 && catalogStockNotice(deviceCatalogDate(results)) && (
+                <p className="px-1 text-[11px] text-slate-500 dark:text-slate-400">{catalogStockNotice(deviceCatalogDate(results))}</p>
             )}
 
             {showResults && !searching && results.length > 0 && (
