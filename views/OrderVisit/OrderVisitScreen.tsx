@@ -36,7 +36,7 @@ import { CloseVisitModal, type VisitSituation } from '../../components/ordersVis
 import { ConfirmDisapproveVisitModal } from '../../components/ordersVisits/ConfirmDisapproveVisitModal';
 import { DeleteVisitModal } from '../../components/ordersVisits/DeleteVisitModal';
 import { VisitSetupWizard } from '../../components/ordersVisits/VisitSetupWizard';
-import { useVisitSetupGuard } from '../../hooks/useVisitSetupGuard';
+import { useVisitSetupGuard, prefetchVisitSetup, markVisitSetupConfirmed } from '../../hooks/useVisitSetupGuard';
 import { OrderVisitVehiclesList } from './OrderVisitVehicle/OrderVisitVehiclesList';
 import { VisitReportPDFButton } from '../../components/reports/VisitReportPDFButton';
 import { OrderVisitServicesList } from './OrderVisitService/OrderVisitServicesList';
@@ -135,6 +135,8 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
         const loadPageData = async () => {
             try {
                 setLoading(true);
+                // Em paralelo: o guard do assistente não precisa esperar a visita chegar.
+                prefetchVisitSetup(queryClient, visitId);
                 const [visitData, teamData, user] = await Promise.all([
                     dataService.getActiveOrderVisit(visitId),
                     dataService.getOrderVisitTeam(visitId),
@@ -853,11 +855,12 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                 <VisitSetupWizard
                     visit={visit}
                     currentUserId={String(currentUser.id)}
+                    initialTeam={team}
                     onConfirmed={() => {
                         // Equipe e veículos foram corrigidos no assistente: recarrega o que a tela mostra.
                         dataService.getOrderVisitTeam(visitId).then(setTeam).catch(() => undefined);
                         refreshVisit();
-                        queryClient.invalidateQueries({ queryKey: ['visit-setup', visit.id] });
+                        markVisitSetupConfirmed(queryClient, visit.id, String(currentUser.id));
                     }}
                 />
             )}

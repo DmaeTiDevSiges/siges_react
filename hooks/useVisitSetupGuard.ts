@@ -1,5 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { dataService } from '../services/dataService';
+
+const setupQuery = (visitId: string) => ({
+    queryKey: ['visit-setup', visitId],
+    queryFn: () => dataService.getVisitSetupConfirmation(visitId),
+    retry: false,
+});
+
+/** Lê a confirmação junto com a visita, para a tela não esperar uma segunda ida ao servidor. */
+export const prefetchVisitSetup = (client: QueryClient, visitId: string): Promise<void> =>
+    client.prefetchQuery(setupQuery(visitId));
+
+/** Já gravado: libera a visita na hora, sem reler. */
+export const markVisitSetupConfirmed = (client: QueryClient, visitId: string, userId: string): void => {
+    client.setQueryData(['visit-setup', visitId], { confirmedAt: new Date().toISOString(), confirmedBy: userId });
+};
 
 interface GuardVisit {
     id: string;
@@ -24,10 +39,8 @@ export const useVisitSetupGuard = (
         && !visit.isFiled;
 
     const query = useQuery({
-        queryKey: ['visit-setup', visit?.id],
-        queryFn: () => dataService.getVisitSetupConfirmation(String(visit!.id)),
+        ...setupQuery(String(visit?.id ?? '')),
         enabled: applies,
-        retry: false,
     });
 
     if (!applies) return { needsSetup: false, loading: false };

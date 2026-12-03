@@ -111,6 +111,18 @@ describe('VisitSetupWizard — passo 1 (equipe)', () => {
         await screen.findByText('Messias');
     });
 
+    it('mostra na hora a equipe que a tela já carregou', () => {
+        svc.getOrderVisitTeam.mockReturnValue(new Promise(() => {}));
+        const client = new QueryClient();
+        render(
+            <QueryClientProvider client={client}>
+                <VisitSetupWizard visit={visit} currentUserId="3" onConfirmed={jest.fn()}
+                    initialTeam={[{ id: '2', userId: '12', isLeader: false, userName: 'Messias Souza' } as any]} />
+            </QueryClientProvider>,
+        );
+        expect(screen.getByText('Messias')).toBeTruthy();
+    });
+
     it('é um modal que não fecha: sem Fechar/Cancelar/Sair, e Esc ou clique fora não saem', async () => {
         renderWizard();
         await screen.findByText('Messias');

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
 import { useVisitTeamAdd } from '../../hooks/useVisitTeamAdd';
-import type { OrderVisit } from '../../types';
+import type { OrderVisit, OrderVisitTeam } from '../../types';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
@@ -17,6 +17,8 @@ interface VisitSetupWizardProps {
     visit: Pick<OrderVisit, 'id' | 'ovTeamLeadId' | 'providerCompanyId'> & Partial<OrderVisit>;
     currentUserId: string;
     onConfirmed: () => void;
+    /** Equipe que a tela já carregou: aparece na hora enquanto o assistente atualiza. */
+    initialTeam?: OrderVisitTeam[];
 }
 
 const STEP_LABELS = ['Equipe', 'Transporte'];
@@ -25,7 +27,7 @@ const STEP_LABELS = ['Equipe', 'Transporte'];
  * Início da visita: o líder confirma/corrige a equipe (passo 1) e o transporte com
  * o km inicial (passo 2). Sem botão de fechar: só sai confirmando.
  */
-export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, currentUserId, onConfirmed }) => {
+export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, currentUserId, onConfirmed, initialTeam }) => {
     const visitId = String(visit.id);
     const queryClient = useQueryClient();
     const [step, setStep] = useState<1 | 2>(1);
@@ -35,6 +37,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
     const teamQuery = useQuery({
         queryKey: ['visit-setup-team', visitId],
         queryFn: () => dataService.getOrderVisitTeam(visitId),
+        placeholderData: initialTeam?.length ? initialTeam : undefined,
     });
     const vehiclesQuery = useQuery({
         queryKey: ['visit-setup-vehicles', visitId],

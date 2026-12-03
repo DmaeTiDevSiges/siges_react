@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useVisitSetupGuard } from './useVisitSetupGuard';
+import { useVisitSetupGuard, prefetchVisitSetup, markVisitSetupConfirmed } from './useVisitSetupGuard';
 import { dataService } from '../services/dataService';
 
 jest.mock('../services/dataService', () => ({ dataService: { getVisitSetupConfirmation: jest.fn() } }));
@@ -50,5 +50,27 @@ describe('useVisitSetupGuard', () => {
         const { result } = run(open);
         await waitFor(() => expect(result.current.loading).toBe(false));
         expect(result.current.needsSetup).toBe(false);
+    });
+});
+
+describe('velocidade do assistente', () => {
+    const withClient = (client: QueryClient) => ({ children }: { children: React.ReactNode }) =>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+    it('com a confirmação lida em paralelo à visita, a tela não espera de novo', async () => {
+        const client = new QueryClient();
+        await prefetchVisitSetup(client, '70');
+        const { result } = renderHook(() => useVisitSetupGuard(open, '3'), { wrapper: withClient(client) });
+        expect(result.current).toEqual({ needsSetup: true, loading: false });
+    });
+
+    it('depois de confirmar, libera na hora sem reler do servidor', async () => {
+        const client = new QueryClient();
+        const { result } = renderHook(() => useVisitSetupGuard(open, '3'), { wrapper: withClient(client) });
+        await waitFor(() => expect(result.current.needsSetup).toBe(true));
+        const reads = svc.getVisitSetupConfirmation.mock.calls.length;
+        markVisitSetupConfirmed(client, '70', '3');
+        await waitFor(() => expect(result.current.needsSetup).toBe(false));
+        expect(svc.getVisitSetupConfirmation.mock.calls.length).toBe(reads);
     });
 });
