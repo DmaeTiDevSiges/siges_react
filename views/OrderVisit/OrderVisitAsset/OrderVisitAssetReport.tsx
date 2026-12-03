@@ -432,7 +432,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         showReport: [OVA_PROCESSING.DRAFT, OVA_PROCESSING.REVIEWED, OVA_PROCESSING.REJECTED].includes(processingId as any),
         showRevertDraft: processingId === OVA_PROCESSING.REPORTED && !localEditMode && visitPid === OVA_PROCESSING.DRAFT,
         showReview: processingId === OVA_PROCESSING.REPORTED || processingId === OVA_PROCESSING.REVIEWED || !!localEditMode,
-        showSwap: [2, 3, 4].includes(Number(visitProcessingId)) && !isMoved && asset.isFiled === false,
+        showSwap: ([2, 3, 4].includes(Number(visitProcessingId)) || processingId === OVA_PROCESSING.REVIEWED) && !isMoved && asset.isFiled === false,
         showRemove: Number(visitProcessingId) !== OVA_PROCESSING.APPROVED && (!asset.isFiled || !isMoved),
         showCopyFrom: processingId === OVA_PROCESSING.DRAFT && !isReadOnly && !localEditMode,
         canDisapprove: canView('orders_visits_processing_disapprove'),
