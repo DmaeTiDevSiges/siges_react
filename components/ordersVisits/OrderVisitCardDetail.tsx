@@ -11,7 +11,7 @@ import { UserAvatar } from '../ui/UserAvatar';
 import { formatDateTime } from '../../utils/formatters';
 import { OrderVisitProcessingButton } from './OrderVisitProcessingButton';
 import { Loading } from '../ui/Loading';
-import { getStatusConfig } from '../../utils/formatters';
+import { getStatusConfig, getPriorityColor, getTextColorForBg } from '../../utils/formatters';
 
 
 export interface OrderVisitCardDetailProps {
@@ -59,7 +59,9 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
     hideHeaderActions = false
 }) => {
     // Determining colors
-    const badgeColor = "bg-rose-500"; // Default
+    // Fundo do selo = cor da prioridade da OS (mesmo padrão dos demais cartões de OS/SS).
+    const badgeBg = getPriorityColor(visit.priorityColor || visit.priorityCode);
+    const badgeText = getTextColorForBg(badgeBg);
 
     const { availableUsers, selectedUserId, setSelectedUserId, isAdding, handleAddClick } = useVisitTeamAdd(visit, team, onAddTeamMember);
 
@@ -82,7 +84,8 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
             {/* Top Bar: Masks and Progress */}
             <div className="flex justify-between items-start mb-6">
                 <div
-                    className={`${badgeColor} text-white px-4 py-2 rounded-[16px] shadow-lg flex flex-col min-w-[120px] ${onViewOrder ? 'hover:opacity-90 active:scale-95 transition-all' : ''}`}
+                    style={{ backgroundColor: badgeBg }}
+                    className={`${badgeText} px-4 py-2 rounded-[16px] shadow-lg flex flex-col min-w-[120px] ${onViewOrder ? 'hover:opacity-90 active:scale-95 transition-all' : ''}`}
                 >
                     <span className="text-[22px] font-black leading-none tracking-tight">{visit.ovMask || '??.??.????'}</span>
                     <div className="flex justify-between items-center mt-1">

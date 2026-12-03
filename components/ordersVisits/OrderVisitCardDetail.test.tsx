@@ -270,6 +270,18 @@ describe('OrderVisitCardDetail — botões de ação (visual atual, v1)', () => 
         expect(screen.queryByText('AT')).toBeNull();
     });
 
+    it('o fundo do selo segue a cor da prioridade da OS', () => {
+        renderCard({ visit: visit({ priorityColor: '#10b981', priorityCode: 'UR' }) });
+        const badge = screen.getByText('12.03.2026').closest('div[style]') as HTMLElement;
+        expect(badge.style.backgroundColor).toBe('rgb(16, 185, 129)');
+    });
+
+    it('prioridade só com o código usa a cor padrão do código', () => {
+        renderCard({ visit: visit({ priorityColor: undefined, priorityCode: 'red' }) });
+        const badge = screen.getByText('12.03.2026').closest('div[style]') as HTMLElement;
+        expect(badge.style.backgroundColor).toBe('rgb(244, 63, 94)');
+    });
+
     it('sem tipo e sem prioridade o selo mostra só "OS"', () => {
         renderCard({ visit: visit({ typeCode: undefined, typeSubCode: undefined, priorityCode: undefined }) });
         expect(screen.getByText('OS')).toBeTruthy();
