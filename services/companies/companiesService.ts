@@ -349,14 +349,14 @@ export const companiesService = {
     async getContractAdFactors(contractId: string): Promise<ContractAdFactors> {
         const { data, error } = await supabase
             .from('contracts')
-            .select('discount_services_factor, discount_materials_factor, discount_km_factor')
+            .select('discount_factor_services, discount_factor_materials, discount_factor_km')
             .eq('id', contractId)
             .single();
         if (error) throw error;
         return {
-            services: Number(data.discount_services_factor ?? 1),
-            materials: Number(data.discount_materials_factor ?? 1),
-            km: Number(data.discount_km_factor ?? 1),
+            services: Number(data.discount_factor_services ?? 1),
+            materials: Number(data.discount_factor_materials ?? 1),
+            km: Number(data.discount_factor_km ?? 1),
         };
     },
 
@@ -501,9 +501,9 @@ export const companiesService = {
             default_ov_asset_id: contract.defaultOvAssetId ? parseInt(contract.defaultOvAssetId) : null,
             default_activity_id: contract.defaultActivityId ? parseInt(contract.defaultActivityId) : null,
             is_manual_visit_start_end: contract.isManualVisitStartEnd ?? false,
-            ...(contract.adServicesFactor !== undefined && { discount_services_factor: contract.adServicesFactor }),
-            ...(contract.adMaterialsFactor !== undefined && { discount_materials_factor: contract.adMaterialsFactor }),
-            ...(contract.adKmFactor !== undefined && { discount_km_factor: contract.adKmFactor })
+            ...(contract.adServicesFactor !== undefined && { discount_factor_services: contract.adServicesFactor }),
+            ...(contract.adMaterialsFactor !== undefined && { discount_factor_materials: contract.adMaterialsFactor }),
+            ...(contract.adKmFactor !== undefined && { discount_factor_km: contract.adKmFactor })
         };
 
         const { data, error } = await supabase
@@ -540,9 +540,9 @@ export const companiesService = {
         if (contract.defaultOvAssetId !== undefined) dbData.default_ov_asset_id = contract.defaultOvAssetId ? parseInt(contract.defaultOvAssetId) : null;
         if (contract.defaultActivityId !== undefined) dbData.default_activity_id = contract.defaultActivityId ? parseInt(contract.defaultActivityId) : null;
         if (contract.isManualVisitStartEnd !== undefined) dbData.is_manual_visit_start_end = contract.isManualVisitStartEnd;
-        if (contract.adServicesFactor !== undefined) dbData.discount_services_factor = contract.adServicesFactor;
-        if (contract.adMaterialsFactor !== undefined) dbData.discount_materials_factor = contract.adMaterialsFactor;
-        if (contract.adKmFactor !== undefined) dbData.discount_km_factor = contract.adKmFactor;
+        if (contract.adServicesFactor !== undefined) dbData.discount_factor_services = contract.adServicesFactor;
+        if (contract.adMaterialsFactor !== undefined) dbData.discount_factor_materials = contract.adMaterialsFactor;
+        if (contract.adKmFactor !== undefined) dbData.discount_factor_km = contract.adKmFactor;
 
         const { data, error } = await supabase
             .from('contracts')

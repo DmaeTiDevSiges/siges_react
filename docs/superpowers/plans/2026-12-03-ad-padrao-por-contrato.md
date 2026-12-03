@@ -52,20 +52,20 @@
 - Create: `dev/supabase/migrations/20261222_add_contract_discount_factors.sql`, `..._DOWN.sql`, `..._TESTE.sql`
 
 **Interfaces:**
-- Produces: `contracts.discount_services_factor`, `contracts.discount_materials_factor`, `contracts.discount_km_factor` (`numeric NOT NULL DEFAULT 1`, `CHECK (> 0)`).
+- Produces: `contracts.discount_factor_services`, `contracts.discount_factor_materials`, `contracts.discount_factor_km` (`numeric NOT NULL DEFAULT 1`, `CHECK (> 0)`).
 
 Confira antes as colunas reais no banco vivo (MCP `supabase-ro`; ver `docs/agents/migrations-supabase.md`). Nenhuma view precisa mudar: o app lê os fatores direto de `contracts` (acrescente essa nota ao design no lugar de "atualizando as views").
 
 - [ ] **Step 1: Escrever a migration**, idempotente, nesta ordem:
   1. As três colunas com os CHECKs.
-  2. Valor inicial: `discount_services_factor` recebe o `discount` dos `contracts_services` não excluídos quando `count(DISTINCT COALESCE(discount,1)) = 1` e o valor é `> 0`. Materiais e Km ficam 1. Só executa quando a coluna acaba de ser criada (reexecutar não sobrescreve).
+  2. Valor inicial: `discount_factor_services` recebe o `discount` dos `contracts_services` não excluídos quando `count(DISTINCT COALESCE(discount,1)) = 1` e o valor é `> 0`. Materiais e Km ficam 1. Só executa quando a coluna acaba de ser criada (reexecutar não sobrescreve).
   3. `fc_contracts_services_discount_from_contract()`: `BEFORE INSERT ON contracts_services`, define `NEW.discount` com o fator do contrato e `NEW.value_total := COALESCE(NEW.amount,0) * COALESCE(NEW.value_unit,0) * NEW.discount`.
-  4. `fc_contracts_discount_services_propagate()`: `AFTER UPDATE OF discount_services_factor ON contracts`, só quando `IS DISTINCT FROM`, atualiza `discount` e `value_total` de todos os serviços do contrato.
+  4. `fc_contracts_discount_services_propagate()`: `AFTER UPDATE OF discount_factor_services ON contracts`, só quando `IS DISTINCT FROM`, atualiza `discount` e `value_total` de todos os serviços do contrato.
   5. `fc_block_filed_visit_discount()`: `BEFORE UPDATE ON` `orders_visits_services`, `orders_visits_assets_materials` e `orders_visits_vehicles`; quando `NEW.discount IS DISTINCT FROM OLD.discount` e a visita (`NEW.ov_id`) tem `ov_is_filed`, `RAISE EXCEPTION 'Visita arquivada: o A/D não pode mais ser alterado.'`.
   6. `SELECT` final listando contratos (id, code, valores distintos) cujos serviços têm A/D divergentes.
   - Todas as funções com `SET search_path TO 'public'`.
 - [ ] **Step 2: Escrever o `_DOWN`** removendo gatilhos, funções e colunas.
-- [ ] **Step 3: Escrever o `_TESTE`** (dentro de `BEGIN … ROLLBACK`) que verifica: inserir serviço herda o fator; mudar o fator para `0.9` atualiza `discount = 0.9` e `value_total`; `discount_km_factor = 0` é recusado; alterar `discount` em visita arquivada gera exceção; alterar outra coluna nela não é afetado por este gatilho.
+- [ ] **Step 3: Escrever o `_TESTE`** (dentro de `BEGIN … ROLLBACK`) que verifica: inserir serviço herda o fator; mudar o fator para `0.9` atualiza `discount = 0.9` e `value_total`; `discount_factor_km = 0` é recusado; alterar `discount` em visita arquivada gera exceção; alterar outra coluna nela não é afetado por este gatilho.
 - [ ] **Step 4: Pedir ao usuário** que aplique a migration e o `_TESTE` no SQL Editor e envie a saída, inclusive a lista de contratos divergentes.
 - [ ] **Step 5: Commit** `feat(contratos): migration do A/D padrão por contrato`.
 

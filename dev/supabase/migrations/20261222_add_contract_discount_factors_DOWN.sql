@@ -9,8 +9,8 @@ DROP FUNCTION IF EXISTS public.fc_block_filed_visit_discount();
 DROP FUNCTION IF EXISTS public.fc_contracts_discount_services_propagate();
 DROP FUNCTION IF EXISTS public.fc_contracts_services_discount_from_contract();
 ALTER TABLE public.contracts
-    DROP COLUMN IF EXISTS discount_services_factor,
-    DROP COLUMN IF EXISTS discount_materials_factor,
-    DROP COLUMN IF EXISTS discount_km_factor;
+    DROP COLUMN IF EXISTS discount_factor_services,
+    DROP COLUMN IF EXISTS discount_factor_materials,
+    DROP COLUMN IF EXISTS discount_factor_km;
 NOTIFY pgrst, 'reload schema';
 COMMIT;
