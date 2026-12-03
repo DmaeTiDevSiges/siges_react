@@ -2,8 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { dataService } from '../../services/dataService';
 import { supabase } from '../../services/core/supabase';
 import { useAppNotices } from '../../hooks/useAppNotices';
-import { useClientScope } from '../../hooks/useClientScope';
-import { systemsScopeOption } from '../../utils/clientScope';
 import { pickActivePeriodsAt } from '../../utils/appNoticePeriod';
 import { noticeAppliesToUnitSystemParent, resolveNoticeSystemParentIds } from '../../utils/appNoticeSystemScope';
 import { User, System, UnitType } from '../../types';
@@ -146,10 +144,6 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
     const [filterModal, setFilterModal] = useState<null | 'system' | 'unitType'>(null);
     const [unitTypes, setUnitTypes] = useState<UnitType[]>([]);
 
-    // Escopo de cliente do filtro SISTEMA (Fase 1D): undefined = sem corte
-    // (super admin); lista = clients_ids do departamento do usuário.
-    const { clientIds, scopeReady } = useClientScope();
-    const systemsScope = systemsScopeOption(clientIds);
     const [rawData, setAllData] = useState<any[]>([]);
     // Linhas visíveis: aplica o filtro de tipo de unidade (units.unit_type_parent_id).
     const allData = useMemo(
@@ -283,9 +277,8 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
 
 
     useEffect(() => {
-        if (!scopeReady) return;
         loadSystems();
-    }, [scopeReady]);
+    }, []);
 
     useEffect(() => {
         if (selectedSystemId) {
@@ -340,7 +333,8 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
     }, [selectedSectorName]);
 
     const loadSystems = async () => {
-        const data = await dataService.getSystemsParent(systemsScope);
+        // Mesmas opções do filtro SISTEMA da pesquisa de unidades (sem corte por cliente).
+        const data = await dataService.getSystemsParent();
         setSystems(data);
 
         // If we have a persisted ID but it's not in the list, or if we don't have one, default to first
@@ -350,8 +344,8 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
                 setSelectedSystemId(data[0].id);
             }
         } else if (selectedSystemId) {
-            // Sistema persistido fora do escopo do usuário: limpa a seleção para
-            // não carregar dados de um sistema que não está nas opções.
+            // Sem opções: limpa a seleção persistida para não carregar dados de um
+            // sistema que não está na lista.
             setSelectedSystemId('');
         }
     };
