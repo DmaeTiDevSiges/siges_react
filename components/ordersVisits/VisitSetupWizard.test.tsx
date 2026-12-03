@@ -115,6 +115,12 @@ describe('VisitSetupWizard — passo 2 (transporte)', () => {
         expect(screen.queryByLabelText('Não usei veículo')).toBeNull();
     });
 
+    it('não mostra o texto de instrução no passo do transporte', async () => {
+        renderWizard();
+        await goToStep2();
+        expect(screen.queryByText(/Informe o veículo usado/)).toBeNull();
+    });
+
     it('veículo sem km inicial não confirma', async () => {
         svc.getOrderVisitVehicles.mockResolvedValue([{ id: '9', vehicleId: '5', recorderStart: undefined }]);
         renderWizard();

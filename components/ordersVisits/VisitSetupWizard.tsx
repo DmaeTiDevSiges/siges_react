@@ -122,14 +122,9 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
             <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
                 {/* Conteúdo direto no modal: um cartão aqui dentro parecia um modal sobre outro. */}
                 <div className="mt-4">
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white mb-4">
                         {step === 1 ? 'Confirme a equipe da visita' : 'Confirme o transporte'}
                     </h3>
-                    {step === 2 ? (
-                        <p className="text-xs text-slate-400 mt-1 mb-4">
-                            Informe o veículo usado e o km inicial. A foto do odômetro é opcional.
-                        </p>
-                    ) : <div className="mb-4" />}
 
                     {step === 1 && (
                         <>
