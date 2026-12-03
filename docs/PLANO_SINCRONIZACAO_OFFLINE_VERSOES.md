@@ -1,6 +1,6 @@
 # Sincronização offline: baixar só quando houver alteração
 
-Status: desenho aprovado em 03/12/2026. Entrega 1 com código pronto; migration `20261221` aguardando aplicação e teste no banco.
+Status: desenho aprovado em 03/12/2026. Entrega 1 concluída no código; migration `20261221` aplicada e testada (TESTE OK) em 03/12/2026.
 
 ## Objetivo
 
