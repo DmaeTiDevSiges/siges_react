@@ -1,6 +1,6 @@
 # Leitura no aparelho primeiro (conexão lenta)
 
-Status: desenho aprovado em 03/12/2026. Plano das entregas 1 e 2 em `docs/superpowers/plans/2026-12-03-leitura-aparelho-primeiro.md`.
+Status: desenho aprovado em 03/12/2026. Entregas 1 e 2 com código pronto; falta o teste no aparelho. Plano das entregas 1 e 2 em `docs/superpowers/plans/2026-12-03-leitura-aparelho-primeiro.md`.
 
 ## Intenção
 

@@ -165,3 +165,17 @@ Com a migration `20261221_create_offline_data_versions.sql`, o download automát
 | Cadastro mudou, base ausente ou com 7 dias | base completa |
 
 Sem a migration: base completa a cada 6 h e situação ao reconectar.
+
+## Leitura no aparelho primeiro (conexão lenta)
+
+Vale com o modo offline ativo. Desenho: `superpowers/specs/2026-12-03-leitura-aparelho-primeiro-design.md`.
+
+| Leitura | Com conexão |
+|---|---|
+| Materiais (com fornecedor), veículos (com empresa), ativos de unidade baixada | catálogo do aparelho; servidor se a busca vier vazia ou o catálogo estiver no teto |
+| Ativos sem unidade, unidades e dados vivos da visita | servidor; após 2 s, a cópia do aparelho |
+| Ativos com setor ou escopo de clientes; permissões, gestores, avaliações; cadastros (até a entrega 3) | como antes |
+
+- A resposta atrasada só atualiza o aparelho, e é descartada se houve gravação no intervalo.
+- Depois de uma gravação online que não atualiza a cópia, as cópias anteriores não respondem por prazo.
+- Os downloads leem por `serverData`, sem prazo.
