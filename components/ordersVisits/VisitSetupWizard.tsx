@@ -127,7 +127,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
                     <p className="text-xs text-slate-400 mt-1 mb-4">
                         {step === 1
                             ? 'Remova quem não está na visita e inclua quem foi com você.'
-                            : 'Informe o veículo usado e o km inicial.'}
+                            : 'Informe o veículo usado e o km inicial. A foto do odômetro é opcional.'}
                     </p>
 
                     {step === 1 && (
@@ -184,6 +184,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
                                     visitId={visitId}
                                     isEditable
                                     stacked
+                                    initialPhotoOnly
                                     companyId={visit.providerCompanyId}
                                     onVisitRefresh={() => { vehiclesQuery.refetch(); }}
                                 />

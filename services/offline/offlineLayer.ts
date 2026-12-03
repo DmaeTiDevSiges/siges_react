@@ -154,6 +154,8 @@ export const OFFLINE_WRITE_METHODS = [
     'uploadChecklistImage',
     'removeChecklistImage',
     'saveOrderVisitSignature',
+    'uploadVehicleOdometerPhoto',
+    'removeVehicleOdometerPhoto',
     'deleteOrderVisitSignature',
     // E — fluxo
     'reportedOrderVisitAsset',

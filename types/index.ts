@@ -1296,6 +1296,12 @@ export interface OrderVisitVehicle {
   // excluído do total produtivo da visita (extraível no financeiro).
   costType?: 'odometer' | 'rental' | 'variable' | 'rate' | 'idle';
 
+  // Fotos do odômetro (comprovação da leitura de Km inicial e final)
+  odometerStartImgPath?: string | null;
+  odometerStartImgName?: string | null;
+  odometerEndImgPath?: string | null;
+  odometerEndImgName?: string | null;
+
   // UI Helpers
   description?: string;
   plates?: string;

@@ -9,6 +9,7 @@ import { ButtonDelete } from '../../../components/ui/ButtonDelete';
 import { ButtonNew } from '../../../components/ui/ButtonNew';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { AlertModal } from '../../../components/ui/AlertModal';
+import { OdometerPhotoField } from '../../../components/vehicles/OdometerPhotoField';
 import { needsKmConfirmation } from '../../../utils/vehicleKm';
 import { toast } from 'sonner';
 import { Loading } from '../../../components/ui/Loading';
@@ -23,7 +24,12 @@ interface OrderVisitVehiclesListProps {
     onVisitRefresh?: () => void;
     /** Dentro de um modal/coluna estreita: tudo empilhado, a busca na largura toda e o resultado abaixo. */
     stacked?: boolean;
+    /** Abertura da visita: ainda não há leitura final, então só a foto inicial é oferecida. */
+    initialPhotoOnly?: boolean;
 }
+
+/** Leitura do Km pela foto só faz sentido para veículo medido em Km (não horímetro). */
+const isKmUnit = (unit?: string | null): boolean => !unit || unit.trim().toUpperCase() === 'KM';
 
 /** Linhas geradas pela apuração mensal (nunca editáveis/removíveis aqui):
  *  'rental' (aluguel), 'variable' (despesas) e 'rate' (a linha de Km
@@ -44,7 +50,8 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     isEditable = true,
     companyId,
     onVisitRefresh,
-    stacked = false
+    stacked = false,
+    initialPhotoOnly = false
 }) => {
     const [visitVehicles, setVisitVehicles] = useState<OrderVisitVehicle[]>([]);
     const [loading, setLoading] = useState(true);
@@ -262,6 +269,11 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         if (!kmConfirm) return;
         restoreKm(kmConfirm.id, kmConfirm.type);
         setKmConfirm(null);
+    };
+
+    const setOdometerPhoto = (id: string, type: KmType, path: string | null, name: string | null) => {
+        const prefix = type === 'initial' ? 'odometerStart' : 'odometerEnd';
+        setVisitVehicles(prev => prev.map(v => v.id === id ? { ...v, [`${prefix}ImgPath`]: path, [`${prefix}ImgName`]: name } : v));
     };
 
     const handleUpdateKm = async (visitVehicleId: string, type: KmType, value: string, confirmed = false) => {
@@ -512,6 +524,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                     <span className="text-lg font-bold text-slate-700 dark:text-white">
                                         {vv.recorderStart != null ? vv.recorderStart.toLocaleString('pt-BR') : '—'}
                                     </span>
+                                    <OdometerPhotoField visitVehicleId={vv.id} type="initial" path={vv.odometerStartImgPath} name={vv.odometerStartImgName} />
                                 </div>
 
                                 <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
@@ -521,6 +534,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                     <span className="text-lg font-bold text-slate-700 dark:text-white">
                                         {vv.recorderEnd != null ? vv.recorderEnd.toLocaleString('pt-BR') : '—'}
                                     </span>
+                                    <OdometerPhotoField visitVehicleId={vv.id} type="final" path={vv.odometerEndImgPath} name={vv.odometerEndImgName} />
                                 </div>
                             </div>
                         ) : (
@@ -561,6 +575,16 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                         Último Km final registrado (lançamento anterior): <span className="font-bold">{lastOdometers[vv.id]!.toLocaleString('pt-BR')}</span> — informe um valor igual ou maior.
                                     </p>
                                 )}
+                                <OdometerPhotoField
+                                    visitVehicleId={vv.id}
+                                    type="initial"
+                                    path={vv.odometerStartImgPath}
+                                    name={vv.odometerStartImgName}
+                                    isEditable={isEditable}
+                                    onChange={(path, name) => setOdometerPhoto(vv.id, 'initial', path, name)}
+                                    currentKm={savedKmRef.current[vv.id]?.initial}
+                                    onUseKm={isKmUnit(vv.unit) ? km => handleUpdateKm(vv.id, 'initial', String(km)) : undefined}
+                                />
                             </div>
 
                             <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
@@ -588,6 +612,18 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                     />
                                     <span className="text-xs font-bold text-slate-400 absolute right-0 top-1.5 pointer-events-none">{vv.unit || 'KM'}</span>
                                 </div>
+                                {!initialPhotoOnly && (
+                                    <OdometerPhotoField
+                                        visitVehicleId={vv.id}
+                                        type="final"
+                                        path={vv.odometerEndImgPath}
+                                        name={vv.odometerEndImgName}
+                                        isEditable={isEditable}
+                                        onChange={(path, name) => setOdometerPhoto(vv.id, 'final', path, name)}
+                                        currentKm={savedKmRef.current[vv.id]?.final}
+                                        onUseKm={isKmUnit(vv.unit) ? km => handleUpdateKm(vv.id, 'final', String(km)) : undefined}
+                                    />
+                                )}
                             </div>
                         </div>
                         )}

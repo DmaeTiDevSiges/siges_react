@@ -131,3 +131,24 @@ describe('OrderVisitVehiclesList - modo empilhado (dentro de modal)', () => {
         expect(container.querySelector('.lg\\:grid')).not.toBeNull();
     });
 });
+
+describe('OrderVisitVehiclesList - foto do odômetro', () => {
+    beforeEach(() => {
+        svc.getOrderVisitVehicles.mockResolvedValue([{ id: '10', vehicleId: '5', plates: 'ABC1D23' }]);
+        svc.getRentalContracts.mockResolvedValue([]);
+        svc.getPreviousVehicleOdometer.mockResolvedValue(null);
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+    });
+
+    it('oferece a foto inicial e a final', async () => {
+        render(<OrderVisitVehiclesList visitId="1" />);
+        expect(await screen.findByRole('button', { name: 'Anexar foto do odômetro inicial' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Anexar foto do odômetro final' })).toBeTruthy();
+    });
+
+    it('na abertura da visita oferece só a foto inicial', async () => {
+        render(<OrderVisitVehiclesList visitId="1" initialPhotoOnly />);
+        expect(await screen.findByRole('button', { name: 'Anexar foto do odômetro inicial' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Anexar foto do odômetro final' })).toBeNull();
+    });
+});

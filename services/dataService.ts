@@ -1637,6 +1637,10 @@ export const dataService = {
      */
     changeOrderVisitAsset: (...args: Parameters<typeof visitsService.changeOrderVisitAsset>): ReturnType<typeof visitsService.changeOrderVisitAsset> => visitsService.changeOrderVisitAsset(...args),
 
+    uploadVehicleOdometerPhoto: (...args: Parameters<typeof visitsService.uploadVehicleOdometerPhoto>): ReturnType<typeof visitsService.uploadVehicleOdometerPhoto> => visitsService.uploadVehicleOdometerPhoto(...args),
+
+    removeVehicleOdometerPhoto: (...args: Parameters<typeof visitsService.removeVehicleOdometerPhoto>): ReturnType<typeof visitsService.removeVehicleOdometerPhoto> => visitsService.removeVehicleOdometerPhoto(...args),
+
     updateVehicleKm: (...args: Parameters<typeof visitsService.updateVehicleKm>): ReturnType<typeof visitsService.updateVehicleKm> => visitsService.updateVehicleKm(...args),
 
     // -------------------------------------------------------------------------

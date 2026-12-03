@@ -1,7 +1,7 @@
 import { getBrazilTime } from '../../utils/dateUtils';
 import { checklistFileName, checklistFolderPath } from '../core/checklistPaths';
 import { patchCachedRead, patchCachedReadsOf } from './readCache';
-import { checklistKey, mergeChecklistItem, patchList, sameId, str, type OfflineOpSpec } from './offlineOps';
+import { checklistKey, mergeChecklistItem, patchList, sameId, str, visitOfListItem, type OfflineOpSpec } from './offlineOps';
 import { compressForOffline, dataUrlToBlob, deleteOfflineFile, extForMime, saveOfflineFile } from './offlineFiles';
 import { getLocalOfflineFileUrl } from './offlineFileUrls';
 
@@ -38,6 +38,19 @@ const patchOvaPhotos = async (
     const apply = (list: any[] | null | undefined) => patchList(list, ovaId, mutate);
     if (updated?.ovId) await patchCachedRead<any[]>(store, 'getOrderVisitAssets', [String(updated.ovId)], apply);
     else await patchCachedReadsOf<any[]>(store, 'getOrderVisitAssets', apply);
+};
+
+const odometerFields = (type: string) =>
+    type === 'initial'
+        ? { path: 'odometerStartImgPath', name: 'odometerStartImgName' }
+        : { path: 'odometerEndImgPath', name: 'odometerEndImgName' };
+
+const patchVisitVehicle = async (
+    store: Parameters<typeof patchCachedRead>[0],
+    id: string,
+    patch: Record<string, unknown>,
+) => {
+    await patchCachedReadsOf<any[]>(store, 'getOrderVisitVehicles', list => patchList(list, id, v => ({ ...v, ...patch })));
 };
 
 const signatureFields = (type: string) =>
@@ -151,6 +164,42 @@ export const OFFLINE_FILE_OPS: Record<string, OfflineOpSpec> = {
             await patchCachedRead<any[]>(ctx.store, 'getMaintenanceChecklistItemsByVisit', [ovaId], drop);
             await deleteOfflineFile(fileName);
             return result ?? null;
+        },
+    },
+
+    // uploadVehicleOdometerPhoto(visitVehicleId, type, file, onProgress?, options?) → { path, filename }
+    uploadVehicleOdometerPhoto: {
+        visitId: a => visitOfListItem('getOrderVisitVehicles', a[0]),
+        entityKey: a => `vehicle:${str(a[0])}:odometer:${str(a[1])}`,
+        // Veículo incluído sem internet: "tmp:<uuid>" vira o id real no envio.
+        tmpIdTable: 'orders_visits_vehicles',
+        skipLocalOnOnline: true,
+        prepareArgs: async a => {
+            const [id, type, file] = [str(a[0]), str(a[1]), a[2] as Blob];
+            const { blob, ext } = await compressForOffline(file);
+            const fileName = `odometer_${type === 'initial' ? 'start' : 'end'}_${Date.now()}_${rand()}.${ext}`;
+            const { ref } = await saveOfflineFile(fileName, blob, 'file');
+            return [id, type, ref, null, { fileName }];
+        },
+        applyLocal: async (ctx, a) => {
+            const [id, type, fileName] = [str(a[0]), str(a[1]), str(a[4]?.fileName)];
+            const f = odometerFields(type);
+            await patchVisitVehicle(ctx.store, id, { [f.path]: '', [f.name]: fileName });
+            return { path: '', filename: fileName };
+        },
+    },
+
+    // removeVehicleOdometerPhoto(visitVehicleId, type)
+    removeVehicleOdometerPhoto: {
+        visitId: a => visitOfListItem('getOrderVisitVehicles', a[0]),
+        entityKey: a => `vehicle:${str(a[0])}:odometer:${str(a[1])}`,
+        tmpIdTable: 'orders_visits_vehicles',
+        // Anula a foto que nem subiu; a remoção ainda vai (pode haver uma anterior no servidor).
+        cancelsPending: (a, p) =>
+            p.method === 'uploadVehicleOdometerPhoto' && sameId(p.args[0], a[0]) && str(p.args[1]) === str(a[1]),
+        applyLocal: async (ctx, a) => {
+            const f = odometerFields(str(a[1]));
+            await patchVisitVehicle(ctx.store, str(a[0]), { [f.path]: null, [f.name]: null });
         },
     },
 

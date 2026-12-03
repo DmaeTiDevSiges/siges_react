@@ -146,3 +146,23 @@ describe('assinatura', () => {
         expect(spec.cancelsPending!(['500', 'leader'], { method: 'saveOrderVisitSignature', args: ['500', 'requester'] })).toBe(false);
     });
 });
+
+describe('foto do odômetro', () => {
+    it('salva no aparelho, aparece no veículo em cache e a remoção anula o envio pendente', async () => {
+        const store = createMemoryStore();
+        await put(store, 'getOrderVisitVehicles', ['500'], [{ id: '9' }]);
+        const op = OFFLINE_FILE_OPS.uploadVehicleOdometerPhoto;
+        const args = await op.prepareArgs!(['9', 'initial', { big: true }]);
+        const fileName = args[4].fileName as string;
+        expect(fileName).toMatch(/^odometer_start_\d+_[a-z0-9]+\.webp$/);
+        expect(args[2]).toMatchObject({ __offlineFile: true, name: fileName });
+
+        await op.applyLocal(ctxOf(store), args);
+        expect(await read(store, 'getOrderVisitVehicles', ['500'])).toEqual([{ id: '9', odometerStartImgPath: '', odometerStartImgName: fileName }]);
+
+        const remove = OFFLINE_FILE_OPS.removeVehicleOdometerPhoto;
+        const pending = { method: 'uploadVehicleOdometerPhoto', args };
+        expect(remove.cancelsPending!(['9', 'initial'], pending as any)).toBe(true);
+        expect(remove.cancelsPending!(['9', 'final'], pending as any)).toBe(false);
+    });
+});

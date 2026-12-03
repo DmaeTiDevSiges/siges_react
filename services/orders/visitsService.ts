@@ -62,6 +62,12 @@ async function selectInBatches<T = any>(
 const toCompanyJobId = (value: unknown): string | null | undefined =>
     value === undefined ? undefined : value === null ? null : String(value);
 
+/** Apaga a imagem original e as variantes (thumb/medium) no R2. */
+const deleteImageWithVariants = async (path: string): Promise<void> => {
+    const { addVariantToPath } = await import('../media/imageUtils');
+    await r2Service.deleteFiles([path, addVariantToPath(path, 'thumb'), addVariantToPath(path, 'medium')]);
+};
+
 export const visitsService = {
 
     // -------------------------------------------------------------------------
@@ -1449,6 +1455,10 @@ export const visitsService = {
                 createdUserId: item.created_user_id?.toString(),
                 createdAt: item.created_at,
                 costType,
+                odometerStartImgPath: item.odometer_start_img_path,
+                odometerStartImgName: item.odometer_start_img_name,
+                odometerEndImgPath: item.odometer_end_img_path,
+                odometerEndImgName: item.odometer_end_img_name,
                 // Dados do veículo vêm diretamente da view
                 description: item.vehicle_description,
                 plates: item.vehicle_plates,
@@ -1482,7 +1492,11 @@ export const visitsService = {
                     ? {
                         ...vehicle,
                         recorderStart: odometerLine.recorderStart,
-                        recorderEnd: odometerLine.recorderEnd
+                        recorderEnd: odometerLine.recorderEnd,
+                        odometerStartImgPath: odometerLine.odometerStartImgPath,
+                        odometerStartImgName: odometerLine.odometerStartImgName,
+                        odometerEndImgPath: odometerLine.odometerEndImgPath,
+                        odometerEndImgName: odometerLine.odometerEndImgName
                     }
                     : vehicle;
             });
@@ -2643,15 +2657,24 @@ export const visitsService = {
     // -------------------------------------------------------------------------
 
     async removeVehicleFromOrderVisit(visitVehicleId: string): Promise<void> {
-        const { error } = await supabase
+        // select() devolve a linha apagada, com os nomes das fotos do odômetro
+        const { data: removed, error } = await supabase
             .from('orders_visits_vehicles')
             .delete()
-            .eq('id', visitVehicleId);
+            .eq('id', visitVehicleId)
+            .select();
 
         if (error) {
             console.error('Error removing vehicle from visit:', error);
             throw error;
         }
+
+        // Fotos só depois da exclusão confirmada; falha no R2 não desfaz a remoção
+        const photos: string[] = (removed || []).flatMap((row: any) => ['odometer_start', 'odometer_end']
+            .filter(prefix => row[`${prefix}_img_name`])
+            .map(prefix => `${row[`${prefix}_img_path`]}/${row[`${prefix}_img_name`]}`));
+        await Promise.all(photos.map(path => deleteImageWithVariants(path)
+            .catch((e: unknown) => console.warn('Não foi possível excluir a foto do odômetro:', e))));
     },
 
     /**
@@ -2777,6 +2800,78 @@ export const visitsService = {
             }
 
             throw error;
+        }
+    },
+
+    async uploadVehicleOdometerPhoto(
+        visitVehicleId: string,
+        type: 'initial' | 'final',
+        file: File | Blob,
+        onProgress?: ((progress: number) => void) | null,
+        options?: { /** nome definido no aparelho (fila offline) */ fileName?: string },
+    ): Promise<{ path: string; filename: string }> {
+        const prefix = type === 'initial' ? 'odometer_start' : 'odometer_end';
+        const pathColumn = `${prefix}_img_path`;
+        const nameColumn = `${prefix}_img_name`;
+
+        const { data: current, error: fetchError } = await supabase
+            .from('orders_visits_vehicles')
+            .select(`vehicle_id, ${pathColumn}, ${nameColumn}`)
+            .eq('id', parseInt(visitVehicleId))
+            .single();
+        if (fetchError || !current) throw fetchError || new Error('Veículo da visita não encontrado');
+        const row = current as any;
+
+        const { data: vehicle, error: vehicleError } = await supabase
+            .from('vehicles')
+            .select('company_id')
+            .eq('id', row.vehicle_id)
+            .single();
+        if (vehicleError || !(vehicle as any)?.company_id) throw vehicleError || new Error('Empresa do veículo não encontrada');
+
+        // O Worker de arquivos só aceita áreas conhecidas (companies/<id>/…)
+        const folderPath = `companies/${(vehicle as any).company_id}/vehicles/${row.vehicle_id}/odometer`;
+        const fileName = options?.fileName
+            || `${prefix}_${visitVehicleId}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.webp`;
+        const uploaded = await r2Service.uploadImageWithVariants(file, `${folderPath}/${fileName}`, onProgress || undefined);
+
+        const { error } = await supabase
+            .from('orders_visits_vehicles')
+            .update({ [pathColumn]: folderPath, [nameColumn]: uploaded.filename, updated_at: new Date().toISOString() })
+            .eq('id', parseInt(visitVehicleId));
+        if (error) throw error;
+
+        // Foto substituída: apaga a anterior só depois de gravar a nova
+        if (row[nameColumn] && row[nameColumn] !== uploaded.filename) {
+            await deleteImageWithVariants(`${row[pathColumn]}/${row[nameColumn]}`)
+                .catch((e: unknown) => console.warn('Não foi possível excluir a foto anterior do odômetro:', e));
+        }
+
+        return { path: folderPath, filename: uploaded.filename };
+    },
+
+    async removeVehicleOdometerPhoto(visitVehicleId: string, type: 'initial' | 'final'): Promise<void> {
+        const prefix = type === 'initial' ? 'odometer_start' : 'odometer_end';
+        const pathColumn = `${prefix}_img_path`;
+        const nameColumn = `${prefix}_img_name`;
+
+        const { data: current, error: fetchError } = await supabase
+            .from('orders_visits_vehicles')
+            .select(`${pathColumn}, ${nameColumn}`)
+            .eq('id', parseInt(visitVehicleId))
+            .single();
+        if (fetchError || !current) throw fetchError || new Error('Veículo da visita não encontrado');
+        const row = current as any;
+
+        const { error } = await supabase
+            .from('orders_visits_vehicles')
+            .update({ [pathColumn]: null, [nameColumn]: null, updated_at: new Date().toISOString() })
+            .eq('id', parseInt(visitVehicleId));
+        if (error) throw error;
+
+        if (row[nameColumn]) {
+            await deleteImageWithVariants(`${row[pathColumn]}/${row[nameColumn]}`)
+                .catch((e: unknown) => console.warn('Não foi possível excluir a foto do odômetro:', e));
         }
     },
 
