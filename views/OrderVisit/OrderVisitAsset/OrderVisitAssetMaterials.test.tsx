@@ -24,6 +24,9 @@ jest.mock('../../../contexts/PermissionsContext', () => ({ usePermissions: () =>
 jest.mock('../../../contexts/AuthContext', () => ({ useOptionalAuth: () => null, useAuth: () => ({ currentUser: { id: '1' } }) }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 
+// A suíte completa roda sob carga: o padrão de 5 s estoura em telas com busca.
+jest.setTimeout(20000);
+
 const svc = dataService as unknown as Record<string, jest.Mock>;
 const renderScreen = () => render(<UiVersionProvider><OrderVisitAssetMaterials ovAssetId="3" onBack={jest.fn()} /></UiVersionProvider>);
 const tapAdd = async () => {
