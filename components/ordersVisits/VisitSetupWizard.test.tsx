@@ -121,6 +121,12 @@ describe('VisitSetupWizard — passo 2 (transporte)', () => {
         expect(screen.queryByText(/Informe o veículo usado/)).toBeNull();
     });
 
+    it('não mostra o título "Confirme o transporte"', async () => {
+        renderWizard();
+        await goToStep2();
+        expect(screen.queryByRole('heading', { name: 'Confirme o transporte' })).toBeNull();
+    });
+
     it('veículo sem km inicial não confirma', async () => {
         svc.getOrderVisitVehicles.mockResolvedValue([{ id: '9', vehicleId: '5', recorderStart: undefined }]);
         renderWizard();
