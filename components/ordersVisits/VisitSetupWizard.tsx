@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
@@ -40,29 +40,44 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
         queryKey: ['visit-setup-vehicles', visitId],
         queryFn: () => dataService.getOrderVisitVehicles(visitId),
     });
-    const team = teamQuery.data || [];
+    // Quem está sendo excluído some na hora; o servidor responde depois.
+    const [removing, setRemoving] = useState<string[]>([]);
+    // Referência estável: o useVisitTeamAdd recarrega os usuários sempre que a equipe muda.
+    const team = useMemo(
+        () => (teamQuery.data || []).filter(m => !removing.includes(String(m.userId))),
+        [teamQuery.data, removing],
+    );
     // Só as linhas de Km contam: rateio/aluguel e ociosidade não têm km inicial nem se removem aqui.
     const vehicles = (vehiclesQuery.data || []).filter(v => !v.costType || v.costType === 'odometer');
 
+    const refreshTeam = useCallback(
+        () => queryClient.invalidateQueries({ queryKey: ['visit-setup-team', visitId] }),
+        [queryClient, visitId],
+    );
+
     const handleRemove = async (userId: string) => {
+        setRemoving(list => [...list, String(userId)]);
         try {
             await dataService.removeTeamMember(visitId, userId);
-            await queryClient.invalidateQueries({ queryKey: ['visit-setup-team', visitId] });
+            await refreshTeam();
         } catch (e) {
             console.error(e);
             toast.error('Erro ao remover membro');
+        } finally {
+            setRemoving(list => list.filter(id => id !== String(userId)));
         }
     };
 
-    const handleAdd = async (userId: string) => {
+    // Estável pelo mesmo motivo da equipe: recriado a cada render, o hook entraria em laço.
+    const handleAdd = useCallback(async (userId: string) => {
         try {
             await dataService.addTeamMember(visitId, userId);
-            await queryClient.invalidateQueries({ queryKey: ['visit-setup-team', visitId] });
+            await refreshTeam();
         } catch (e) {
             console.error(e);
             toast.error(e instanceof Error ? e.message : 'Erro ao adicionar membro');
         }
-    };
+    }, [visitId, refreshTeam]);
 
     const { availableUsers, selectedUserId, setSelectedUserId, isAdding, handleAddClick } =
         useVisitTeamAdd(visit as OrderVisit, team, handleAdd);
@@ -206,7 +221,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
                             Próximo<span className="material-symbols-outlined ml-1 text-base" aria-hidden="true">arrow_forward</span>
                         </Button>
                     ) : (
-                        <Button type="button" fullWidth disabled={!transportOk || confirming} onClick={handleConfirm}>
+                        <Button type="button" fullWidth disabled={!transportOk || confirming || removing.length > 0} onClick={handleConfirm}>
                             Confirmar e entrar
                         </Button>
                     )}

@@ -88,6 +88,29 @@ describe('VisitSetupWizard — passo 1 (equipe)', () => {
         expect(screen.queryByText(/Remova quem não está na visita/)).toBeNull();
     });
 
+    it('não fica recarregando os usuários disponíveis em laço', async () => {
+        renderWizard();
+        await screen.findByText('Messias');
+        await new Promise(r => setTimeout(r, 150));
+        expect(svc.getUsers.mock.calls.length).toBeLessThanOrEqual(2);
+    });
+
+    it('o membro excluído some na hora, sem esperar o servidor', async () => {
+        svc.removeTeamMember.mockReturnValue(new Promise(() => {}));
+        renderWizard();
+        await screen.findByText('Messias');
+        fireEvent.click(screen.getByRole('button', { name: 'Remover membro da equipe' }));
+        expect(screen.queryByText('Messias')).toBeNull();
+    });
+
+    it('se a exclusão falhar, o membro volta para a lista', async () => {
+        svc.removeTeamMember.mockRejectedValue(new Error('falhou'));
+        renderWizard();
+        await screen.findByText('Messias');
+        fireEvent.click(screen.getByRole('button', { name: 'Remover membro da equipe' }));
+        await screen.findByText('Messias');
+    });
+
     it('é um modal que não fecha: sem Fechar/Cancelar/Sair, e Esc ou clique fora não saem', async () => {
         renderWizard();
         await screen.findByText('Messias');
