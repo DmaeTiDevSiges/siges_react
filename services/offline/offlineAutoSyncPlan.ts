@@ -10,6 +10,8 @@
  * alteração ou exclusão) ou passou do prazo de segurança (maxAgeMs).
  */
 
+import type { AvailabilityVersions } from './availabilitySyncPlan';
+
 export interface OpenOrderRef {
     id: string;
     unitId: string | null;
@@ -47,6 +49,8 @@ export interface AutoSyncSaved {
     unitSearchAt?: number;
     /** Último download completo da base de disponibilidade. */
     availabilityAt?: number;
+    /** Versões da base de disponibilidade no aparelho (20261221). */
+    availabilityVersions?: AvailabilityVersions;
     versions: {
         units: Record<string, string>;
         assetTypes: Record<string, string>;

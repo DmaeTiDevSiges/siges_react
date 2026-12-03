@@ -8,7 +8,7 @@ import { getOfflineStore, isOfflineSupported, isOnline } from './offlineConfig';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { prepareFieldPackage } from './fieldPackageService';
 import { getOfflineSyncState, hasUnsentForScope, subscribeOfflineSync } from './offlineSync';
-import { downloadMaterialsCatalog, downloadUnitAssets, downloadVehiclesCatalog, removeCatalog, unitAssetsCatalogKey, downloadUnitSearchBase, downloadAvailabilityBase, downloadReferenceData } from './offlineCatalogDownload';
+import { downloadMaterialsCatalog, downloadUnitAssets, downloadVehiclesCatalog, removeCatalog, unitAssetsCatalogKey, downloadUnitSearchBase, syncAvailability, downloadReferenceData } from './offlineCatalogDownload';
 import {
     assetTypesToFetch,
     emptyAutoSyncSaved,
@@ -216,13 +216,8 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
             saved.unitSearchAt = Date.now();
         });
     }
-    const availabilityDue = saved.availabilityAt === undefined || now - saved.availabilityAt >= USERS_MAX_AGE_MS;
-    if (availabilityDue || trigger === 'reconnect') {
-        tasks.push(async () => {
-            await downloadAvailabilityBase(!availabilityDue);
-            if (availabilityDue) saved.availabilityAt = Date.now();
-        });
-    }
+    // Disponibilidade: baixa só o que mudou (versões 20261221).
+    tasks.push(() => syncAvailability(saved, trigger === 'reconnect'));
     tasks.push(
         async () => {
             await downloadMaterialsCatalog(companyId, plan.materialsChanged ? 0 : maxAge);

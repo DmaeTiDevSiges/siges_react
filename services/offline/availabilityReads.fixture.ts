@@ -7,6 +7,7 @@ const base = () => ({
 });
 
 export const server = {
+    getOfflineDataVersions: jest.fn(async (_groups: string[]) => ({ supported: false, groups: {} as Record<string, Record<string, string>> })),
     getUnitAvailabilityBase: jest.fn(async () => base()),
     getUnitAvailabilityStatus: jest.fn(async () => { const b = base(); return { tagViews: b.tagViews, nodes: b.nodes, links: b.links }; }),
     getUnitById: jest.fn(async () => null),

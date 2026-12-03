@@ -1,9 +1,11 @@
 import { dataService } from '../dataService';
-import { getOfflineStore } from './offlineConfig';
+import { getOfflineStore, isOnline } from './offlineConfig';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { materialsCatalogKey, vehiclesCatalogKey } from './offlineFlowOps';
 import { MATERIALS_CATALOG_LIMIT, VEHICLES_CATALOG_LIMIT } from './offlineCatalog';
 import { readAvailabilityBase, saveAvailabilityBase } from './availabilityStore';
+import { planAvailability, toAvailabilityVersions, type AvailabilityVersions } from './availabilitySyncPlan';
+import { refreshUnitOnDevice } from './unitStatusRefresh';
 
 /**
  * Download dos catálogos usados sem internet (busca local), com a data do
@@ -106,16 +108,72 @@ const STATUS_MIN_INTERVAL_MS = 30 * 60 * 1000;
 /**
  * Base das telas de unidade e disponibilidade (todas as unidades e setores).
  * `statusOnly`: atualiza só a situação dos setores, mantendo o restante.
+ * `force`: baixa a situação mesmo que tenha sido baixada há pouco.
  */
-export const downloadAvailabilityBase = async (statusOnly = false): Promise<void> => {
+export const downloadAvailabilityBase = async (statusOnly = false, force = false): Promise<void> => {
     const current = statusOnly ? await readAvailabilityBase() : null;
     // Reconexões seguidas (sinal oscilando) não baixam tudo de novo.
-    if (current?.statusAt && Date.now() - current.statusAt < STATUS_MIN_INTERVAL_MS) return;
+    if (!force && current?.statusAt && Date.now() - current.statusAt < STATUS_MIN_INTERVAL_MS) return;
     const base = current
         ? { ...current, ...(await dataService.getUnitAvailabilityStatus()) }
         : await dataService.getUnitAvailabilityBase();
     if (!base.nodes?.length || !base.units?.length) throw new Error('Dados de disponibilidade não baixados');
     await saveAvailabilityBase({ ...base, statusAt: Date.now() });
+};
+
+const readAvailabilityVersions = async (): Promise<AvailabilityVersions | null> => {
+    try {
+        return toAvailabilityVersions(await dataService.getOfflineDataVersions(['disp_cadastros', 'disp_unidade']));
+    } catch (e) {
+        console.warn('[offline] versões da disponibilidade indisponíveis:', e);
+        return null;
+    }
+};
+
+/**
+ * Baixa o que mudou na disponibilidade e atualiza `saved`. As versões são lidas
+ * antes do download: o que mudar durante ele é baixado na rodada seguinte.
+ */
+export const syncAvailability = async (
+    saved: { availabilityAt?: number; availabilityVersions?: AvailabilityVersions },
+    reconnect: boolean,
+): Promise<void> => {
+    const remote = await readAvailabilityVersions();
+    const plan = planAvailability({
+        hasBase: !!(await readAvailabilityBase()),
+        savedAt: saved.availabilityAt,
+        saved: saved.availabilityVersions,
+        remote,
+        now: Date.now(),
+        reconnect,
+    });
+
+    if (plan.action === 'none') return;
+    if (plan.action === 'full') {
+        await downloadAvailabilityBase();
+        saved.availabilityAt = Date.now();
+        saved.availabilityVersions = remote ?? undefined;
+        return;
+    }
+
+    const allStatus = async () => {
+        await downloadAvailabilityBase(true, !!remote);
+        // Só as unidades: os cadastros e a data da base completa não mudam aqui.
+        if (remote && saved.availabilityVersions) saved.availabilityVersions = { ...saved.availabilityVersions, units: remote.units };
+    };
+    if (plan.action === 'status') return allStatus();
+
+    const units = { ...saved.availabilityVersions!.units };
+    let missed = false;
+    for (const id of plan.unitIds) {
+        if (!(await refreshUnitOnDevice(id))) missed = true;
+        else if (remote!.units[id] === undefined) delete units[id];
+        else units[id] = remote!.units[id];
+    }
+    saved.availabilityVersions = { ...saved.availabilityVersions!, units };
+    if (!missed) return;
+    if (!isOnline()) throw new Error('Situação de unidades não baixada');
+    await allStatus();
 };
 
 /**

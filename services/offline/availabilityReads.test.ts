@@ -20,7 +20,7 @@ jest.mock('sonner', () => ({ toast: { warning: jest.fn(), info: jest.fn(), error
 jest.mock('../dataService', () => ({ dataService: require('./availabilityReads.fixture').api }));
 
 import { installOfflineLayer } from './offlineLayer';
-import { downloadAvailabilityBase } from './offlineCatalogDownload';
+import { downloadAvailabilityBase, syncAvailability } from './offlineCatalogDownload';
 import { api, server } from './availabilityReads.fixture';
 
 installOfflineLayer(api);
@@ -148,5 +148,67 @@ describe('disponibilidade sem internet', () => {
         await downloadAvailabilityBase(true);
         jest.useRealTimers();
         expect(server.getUnitAvailabilityStatus).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('download da disponibilidade por versão', () => {
+    const original = server.getUnitAvailabilityStatus.getMockImplementation()!;
+    const versions = (unit: string) => ({ supported: true, groups: { disp_cadastros: { '0': '1' }, disp_unidade: { '13': unit } } });
+    const saved = () => ({ availabilityAt: Date.now(), availabilityVersions: { cadastros: '1', units: { '13': '1' } as Record<string, string> } });
+
+    beforeEach(() => {
+        mockState.online = true;
+        server.getUnitAvailabilityStatus.mockReset().mockImplementation(original);
+        server.getUnitAvailabilityBase.mockClear();
+        server.getOfflineDataVersions.mockReset().mockResolvedValue(versions('2'));
+    });
+
+    it('sem mudança não baixa nada', async () => {
+        server.getOfflineDataVersions.mockResolvedValue(versions('1'));
+        await syncAvailability(saved(), true);
+        expect(server.getUnitAvailabilityBase).not.toHaveBeenCalled();
+        expect(server.getUnitAvailabilityStatus).not.toHaveBeenCalled();
+    });
+
+    it('unidade alterada: baixa só ela', async () => {
+        const state = saved();
+        await syncAvailability(state, false);
+        expect(server.getUnitAvailabilityStatus.mock.calls).toEqual([['13']]);
+        expect(state.availabilityVersions.units['13']).toBe('2');
+        expect(server.getUnitAvailabilityBase).not.toHaveBeenCalled();
+    });
+
+    it('guarda a versão lida antes do download', async () => {
+        const state = saved();
+        server.getUnitAvailabilityStatus.mockImplementation(async (...args: any[]) => {
+            server.getOfflineDataVersions.mockResolvedValue(versions('3'));
+            return (original as any)(...args);
+        });
+        await syncAvailability(state, false);
+        expect(state.availabilityVersions.units['13']).toBe('2');
+    });
+
+    it('falha na unidade não grava a versão', async () => {
+        const state = saved();
+        server.getUnitAvailabilityStatus.mockRejectedValue(new Error('falhou'));
+        await expect(syncAvailability(state, false)).rejects.toThrow();
+        expect(state.availabilityVersions.units['13']).toBe('1');
+    });
+
+    it('unidade sem resposta cai na situação completa', async () => {
+        const state = saved();
+        server.getUnitAvailabilityStatus.mockImplementation(async (...args: any[]) =>
+            args[0] === '13' ? { tagViews: [], nodes: [], links: [] } : (original as any)());
+        await syncAvailability(state, false);
+        expect(server.getUnitAvailabilityStatus.mock.calls.some((c: any[]) => c[0] === undefined)).toBe(true);
+        expect(state.availabilityVersions.units['13']).toBe('2');
+    });
+
+    it('sem a migration mantém o prazo de 6 h', async () => {
+        server.getOfflineDataVersions.mockResolvedValue({ supported: false, groups: {} });
+        const state: Parameters<typeof syncAvailability>[0] = { availabilityAt: Date.now() - 6 * 60 * 60 * 1000 };
+        await syncAvailability(state, false);
+        expect(server.getUnitAvailabilityBase).toHaveBeenCalled();
+        expect(state.availabilityVersions).toBeUndefined();
     });
 });

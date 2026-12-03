@@ -151,3 +151,17 @@ Plano detalhado (tarefas, arquivos, critérios de aceite, testes): [OFFLINE_PLAN
 - **Sessão:** JWT expira em ~1h; a sincronização renova antes de enviar. Refresh revogado → fila fica guardada até novo login.
 - **Gravação direta pela API** não respeita a trava (só o app e os RPCs de sincronização).
 - **Segurança (fora do offline):** `VITE_R2_SECRET_ACCESS_KEY` preenchida em `.env.local` vai para o bundle do APK — migrar para o Worker (`VITE_R2_WORKER_URL`) e rotacionar a chave.
+
+## Quando a base de disponibilidade é baixada
+
+Com a migration `20261221_create_offline_data_versions.sql`, o download automático lê as versões
+(`fn_offline_data_versions`) e decide (`availabilitySyncPlan.ts`):
+
+| Situação | Download |
+|---|---|
+| Nada mudou | nenhum |
+| Setores ou vínculos de algumas unidades (até 50) | só essas unidades |
+| Mais de 50 unidades | situação de todas |
+| Cadastro mudou, base ausente ou com 7 dias | base completa |
+
+Sem a migration: base completa a cada 6 h e situação ao reconectar.
