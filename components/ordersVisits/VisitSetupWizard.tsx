@@ -16,6 +16,8 @@ interface VisitSetupWizardProps {
     visit: Pick<OrderVisit, 'id' | 'ovTeamLeadId' | 'providerCompanyId'> & Partial<OrderVisit>;
     currentUserId: string;
     onConfirmed: () => void;
+    /** Deixa a tela sem confirmar (a confirmação continua pendente e o assistente volta na próxima entrada). */
+    onExit?: () => void;
 }
 
 const primaryBtn = 'h-11 px-5 rounded-xl font-black text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed';
@@ -25,7 +27,7 @@ const secondaryBtn = 'h-11 px-5 rounded-xl font-black text-slate-600 bg-slate-10
  * Início da visita: o líder confirma/corrige a equipe (passo 1) e o transporte com
  * o km inicial (passo 2). Sem botão de fechar: só sai confirmando.
  */
-export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, currentUserId, onConfirmed }) => {
+export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, currentUserId, onConfirmed, onExit }) => {
     const visitId = String(visit.id);
     const queryClient = useQueryClient();
     const [step, setStep] = useState<1 | 2>(1);
@@ -33,7 +35,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
     const [confirming, setConfirming] = useState(false);
 
     // Mantém o voltar do Android dentro do assistente.
-    useBackToClose(true, () => { if (step === 2) setStep(1); });
+    useBackToClose(true, () => { if (step === 2) setStep(1); else onExit?.(); });
 
     const teamQuery = useQuery({
         queryKey: ['visit-setup-team', visitId],
@@ -44,7 +46,8 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
         queryFn: () => dataService.getOrderVisitVehicles(visitId),
     });
     const team = teamQuery.data || [];
-    const vehicles = vehiclesQuery.data || [];
+    // Só as linhas de Km contam: rateio/aluguel e ociosidade não têm km inicial nem se removem aqui.
+    const vehicles = (vehiclesQuery.data || []).filter(v => !v.costType || v.costType === 'odometer');
 
     const handleRemove = async (userId: string) => {
         try {
@@ -72,6 +75,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
     const transportOk = noVehicle || (vehicles.length > 0 && vehicles.every(v => v.recorderStart != null));
 
     const handleConfirm = async () => {
+        if (confirming) return;
         setConfirming(true);
         try {
             await dataService.confirmVisitSetup(visitId, currentUserId);
@@ -79,7 +83,6 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
         } catch (e) {
             console.error(e);
             toast.error(e instanceof Error ? e.message : 'Erro ao confirmar');
-        } finally {
             setConfirming(false);
         }
     };
@@ -164,7 +167,9 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
             <footer className="flex justify-between gap-3 pt-2">
                 {step === 2 ? (
                     <button type="button" className={secondaryBtn} onClick={() => setStep(1)}>Voltar</button>
-                ) : <span />}
+                ) : (
+                    onExit ? <button type="button" className={secondaryBtn} onClick={onExit}>Sair</button> : <span />
+                )}
                 {step === 1 ? (
                     <button type="button" className={primaryBtn} onClick={() => setStep(2)}>Próximo</button>
                 ) : (

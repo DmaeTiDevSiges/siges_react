@@ -656,6 +656,7 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
             <VisitSetupWizard
                 visit={visit}
                 currentUserId={String(currentUser.id)}
+                onExit={onBack}
                 onConfirmed={() => {
                     // Equipe e veículos foram corrigidos no assistente: recarrega o que a tela mostra.
                     dataService.getOrderVisitTeam(visitId).then(setTeam).catch(() => undefined);

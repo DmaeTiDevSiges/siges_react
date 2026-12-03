@@ -1,3 +1,4 @@
+import { toBrazilNaiveDateTime } from '../../utils/formatters';
 import { getBrazilNaiveTimestamp, getBrazilTimestamp } from '../../utils/dateUtils';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { newOfflineUuid, offlineUuidOf, vehicleOfflineUuidOf } from './offlineUuid';
@@ -624,7 +625,7 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
         applyLocal: async (ctx, a) => {
             const [visitId, userId] = [str(a[0]), str(a[1])];
             await putRead(ctx, 'getVisitSetupConfirmation', [visitId], {
-                confirmedAt: new Date(ctx.now() || Date.now()).toISOString().slice(0, 19),
+                confirmedAt: toBrazilNaiveDateTime(new Date(ctx.now() || Date.now()).toISOString()),
                 confirmedBy: userId,
             });
         },
