@@ -329,7 +329,7 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
             {onDeleteVisit && (
                 <button
                     onClick={onDeleteVisit}
-                    className="w-full mt-4 py-3 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 font-black uppercase tracking-widest text-xs rounded-2xl border border-rose-200 dark:border-rose-500/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+                    className="w-full mt-4 py-3 text-white bg-red-500 hover:bg-red-600 shadow-lg shadow-red-500/25 font-black uppercase tracking-widest text-xs rounded-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                 >
                     <span className="material-symbols-outlined text-[18px]">delete</span>
                     Excluir Visita

@@ -255,6 +255,13 @@ describe('OrderVisitCardDetail — botões de ação (visual atual, v1)', () => 
         Object.values(fns).forEach(f => expect(f).toHaveBeenCalledTimes(1));
     });
 
+    it('Excluir Visita usa o botão padrão de exclusão: fundo vermelho e texto branco', () => {
+        renderCard({ onDeleteVisit: jest.fn() });
+        const btn = screen.getByText('Excluir Visita').closest('button')!;
+        expect(btn.className).toContain('bg-red-500');
+        expect(btn.className).toContain('text-white');
+    });
+
     it('carregando: troca o texto e desabilita (reportar, aprovar, rejeitar, estornar, revisar)', () => {
         renderCard({
             onReportVisit: jest.fn(), isReportLoading: true,
