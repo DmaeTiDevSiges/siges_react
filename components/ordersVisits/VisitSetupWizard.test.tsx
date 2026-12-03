@@ -162,11 +162,15 @@ describe('VisitSetupWizard — passo 2 (transporte)', () => {
         expect(screen.queryByRole('heading', { name: 'Confirme o transporte' })).toBeNull();
     });
 
-    it('veículo sem km inicial não confirma', async () => {
+    it('veículo sem km inicial não impede confirmar', async () => {
         svc.getOrderVisitVehicles.mockResolvedValue([{ id: '9', vehicleId: '5', recorderStart: undefined }]);
-        renderWizard();
+        const onConfirmed = renderWizard();
         await goToStep2();
-        expect((screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement).disabled).toBe(true);
+        await new Promise(r => setTimeout(r, 50));
+        const btn = screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement;
+        expect(btn.disabled).toBe(false);
+        fireEvent.click(btn);
+        await waitFor(() => expect(onConfirmed).toHaveBeenCalled());
     });
 
     it('veículo com km inicial confirma: grava e avisa', async () => {
@@ -178,18 +182,6 @@ describe('VisitSetupWizard — passo 2 (transporte)', () => {
         fireEvent.click(btn);
         await waitFor(() => expect(svc.confirmVisitSetup).toHaveBeenCalledWith('70', '3'));
         await waitFor(() => expect(onConfirmed).toHaveBeenCalled());
-    });
-
-    it('linhas de rateio/aluguel e ociosidade não exigem km inicial', async () => {
-        svc.getOrderVisitVehicles.mockResolvedValue([
-            { id: '9', vehicleId: '5', recorderStart: 1000, costType: 'odometer' },
-            { id: '10', vehicleId: '5', costType: 'rental' },
-            { id: '11', vehicleId: '5', costType: 'idle' },
-        ]);
-        renderWizard();
-        await goToStep2();
-        const btn = screen.getByRole('button', { name: 'Confirmar e entrar' }) as HTMLButtonElement;
-        await waitFor(() => expect(btn.disabled).toBe(false));
     });
 
     it('toque duplo em confirmar grava uma vez só', async () => {

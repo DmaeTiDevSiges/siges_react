@@ -25,7 +25,7 @@ const STEP_LABELS = ['Equipe', 'Transporte'];
 
 /**
  * Início da visita: o líder confirma/corrige a equipe (passo 1) e o transporte com
- * o km inicial (passo 2). Sem botão de fechar: só sai confirmando.
+ * o km inicial, se quiser (passo 2). Sem botão de fechar: só sai confirmando.
  */
 export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, currentUserId, onConfirmed, initialTeam }) => {
     const visitId = String(visit.id);
@@ -39,10 +39,6 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
         queryFn: () => dataService.getOrderVisitTeam(visitId),
         placeholderData: initialTeam?.length ? initialTeam : undefined,
     });
-    const vehiclesQuery = useQuery({
-        queryKey: ['visit-setup-vehicles', visitId],
-        queryFn: () => dataService.getOrderVisitVehicles(visitId),
-    });
     // Quem está sendo excluído some na hora; o servidor responde depois.
     const [removing, setRemoving] = useState<string[]>([]);
     // Referência estável: o useVisitTeamAdd recarrega os usuários sempre que a equipe muda.
@@ -50,8 +46,6 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
         () => (teamQuery.data || []).filter(m => !removing.includes(String(m.userId))),
         [teamQuery.data, removing],
     );
-    // Só as linhas de Km contam: rateio/aluguel e ociosidade não têm km inicial nem se removem aqui.
-    const vehicles = (vehiclesQuery.data || []).filter(v => !v.costType || v.costType === 'odometer');
 
     const refreshTeam = useCallback(
         () => queryClient.invalidateQueries({ queryKey: ['visit-setup-team', visitId] }),
@@ -84,9 +78,6 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
 
     const { availableUsers, selectedUserId, setSelectedUserId, isAdding, handleAddClick } =
         useVisitTeamAdd(visit as OrderVisit, team, handleAdd);
-
-    // Sem veículo informado também confirma; havendo veículo, todos precisam de km inicial.
-    const transportOk = vehicles.every(v => v.recorderStart != null);
 
     const handleConfirm = async () => {
         if (confirming) return;
@@ -203,7 +194,6 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
                                     stacked
                                     initialPhotoOnly
                                     companyId={visit.providerCompanyId}
-                                    onVisitRefresh={() => { vehiclesQuery.refetch(); }}
                                 />
                             )}
                         </div>
@@ -224,7 +214,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
                             Próximo<span className="material-symbols-outlined ml-1 text-base" aria-hidden="true">arrow_forward</span>
                         </Button>
                     ) : (
-                        <Button type="button" fullWidth disabled={!transportOk || confirming || removing.length > 0} onClick={handleConfirm}>
+                        <Button type="button" fullWidth disabled={confirming || removing.length > 0} onClick={handleConfirm}>
                             Confirmar e entrar
                         </Button>
                     )}

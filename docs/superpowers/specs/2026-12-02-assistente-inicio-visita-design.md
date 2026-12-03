@@ -36,3 +36,8 @@ O líder deve confirmar/corrigir esses dados antes de entrar na visita.
 
 ## Fica para quem implementar
 Layout visual, textos, formato exato do guard, nome final das colunas/RPC de confirmação, testes.
+
+## Revisão (2026-12-03), a pedido do usuário
+- "Confirmar e entrar" fica sempre habilitado no passo do transporte: veículo e km inicial são opcionais
+  (substitui a exigência de km e a opção "Não usei veículo").
+- O assistente é um modal padrão que não fecha sem confirmar.
