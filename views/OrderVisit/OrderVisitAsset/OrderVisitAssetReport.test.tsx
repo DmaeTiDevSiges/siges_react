@@ -101,8 +101,8 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/Asset
     ),
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportMaterialsSection', () => ({
-    AssetReportMaterialsSection: (p: { id: string; materials: { id: string }[]; onRemove: (m: { id: string }) => void }) => (
-        <div id={p.id}>{p.materials.map(m => <button key={m.id} onClick={() => p.onRemove(m)}>remover material {m.id}</button>)}</div>
+    AssetReportMaterialsSection: (p: { id: string; materials: { id: string }[]; isReadOnly: boolean; canRemove: boolean; onRemove: (m: { id: string }) => void }) => (
+        <div id={p.id} data-testid="materials" data-readonly={String(p.isReadOnly)} data-can-remove={String(p.canRemove)}>{p.materials.map(m => <button key={m.id} onClick={() => p.onRemove(m)}>remover material {m.id}</button>)}</div>
     ),
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportMovementSection', () => ({
@@ -1344,5 +1344,17 @@ describe('OrderVisitAssetReport — rolagem até a seção (focusSection)', () =
         await act(async () => { await new Promise(r => setTimeout(r, 450)); });
         expect(scroll()).not.toHaveBeenCalled();
         expect(onFocusHandled).not.toHaveBeenCalled();
+    });
+});
+
+describe('OrderVisitAssetReport — aprovação financeira', () => {
+    it.each([
+        ['approved', 'true', 'false'],
+        ['waiting', 'false', 'true'],
+    ])('custos "%s": materiais somente leitura = %s', async (ovCostsStatus, readOnly, canRemove) => {
+        mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 1, isFiled: false, ovCostsStatus });
+        await setup();
+        await waitFor(() => expect(screen.getByTestId('materials')).toHaveAttribute('data-readonly', readOnly));
+        expect(screen.getByTestId('materials')).toHaveAttribute('data-can-remove', canRemove);
     });
 });

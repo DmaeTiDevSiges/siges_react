@@ -22,11 +22,14 @@ import { CalculatorModal } from '../../../components/ui/CalculatorModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
 
+import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
 
 interface OrderVisitServicesListProps {
     visitId: string;
     isEditable?: boolean;
+    /** Custos aprovados no financeiro: somente leitura. */
+    costsApproved?: boolean;
     contractId?: string;
     onVisitRefresh?: () => void;
 }
@@ -37,10 +40,12 @@ const normalize = (value?: string) =>
 
 export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     visitId,
-    isEditable = true,
+    isEditable: canEdit = true,
+    costsApproved = false,
     contractId,
     onVisitRefresh
 }) => {
+    const isEditable = canEdit && !costsApproved;
     const { currentUser: authUser } = useAuth();
     const [visitServices, setVisitServices] = useState<OrderVisitService[]>([]);
     const [loading, setLoading] = useState(true);
@@ -188,6 +193,8 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                     </div>
                 )}
             </div>
+
+            {costsApproved && <CostsApprovedNotice items="serviços" className="lg:col-span-2" />}
 
             {!contractId && (
                 <div className="lg:col-span-2 p-4 rounded-2xl border border-amber-200 dark:border-amber-800/50 bg-amber-50 dark:bg-amber-950/20 text-sm font-bold text-amber-700 dark:text-amber-400 flex items-start gap-2">

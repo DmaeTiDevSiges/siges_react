@@ -250,3 +250,22 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         expect(screen.queryByRole('button', { name: /^incluir$/i })).toBeNull();
     });
 });
+
+describe('OrderVisitVehiclesList - aprovação financeira', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        svc.getOrderVisitVehicles.mockResolvedValue([{ id: '10', vehicleId: '5', plates: 'ABC1D23', recorderStart: 1000, recorderEnd: 1020, valueUnit: 1, valueTotal: 20 }]);
+        svc.getRentalContracts.mockResolvedValue([]);
+        svc.getPreviousVehicleOdometer.mockResolvedValue(990);
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+    });
+
+    it('custos aprovados: somente leitura, com aviso', async () => {
+        render(<OrderVisitVehiclesList visitId="1" costsApproved />);
+        expect(await screen.findByLabelText('INÍCIO')).toBeDisabled();
+        expect(screen.getByLabelText('FIM')).toBeDisabled();
+        expect(screen.getByLabelText('A / D (fator)')).toBeDisabled();
+        expect(screen.getByText(/aprovação financeira realizada/i)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /associar/i })).toBeNull();
+    });
+});

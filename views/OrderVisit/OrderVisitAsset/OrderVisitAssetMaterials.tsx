@@ -27,6 +27,7 @@ import { Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../..
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
+import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { loadVisitAdFactor, type VisitRow } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
 import { OrderVisitAssetCardDetail } from '../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail';
 
@@ -56,13 +57,18 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
 
     // A/D padrão no lançamento e arquivamento
     const [isFiled, setIsFiled] = useState(false);
+    const [isCostsApproved, setIsCostsApproved] = useState(false);
     const visitId = asset?.ovId;
 
     useEffect(() => {
         if (!visitId) return;
         let active = true;
         dataService.getOrderVisitById(visitId)
-            .then((visit: VisitRow | null) => { if (active) setIsFiled(!!(visit?.ov_is_filed ?? visit?.isFiled)); })
+            .then((visit: VisitRow | null) => {
+                if (!active) return;
+                setIsFiled(!!(visit?.ov_is_filed ?? visit?.isFiled));
+                setIsCostsApproved((visit?.ov_costs_status ?? visit?.ovCostsStatus) === 'approved');
+            })
             .catch(() => undefined);
         return () => { active = false; };
     }, [visitId]);
@@ -303,7 +309,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         </div>
     );
 
-    const deleteButton = (m: OrderVisitAssetMaterial) => (
+    const deleteButton = (m: OrderVisitAssetMaterial) => !isCostsApproved && (
         <button
             type="button"
             onClick={() => setMaterialToDelete(m)}
@@ -332,6 +338,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                     <div className="mt-3 pl-1">
                         <span className={appLabelClass}>Quantidade</span>
                         <QtyStepper
+                            disabled={isCostsApproved}
                             value={fieldText(m, 'amount')}
                             amount={m.amount || 0}
                             unit={m.materialUnit}
@@ -343,9 +350,9 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
 
                     {showCosts && (
                         <div className="mt-3 pl-1 grid grid-cols-2 gap-3">
-                            <NumberInput label="Vlr. unit." value={fieldText(m, 'valueUnit')} onChange={(t) => handleFieldChange(m.id, 'valueUnit', t)} onBlur={() => handleFieldBlur(m.id, 'valueUnit')} />
+                            <NumberInput label="Vlr. unit." disabled={isCostsApproved} value={fieldText(m, 'valueUnit')} onChange={(t) => handleFieldChange(m.id, 'valueUnit', t)} onBlur={() => handleFieldBlur(m.id, 'valueUnit')} />
                             <div title={AD_TOOLTIP}>
-                                <NumberInput label="A / D (fator)" disabled={isFiled} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
+                                <NumberInput label="A / D (fator)" disabled={isFiled || isCostsApproved} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
                                 <AdjustHint factor={m.discount} />
                             </div>
                         </div>
@@ -387,6 +394,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                         <div>
                             <span className={appLabelClass}>Quantidade</span>
                             <QtyStepper
+                            disabled={isCostsApproved}
                                 value={fieldText(m, 'amount')}
                                 amount={m.amount || 0}
                                 onChange={(t) => handleFieldChange(m.id, 'amount', t)}
@@ -395,11 +403,11 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                             />
                         </div>
                         {showCosts && (
-                            <NumberInput label="Vlr. unit." value={fieldText(m, 'valueUnit')} onChange={(t) => handleFieldChange(m.id, 'valueUnit', t)} onBlur={() => handleFieldBlur(m.id, 'valueUnit')} />
+                            <NumberInput label="Vlr. unit." disabled={isCostsApproved} value={fieldText(m, 'valueUnit')} onChange={(t) => handleFieldChange(m.id, 'valueUnit', t)} onBlur={() => handleFieldBlur(m.id, 'valueUnit')} />
                         )}
                         {showCosts && (
                             <div title={AD_TOOLTIP}>
-                                <NumberInput label="A / D (fator)" disabled={isFiled} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
+                                <NumberInput label="A / D (fator)" disabled={isFiled || isCostsApproved} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
                                 <AdjustHint factor={m.discount} />
                             </div>
                         )}
@@ -423,10 +431,14 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                     {/* Ativo associado + catálogo (no desktop: coluna esquerda fixa) */}
                     <div className="space-y-5 @4xl/page:sticky @4xl/page:top-4">
                         {asset && <OrderVisitAssetCardDetail asset={asset} />}
-                        <div>
-                            <h3 className="hidden @4xl/page:block mb-3 text-[11px] font-black text-slate-500 uppercase tracking-widest">Catálogo</h3>
-                            {searchPanel}
-                        </div>
+                        {isCostsApproved ? (
+                            <CostsApprovedNotice items="materiais" />
+                        ) : (
+                            <div>
+                                <h3 className="hidden @4xl/page:block mb-3 text-[11px] font-black text-slate-500 uppercase tracking-widest">Catálogo</h3>
+                                {searchPanel}
+                            </div>
+                        )}
                     </div>
 
                     <section aria-label="Materiais neste ativo">

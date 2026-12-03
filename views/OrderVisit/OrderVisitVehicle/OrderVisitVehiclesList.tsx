@@ -12,6 +12,7 @@ import { AlertModal } from '../../../components/ui/AlertModal';
 import { OdometerPhotoField } from '../../../components/vehicles/OdometerPhotoField';
 import { needsKmConfirmation } from '../../../utils/vehicleKm';
 import { toast } from 'sonner';
+import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
 import { AD_TOOLTIP, AdjustHint, NumberInput } from '../../../components/ordersVisits/ordersVisitsCosts/CostFields';
 import { sanitizeCostNumber } from '../../../hooks/useCostRowEditor';
@@ -23,6 +24,8 @@ type KmType = 'initial' | 'final';
 interface OrderVisitVehiclesListProps {
     visitId: string;
     isEditable?: boolean;
+    /** Custos aprovados no financeiro: somente leitura. */
+    costsApproved?: boolean;
     companyId?: string; // To filter vehicle search
     onVisitRefresh?: () => void;
     /** Dentro de um modal/coluna estreita: tudo empilhado, a busca na largura toda e o resultado abaixo. */
@@ -50,12 +53,14 @@ const isRentalOnlyContract = (contract?: VehicleRentalContract | null): boolean 
 
 export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     visitId,
-    isEditable = true,
+    isEditable: canEdit = true,
+    costsApproved = false,
     companyId,
     onVisitRefresh,
     stacked = false,
     initialPhotoOnly = false
 }) => {
+    const isEditable = canEdit && !costsApproved;
     const [visitVehicles, setVisitVehicles] = useState<OrderVisitVehicle[]>([]);
     const [loading, setLoading] = useState(true);
     const { canView } = usePermissions();
@@ -432,6 +437,8 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                     </button>
                 )}
             </div>
+
+            {costsApproved && <CostsApprovedNotice items="veículos" className={stacked ? '' : 'lg:col-span-2'} />}
 
             {/* Add Vehicle Search Area */}
             {isAdding && (

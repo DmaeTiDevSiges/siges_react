@@ -53,3 +53,18 @@ describe('OrderVisitServicesList - A/D no lançamento', () => {
         await waitFor(() => expect(svc.addServiceToOrderVisit).toHaveBeenCalledWith('9', '5', '1', 1, { discount: undefined }));
     });
 });
+
+describe('OrderVisitServicesList - aprovação financeira', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+        svc.getOrderVisitServices.mockResolvedValue([{ id: '4', serviceId: '50', amount: 1, valueUnit: 10, discount: 1, serviceDescription: 'Limpeza' }]);
+    });
+
+    it('custos aprovados: somente leitura, com aviso', async () => {
+        render(<UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" costsApproved /></UiVersionProvider>);
+        expect(await screen.findByText(/aprovação financeira realizada/i)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remover Limpeza' })).not.toBeInTheDocument();
+        screen.getAllByRole('textbox').forEach(el => expect(el).toBeDisabled());
+    });
+});

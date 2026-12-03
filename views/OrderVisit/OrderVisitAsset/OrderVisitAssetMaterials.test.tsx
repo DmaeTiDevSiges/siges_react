@@ -72,4 +72,16 @@ describe('OrderVisitAssetMaterials - A/D', () => {
         await screen.findAllByText('Cabo');
         await waitFor(() => screen.getAllByLabelText('A / D (fator)').forEach(el => expect(el).toBeDisabled()));
     });
+
+    it('custos aprovados no financeiro: tela somente leitura', async () => {
+        svc.getOrderVisitById.mockResolvedValue({ id: 9, o_contract_id: 7, ov_costs_status: 'approved' });
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([{ id: '4', materialDescription: 'Cabo', amount: 1, valueUnit: 1, discount: 1 }]);
+        renderScreen();
+        await screen.findAllByText('Cabo');
+        expect(await screen.findByText(/aprovação financeira realizada/i)).toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: /buscar material/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remover Cabo' })).not.toBeInTheDocument();
+        screen.getAllByRole('textbox').forEach(el => expect(el).toBeDisabled());
+        expect(screen.queryByRole('button', { name: /aumentar quantidade/i })).not.toBeInTheDocument();
+    });
 });

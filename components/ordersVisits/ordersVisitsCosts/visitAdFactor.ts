@@ -3,7 +3,7 @@ import { dataService } from '../../../services/dataService';
 import type { ContractAdFactors, OrderVisit } from '../../../types';
 
 /** getOrderVisitById devolve a linha crua de v_orders_visits (snake_case), não o tipo OrderVisit. */
-export type VisitRow = Partial<OrderVisit> & { o_contract_id?: number | string | null; ov_is_filed?: boolean | null };
+export type VisitRow = Partial<OrderVisit> & { o_contract_id?: number | string | null; ov_is_filed?: boolean | null; ov_costs_status?: string | null };
 
 /**
  * A/D padrão do contrato da visita para um item novo; sem contrato vale 1.

@@ -772,6 +772,7 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                         <OrderVisitVehiclesList
                             visitId={visitId}
                             isEditable={!visit.isFiled}
+                            costsApproved={visit.ovCostsStatus === 'approved'}
                             companyId={visit.providerCompanyId}
                             onVisitRefresh={refreshVisit}
                         />
@@ -803,6 +804,7 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                         <OrderVisitServicesList
                             visitId={visitId}
                             isEditable={!visit.isFiled}
+                            costsApproved={visit.ovCostsStatus === 'approved'}
                             contractId={visit.contractId}
                             onVisitRefresh={refreshVisit}
                         />

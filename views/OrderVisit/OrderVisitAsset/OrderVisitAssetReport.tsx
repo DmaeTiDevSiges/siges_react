@@ -94,6 +94,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const [localEditMode, setLocalEditMode] = useState<'review' | 'approval' | null>(null);
     const [visitProcessingId, setVisitProcessingId] = useState<number | null>(initialVisit?.ovProcessingId || null);
     const [isVisitFiled, setIsVisitFiled] = useState(!!initialVisit?.isFiled);
+    // Custos aprovados no financeiro: materiais não mudam mais.
+    const [isCostsApproved, setIsCostsApproved] = useState(initialVisit?.ovCostsStatus === 'approved');
     const [isContractManager, setIsContractManager] = useState(false);
     const [isContractManagerAdminSuper, setIsContractManagerAdminSuper] = useState(false);
     const [maintenanceProgress, setMaintenanceProgress] = useState<number>(initialAsset?.maintenancePlanProgress || 0);
@@ -218,6 +220,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                     if (visitData) {
                         setVisitProcessingId(visitData.ovProcessingId);
                         setIsVisitFiled(!!visitData.isFiled);
+                        setIsCostsApproved(visitData.ovCostsStatus === 'approved');
                     }
                 } catch (vError) {
                     console.warn('Could not fetch visit data', vError);
@@ -650,8 +653,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                 id={REPORT_SECTION_IDS.materials}
                                 className="@2xl:col-span-2 @2xl:order-5"
                                 materials={usedMaterials}
-                                isReadOnly={isReadOnly}
-                                canRemove={canRemoveItems}
+                                isReadOnly={isReadOnly || isCostsApproved}
+                                canRemove={canRemoveItems && !isCostsApproved}
                                 showCosts={canView('orders_visits_costs')}
                                 removingMaterialId={removingMaterialId}
                                 onAdd={() => {
