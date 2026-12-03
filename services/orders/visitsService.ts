@@ -715,6 +715,8 @@ export const visitsService = {
             priorityCode: data.o_priority_code,
             priorityDescription: data.o_priority_description,
             priorityColor: data.o_priority_color,
+            typeCode: data.o_type_code,
+            typeSubCode: data.o_type_sub_code,
             oRequesterName: data.o_requester_name,
             oRequesterPhone: data.o_requester_phone,
             contractDescription: data.o_contract_description,

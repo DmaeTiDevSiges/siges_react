@@ -1165,6 +1165,9 @@ export interface OrderVisit {
   priorityCode?: string;
   priorityColor?: string;
   priorityDescription?: string;
+  /** Tipo e subtipo da OS (códigos), ex.: COR / PRE. */
+  typeCode?: string;
+  typeSubCode?: string;
   oRequesterName?: string;
   oRequesterPhone?: string;
   contractDescription?: string;

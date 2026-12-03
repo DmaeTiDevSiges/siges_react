@@ -262,6 +262,19 @@ describe('OrderVisitCardDetail — botões de ação (visual atual, v1)', () => 
         expect(btn.className).toContain('text-white');
     });
 
+    it('o selo mostra tipo/subtipo da OS e a prioridade da OS (não texto fixo)', () => {
+        renderCard({ visit: visit({ typeCode: 'COR', typeSubCode: 'PRE', priorityCode: 'UR' }) });
+        expect(screen.getByText('OS COR/PRE')).toBeTruthy();
+        expect(screen.getByText('UR')).toBeTruthy();
+        expect(screen.queryByText('OS ELE/COR/SRV')).toBeNull();
+        expect(screen.queryByText('AT')).toBeNull();
+    });
+
+    it('sem tipo e sem prioridade o selo mostra só "OS"', () => {
+        renderCard({ visit: visit({ typeCode: undefined, typeSubCode: undefined, priorityCode: undefined }) });
+        expect(screen.getByText('OS')).toBeTruthy();
+    });
+
     it('clicar no card de identificação abre a OS (uma única vez, também pelo selo)', () => {
         const onViewOrder = jest.fn();
         renderCard({ onViewOrder });

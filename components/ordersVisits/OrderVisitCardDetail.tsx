@@ -86,8 +86,10 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
                 >
                     <span className="text-[22px] font-black leading-none tracking-tight">{visit.ovMask || '??.??.????'}</span>
                     <div className="flex justify-between items-center mt-1">
-                        <span className="text-[9px] font-bold opacity-90 uppercase tracking-tighter">OS ELE/COR/SRV</span>
-                        <span className="text-[9px] font-black opacity-80">AT</span>
+                        <span className="text-[9px] font-bold opacity-90 uppercase tracking-tighter">
+                            {['OS', [visit.typeCode, visit.typeSubCode].filter(Boolean).join('/')].filter(Boolean).join(' ')}
+                        </span>
+                        {visit.priorityCode && <span className="text-[9px] font-black opacity-80">{visit.priorityCode}</span>}
                     </div>
                 </div>
 
