@@ -24,6 +24,7 @@ import {
 import { readStoredSessionUserId } from '../core/supabase';
 import { networkService } from '../core/networkService';
 import { createOfflineSavedNotice } from './offlineSavedNotice';
+import { markDeviceList, readLocalMaterials, readLocalVehicles, searchCatalogFirst } from './catalogSearch';
 import { registerServerMethod } from './serverData';
 import { installAvailabilityReads } from './offlineAvailabilityReads';
 import { OFFLINE_AVAILABILITY_OPS } from './offlineAvailabilityOps';
@@ -411,10 +412,19 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
     const originalSearch = target.getAvailableMaterials as AnyFn | undefined;
     if (typeof originalSearch === 'function') {
         target.getAvailableMaterials = function (this: unknown, ...args: any[]) {
-            if (!isOfflineSupported() || isOnline()) return originalSearch.apply(this, args);
-            return searchMaterialsOffline(getOfflineStore(), args[0], args[1], args[2], args[3]);
+            if (!isOfflineSupported()) return originalSearch.apply(this, args);
+            const readLocal = () => readLocalMaterials(getOfflineStore(), args[0], args[1], args[2], args[3]);
+            if (!isOnline()) {
+                return searchMaterialsOffline(getOfflineStore(), args[0], args[1], args[2], args[3])
+                    .then(async list => markDeviceList(list, (await readLocal())?.savedAt ?? null));
+            }
+            return searchCatalogFirst({ readLocal, server: () => originalSearch.apply(this, args), failureCount: networkFailureCount });
         };
-        registerServerMethod('getAvailableMaterials', target.getAvailableMaterials);
+        // Download: servidor quando há conexão (nunca o catálogo que ele mesmo está gravando).
+        registerServerMethod('getAvailableMaterials', (...args: any[]) =>
+            !isOfflineSupported() || isOnline()
+                ? originalSearch.apply(target, args)
+                : searchMaterialsOffline(getOfflineStore(), args[0], args[1], args[2], args[3]));
     }
 
     // Inclusão de veículo sem internet → cadastro da empresa baixado no preparo.
@@ -440,10 +450,18 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
     const originalVehicleSearch = target.searchVehicles as AnyFn | undefined;
     if (typeof originalVehicleSearch === 'function') {
         target.searchVehicles = function (this: unknown, ...args: any[]) {
-            if (!isOfflineSupported() || isOnline()) return originalVehicleSearch.apply(this, args);
-            return searchVehiclesOffline(getOfflineStore(), args[0], args[1], args[2]);
+            if (!isOfflineSupported()) return originalVehicleSearch.apply(this, args);
+            if (!isOnline()) return searchVehiclesOffline(getOfflineStore(), args[0], args[1], args[2]);
+            return searchCatalogFirst({
+                readLocal: () => readLocalVehicles(getOfflineStore(), args[0], args[1], args[2]),
+                server: () => originalVehicleSearch.apply(this, args),
+                failureCount: networkFailureCount,
+            });
         };
-        registerServerMethod('searchVehicles', target.searchVehicles);
+        registerServerMethod('searchVehicles', (...args: any[]) =>
+            !isOfflineSupported() || isOnline()
+                ? originalVehicleSearch.apply(target, args)
+                : searchVehiclesOffline(getOfflineStore(), args[0], args[1], args[2]));
     }
 
     for (const name of OFFLINE_READ_METHODS) {
