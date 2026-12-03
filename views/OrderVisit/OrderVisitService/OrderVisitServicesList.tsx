@@ -22,6 +22,8 @@ import { CalculatorModal } from '../../../components/ui/CalculatorModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
 
+import { LaunchAdModal } from '../../../components/ordersVisits/ordersVisitsCosts/LaunchAdModal';
+
 interface OrderVisitServicesListProps {
     visitId: string;
     isEditable?: boolean;
@@ -49,6 +51,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     const [contractServices, setContractServices] = useState<ContractService[] | null>(null);
     const [loadingContract, setLoadingContract] = useState(false);
     const [addingId, setAddingId] = useState<string | null>(null);
+    const [launching, setLaunching] = useState<ContractService | null>(null);
 
     // Remoção e calculadora
     const [serviceToDelete, setServiceToDelete] = useState<OrderVisitService | null>(null);
@@ -113,7 +116,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     // cfg_services.id do serviço da visita (vs.serviceId) x do serviço do contrato (s.serviceId)
     const addedServiceIds = new Set(visitServices.map(vs => vs.serviceId));
 
-    const handleAdd = async (cs: ContractService) => {
+    const handleAdd = async (cs: ContractService, discount: number) => {
         const uid = userId || authUser?.id || '';
         if (!uid) {
             toast.error('Não foi possível identificar o usuário. Abra a tela novamente.');
@@ -121,7 +124,8 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
         }
         try {
             setAddingId(cs.id);
-            await dataService.addServiceToOrderVisit(visitId, cs.id, uid);
+            await dataService.addServiceToOrderVisit(visitId, cs.id, uid, 1, { discount });
+            setLaunching(null);
             await loadVisitServices();
             onVisitRefresh?.();
         } catch (error) {
@@ -248,7 +252,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                                         ) : (
                                             <button
                                                 type="button"
-                                                onClick={() => handleAdd(cs)}
+                                                onClick={() => setLaunching(cs)}
                                                 disabled={isAdding}
                                                 aria-label={`Adicionar ${cs.serviceDescription}`}
                                                 className="w-11 h-11 shrink-0 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 disabled:opacity-60"
@@ -367,6 +371,15 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                     <>Confirma a remoção do serviço <strong className="text-slate-700 dark:text-slate-200">{serviceToDelete.serviceDescription}</strong>?</>
                 ) : undefined}
                 isLoading={isDeleting}
+            />
+
+            <LaunchAdModal
+                isOpen={!!launching}
+                visitId={visitId}
+                kind="services"
+                itemLabel={launching?.serviceDescription || ''}
+                onClose={() => setLaunching(null)}
+                onConfirm={async (discount) => { if (launching) await handleAdd(launching, discount); }}
             />
 
             <CalculatorModal

@@ -27,6 +27,7 @@ import { Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../..
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
+import { LaunchAdModal, loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/LaunchAdModal';
 import { OrderVisitAssetCardDetail } from '../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail';
 
 interface OrderVisitAssetMaterialsProps {
@@ -52,6 +53,20 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
     const [addingId, setAddingId] = useState<string | null>(null);
     const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const searchSeqRef = useRef(0);
+
+    // Lançamento (A/D) e arquivamento
+    const [launching, setLaunching] = useState<Material | null>(null);
+    const [isFiled, setIsFiled] = useState(false);
+    const visitId = asset?.ovId;
+
+    useEffect(() => {
+        if (!visitId) return;
+        let active = true;
+        dataService.getOrderVisitById(visitId)
+            .then(visit => { if (active) setIsFiled(!!visit?.isFiled); })
+            .catch(() => undefined);
+        return () => { active = false; };
+    }, [visitId]);
 
     // Remoção
     const [materialToDelete, setMaterialToDelete] = useState<OrderVisitAssetMaterial | null>(null);
@@ -136,7 +151,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         }, 400);
     };
 
-    const handleAdd = async (material: Material) => {
+    const handleAdd = async (material: Material, discount?: number) => {
         const uid = resolveUserId();
         if (!uid) {
             toast.error('Não foi possível identificar o usuário. Abra a tela novamente.');
@@ -144,7 +159,8 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         }
         try {
             setAddingId(material.id);
-            await dataService.addMaterialToAsset(ovAssetId, material.id, 1, material.priceUnit || 0, uid);
+            await dataService.addMaterialToAsset(ovAssetId, material.id, 1, material.priceUnit || 0, uid, { discount });
+            setLaunching(null);
             await loadUsedMaterials();
         } catch (error) {
             console.error('Error adding material:', error);
@@ -152,6 +168,18 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         } finally {
             setAddingId(null);
         }
+    };
+
+    // Quem vê custos confirma o A/D; os demais lançam com o padrão do contrato.
+    const startAdd = async (material: Material) => {
+        if (!visitId) return;
+        if (showCosts) {
+            setLaunching(material);
+            return;
+        }
+        setAddingId(material.id);
+        const discount = await loadVisitAdFactor(visitId, 'materials').catch(() => undefined);
+        await handleAdd(material, discount);
     };
 
     const confirmRemove = async () => {
@@ -261,8 +289,8 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                                 ) : (
                                     <button
                                         type="button"
-                                        onClick={() => handleAdd(m)}
-                                        disabled={isAdding}
+                                        onClick={() => startAdd(m)}
+                                        disabled={isAdding || !visitId}
                                         aria-label={`Adicionar ${m.description}`}
                                         className="w-11 h-11 shrink-0 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 disabled:opacity-60"
                                     >
@@ -329,7 +357,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                         <div className="mt-3 pl-1 grid grid-cols-2 gap-3">
                             <NumberInput label="Vlr. unit." value={fieldText(m, 'valueUnit')} onChange={(t) => handleFieldChange(m.id, 'valueUnit', t)} onBlur={() => handleFieldBlur(m.id, 'valueUnit')} />
                             <div title={AD_TOOLTIP}>
-                                <NumberInput label="A / D (fator)" value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
+                                <NumberInput label="A / D (fator)" disabled={isFiled} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
                                 <AdjustHint factor={m.discount} />
                             </div>
                         </div>
@@ -383,7 +411,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                         )}
                         {showCosts && (
                             <div title={AD_TOOLTIP}>
-                                <NumberInput label="A / D (fator)" value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
+                                <NumberInput label="A / D (fator)" disabled={isFiled} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
                                 <AdjustHint factor={m.discount} />
                             </div>
                         )}
@@ -444,6 +472,17 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                     </button>
                 </div>
             </div>
+
+            {visitId && (
+                <LaunchAdModal
+                    isOpen={!!launching}
+                    visitId={visitId}
+                    kind="materials"
+                    itemLabel={launching?.description || ''}
+                    onClose={() => setLaunching(null)}
+                    onConfirm={async (discount) => { if (launching) await handleAdd(launching, discount); }}
+                />
+            )}
 
             <ConfirmDeleteModal
                 isOpen={!!materialToDelete}

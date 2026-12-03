@@ -19,6 +19,13 @@ interface LaunchAdModalProps {
     onConfirm: (discount: number) => Promise<void>;
 }
 
+/** A/D padrão do contrato da visita; sem contrato vale 1. Lança se não der para ler. */
+export const loadVisitAdFactor = async (visitId: string, kind: keyof ContractAdFactors): Promise<number> => {
+    const visit = await dataService.getOrderVisitById(visitId);
+    if (!visit) throw new Error('Visita indisponível');
+    return visit.contractId ? (await dataService.getContractAdFactors(visit.contractId))[kind] : 1;
+};
+
 export const LaunchAdModal: React.FC<LaunchAdModalProps> = ({ isOpen, visitId, kind, itemLabel, onClose, onConfirm }) => {
     const [text, setText] = useState('');
     const [loading, setLoading] = useState(false);
@@ -37,11 +44,7 @@ export const LaunchAdModal: React.FC<LaunchAdModalProps> = ({ isOpen, visitId, k
         setLoading(true);
         (async () => {
             try {
-                const visit = await dataService.getOrderVisitById(visitId);
-                if (!visit) throw new Error('Visita indisponível');
-                const factor = visit.contractId
-                    ? (await dataService.getContractAdFactors(visit.contractId))[kind]
-                    : 1;
+                const factor = await loadVisitAdFactor(visitId, kind);
                 if (active) setText(String(factor).replace('.', ','));
             } catch (error) {
                 console.error('Error loading contract A/D:', error);
