@@ -20,7 +20,7 @@ BEGIN
     IF v_d <> 0.9 OR v_t <> 180 THEN RAISE EXCEPTION 'TESTE falhou (2): propagação % %', v_d, v_t; END IF;
 
     BEGIN
-        UPDATE public.contracts SET discount_factor_km = 0 WHERE id = v_contract;
+        UPDATE public.contracts SET discount_factor_odometer = 0 WHERE id = v_contract;
     EXCEPTION WHEN check_violation THEN v_negado := true;
     END;
     IF NOT v_negado THEN RAISE EXCEPTION 'TESTE falhou (3): aceitou A/D zero'; END IF;

@@ -29,8 +29,8 @@ END $$;
 ALTER TABLE public.contracts
     ADD COLUMN IF NOT EXISTS discount_factor_materials numeric NOT NULL DEFAULT 1
         CONSTRAINT contracts_discount_factor_materials_ck CHECK (discount_factor_materials > 0),
-    ADD COLUMN IF NOT EXISTS discount_factor_km numeric NOT NULL DEFAULT 1
-        CONSTRAINT contracts_discount_factor_km_ck CHECK (discount_factor_km > 0);
+    ADD COLUMN IF NOT EXISTS discount_factor_odometer numeric NOT NULL DEFAULT 1
+        CONSTRAINT contracts_discount_factor_odometer_ck CHECK (discount_factor_odometer > 0);
 
 -- Serviço novo no contrato nasce com o A/D do contrato.
 CREATE OR REPLACE FUNCTION public.fc_contracts_services_discount_from_contract() RETURNS trigger

@@ -11,6 +11,6 @@ DROP FUNCTION IF EXISTS public.fc_contracts_services_discount_from_contract();
 ALTER TABLE public.contracts
     DROP COLUMN IF EXISTS discount_factor_services,
     DROP COLUMN IF EXISTS discount_factor_materials,
-    DROP COLUMN IF EXISTS discount_factor_km;
+    DROP COLUMN IF EXISTS discount_factor_odometer;
 NOTIFY pgrst, 'reload schema';
 COMMIT;

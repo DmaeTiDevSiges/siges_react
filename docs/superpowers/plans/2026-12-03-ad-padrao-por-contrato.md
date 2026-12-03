@@ -52,7 +52,7 @@
 - Create: `dev/supabase/migrations/20261222_add_contract_discount_factors.sql`, `..._DOWN.sql`, `..._TESTE.sql`
 
 **Interfaces:**
-- Produces: `contracts.discount_factor_services`, `contracts.discount_factor_materials`, `contracts.discount_factor_km` (`numeric NOT NULL DEFAULT 1`, `CHECK (> 0)`).
+- Produces: `contracts.discount_factor_services`, `contracts.discount_factor_materials`, `contracts.discount_factor_odometer` (`numeric NOT NULL DEFAULT 1`, `CHECK (> 0)`).
 
 Confira antes as colunas reais no banco vivo (MCP `supabase-ro`; ver `docs/agents/migrations-supabase.md`). Nenhuma view precisa mudar: o app lê os fatores direto de `contracts` (acrescente essa nota ao design no lugar de "atualizando as views").
 
@@ -65,7 +65,7 @@ Confira antes as colunas reais no banco vivo (MCP `supabase-ro`; ver `docs/agent
   6. `SELECT` final listando contratos (id, code, valores distintos) cujos serviços têm A/D divergentes.
   - Todas as funções com `SET search_path TO 'public'`.
 - [ ] **Step 2: Escrever o `_DOWN`** removendo gatilhos, funções e colunas.
-- [ ] **Step 3: Escrever o `_TESTE`** (dentro de `BEGIN … ROLLBACK`) que verifica: inserir serviço herda o fator; mudar o fator para `0.9` atualiza `discount = 0.9` e `value_total`; `discount_factor_km = 0` é recusado; alterar `discount` em visita arquivada gera exceção; alterar outra coluna nela não é afetado por este gatilho.
+- [ ] **Step 3: Escrever o `_TESTE`** (dentro de `BEGIN … ROLLBACK`) que verifica: inserir serviço herda o fator; mudar o fator para `0.9` atualiza `discount = 0.9` e `value_total`; `discount_factor_odometer = 0` é recusado; alterar `discount` em visita arquivada gera exceção; alterar outra coluna nela não é afetado por este gatilho.
 - [ ] **Step 4: Pedir ao usuário** que aplique a migration e o `_TESTE` no SQL Editor e envie a saída, inclusive a lista de contratos divergentes.
 - [ ] **Step 5: Commit** `feat(contratos): migration do A/D padrão por contrato`.
 
