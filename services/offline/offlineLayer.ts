@@ -24,7 +24,7 @@ import {
 import { readStoredSessionUserId } from '../core/supabase';
 import { networkService } from '../core/networkService';
 import { createOfflineSavedNotice } from './offlineSavedNotice';
-import { markDeviceList, readLocalMaterials, readLocalVehicles, searchCatalogFirst } from './catalogSearch';
+import { markDeviceList, readLocalAssets, readLocalMaterials, readLocalVehicles, searchCatalogFirst, searchServerFirst } from './catalogSearch';
 import { registerServerMethod } from './serverData';
 import { installAvailabilityReads } from './offlineAvailabilityReads';
 import { OFFLINE_AVAILABILITY_OPS } from './offlineAvailabilityOps';
@@ -433,18 +433,35 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
     const originalGetAssets = target.getAssets as AnyFn | undefined;
     if (typeof originalGetAssets === 'function') {
         target.getAssets = function (this: unknown, ...args: any[]) {
-            if (!isOfflineSupported() || isOnline()) return originalGetAssets.apply(this, args);
-            return searchAssetsOffline(getOfflineStore(), args[1], args[2]);
+            if (!isOfflineSupported()) return originalGetAssets.apply(this, args);
+            const [, search, unitId, tagId, scope] = args;
+            const local = () => searchAssetsOffline(getOfflineStore(), search, unitId);
+            if (!isOnline()) return local();
+            const server = () => originalGetAssets.apply(this, args);
+            // Setor e escopo de clientes: a busca local não filtra por eles.
+            if (tagId || scope) return server();
+            return readLocalAssets(getOfflineStore(), search, unitId).then(found =>
+                found
+                    ? searchCatalogFirst({ readLocal: async () => found, server, failureCount: networkFailureCount })
+                    : searchServerFirst({ server, readLocal: local, failureCount: networkFailureCount }));
         };
-        registerServerMethod('getAssets', target.getAssets);
+        registerServerMethod('getAssets', (...args: any[]) =>
+            !isOfflineSupported() || isOnline()
+                ? originalGetAssets.apply(target, args)
+                : searchAssetsOffline(getOfflineStore(), args[1], args[2]));
     }
     const originalSearchUnits = target.searchUnits as AnyFn | undefined;
     if (typeof originalSearchUnits === 'function') {
         target.searchUnits = function (this: unknown, ...args: any[]) {
-            if (!isOfflineSupported() || isOnline()) return originalSearchUnits.apply(this, args);
-            return searchUnitsOffline(getOfflineStore(), args[0], args[1]);
+            if (!isOfflineSupported()) return originalSearchUnits.apply(this, args);
+            const local = () => searchUnitsOffline(getOfflineStore(), args[0], args[1]);
+            if (!isOnline()) return local();
+            return searchServerFirst({ server: () => originalSearchUnits.apply(this, args), readLocal: local, failureCount: networkFailureCount });
         };
-        registerServerMethod('searchUnits', target.searchUnits);
+        registerServerMethod('searchUnits', (...args: any[]) =>
+            !isOfflineSupported() || isOnline()
+                ? originalSearchUnits.apply(target, args)
+                : searchUnitsOffline(getOfflineStore(), args[0], args[1]));
     }
 
     const originalVehicleSearch = target.searchVehicles as AnyFn | undefined;

@@ -1,6 +1,7 @@
 import { createMemoryStore } from './store/memoryStore';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
-import { deviceCatalogDate, readLocalMaterials, readLocalVehicles, searchCatalogFirst, type LocalSearch } from './catalogSearch';
+import { searchAssetsOffline } from './offlineCatalog';
+import { deviceCatalogDate, readLocalAssets, searchServerFirst, readLocalMaterials, readLocalVehicles, searchCatalogFirst, type LocalSearch } from './catalogSearch';
 
 const SAVED = 1_700_000_000_000;
 const local = (patch: Partial<LocalSearch<string>> = {}): LocalSearch<string> => ({ items: ['local'], capped: false, savedAt: SAVED, ...patch });
@@ -78,5 +79,59 @@ describe('leitura local dos catálogos', () => {
         expect(await readLocalMaterials(store, 'cabo', 0, 20)).toBeNull();
         expect(await readLocalVehicles(store, 'a')).toBeNull();
         expect(await readLocalMaterials(store, 'cabo', 0, 20, '99')).toBeNull();
+    });
+});
+
+describe('ativos e unidades', () => {
+    const store = createMemoryStore();
+    beforeAll(async () => {
+        await store.put(OFFLINE_COLLECTIONS.catalog, 'assets:unit:13', [{ id: '1', code: 'BB-01', description: 'Bomba' }]);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('unidade baixada, sem setor nem escopo: responde sem o servidor', async () => {
+        const server = jest.fn(async () => []);
+        const list = await searchCatalogFirst({ readLocal: () => readLocalAssets(store, 'bomba', '13', undefined, null), server, failureCount: () => 0 });
+        expect(list).toMatchObject([{ id: '1' }]);
+        expect(server).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['com setor', '13', '8', undefined],
+        ['com escopo', '13', undefined, ['5']],
+        ['escopo vazio', '13', undefined, []],
+        ['sem unidade', undefined, undefined, undefined],
+        ['unidade não baixada', '99', undefined, undefined],
+    ])('%s: não responde pelo catálogo', async (_n, unit, tag, scope) => {
+        expect(await readLocalAssets(store, '', unit, tag, scope as string[] | undefined)).toBeNull();
+    });
+
+    const slow = (server: () => Promise<any[]>) =>
+        searchServerFirst({ server, readLocal: () => searchAssetsOffline(store, 'bomba'), failureCount: () => 0 });
+
+    it('prazo estourado sem unidade devolve ativos baixados', async () => {
+        jest.useFakeTimers();
+        const p = slow(() => new Promise<any[]>(() => {}));
+        await jest.advanceTimersByTimeAsync(2000);
+        expect(await p).toMatchObject([{ id: '1' }]);
+    });
+
+    it('prazo estourado sem nada local espera o servidor', async () => {
+        jest.useFakeTimers();
+        const p = searchServerFirst({
+            server: () => new Promise<any[]>(r => setTimeout(() => r(['servidor']), 5000)),
+            readLocal: async () => [], failureCount: () => 0,
+        });
+        await jest.advanceTimersByTimeAsync(5000);
+        expect(await p).toEqual(['servidor']);
+    });
+
+    it('falha de rede engolida devolve o local', async () => {
+        let failures = 0;
+        const list = await searchServerFirst({
+            server: async () => { failures++; return []; },
+            readLocal: () => searchAssetsOffline(store, 'bomba'), failureCount: () => failures,
+        });
+        expect(list).toMatchObject([{ id: '1' }]);
     });
 });

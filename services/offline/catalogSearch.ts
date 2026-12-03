@@ -5,7 +5,7 @@
  */
 import { withDeadline } from './deadline';
 import { materialsCatalogKey, vehiclesCatalogKey } from './offlineFlowOps';
-import { MATERIALS_CATALOG_LIMIT, VEHICLES_CATALOG_LIMIT, filterMaterials, filterVehicles } from './offlineCatalog';
+import { MATERIALS_CATALOG_LIMIT, VEHICLES_CATALOG_LIMIT, filterMaterials, filterVehicles, searchAssetsOffline } from './offlineCatalog';
 import { OFFLINE_COLLECTIONS, type OfflineStore } from './store/offlineStore';
 
 export interface LocalSearch<T> {
@@ -96,6 +96,45 @@ export const readLocalVehicles = async (
     return {
         items: filterVehicles(catalog, search).slice(0, limit),
         capped: catalog.length >= VEHICLES_CATALOG_LIMIT,
+        savedAt: await savedAtOf(store, key),
+    };
+};
+
+/**
+ * Buscas que o aparelho não cobre por inteiro (ativos sem unidade, unidades):
+ * servidor com prazo; lista local vazia vale como "sem cópia".
+ */
+export const searchServerFirst = <T>(input: {
+    server: () => Promise<T[]>;
+    readLocal: () => Promise<T[]>;
+    failureCount: () => number;
+    deadlineMs?: number;
+}): Promise<T[]> => {
+    const device = async (): Promise<T[] | undefined> => {
+        const list = await input.readLocal().catch(() => [] as T[]);
+        return list.length ? list : undefined;
+    };
+    return withDeadline<T[]>(guardNetwork<T[]>(input.server, input.failureCount, device), device, input.deadlineMs);
+};
+
+/** Teto de ativos por unidade (limite de getAssets). */
+const UNIT_ASSETS_LIMIT = 5000;
+
+/** null = o catálogo não responde: sem unidade, com setor ou escopo de clientes, ou não baixada. */
+export const readLocalAssets = async (
+    store: OfflineStore,
+    search: string = '',
+    unitId?: string,
+    tagId?: string,
+    scope?: Array<string | number> | null,
+): Promise<LocalSearch<any> | null> => {
+    if (!unitId || tagId || scope) return null;
+    const key = `assets:unit:${unitId}`;
+    const catalog = await readCatalog(store, key);
+    if (!catalog) return null;
+    return {
+        items: await searchAssetsOffline(store, search, unitId),
+        capped: catalog.length >= UNIT_ASSETS_LIMIT,
         savedAt: await savedAtOf(store, key),
     };
 };
