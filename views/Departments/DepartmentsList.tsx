@@ -14,6 +14,9 @@ import {
     DndContext,
     DragOverlay,
     closestCenter,
+    pointerWithin,
+    CollisionDetection,
+    MeasuringStrategy,
     PointerSensor,
     useSensor,
     useSensors,
@@ -25,6 +28,7 @@ import {
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
+import { planTeamMove } from './teamMove';
 
 interface DepartmentsListProps {
     companyId?: string;
@@ -473,7 +477,7 @@ const DepartmentRootDropZone: React.FC = () => {
     );
 };
 
-const TeamRootDropZone: React.FC<{ departmentId: string }> = ({ departmentId }) => {
+const TeamRootDropZone: React.FC<{ departmentId: string; isOtherDepartment: boolean }> = ({ departmentId, isOtherDepartment }) => {
     const { setNodeRef, isOver } = useDroppable({
         id: `teams-root-${departmentId}`,
         data: { type: 'team-root', departmentId }
@@ -488,7 +492,7 @@ const TeamRootDropZone: React.FC<{ departmentId: string }> = ({ departmentId }) 
                     : 'border-slate-300 text-slate-500 dark:border-slate-600 dark:text-slate-400'
             }`}
         >
-            Solte aqui para tornar equipe principal
+            {isOtherDepartment ? 'Solte aqui para mover para este departamento' : 'Solte aqui para tornar equipe principal'}
         </div>
     );
 };
@@ -595,28 +599,58 @@ export const DepartmentsList: React.FC<DepartmentsListProps> = ({
         });
     };
 
-    const handleDragStart = useCallback((event: DragStartEvent) => {
-        const { active } = event;
-        const activeData = active.data.current;
-        if (activeData?.type === 'user') {
-            setActiveUser({ user: activeData.user, sourceTeamId: activeData.sourceTeamId });
-        } else {
-            const team = allTeams.find(t => t.id === active.id);
-            setActiveTeam(team || null);
-        }
-    }, [allTeams]);
+    // Um único DndContext atende departamentos, equipes e usuários: cada arrasto só enxerga os seus alvos
+    const collisionDetection: CollisionDetection = (args) => {
+        const activeData = args.active.data.current;
+        const isDepartmentDrag = activeData?.type === 'department';
+        const droppableContainers = args.droppableContainers.filter(container => {
+            const data = container.data.current;
+            if (isDepartmentDrag) return data?.type === 'department' || data?.type === 'department-root';
+            if (activeData?.type === 'user') {
+                const sourceDepartmentId = allTeams.find(t => t.id === activeData.sourceTeamId)?.departmentId;
+                return data?.type === 'team' && data.team.departmentId === sourceDepartmentId;
+            }
+            return data?.type === 'team' || data?.type === 'team-root' || data?.type === 'department';
+        });
+        return (isDepartmentDrag ? closestCenter : pointerWithin)({ ...args, droppableContainers });
+    };
 
-    const handleDragEnd = useCallback(async (event: DragEndEvent, departmentId: string) => {
-        const { active, over } = event;
+    const resetDrag = () => {
         setActiveTeam(null);
         setActiveUser(null);
+        setActiveDepartment(null);
+    };
+
+    const handleDragStart = (event: DragStartEvent) => {
+        const activeData = event.active.data.current;
+        if (activeData?.type === 'department') {
+            setActiveDepartment(departments.find(item => item.id === activeData.department.id) || null);
+        } else if (activeData?.type === 'user') {
+            setActiveUser({ user: activeData.user, sourceTeamId: activeData.sourceTeamId });
+        } else {
+            setActiveTeam(allTeams.find(t => t.id === event.active.id) || null);
+        }
+    };
+
+    const handleDragEnd = (event: DragEndEvent) => {
+        if (event.active.data.current?.type === 'department') {
+            handleDepartmentDragEnd(event);
+        } else {
+            handleTeamOrUserDragEnd(event);
+        }
+    };
+
+    const handleTeamOrUserDragEnd = async (event: DragEndEvent) => {
+        const { active, over } = event;
+        resetDrag();
         if (!over || active.id === over.id) return;
 
         const activeData = active.data.current;
         const overData = over.data.current;
 
         // Handle user drag
-        if (activeData?.type === 'user' && overData?.type === 'team') {
+        if (activeData?.type === 'user') {
+            if (overData?.type !== 'team') return;
             const userId = activeData.user.id;
             const userUuid = activeData.user.uuid;
             const sourceTeamId = activeData.sourceTeamId;
@@ -648,98 +682,61 @@ export const DepartmentsList: React.FC<DepartmentsListProps> = ({
             return;
         }
 
-        // Handle team drag (existing logic)
+        // Handle team drag
         const draggedId = active.id.toString();
         const draggedTeam = allTeams.find(t => t.id === draggedId);
-        if (!draggedTeam || draggedTeam.departmentId !== departmentId) return;
+        if (!draggedTeam) return;
 
-        if (overData?.type === 'team-root') {
-            if (overData.departmentId !== departmentId || !draggedTeam.parentId) return;
+        const targetTeam: Team | undefined = overData?.type === 'team'
+            ? allTeams.find(t => t.id === overData.team.id)
+            : undefined;
+        const targetDepartmentId: string | undefined = targetTeam?.departmentId
+            ?? (overData?.type === 'team-root' ? overData.departmentId : undefined)
+            ?? (overData?.type === 'department' ? overData.department.id : undefined);
+        if (!targetDepartmentId) return;
 
-            const rootSiblings = allTeams.filter(team =>
-                team.id !== draggedId &&
-                team.departmentId === departmentId &&
-                !team.parentId
-            );
-            const newSortOrder = rootSiblings.reduce(
-                (maxOrder, team) => Math.max(maxOrder, team.sortOrder ?? -1),
-                -1
-            ) + 1;
-
-            setAllTeams(prev => prev.map(team =>
-                team.id === draggedId
-                    ? { ...team, parentId: undefined, sortOrder: newSortOrder }
-                    : team
-            ));
-
-            try {
-                await dataService.updateTeam(draggedId, {
-                    parentId: null,
-                    sortOrder: newSortOrder
-                });
-                toast.success(`"${draggedTeam.name}" agora é uma equipe principal`);
-            } catch (error) {
-                console.error('Error making team a root team:', error);
-                toast.error('Erro ao tornar a equipe principal');
-                try {
-                    setAllTeams(await dataService.getTeams());
-                } catch (refreshError) {
-                    console.error('Error refreshing teams after failed update:', refreshError);
-                    toast.error('Não foi possível atualizar a lista de equipes');
-                }
-            }
-            return;
-        }
-
-        if (overData?.type !== 'team') return;
-        const targetId = overData.team.id;
-        if (draggedId === targetId) return;
-
-        const targetTeam = allTeams.find(t => t.id === targetId);
-        if (!targetTeam || targetTeam.departmentId !== departmentId) return;
-        if (draggedTeam.parentId === targetId) return;
-
-        let ancestorId: string | undefined = targetTeam.parentId;
-        const visitedAncestors = new Set<string>();
-        while (ancestorId && !visitedAncestors.has(ancestorId)) {
-            if (ancestorId === draggedId) return;
-            visitedAncestors.add(ancestorId);
-            ancestorId = allTeams.find(team => team.id === ancestorId)?.parentId;
-        }
-
-        const newParentId = targetId;
-        const siblings = allTeams.filter(t =>
-            t.id !== draggedId &&
-            t.parentId === newParentId &&
-            t.departmentId === departmentId
-        );
-        const newSortOrder = siblings.reduce(
-            (maxOrder, team) => Math.max(maxOrder, team.sortOrder ?? -1),
-            -1
-        ) + 1;
-
-        setAllTeams(prev => prev.map(t =>
-            t.id === draggedId
-                ? { ...t, parentId: newParentId, sortOrder: newSortOrder }
-                : t
-        ));
-        setExpandedTeamNodes(prev => {
-            if (prev.has(targetId)) return prev;
-            const expanded = new Set(prev);
-            expanded.add(targetId);
-            localStorage.setItem(`team_nodes_expanded_${companyId || 'global'}`, JSON.stringify(Array.from(expanded)));
-            return expanded;
+        const updates = planTeamMove(allTeams, departments, draggedId, {
+            departmentId: targetDepartmentId,
+            parentId: targetTeam?.id
         });
+        if (updates.length === 0) return;
+
+        setAllTeams(prev => prev.map(team => {
+            const update = updates.find(u => u.id === team.id);
+            if (!update) return team;
+            const { parentId, ...changes } = update.changes;
+            return {
+                ...team,
+                ...changes,
+                ...(parentId !== undefined ? { parentId: parentId ?? undefined } : {})
+            };
+        }));
+        updateExpandedTeams(new Set([...expandedTeams, targetDepartmentId]));
+        if (targetTeam) {
+            setExpandedTeamNodes(prev => {
+                if (prev.has(targetTeam.id)) return prev;
+                const expanded = new Set(prev);
+                expanded.add(targetTeam.id);
+                localStorage.setItem(`team_nodes_expanded_${companyId || 'global'}`, JSON.stringify(Array.from(expanded)));
+                return expanded;
+            });
+        }
 
         try {
-            await dataService.updateTeam(draggedId, {
-                parentId: newParentId,
-                sortOrder: newSortOrder
-            });
-            toast.success(`"${draggedTeam.name}" agora é filha de "${targetTeam.name}"`);
+            for (const update of updates) {
+                await dataService.updateTeam(update.id, update.changes);
+            }
+            const departmentName = departments.find(d => d.id === targetDepartmentId)?.name;
+            if (targetDepartmentId !== draggedTeam.departmentId) {
+                toast.success(`"${draggedTeam.name}" movida para "${departmentName}"`);
+            } else if (targetTeam) {
+                toast.success(`"${draggedTeam.name}" agora é filha de "${targetTeam.name}"`);
+            } else {
+                toast.success(`"${draggedTeam.name}" agora é uma equipe principal`);
+            }
         } catch (error) {
-            console.error('Error updating team:', error);
-            toast.error('Erro ao alterar a hierarquia da equipe');
+            console.error('Error moving team:', error);
+            toast.error('Erro ao mover a equipe');
             try {
                 setAllTeams(await dataService.getTeams());
             } catch (refreshError) {
@@ -747,12 +744,7 @@ export const DepartmentsList: React.FC<DepartmentsListProps> = ({
                 toast.error('Não foi possível atualizar a lista de equipes');
             }
         }
-    }, [allTeams, companyId]);
-
-    const handleDepartmentDragStart = useCallback((event: DragStartEvent) => {
-        const department = departments.find(item => item.id === event.active.data.current?.department?.id);
-        setActiveDepartment(department || null);
-    }, [departments]);
+    };
 
     const handleDepartmentDragEnd = useCallback(async (event: DragEndEvent) => {
         const { active, over } = event;
@@ -999,18 +991,15 @@ export const DepartmentsList: React.FC<DepartmentsListProps> = ({
                     {isTeamsExpanded && (
                         <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30 rounded-b-2xl">
                             <div className="p-3 sm:p-4 space-y-2">
+                                {activeTeam && departments.find(d => d.id === activeTeam.departmentId)?.companyId === node.companyId && (
+                                    <TeamRootDropZone departmentId={node.id} isOtherDepartment={activeTeam.departmentId !== node.id} />
+                                )}
                                 {teamCount === 0 ? (
                                     <div className="text-center py-4 text-slate-400 text-sm">
                                         Nenhuma equipe neste departamento
                                     </div>
                                 ) : (
-                                    <DndContext
-                                        sensors={sensors}
-                                        collisionDetection={closestCenter}
-                                        onDragStart={handleDragStart}
-                                        onDragEnd={(event) => handleDragEnd(event, node.id)}
-                                        modifiers={[restrictToVerticalAxis]}
-                                    >
+                                    <>
                                         {teamTree.map(team => (
                                             <DraggableTeamItem
                                                 key={team.id}
@@ -1028,37 +1017,7 @@ export const DepartmentsList: React.FC<DepartmentsListProps> = ({
                                                 onToggleUsersExpand={handleToggleUsersExpand}
                                             />
                                         ))}
-                                        {activeTeam?.departmentId === node.id && (
-                                            <TeamRootDropZone departmentId={node.id} />
-                                        )}
-
-                                        <DragOverlay dropAnimation={null}>
-                                            {activeTeam ? <DragOverlayCard team={activeTeam} /> : null}
-                                            {activeUser ? (
-                                                <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-card-dark rounded-lg border border-primary shadow-lg opacity-90">
-                                                    <span className="material-symbols-outlined text-primary text-[14px]">person</span>
-                                                    {activeUser.user.avatarUrl ? (
-                                                        <OptimizedImage
-                                                            src={activeUser.user.avatarUrl}
-                                                            alt={activeUser.user.nameShort || activeUser.user.nameFull}
-                                                            preset="thumbnail"
-                                                            useSrcSet={false}
-                                                            className="w-6 h-6 rounded-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
-                                                            <span className="text-primary text-xs font-bold">
-                                                                {(activeUser.user.nameShort || activeUser.user.nameFull || '?')[0].toUpperCase()}
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                                    <span className="font-medium text-xs text-slate-900 dark:text-white">
-                                                        {activeUser.user.nameShort || activeUser.user.nameFull}
-                                                    </span>
-                                                </div>
-                                            ) : null}
-                                        </DragOverlay>
-                                    </DndContext>
+                                    </>
                                 )}
 
                                 {onAddTeam && (
@@ -1120,10 +1079,12 @@ export const DepartmentsList: React.FC<DepartmentsListProps> = ({
 
             <DndContext
                 sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragStart={handleDepartmentDragStart}
-                onDragEnd={handleDepartmentDragEnd}
-                onDragCancel={() => setActiveDepartment(null)}
+                collisionDetection={collisionDetection}
+                measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+                modifiers={activeDepartment ? [] : [restrictToVerticalAxis]}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                onDragCancel={resetDrag}
             >
                 {activeDepartment && <DepartmentRootDropZone />}
                 <div className="flex-1 flex flex-col gap-2 sm:gap-3 px-3 sm:px-4 pb-32 overflow-y-auto no-scrollbar">
@@ -1144,6 +1105,30 @@ export const DepartmentsList: React.FC<DepartmentsListProps> = ({
                 </div>
                 <DragOverlay dropAnimation={null}>
                     {activeDepartment ? <DepartmentDragOverlay department={activeDepartment} /> : null}
+                    {activeTeam ? <DragOverlayCard team={activeTeam} /> : null}
+                    {activeUser ? (
+                        <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-card-dark rounded-lg border border-primary shadow-lg opacity-90">
+                            <span className="material-symbols-outlined text-primary text-[14px]">person</span>
+                            {activeUser.user.avatarUrl ? (
+                                <OptimizedImage
+                                    src={activeUser.user.avatarUrl}
+                                    alt={activeUser.user.nameShort || activeUser.user.nameFull}
+                                    preset="thumbnail"
+                                    useSrcSet={false}
+                                    className="w-6 h-6 rounded-full object-cover"
+                                />
+                            ) : (
+                                <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+                                    <span className="text-primary text-xs font-bold">
+                                        {(activeUser.user.nameShort || activeUser.user.nameFull || '?')[0].toUpperCase()}
+                                    </span>
+                                </div>
+                            )}
+                            <span className="font-medium text-xs text-slate-900 dark:text-white">
+                                {activeUser.user.nameShort || activeUser.user.nameFull}
+                            </span>
+                        </div>
+                    ) : null}
                 </DragOverlay>
             </DndContext>
 
