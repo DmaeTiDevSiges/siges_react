@@ -9,6 +9,7 @@ import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { prepareFieldPackage } from './fieldPackageService';
 import { getOfflineSyncState, hasUnsentForScope, subscribeOfflineSync } from './offlineSync';
 import { downloadMaterialsCatalog, downloadUnitAssets, downloadVehiclesCatalog, removeCatalog, unitAssetsCatalogKey, downloadUnitSearchBase, syncAvailability, downloadReferenceData } from './offlineCatalogDownload';
+import { serverData } from './serverData';
 import {
     assetTypesToFetch,
     emptyAutoSyncSaved,
@@ -167,7 +168,7 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
     // ── 1. OSs abertas do líder logado + versões do banco → plano incremental ──
     // Inclusão, alteração ou exclusão num grupo muda a versão dele
     // (fn_offline_change_versions); só esses grupos são baixados de novo.
-    const openOrders = await dataService.getOpenOrdersForOffline(companyId, userId);
+    const openOrders = await serverData(dataService).getOpenOrdersForOffline(companyId, userId);
     const unitIdsForVersions = Array.from(new Set(openOrders.map(o => o.unitId).filter((u): u is string => !!u)));
     const orderTypeIdsForVersions = Array.from(new Set(openOrders.map(o => o.typeId).filter((t): t is string => !!t)));
     const remote = await dataService
@@ -180,7 +181,7 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
     const maxAge = versionsOn ? DATA_MAX_AGE_WITH_VERSIONS_MS : DATA_MAX_AGE_MS;
     const plan = planAutoSync(saved, openOrders, now, maxAge, versionsOn ? remote : null);
     const forceVisits = trigger === 'start' || trigger === 'reconnect' || trigger === 'manual';
-    const visitIds = await dataService.getOpenVisitIdsByUser(userId).catch(() => [] as string[]);
+    const visitIds = await serverData(dataService).getOpenVisitIdsByUser(userId).catch(() => [] as string[]);
     // Visita com alterações ainda não enviadas fica de fora: o pacote novo viria
     // do servidor SEM elas e esconderia o que o técnico fez. Atualiza na próxima
     // rodada, depois que a fila subir.
@@ -199,7 +200,7 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
     const tasks: (() => Promise<unknown>)[] = [];
     if (plan.usersChanged || saved.usersAt === undefined || now - saved.usersAt >= USERS_MAX_AGE_MS) {
         tasks.push(async () => {
-            await dataService.getUsers();
+            await serverData(dataService).getUsers();
             saved.usersAt = Date.now();
             if (remote?.users) v.users = remote.users;
         });
@@ -231,22 +232,22 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
     tasks.push(
         ...plan.unitsToFetch.map(unitId => async () => {
             unitAssets[unitId] = await downloadUnitAssets(unitId);
-            await dataService.getAssetTagsByUnit(unitId);
+            await serverData(dataService).getAssetTagsByUnit(unitId);
             stamp(saved.units, unitId)();
             if (remote?.units[unitId]) v.units[unitId] = remote.units[unitId];
         }),
         ...plan.clientsToFetch.map(clientId => async () => {
-            await dataService.getUnitsByClient(clientId);
+            await serverData(dataService).getUnitsByClient(clientId);
             stamp(saved.clients, clientId)();
         }),
         // Atividades por tipo de OS (incluir/alterar/excluir atividade muda a versão).
         ...plan.orderTypesToFetch.map(typeId => async () => {
-            await dataService.getActivitiesByOrderType(typeId);
+            await serverData(dataService).getActivitiesByOrderType(typeId);
             stamp(saved.orderTypes, typeId)();
             if (remote?.orderTypes[typeId]) v.orderTypes[typeId] = remote.orderTypes[typeId];
         }),
         ...plan.ordersToFetch.map(orderId => async () => {
-            await dataService.getOrderById(orderId);
+            await serverData(dataService).getOrderById(orderId);
             const ref = openOrders.find(o => o.id === orderId);
             saved.orders[orderId] = ref?.updatedAt ?? '';
         }),
@@ -255,8 +256,8 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
     // e a aba Abastecimentos do Meu Painel funcionarem sem internet. Só offline mostra o mês atual.
     if (forceVisits && isVehicleRentalEnabled()) {
         await Promise.allSettled([
-            dataService.getVehicleCostTypes(),
-            dataService.getFuelExpensesByUser(userId, getBrazilDateInputValue().slice(0, 7)),
+            serverData(dataService).getVehicleCostTypes(),
+            serverData(dataService).getFuelExpensesByUser(userId, getBrazilDateInputValue().slice(0, 7)),
         ]);
     }
     addTotal(tasks.length);
@@ -278,13 +279,13 @@ const runOnce = async (trigger: Trigger): Promise<void> => {
     }
     const planStructures = new Set<string>();
     const typeTasks = assetTypesToFetch(saved, allAssets, now, maxAge, versionsOn ? remote : null).map(typeId => async () => {
-        const plans = await dataService.getMaintenancePlans(typeId);
+        const plans = await serverData(dataService).getMaintenancePlans(typeId);
         for (const p of plans || []) {
             const planId = p?.id != null ? String(p.id) : '';
             if (!planId || planStructures.has(planId)) continue;
             planStructures.add(planId);
-            const sections = await dataService.getMaintenancePlanSections(planId);
-            await Promise.all((sections || []).map(s => dataService.getMaintenancePlanSectionActivities(String(s.id))));
+            const sections = await serverData(dataService).getMaintenancePlanSections(planId);
+            await Promise.all((sections || []).map(s => serverData(dataService).getMaintenancePlanSectionActivities(String(s.id))));
         }
         saved.assetTypes[typeId] = Date.now();
         if (remote?.assetTypes[typeId]) v.assetTypes[typeId] = remote.assetTypes[typeId];

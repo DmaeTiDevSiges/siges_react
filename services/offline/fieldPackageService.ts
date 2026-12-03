@@ -3,6 +3,7 @@ import { getOfflineStore } from './offlineConfig';
 import { OFFLINE_COLLECTIONS } from './store/offlineStore';
 import { deleteLockToken, saveLockToken } from './offlineLocks';
 import { downloadMaterialsCatalog, downloadVehiclesCatalog } from './offlineCatalogDownload';
+import { serverData } from './serverData';
 
 /** Catálogos pesados no download automático: no máximo 1x por dia. */
 export const CATALOG_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -127,50 +128,50 @@ export const prepareFieldPackage = async (
     }
 
     // ── 2. Visita (OrderVisitScreen, CloseVisitModal, listas) ──────────────
-    const visit = await dataService.getActiveOrderVisit(visitId);
+    const visit = await serverData(dataService).getActiveOrderVisit(visitId);
     if (!visit) throw new Error('Visita não encontrada.');
     const contractId = visit.contractId ? String(visit.contractId) : '';
 
     const [assets, vehicles] = await Promise.all([
-        dataService.getOrderVisitAssets(visitId),
-        dataService.getOrderVisitVehicles(visitId),
+        serverData(dataService).getOrderVisitAssets(visitId),
+        serverData(dataService).getOrderVisitVehicles(visitId),
     ]);
 
     const tasks: (() => Promise<unknown>)[] = [
-        () => dataService.getOrderVisitById(visitId),
-        () => dataService.getOrderVisitTeam(visitId),
-        () => dataService.getVisitSetupConfirmation(visitId),
-        () => dataService.getVisitEvaluations(visitId),
-        () => dataService.getOrderVisitServices(visitId),
-        () => (visit.oId ? dataService.getOrderById(String(visit.oId)) : Promise.resolve()),
-        () => dataService.getSuspendedReasons(),
-        () => dataService.getOrderCauseReasons(),
-        () => dataService.getCauseReasons(),
-        () => dataService.getTeams(),
-        () => dataService.getAssetStatuses(),
-        () => dataService.getAssetPriorities(),
-        () => dataService.getAssetTagSubLocations('all'),
-        () => dataService.getClients(),
-        () => dataService.getUsers(),
-        () => dataService.getUserPermissions(userId),
-        () => dataService.getCompanyJobs(),
-        () => dataService.getUserCompanyJobs(),
-        () => dataService.getOrderVisitApprovalJobs(visitId),
+        () => serverData(dataService).getOrderVisitById(visitId),
+        () => serverData(dataService).getOrderVisitTeam(visitId),
+        () => serverData(dataService).getVisitSetupConfirmation(visitId),
+        () => serverData(dataService).getVisitEvaluations(visitId),
+        () => serverData(dataService).getOrderVisitServices(visitId),
+        () => (visit.oId ? serverData(dataService).getOrderById(String(visit.oId)) : Promise.resolve()),
+        () => serverData(dataService).getSuspendedReasons(),
+        () => serverData(dataService).getOrderCauseReasons(),
+        () => serverData(dataService).getCauseReasons(),
+        () => serverData(dataService).getTeams(),
+        () => serverData(dataService).getAssetStatuses(),
+        () => serverData(dataService).getAssetPriorities(),
+        () => serverData(dataService).getAssetTagSubLocations('all'),
+        () => serverData(dataService).getClients(),
+        () => serverData(dataService).getUsers(),
+        () => serverData(dataService).getUserPermissions(userId),
+        () => serverData(dataService).getCompanyJobs(),
+        () => serverData(dataService).getUserCompanyJobs(),
+        () => serverData(dataService).getOrderVisitApprovalJobs(visitId),
     ];
     if (contractId) {
         tasks.push(
-            () => dataService.getContractManagers(contractId),
-            () => dataService.getContractEvaluationRequirements(contractId),
-            () => dataService.checkContractUsesManus(contractId),
-            () => dataService.getContractServices(contractId),
-            () => dataService.isUserContractManager(userId, contractId),
+            () => serverData(dataService).getContractManagers(contractId),
+            () => serverData(dataService).getContractEvaluationRequirements(contractId),
+            () => serverData(dataService).checkContractUsesManus(contractId),
+            () => serverData(dataService).getContractServices(contractId),
+            () => serverData(dataService).isUserContractManager(userId, contractId),
         );
     }
     for (const v of vehicles || []) {
         if (!v.vehicleId) continue;
         tasks.push(
-            () => dataService.getPreviousVehicleOdometer(String(v.vehicleId), String(v.id)),
-            () => dataService.getRentalContracts(String(v.vehicleId)),
+            () => serverData(dataService).getPreviousVehicleOdometer(String(v.vehicleId), String(v.id)),
+            () => serverData(dataService).getRentalContracts(String(v.vehicleId)),
         );
     }
 
@@ -182,8 +183,8 @@ export const prepareFieldPackage = async (
     const loadPlanStructure = (planId: string) => {
         if (!planStructures.has(planId)) {
             planStructures.set(planId, (async () => {
-                const sections = await dataService.getMaintenancePlanSections(planId);
-                await Promise.all((sections || []).map(s => dataService.getMaintenancePlanSectionActivities(String(s.id))));
+                const sections = await serverData(dataService).getMaintenancePlanSections(planId);
+                await Promise.all((sections || []).map(s => serverData(dataService).getMaintenancePlanSectionActivities(String(s.id))));
             })());
         }
         return planStructures.get(planId)!;
@@ -191,35 +192,35 @@ export const prepareFieldPackage = async (
     for (const a of assets || []) {
         const ovaId = String(a.id);
         tasks.push(async () => {
-            const data = await dataService.getOrderVisitAssetById(ovaId);
+            const data = await serverData(dataService).getOrderVisitAssetById(ovaId);
             if (!data) return;
             const sub: (() => Promise<unknown>)[] = [
-                () => dataService.getOrderVisitAssetActivities(ovaId),
-                () => dataService.getOrderVisitAssetMaterials(ovaId),
+                () => serverData(dataService).getOrderVisitAssetActivities(ovaId),
+                () => serverData(dataService).getOrderVisitAssetMaterials(ovaId),
                 async () => {
-                    const providerId = await dataService.getProviderCompanyByOvAssetId(ovaId);
+                    const providerId = await serverData(dataService).getProviderCompanyByOvAssetId(ovaId);
                     if (providerId) providerIds.add(String(providerId));
                 },
-                () => dataService.getMaintenanceChecklistItemsByVisit(ovaId),
+                () => serverData(dataService).getMaintenanceChecklistItemsByVisit(ovaId),
             ];
             if (data.assetId) {
                 sub.push(
-                    () => dataService.getAssetAlerts(String(data.assetId)),
-                    () => dataService.getManualsWithFilesForAssets([String(data.assetId)]),
+                    () => serverData(dataService).getAssetAlerts(String(data.assetId)),
+                    () => serverData(dataService).getManualsWithFilesForAssets([String(data.assetId)]),
                 );
             }
-            if (data.orderTypeId) sub.push(() => dataService.getActivitiesByOrderType(String(data.orderTypeId)));
-            if (data.ovId && String(data.ovId) !== visitId) sub.push(() => dataService.getActiveOrderVisit(String(data.ovId)));
+            if (data.orderTypeId) sub.push(() => serverData(dataService).getActivitiesByOrderType(String(data.orderTypeId)));
+            if (data.ovId && String(data.ovId) !== visitId) sub.push(() => serverData(dataService).getActiveOrderVisit(String(data.ovId)));
             if (data.oContractId) {
                 sub.push(
-                    () => dataService.isUserContractManager(userId, String(data.oContractId)),
-                    () => dataService.getContractManagers(String(data.oContractId)),
+                    () => serverData(dataService).isUserContractManager(userId, String(data.oContractId)),
+                    () => serverData(dataService).getContractManagers(String(data.oContractId)),
                 );
             }
             const clientId = data.afterClientId || data.beforeClientId || data.clientId;
             const unitId = data.afterUnitId || data.beforeUnitId;
-            if (clientId) sub.push(() => dataService.getUnitsByClient(String(clientId)));
-            if (unitId) sub.push(() => dataService.getAssetTagsByUnit(String(unitId)));
+            if (clientId) sub.push(() => serverData(dataService).getUnitsByClient(String(clientId)));
+            if (unitId) sub.push(() => serverData(dataService).getAssetTagsByUnit(String(unitId)));
             // Planos de manutenção: TODOS os disponíveis para o tipo do ativo, não só o
             // já selecionado — em campo o técnico pode escolher/trocar o plano sem internet
             // (updateOrderVisitAssetPlan entra na fila). Para cada plano: estrutura
@@ -228,16 +229,16 @@ export const prepareFieldPackage = async (
             const selectedPlanId = data.maintenancePlanId && data.maintenancePlanId !== '0' ? String(data.maintenancePlanId) : '';
             const loadPlanForAsset = (planId: string) => Promise.all([
                 loadPlanStructure(planId),
-                dataService.getMaintenanceChecklistItems(ovaId, planId),
+                serverData(dataService).getMaintenanceChecklistItems(ovaId, planId),
                 data.assetId
-                    ? dataService.getGlobalMaintenanceChecklistItems(String(data.assetId), planId, ovaId)
+                    ? serverData(dataService).getGlobalMaintenanceChecklistItems(String(data.assetId), planId, ovaId)
                     : Promise.resolve(),
             ]);
             sub.push(async () => {
                 const planIds = new Set<string>();
                 if (selectedPlanId) planIds.add(selectedPlanId);
                 if (data.assetTypeId) {
-                    const plans = await dataService.getMaintenancePlans(String(data.assetTypeId));
+                    const plans = await serverData(dataService).getMaintenancePlans(String(data.assetTypeId));
                     for (const plan of plans || []) if (plan?.id) planIds.add(String(plan.id));
                 }
                 await Promise.all([...planIds].map(loadPlanForAsset));

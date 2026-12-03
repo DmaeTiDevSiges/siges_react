@@ -21,6 +21,7 @@ jest.mock('../dataService', () => ({ dataService: require('./unitSearchOffline.f
 import { installOfflineLayer } from './offlineLayer';
 import { downloadUnitSearchBase } from './offlineCatalogDownload';
 import { api } from './unitSearchOffline.fixture';
+import { registerServerMethod, serverData } from './serverData';
 
 installOfflineLayer(api);
 
@@ -46,10 +47,11 @@ describe('pesquisa de unidades sem internet', () => {
 
     it('lista vazia (falha engolida pelo serviço) não conta como baixada', async () => {
         mockState.online = true;
-        const real = api.getUnitsForSearch;
-        api.getUnitsForSearch = async () => [];
+        // O download lê pelo caminho registrado pela camada (serverData).
+        const real = serverData(api).getUnitsForSearch;
+        registerServerMethod('getUnitsForSearch', async () => []);
         await expect(downloadUnitSearchBase()).rejects.toThrow('Lista de unidades não baixada');
-        api.getUnitsForSearch = real;
+        registerServerMethod('getUnitsForSearch', real);
         mockState.online = false;
     });
 });

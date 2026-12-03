@@ -24,6 +24,7 @@ import {
 import { readStoredSessionUserId } from '../core/supabase';
 import { networkService } from '../core/networkService';
 import { createOfflineSavedNotice } from './offlineSavedNotice';
+import { registerServerMethod } from './serverData';
 import { installAvailabilityReads } from './offlineAvailabilityReads';
 import { OFFLINE_AVAILABILITY_OPS } from './offlineAvailabilityOps';
 
@@ -413,6 +414,7 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
             if (!isOfflineSupported() || isOnline()) return originalSearch.apply(this, args);
             return searchMaterialsOffline(getOfflineStore(), args[0], args[1], args[2], args[3]);
         };
+        registerServerMethod('getAvailableMaterials', target.getAvailableMaterials);
     }
 
     // Inclusão de veículo sem internet → cadastro da empresa baixado no preparo.
@@ -424,6 +426,7 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
             if (!isOfflineSupported() || isOnline()) return originalGetAssets.apply(this, args);
             return searchAssetsOffline(getOfflineStore(), args[1], args[2]);
         };
+        registerServerMethod('getAssets', target.getAssets);
     }
     const originalSearchUnits = target.searchUnits as AnyFn | undefined;
     if (typeof originalSearchUnits === 'function') {
@@ -431,6 +434,7 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
             if (!isOfflineSupported() || isOnline()) return originalSearchUnits.apply(this, args);
             return searchUnitsOffline(getOfflineStore(), args[0], args[1]);
         };
+        registerServerMethod('searchUnits', target.searchUnits);
     }
 
     const originalVehicleSearch = target.searchVehicles as AnyFn | undefined;
@@ -439,6 +443,7 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
             if (!isOfflineSupported() || isOnline()) return originalVehicleSearch.apply(this, args);
             return searchVehiclesOffline(getOfflineStore(), args[0], args[1], args[2]);
         };
+        registerServerMethod('searchVehicles', target.searchVehicles);
     }
 
     for (const name of OFFLINE_READ_METHODS) {
@@ -447,12 +452,12 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
             console.warn(`[offline] dataService.${name} não existe — fora do cache.`);
             continue;
         }
-        target[name] = async function (this: unknown, ...args: any[]) {
+        const read = async function (this: unknown, ...args: any[]): Promise<unknown> {
             if (!isOfflineSupported()) return original.apply(this, args);
             const tmp = args.find(isTmpId) as string | undefined;
             if (tmp) {
                 const real = tmpOvaReady(tmp) ? await resolveTmpOva(tmp) : null;
-                if (real) return (target[name] as AnyFn).apply(this, args.map(a => replaceDeep(a, tmp, real)));
+                if (real) return (read as AnyFn).apply(this, args.map(a => replaceDeep(a, tmp, real)));
                 // Inclusão ainda no aparelho: o servidor não tem este ativo.
                 const hit = await readCached(getOfflineStore(), name, args).catch(() => null);
                 if (hit && hit.value != null) return hit.value;
@@ -480,6 +485,8 @@ export const installOfflineLayer = (target: Record<string, any>): void => {
                 throw error;
             });
         };
+        target[name] = read;
+        registerServerMethod(name, (...args: any[]) => read.apply(target, args));
     }
 
     for (const name of OFFLINE_WRITE_METHODS) {

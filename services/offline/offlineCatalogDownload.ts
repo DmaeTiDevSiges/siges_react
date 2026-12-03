@@ -6,6 +6,7 @@ import { MATERIALS_CATALOG_LIMIT, VEHICLES_CATALOG_LIMIT } from './offlineCatalo
 import { readAvailabilityBase, saveAvailabilityBase } from './availabilityStore';
 import { planAvailability, toAvailabilityVersions, type AvailabilityVersions } from './availabilitySyncPlan';
 import { refreshUnitOnDevice } from './unitStatusRefresh';
+import { serverData } from './serverData';
 
 /**
  * Download dos catálogos usados sem internet (busca local), com a data do
@@ -55,7 +56,7 @@ export const downloadMaterialsCatalog = async (providerId: string, maxAgeMs = 0)
     const PAGE = 1000;
     const list: unknown[] = [];
     for (let page = 0; list.length < MATERIALS_CATALOG_LIMIT; page++) {
-        const chunk = await dataService.getAvailableMaterials('', page, PAGE, providerId);
+        const chunk = await serverData(dataService).getAvailableMaterials('', page, PAGE, providerId);
         list.push(...chunk);
         if (chunk.length < PAGE) break;
     }
@@ -66,7 +67,7 @@ export const downloadMaterialsCatalog = async (providerId: string, maxAgeMs = 0)
 export const downloadVehiclesCatalog = async (companyId: string, maxAgeMs = 0): Promise<boolean> => {
     const key = vehiclesCatalogKey(companyId);
     if (await isFresh(key, maxAgeMs)) return false;
-    const list = await dataService.searchVehicles('', companyId, VEHICLES_CATALOG_LIMIT);
+    const list = await serverData(dataService).searchVehicles('', companyId, VEHICLES_CATALOG_LIMIT);
     await saveCatalog(key, list || []);
     return true;
 };
@@ -77,7 +78,7 @@ export const downloadUnitAssets = async (unitId: string, maxAgeMs = 0): Promise<
     if (await isFresh(key, maxAgeMs)) {
         return (await getOfflineStore().get<any[]>(OFFLINE_COLLECTIONS.catalog, key).catch(() => null)) || [];
     }
-    const list = await dataService.getAssets('all', '', unitId);
+    const list = await serverData(dataService).getAssets('all', '', unitId);
     await saveCatalog(key, list || []);
     return list || [];
 };
@@ -89,17 +90,17 @@ export const downloadUnitAssets = async (unitId: string, maxAgeMs = 0): Promise<
  */
 export const downloadUnitSearchBase = async (): Promise<void> => {
     const [systemsParent, typesParent, , , units] = await Promise.all([
-        dataService.getSystemsParent(),
-        dataService.getUnitTypesParent(),
-        dataService.getUnitsStatuses(),
-        dataService.getClients(),
-        dataService.getUnitsForSearch('all'),
+        serverData(dataService).getSystemsParent(),
+        serverData(dataService).getUnitTypesParent(),
+        serverData(dataService).getUnitsStatuses(),
+        serverData(dataService).getClients(),
+        serverData(dataService).getUnitsForSearch('all'),
     ]);
     // O serviço devolve [] quando falha: sem lista, a próxima rodada tenta de novo.
     if (!units?.length) throw new Error('Lista de unidades não baixada');
     await Promise.all([
-        ...(systemsParent || []).map(s => dataService.getSystems(String(s.id))),
-        ...(typesParent || []).map(t => dataService.getUnitTypes(String(t.id))),
+        ...(systemsParent || []).map(s => serverData(dataService).getSystems(String(s.id))),
+        ...(typesParent || []).map(t => serverData(dataService).getUnitTypes(String(t.id))),
     ]);
 };
 
@@ -115,15 +116,15 @@ export const downloadAvailabilityBase = async (statusOnly = false, force = false
     // Reconexões seguidas (sinal oscilando) não baixam tudo de novo.
     if (!force && current?.statusAt && Date.now() - current.statusAt < STATUS_MIN_INTERVAL_MS) return;
     const base = current
-        ? { ...current, ...(await dataService.getUnitAvailabilityStatus()) }
-        : await dataService.getUnitAvailabilityBase();
+        ? { ...current, ...(await serverData(dataService).getUnitAvailabilityStatus()) }
+        : await serverData(dataService).getUnitAvailabilityBase();
     if (!base.nodes?.length || !base.units?.length) throw new Error('Dados de disponibilidade não baixados');
     await saveAvailabilityBase({ ...base, statusAt: Date.now() });
 };
 
 const readAvailabilityVersions = async (): Promise<AvailabilityVersions | null> => {
     try {
-        return toAvailabilityVersions(await dataService.getOfflineDataVersions(['disp_cadastros', 'disp_unidade']));
+        return toAvailabilityVersions(await serverData(dataService).getOfflineDataVersions(['disp_cadastros', 'disp_unidade']));
     } catch (e) {
         console.warn('[offline] versões da disponibilidade indisponíveis:', e);
         return null;
@@ -183,15 +184,15 @@ export const syncAvailability = async (
  */
 export const downloadReferenceData = async (companyId?: string, departmentId?: string): Promise<void> => {
     const calls: Promise<unknown>[] = [
-        dataService.getSuspendedReasons(),
-        dataService.getOrderCauseReasons(),
-        dataService.getCauseReasons(),
-        dataService.getTeams(),
+        serverData(dataService).getSuspendedReasons(),
+        serverData(dataService).getOrderCauseReasons(),
+        serverData(dataService).getCauseReasons(),
+        serverData(dataService).getTeams(),
     ];
     if (departmentId) {
-        calls.push(dataService.getTeams(undefined, departmentId), dataService.getTeamsByDepartment(departmentId));
+        calls.push(serverData(dataService).getTeams(undefined, departmentId), serverData(dataService).getTeamsByDepartment(departmentId));
     }
-    if (companyId) calls.push(dataService.getTeamsByCompany(companyId));
+    if (companyId) calls.push(serverData(dataService).getTeamsByCompany(companyId));
     const results = await Promise.allSettled(calls);
     const failed = results.find(r => r.status === 'rejected') as PromiseRejectedResult | undefined;
     if (failed) throw failed.reason;
