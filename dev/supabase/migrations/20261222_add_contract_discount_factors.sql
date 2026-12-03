@@ -26,6 +26,26 @@ BEGIN
     END IF;
 END $$;
 
+-- Quem aplicou a versão com discount_factor_km: renomeia (ou funde, se as duas existirem).
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'contracts'
+                  AND column_name = 'discount_factor_km') THEN
+        IF EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'contracts'
+                      AND column_name = 'discount_factor_odometer') THEN
+            UPDATE public.contracts SET discount_factor_odometer = discount_factor_km
+             WHERE discount_factor_odometer = 1 AND discount_factor_km <> 1;
+            ALTER TABLE public.contracts DROP COLUMN discount_factor_km;
+        ELSE
+            ALTER TABLE public.contracts RENAME COLUMN discount_factor_km TO discount_factor_odometer;
+            ALTER TABLE public.contracts
+                RENAME CONSTRAINT contracts_discount_factor_km_ck TO contracts_discount_factor_odometer_ck;
+        END IF;
+    END IF;
+END $$;
+
 ALTER TABLE public.contracts
     ADD COLUMN IF NOT EXISTS discount_factor_materials numeric NOT NULL DEFAULT 1
         CONSTRAINT contracts_discount_factor_materials_ck CHECK (discount_factor_materials > 0),
