@@ -12,7 +12,7 @@ import { AlertModal } from '../../../components/ui/AlertModal';
 import { OdometerPhotoField } from '../../../components/vehicles/OdometerPhotoField';
 import { needsKmConfirmation } from '../../../utils/vehicleKm';
 import { toast } from 'sonner';
-import { LaunchAdModal } from '../../../components/ordersVisits/ordersVisitsCosts/LaunchAdModal';
+import { LaunchAdModal, loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/LaunchAdModal';
 import { AD_TOOLTIP, AdjustHint, NumberInput } from '../../../components/ordersVisits/ordersVisitsCosts/CostFields';
 import { sanitizeCostNumber } from '../../../hooks/useCostRowEditor';
 import { Loading } from '../../../components/ui/Loading';
@@ -195,9 +195,21 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         }
     };
 
-    const handleAddVehicle = async (vehicle: Vehicle, userId: string, discount: number) => {
+    // Quem vê custos confirma o A/D; os demais lançam com o padrão do contrato.
+    const startAdd = async (vehicle: Vehicle) => {
+        if (canView('orders_visits_costs')) {
+            setLaunching(vehicle);
+            return;
+        }
+        setAddingVehicleId(vehicle.id);
+        const discount = await loadVisitAdFactor(visitId, 'km').catch(() => undefined);
+        await handleAddVehicle(vehicle, currentUserId, discount);
+    };
+
+    const handleAddVehicle = async (vehicle: Vehicle, userId: string, discount?: number) => {
         if (visitVehicles.some(v => v.vehicleId === vehicle.id)) {
             toast.warning('Veículo já adicionado a esta visita.');
+            setAddingVehicleId(null);
             return;
         }
 
@@ -483,7 +495,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                 <ButtonNew
                                     isLoading={addingVehicleId === vehicle.id}
                                     isSuccess={successVehicleId === vehicle.id}
-                                    onClick={() => setLaunching(vehicle)}
+                                    onClick={() => startAdd(vehicle)}
                                 />
                             </div>
                         ))}
@@ -664,7 +676,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         )}
 
                         {/* A/D só na linha de Km rodado */}
-                        {(vv.costType || 'odometer') === 'odometer' && (
+                        {(vv.costType || 'odometer') === 'odometer' && canView('orders_visits_costs') && (
                             <div className="mt-3 max-w-[10rem]" title={AD_TOOLTIP}>
                                 <NumberInput
                                     label="A / D (fator)"

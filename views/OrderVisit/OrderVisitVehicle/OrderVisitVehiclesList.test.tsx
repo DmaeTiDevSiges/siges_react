@@ -20,8 +20,9 @@ jest.mock('../../../services/dataService', () => ({
     competenceLabel: (m: string) => m,
     previousCompetenceMonth: (m: string) => m,
 }));
+let mockShowCosts = true;
 jest.mock('../../../contexts/PermissionsContext', () => ({
-    usePermissions: () => ({ canView: () => true }),
+    usePermissions: () => ({ canView: () => mockShowCosts }),
 }));
 jest.mock('../../../contexts/AuthContext', () => ({ useOptionalAuth: () => null, useAuth: () => ({ currentUser: { id: '1' } }) }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), warning: jest.fn(), success: jest.fn() } }));
@@ -215,6 +216,23 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         render(<OrderVisitVehiclesList visitId="1" />);
         await screen.findByText('ABC1D23', { exact: false });
         expect(screen.queryByLabelText('A / D (fator)')).toBeNull();
+    });
+
+    it('sem permissão de custos não mostra o A/D e lança com o padrão do contrato', async () => {
+        mockShowCosts = false;
+        svc.searchVehicles.mockResolvedValue([{ id: '6', plates: 'XYZ9K88', model: 'Strada' }]);
+        svc.getOrderVisitById.mockResolvedValue({ id: '1', contractId: '7' });
+        svc.getContractAdFactors.mockResolvedValue({ services: 1, materials: 1, km: 0.9 });
+        svc.addVehicleToOrderVisit.mockResolvedValue(undefined);
+        render(<UiVersionProvider><OrderVisitVehiclesList visitId="1" /></UiVersionProvider>);
+        fireEvent.click(await screen.findByRole('button', { name: /associar/i }));
+        expect(screen.queryByLabelText('A / D (fator)')).toBeNull();
+        fireEvent.change(screen.getByLabelText('Buscar placa ou modelo...'), { target: { value: 'xyz' } });
+        const card = (await screen.findByText('XYZ9K88')).closest('.justify-between') as HTMLElement;
+        fireEvent.click(within(card).getByRole('button'));
+        await waitFor(() => expect(svc.addVehicleToOrderVisit).toHaveBeenCalledWith('1', '6', '1', { discount: 0.9 }));
+        expect(screen.queryByRole('button', { name: /^incluir$/i })).toBeNull();
+        mockShowCosts = true;
     });
 
     it('associar veículo pede o A/D e envia no lançamento', async () => {

@@ -42,6 +42,8 @@ export const ContractForm: React.FC<ContractFormProps> = ({
     const contractId = initialContract?.id;
     const [ad, setAd] = useState<AdTexts | null>(contractId ? null : NEW_AD);
     const [adError, setAdError] = useState(false);
+    // Só o A/D editado vai no salvamento: reenviar o texto arredondaria o gravado e repropagaria os serviços.
+    const [adEdited, setAdEdited] = useState<Set<string>>(new Set());
     const [formData, setFormData] = useState<Partial<Contract>>({
         clientCompanyId: companyId || initialContract?.clientCompanyId || '',
         clientDepartmentId: initialContract?.clientDepartmentId || '',
@@ -96,6 +98,7 @@ export const ContractForm: React.FC<ContractFormProps> = ({
     useEffect(() => {
         let active = true;
         setAdError(false);
+        setAdEdited(new Set());
         if (!contractId) {
             setAd(NEW_AD);
             return;
@@ -158,13 +161,14 @@ export const ContractForm: React.FC<ContractFormProps> = ({
             }
         }
 
-        if (ad && AD_FIELDS.some(field => !(Number(adValue(ad[field.key])) > 0))) {
+        const edited = AD_FIELDS.filter(field => adEdited.has(field.key));
+        if (ad && edited.some(field => !(Number(adValue(ad[field.key])) > 0))) {
             toast.error('Informe um A/D maior que zero.');
             return;
         }
         // Sem leitura confirmada, o A/D não vai no salvamento (não sobrescreve o gravado).
         const factors = ad
-            ? Object.fromEntries(AD_FIELDS.map(field => [field.key, adValue(ad[field.key]) as number]))
+            ? Object.fromEntries(edited.map(field => [field.key, adValue(ad[field.key]) as number]))
             : {};
 
         try {
@@ -252,7 +256,10 @@ export const ContractForm: React.FC<ContractFormProps> = ({
                                     label={field.label}
                                     value={ad?.[field.key] ?? ''}
                                     disabled={!ad}
-                                    onChange={(t) => setAd(prev => prev && { ...prev, [field.key]: sanitizeCostNumber(t, 4).display })}
+                                    onChange={(t) => {
+                                        setAd(prev => prev && { ...prev, [field.key]: sanitizeCostNumber(t, 4).display });
+                                        setAdEdited(prev => new Set(prev).add(field.key));
+                                    }}
                                     onBlur={() => undefined}
                                 />
                                 {ad && <AdjustHint factor={adValue(ad[field.key]) ?? 1} />}

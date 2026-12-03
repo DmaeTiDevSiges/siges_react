@@ -34,9 +34,27 @@ describe('ContractForm - A/D padrão', () => {
         await waitFor(() => expect(screen.getByLabelText('A/D serviços')).toHaveValue('0,9'));
         expect(screen.getByLabelText('A/D materiais')).toHaveValue('1,15');
         expect(screen.getByLabelText('A/D Km rodado')).toHaveValue('1');
+        for (const [label, text] of [['A/D serviços', '0,8'], ['A/D materiais', '1,1'], ['A/D Km rodado', '0,7']]) {
+            await userEvent.clear(screen.getByLabelText(label));
+            await userEvent.type(screen.getByLabelText(label), text);
+        }
         await userEvent.click(screen.getByRole('button', { name: /salvar/i }));
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave.mock.calls[0][0]).toMatchObject({ adServicesFactor: 0.9, adMaterialsFactor: 1.15, adKmFactor: 1 });
+        expect(onSave.mock.calls[0][0]).toMatchObject({ adServicesFactor: 0.8, adMaterialsFactor: 1.1, adKmFactor: 0.7 });
+    });
+
+    it('só envia o A/D que foi editado (não arredonda nem repropaga o gravado)', async () => {
+        mockGetFactors.mockResolvedValue({ services: 0.853217, materials: 1, km: 1 });
+        const onSave = renderForm();
+        await waitFor(() => expect(screen.getByLabelText('A/D materiais')).toHaveValue('1'));
+        await userEvent.clear(screen.getByLabelText('A/D materiais'));
+        await userEvent.type(screen.getByLabelText('A/D materiais'), '1,2');
+        await userEvent.click(screen.getByRole('button', { name: /salvar/i }));
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        const saved = onSave.mock.calls[0][0];
+        expect(saved.adMaterialsFactor).toBe(1.2);
+        expect(saved).not.toHaveProperty('adServicesFactor');
+        expect(saved).not.toHaveProperty('adKmFactor');
     });
 
     it('falha ao ler o A/D não sobrescreve', async () => {
