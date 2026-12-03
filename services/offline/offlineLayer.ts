@@ -105,6 +105,7 @@ export const OFFLINE_READ_METHODS = [
     // Serviços
     'getOrderVisitServices',
     'getContractServices',
+    'getContractAdFactors',
     // Veículos
     'getOrderVisitVehicles',
     'getPreviousVehicleOdometer',

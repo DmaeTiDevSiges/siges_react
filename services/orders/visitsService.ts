@@ -1502,12 +1502,13 @@ export const visitsService = {
             });
     },
 
-    async addVehicleToOrderVisit(visitId: string, vehicleId: string, userId: string, options?: { offlineUuid?: string; /** fila de APK anterior */ clientUuid?: string }): Promise<void> {
+    async addVehicleToOrderVisit(visitId: string, vehicleId: string, userId: string, options?: { offlineUuid?: string; /** fila de APK anterior */ clientUuid?: string; /** A/D confirmado no lançamento */ discount?: number }): Promise<void> {
         // offlineUuid: inclusão feita sem internet (fila offline) — reenviar não duplica.
         try {
             await insertWithOfflineUuid('orders_visits_vehicles', {
                 ov_id: parseInt(visitId),
                 vehicle_id: parseInt(vehicleId),
+                ...(options?.discount !== undefined && { discount: options.discount }),
                 created_user_id: parseInt(userId),
                 created_at: new Date().toISOString()
             }, offlineUuidOf(options));
@@ -2905,7 +2906,7 @@ export const visitsService = {
         }));
     },
 
-    async addServiceToOrderVisit(visitId: string, contractServiceId: string, userId: string, amount: number = 1, options?: { offlineUuid?: string; /** fila de APK anterior */ clientUuid?: string }): Promise<void> {
+    async addServiceToOrderVisit(visitId: string, contractServiceId: string, userId: string, amount: number = 1, options?: { offlineUuid?: string; /** fila de APK anterior */ clientUuid?: string; /** A/D confirmado no lançamento */ discount?: number }): Promise<void> {
         // Fetch contract service details: value_unit, discount and the actual cfg_services.id (service_id)
         const { data: cs } = await supabase
             .from('contracts_services')
@@ -2914,7 +2915,7 @@ export const visitsService = {
             .single();
 
         const valueUnit = Number(cs?.value_unit || 0);
-        const discount = Number(cs?.discount !== undefined ? cs.discount : 1);
+        const discount = Number(options?.discount ?? (cs?.discount !== undefined ? cs.discount : 1));
         // service_id must reference cfg_services.id so the view v_orders_visits_services resolves correctly
         const serviceId = cs?.service_id ? parseInt(cs.service_id) : parseInt(contractServiceId);
 

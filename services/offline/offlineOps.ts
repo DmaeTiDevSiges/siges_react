@@ -290,7 +290,7 @@ export const OFFLINE_OPS: Record<string, OfflineOpSpec> = {
                         amount,
                         discount: u.discount ?? m.discount,
                         valueUnit,
-                        valueTotal: Number(amount) * Number(valueUnit || 0),
+                        valueTotal: Number(amount) * Number(valueUnit || 0) * (Number((u.discount ?? m.discount) ?? 1) || 1),
                     };
                 }),
             );

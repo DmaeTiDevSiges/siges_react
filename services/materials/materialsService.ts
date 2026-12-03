@@ -334,7 +334,7 @@ export const materialsService = {
         }));
     },
 
-    async addMaterialToAsset(ovAssetId: string, materialId: string, amount: number, valueUnit: number, userId: string, options?: { offlineUuid?: string; /** fila de APK anterior */ clientUuid?: string }): Promise<void> {
+    async addMaterialToAsset(ovAssetId: string, materialId: string, amount: number, valueUnit: number, userId: string, options?: { offlineUuid?: string; /** fila de APK anterior */ clientUuid?: string; /** A/D confirmado no lançamento */ discount?: number }): Promise<void> {
         // 1. Get the visit ID (ov_id) and asset original ID (asset_id) first
         const { data: ova, error: ovaError } = await supabase
             .from('orders_visits_assets')
@@ -355,6 +355,7 @@ export const materialsService = {
                 material_id: parseInt(materialId),
                 amount: amount,
                 value_unit: valueUnit,
+                ...(options?.discount !== undefined && { discount: options.discount }),
                 created_user_id: parseInt(userId),
                 is_deleted: false
             }, offlineUuidOf(options));

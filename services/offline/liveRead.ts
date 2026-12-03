@@ -10,7 +10,7 @@ import { cachedRead, readCached, type ReadCacheDeps } from './readCache';
 const KEEP_AS_TODAY = new Set([
     'getActivitiesByOrderType', 'getMaintenancePlans', 'getMaintenancePlanSections',
     'getMaintenancePlanSectionActivities', 'getAssetStatuses', 'getAssetPriorities',
-    'getContractServices', 'getUsers', 'getCompanyJobs', 'getUserCompanyJobs',
+    'getContractServices', 'getContractAdFactors', 'getUsers', 'getCompanyJobs', 'getUserCompanyJobs',
     'getSuspendedReasons', 'getOrderCauseReasons', 'getCauseReasons',
     'getTeams', 'getTeamsByCompany', 'getTeamsByDepartment',
     'getUserPermissions', 'getContractManagers', 'isUserContractManager',

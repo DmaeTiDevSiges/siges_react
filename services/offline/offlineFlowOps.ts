@@ -315,7 +315,7 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
         ovaId: a => str(a[0]),
         entityKey: a => `material:${TMP_PREFIX}${str(offlineUuidOf(a[5]))}`,
         skipLocalOnOnline: true,
-        prepareArgs: async a => [a[0], a[1], a[2], a[3], a[4], { offlineUuid: newOfflineUuid() }],
+        prepareArgs: async a => [a[0], a[1], a[2], a[3], a[4], { ...(a[5] || {}), offlineUuid: newOfflineUuid() }],
         applyLocal: async (ctx, a) => {
             const [ovaId, materialId, amount, valueUnit, userId, opts] = [str(a[0]), str(a[1]), Number(a[2]), Number(a[3]), str(a[4]), a[5] || {}];
             const material = await findCatalogMaterial(ctx.store, materialId);
@@ -326,8 +326,8 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
                 materialId,
                 amount,
                 valueUnit,
-                valueTotal: amount * valueUnit,
-                discount: 1,
+                valueTotal: amount * valueUnit * (opts.discount ?? 1),
+                discount: opts.discount ?? 1,
                 isDeleted: false,
                 createdUserId: userId,
                 createdAt: new Date(ctx.now()).toISOString(),
@@ -368,14 +368,14 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
         visitId: a => str(a[0]),
         entityKey: a => `service:${TMP_PREFIX}${str(offlineUuidOf(a[4]))}`,
         skipLocalOnOnline: true,
-        prepareArgs: async a => [a[0], a[1], a[2], a[3] ?? 1, { offlineUuid: newOfflineUuid() }],
+        prepareArgs: async a => [a[0], a[1], a[2], a[3] ?? 1, { ...(a[4] || {}), offlineUuid: newOfflineUuid() }],
         applyLocal: async (ctx, a) => {
             const [visitId, csId, amount, opts] = [str(a[0]), str(a[1]), Number(a[3] ?? 1), a[4] || {}];
             const cs = await findInCachedReads<any[], any>(ctx.store, 'getContractServices', list =>
                 Array.isArray(list) ? list.find(x => sameId(x?.id, csId)) : undefined,
             );
             const valueUnit = Number(cs?.valueUnit || 0);
-            const discount = Number(cs?.discount !== undefined ? cs.discount : 1);
+            const discount = Number(opts.discount ?? cs?.discount ?? 1);
             const item = {
                 id: `${TMP_PREFIX}${offlineUuidOf(opts)}`,
                 ovId: visitId,
@@ -542,7 +542,7 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
         visitId: a => str(a[0]),
         entityKey: a => `vehicle:${TMP_PREFIX}${str(offlineUuidOf(a[3]))}`,
         skipLocalOnOnline: true,
-        prepareArgs: async a => [a[0], a[1], a[2], { offlineUuid: newOfflineUuid() }],
+        prepareArgs: async a => [a[0], a[1], a[2], { ...(a[3] || {}), offlineUuid: newOfflineUuid() }],
         applyLocal: async (ctx, a) => {
             const [visitId, vehicleId, userId, opts] = [str(a[0]), str(a[1]), str(a[2]), a[3] || {}];
             const vehicle = await findCatalogVehicle(ctx.store, vehicleId);
@@ -559,6 +559,7 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
                 createdUserId: userId,
                 createdAt: new Date(ctx.now()).toISOString(),
                 costType: 'odometer',
+                discount: opts.discount ?? 1,
                 description: vehicle?.description || 'Veículo (sem internet)',
                 plates: vehicle?.plates,
                 model: vehicle?.description,

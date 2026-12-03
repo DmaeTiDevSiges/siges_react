@@ -12,6 +12,7 @@ jest.mock('../core/supabase', () => ({
             },
             select: () => ({
                 eq: (column: string, value: string) => ({
+                    single: async () => selectResponses.shift() ?? { data: null, error: null },
                     maybeSingle: async () => {
                         selectCalls.push([column, value]);
                         return selectResponses.shift() ?? { data: null, error: null };
@@ -33,6 +34,13 @@ import { networkFailureCount, resetNetworkFailures } from './networkFailures';
 import { filterMaterials, filterVehicles, searchMaterialsOffline, searchVehiclesOffline } from './offlineCatalog';
 import { __resetOfflineUuidColumn, findIdByOfflineUuid, insertWithOfflineUuid } from '../core/offlineUuidInsert';
 import { offlineUuidOf } from './offlineUuid';
+jest.mock('../users/usersService', () => ({ usersService: {} }));
+jest.mock('../media/r2Service', () => ({ r2Service: {} }));
+jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: jest.fn() }));
+jest.mock('../orders/ordersService', () => ({ ordersService: {} }));
+jest.mock('../orders/vehicleRentalService', () => ({ vehicleRentalService: {} }));
+import { materialsService } from '../materials/materialsService';
+import { visitsService } from '../orders/visitsService';
 
 type Store = ReturnType<typeof createMemoryStore>;
 const put = async (store: Store, method: string, args: unknown[], value: unknown) => {
@@ -478,5 +486,69 @@ describe('localização do ativo sem internet', () => {
         await put(store, 'getOrderVisitAssetById', ['7'], { id: '7', ovId: '70' });
         await OFFLINE_OPS.updateOrderVisitAsset.applyLocal(ctxOf(store), ['7', { after_tag_sub_location_id: 2 }]);
         expect(await read(store, 'getOrderVisitAssetById', ['7'])).toMatchObject({ afterTagSubLocationId: '2' });
+    });
+});
+
+describe('A/D informado no lançamento', () => {
+    it('prepareArgs dos três preserva o discount e acrescenta o offlineUuid', async () => {
+        const m = await OFFLINE_FLOW_OPS.addMaterialToAsset.prepareArgs!(['7', '88', 1, 1, '1', { discount: 0.9 }]);
+        const s = await OFFLINE_FLOW_OPS.addServiceToOrderVisit.prepareArgs!(['500', '5', '1', 1, { discount: 0.9 }]);
+        const v = await OFFLINE_FLOW_OPS.addVehicleToOrderVisit.prepareArgs!(['70', '9', '1', { discount: 0.9 }]);
+        for (const opts of [m[5], s[4], v[3]]) {
+            expect(opts.discount).toBe(0.9);
+            expect(opts.offlineUuid).toBeTruthy();
+        }
+    });
+
+    it('material offline calcula com o A/D; sem ele (fila antiga) vale 1', async () => {
+        const store = createMemoryStore();
+        await put(store, 'getOrderVisitAssetMaterials', ['7'], []);
+        await OFFLINE_FLOW_OPS.addMaterialToAsset.applyLocal(ctxOf(store), ['7', '88', 2, 10, '1', { offlineUuid: 'a', discount: 0.9 }]);
+        await OFFLINE_FLOW_OPS.addMaterialToAsset.applyLocal(ctxOf(store), ['7', '88', 2, 10, '1', { offlineUuid: 'b' }]);
+        const list = await read(store, 'getOrderVisitAssetMaterials', ['7']);
+        expect(list[0]).toMatchObject({ discount: 0.9, valueTotal: 18 });
+        expect(list[1]).toMatchObject({ discount: 1, valueTotal: 20 });
+    });
+
+    it('serviço offline: o A/D informado vence o do serviço em cache', async () => {
+        const store = createMemoryStore();
+        await put(store, 'getContractServices', ['10'], [{ id: '5', serviceId: '50', valueUnit: 100, discount: 0.95 }]);
+        await put(store, 'getOrderVisitServices', ['500'], []);
+        await OFFLINE_FLOW_OPS.addServiceToOrderVisit.applyLocal(ctxOf(store), ['500', '5', '1', 1, { offlineUuid: 'a', discount: 0.8 }]);
+        await OFFLINE_FLOW_OPS.addServiceToOrderVisit.applyLocal(ctxOf(store), ['500', '5', '1', 1, { offlineUuid: 'b' }]);
+        const list = await read(store, 'getOrderVisitServices', ['500']);
+        expect(list[0]).toMatchObject({ discount: 0.8, valueTotal: 80 });
+        expect(list[1]).toMatchObject({ discount: 0.95, valueTotal: 95 });
+    });
+
+    it('veículo offline guarda o A/D', async () => {
+        const store = createMemoryStore();
+        await put(store, 'getOrderVisitVehicles', ['70'], []);
+        await OFFLINE_FLOW_OPS.addVehicleToOrderVisit.applyLocal(ctxOf(store), ['70', '9', '1', { offlineUuid: 'a', discount: 0.9 }]);
+        expect((await read(store, 'getOrderVisitVehicles', ['70']))[0].discount).toBe(0.9);
+    });
+
+    it('editar material offline mantém o A/D no total', async () => {
+        const store = createMemoryStore();
+        setOfflineOpsStore(store);
+        await put(store, 'getOrderVisitAssetMaterials', ['7'], [{ id: '12', amount: 1, valueUnit: 10, discount: 1 }]);
+        await OFFLINE_OPS.updateMaterialInAsset.applyLocal(ctxOf(store), ['12', { amount: 2, discount: 0.9 }]);
+        expect((await read(store, 'getOrderVisitAssetMaterials', ['7']))[0].valueTotal).toBe(18);
+    });
+
+    it('servidor: grava o discount informado', async () => {
+        selectResponses = [{ data: { ov_id: 500, asset_id: 3 }, error: null }, { data: { value_unit: 100, discount: 1, service_id: 50 }, error: null }];
+        await materialsService.addMaterialToAsset('7', '88', 2, 10, '1', { discount: 0.9 });
+        await visitsService.addServiceToOrderVisit('500', '5', '1', 2, { discount: 0.9 });
+        await visitsService.addVehicleToOrderVisit('500', '9', '1', { discount: 0.9 });
+        expect(insertCalls.map(r => r.discount)).toEqual([0.9, 0.9, 0.9]);
+        expect(insertCalls[1].value_total).toBe(180);
+    });
+
+    it('servidor sem A/D: material e veículo não enviam discount', async () => {
+        selectResponses = [{ data: { ov_id: 500, asset_id: 3 }, error: null }];
+        await materialsService.addMaterialToAsset('7', '88', 2, 10, '1');
+        await visitsService.addVehicleToOrderVisit('500', '9', '1');
+        insertCalls.forEach(row => expect(row).not.toHaveProperty('discount'));
     });
 });

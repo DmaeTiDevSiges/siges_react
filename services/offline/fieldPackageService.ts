@@ -164,6 +164,7 @@ export const prepareFieldPackage = async (
             () => serverData(dataService).getContractEvaluationRequirements(contractId),
             () => serverData(dataService).checkContractUsesManus(contractId),
             () => serverData(dataService).getContractServices(contractId),
+            () => serverData(dataService).getContractAdFactors(contractId),
             () => serverData(dataService).isUserContractManager(userId, contractId),
         );
     }
