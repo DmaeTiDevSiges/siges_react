@@ -619,14 +619,16 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
 
         try {
             setIsDeleting(true);
-            const { filesFailed } = await dataService.deleteOrderVisit(visit.id, currentUser);
+            const { filesCleanup } = await dataService.deleteOrderVisit(visit.id, currentUser);
             toast.success('Visita excluída com sucesso!');
-            if (filesFailed > 0) {
+            // Arquivos são apagados em segundo plano; só avisa se sobrar algum.
+            void filesCleanup.then(filesFailed => {
+                if (filesFailed === 0) return;
                 toast.warning(
                     `${filesFailed === 1 ? '1 arquivo não pôde' : `${filesFailed} arquivos não puderam`} ser apagado do armazenamento. A visita foi excluída; avise o suporte para limpar os arquivos.`,
                     { duration: 10000 },
                 );
-            }
+            });
             setIsDeleteModalOpen(false);
             window.dispatchEvent(new Event('refresh_dashboard'));
             onBack();

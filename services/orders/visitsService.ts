@@ -5339,12 +5339,13 @@ export const visitsService = {
      * arquivada/aprovada e sem ativos avaliados. Não toca em orders/users.
      * Depois de marcar o banco, apaga do R2 os arquivos da visita: fotos
      * antes/depois dos ativos, fotos de checklist e assinaturas (originais +
-     * variantes thumb/medium). Falha ao apagar arquivo NÃO desfaz a exclusão: a
-     * visita já está excluída e o arquivo órfão não aparece em nenhuma tela; o
-     * retorno informa quantos arquivos ficaram (filesFailed) para a tela avisar.
+     * variantes thumb/medium). A limpeza roda em segundo plano (são vários
+     * pedidos por foto; a tela não espera). Falha ao apagar arquivo NÃO desfaz a
+     * exclusão: a visita já está excluída e o arquivo órfão não aparece em nenhuma
+     * tela; `filesCleanup` informa quantos arquivos ficaram para a tela avisar.
      * Plano: docs/plano-exclusao-visita-is-deleted.md
      */
-    async deleteOrderVisit(visitId: string | number, currentUser: User): Promise<{ filesFailed: number }> {
+    async deleteOrderVisit(visitId: string | number, currentUser: User): Promise<{ filesCleanup: Promise<number> }> {
         const ovId = Number(visitId);
 
         const { data: visit, error: visitError } = await supabase
@@ -5443,23 +5444,30 @@ export const visitsService = {
             console.error('[visitsService] Visita excluída, mas a situação da OS não foi atualizada:', e);
         }
 
-        // Banco marcado: agora libera o armazenamento (melhor esforço).
-        // Devolve quantos arquivos NÃO foram apagados para a tela avisar o usuário.
-        let filesFailed = 0;
-        try {
-            const paths = await visitsService.collectVisitFilePaths(ovId, assetIds);
-            const outcomes = await Promise.allSettled(paths.map(path => r2Service.deleteFile(path)));
-            filesFailed = outcomes.filter(o => o.status === 'rejected').length;
-            if (filesFailed > 0) console.warn(`[visitsService] Visita excluída, mas ${filesFailed} arquivo(s) não foram apagados do R2.`);
-        } catch (e) {
-            // Não deu nem para listar os arquivos: o total é desconhecido (conta como 1 falha).
-            filesFailed = 1;
-            console.warn('[visitsService] Visita excluída, mas não foi possível listar/apagar os arquivos do R2:', e);
-        }
+        // Banco marcado: agora libera o armazenamento (melhor esforço), sem segurar a tela.
+        const filesCleanup = visitsService.deleteVisitFiles(ovId, assetIds);
         if (orderError) {
             throw new Error('Visita excluída, mas não foi possível atualizar a situação da OS. Ajuste a OS manualmente.');
         }
-        return { filesFailed };
+        return { filesCleanup };
+    },
+
+    /**
+     * Apaga do R2 os arquivos de uma visita excluída. Nunca rejeita: devolve
+     * quantos arquivos NÃO foram apagados.
+     */
+    async deleteVisitFiles(ovId: number, assetIds: Array<number | string>): Promise<number> {
+        try {
+            const paths = await visitsService.collectVisitFilePaths(ovId, assetIds);
+            const outcomes = await Promise.allSettled(paths.map(path => r2Service.deleteFile(path)));
+            const failed = outcomes.filter(o => o.status === 'rejected').length;
+            if (failed > 0) console.warn(`[visitsService] Visita excluída, mas ${failed} arquivo(s) não foram apagados do R2.`);
+            return failed;
+        } catch (e) {
+            // Não deu nem para listar os arquivos: o total é desconhecido (conta como 1 falha).
+            console.warn('[visitsService] Visita excluída, mas não foi possível listar/apagar os arquivos do R2:', e);
+            return 1;
+        }
     },
 
     /**
