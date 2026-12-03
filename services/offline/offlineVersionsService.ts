@@ -16,6 +16,14 @@ export interface OfflineChangeVersions {
     users: string | null;
 }
 
+/** Versões por grupo e chave (migration 20261221 — fn_offline_data_versions). */
+export interface OfflineDataVersions {
+    supported: boolean;
+    groups: Record<string, Record<string, string>>;
+}
+
+const isMissingFunction = (code?: string) => code === 'PGRST202' || code === '42883';
+
 const UNSUPPORTED: OfflineChangeVersions = {
     supported: false,
     units: {},
@@ -29,6 +37,15 @@ const UNSUPPORTED: OfflineChangeVersions = {
 const toIds = (ids: string[]) => ids.map(Number).filter(n => Number.isFinite(n) && n > 0);
 
 export const offlineVersionsService = {
+    async getOfflineDataVersions(groups: string[]): Promise<OfflineDataVersions> {
+        const { data, error } = await supabase.rpc('fn_offline_data_versions', { p_groups: groups });
+        if (error) {
+            if (isMissingFunction(error.code)) return { supported: false, groups: {} };
+            throw error;
+        }
+        return { supported: true, groups: (data || {}) as OfflineDataVersions['groups'] };
+    },
+
     async getOfflineChangeVersions(
         companyId: string,
         unitIds: string[],
@@ -42,7 +59,7 @@ export const offlineVersionsService = {
             p_order_type_ids: toIds(orderTypeIds),
         });
         if (error) {
-            if (error.code === 'PGRST202' || error.code === '42883') return UNSUPPORTED;
+            if (isMissingFunction(error.code)) return UNSUPPORTED;
             throw error;
         }
         const d = (data || {}) as Record<string, any>;
