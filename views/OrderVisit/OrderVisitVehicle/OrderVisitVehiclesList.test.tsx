@@ -221,7 +221,7 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
     it('sem permissão de custos não mostra o A/D e lança com o padrão do contrato', async () => {
         mockShowCosts = false;
         svc.searchVehicles.mockResolvedValue([{ id: '6', plates: 'XYZ9K88', model: 'Strada' }]);
-        svc.getOrderVisitById.mockResolvedValue({ id: '1', contractId: '7' });
+        svc.getOrderVisitById.mockResolvedValue({ id: 1, o_contract_id: 7 });
         svc.getContractAdFactors.mockResolvedValue({ services: 1, materials: 1, km: 0.9 });
         svc.addVehicleToOrderVisit.mockResolvedValue(undefined);
         render(<UiVersionProvider><OrderVisitVehiclesList visitId="1" /></UiVersionProvider>);
@@ -238,7 +238,7 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
     it('com permissão de custos associa direto, sem janela', async () => {
         svc.getOrderVisitVehicles.mockResolvedValue([]);
         svc.searchVehicles.mockResolvedValue([{ id: '6', plates: 'XYZ9K88', model: 'Strada' }]);
-        svc.getOrderVisitById.mockResolvedValue({ id: '1', contractId: '7' });
+        svc.getOrderVisitById.mockResolvedValue({ id: 1, o_contract_id: 7 });
         svc.getContractAdFactors.mockResolvedValue({ services: 1, materials: 1, km: 0.9 });
         svc.addVehicleToOrderVisit.mockResolvedValue(undefined);
         render(<UiVersionProvider><OrderVisitVehiclesList visitId="1" /></UiVersionProvider>);

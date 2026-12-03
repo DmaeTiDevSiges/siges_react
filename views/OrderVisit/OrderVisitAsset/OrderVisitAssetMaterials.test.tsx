@@ -43,7 +43,7 @@ describe('OrderVisitAssetMaterials - A/D', () => {
         svc.getProviderCompanyByOvAssetId.mockResolvedValue('2');
         svc.getOrderVisitAssetMaterials.mockResolvedValue([]);
         svc.getOrderVisitAssetById.mockResolvedValue({ id: '3', ovId: '9' });
-        svc.getOrderVisitById.mockResolvedValue({ id: '9', contractId: '7', isFiled: false });
+        svc.getOrderVisitById.mockResolvedValue({ id: 9, o_contract_id: 7, ov_is_filed: false });
         svc.getContractAdFactors.mockResolvedValue({ services: 1, materials: 0.9, km: 1 });
         svc.getAvailableMaterials.mockResolvedValue([{ id: '8', description: 'Tubo', priceUnit: 10, unit: 'm' }]);
         svc.addMaterialToAsset.mockResolvedValue(undefined);
@@ -66,7 +66,7 @@ describe('OrderVisitAssetMaterials - A/D', () => {
     });
 
     it('visita arquivada: A/D somente leitura', async () => {
-        svc.getOrderVisitById.mockResolvedValue({ id: '9', contractId: '7', isFiled: true });
+        svc.getOrderVisitById.mockResolvedValue({ id: 9, o_contract_id: 7, ov_is_filed: true });
         svc.getOrderVisitAssetMaterials.mockResolvedValue([{ id: '4', materialDescription: 'Cabo', amount: 1, valueUnit: 1, discount: 1 }]);
         renderScreen();
         await screen.findAllByText('Cabo');

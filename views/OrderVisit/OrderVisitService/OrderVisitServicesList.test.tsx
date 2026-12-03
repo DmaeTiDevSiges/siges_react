@@ -36,7 +36,7 @@ describe('OrderVisitServicesList - A/D no lançamento', () => {
         svc.getOrderVisitServices.mockResolvedValue([]);
         svc.getCurrentUser.mockResolvedValue({ id: '1' });
         svc.getContractServices.mockResolvedValue([{ id: '5', serviceId: '50', valueUnit: 100, serviceDescription: 'Limpeza' }]);
-        svc.getOrderVisitById.mockResolvedValue({ id: '9', contractId: '7' });
+        svc.getOrderVisitById.mockResolvedValue({ id: 9, o_contract_id: 7 });
         svc.getContractAdFactors.mockResolvedValue({ services: 0.9, materials: 1, km: 1 });
         svc.addServiceToOrderVisit.mockResolvedValue(undefined);
     });

@@ -27,7 +27,7 @@ import { Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../..
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
-import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
+import { loadVisitAdFactor, type VisitRow } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
 import { OrderVisitAssetCardDetail } from '../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail';
 
 interface OrderVisitAssetMaterialsProps {
@@ -62,7 +62,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         if (!visitId) return;
         let active = true;
         dataService.getOrderVisitById(visitId)
-            .then(visit => { if (active) setIsFiled(!!visit?.isFiled); })
+            .then((visit: VisitRow | null) => { if (active) setIsFiled(!!(visit?.ov_is_filed ?? visit?.isFiled)); })
             .catch(() => undefined);
         return () => { active = false; };
     }, [visitId]);
