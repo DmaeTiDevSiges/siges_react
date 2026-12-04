@@ -269,83 +269,50 @@ export const purchasesService = {
         }
     },
 
-    async completeMaterialPurchase(id: string): Promise<void> {
+    /**
+     * Conclui uma compra autorizada com o que foi confirmado na janela. Compra e saldo
+     * do almoxarifado são gravados juntos pela fn_material_purchase_complete.
+     */
+    async completeMaterialPurchase(id: string, data: { warehouseId: string; quantity: number; unitPrice: number }): Promise<void> {
         const currentUser = await usersService.getCurrentUser();
 
-        const { data: purchase, error: fetchError } = await supabase
-            .from('materials_purchases')
-            .select('material_id, quantity, unit_price, requester_user_id')
-            .eq('id', parseInt(id))
-            .single();
+        const { error } = await supabase.rpc('fn_material_purchase_complete', {
+            p_id: parseInt(id),
+            p_warehouse_id: parseInt(data.warehouseId),
+            p_quantity: data.quantity,
+            p_unit_price: data.unitPrice,
+        });
 
-        if (fetchError || !purchase) {
-            console.error('Error fetching purchase:', fetchError);
-            throw fetchError;
+        if (error) {
+            console.error('Error completing purchase:', error);
+            throw error;
         }
-
-        const { data: materialData } = await supabase
-            .from('materials')
-            .select('description, code')
-            .eq('id', (purchase as any).material_id)
-            .single();
-
-        const { error: updateError } = await supabase
-            .from('materials_purchases')
-            .update({
-                status_id: 3,
-                concluded_at: getBrazilTimestamp(),
-                updated_at: getBrazilTimestamp()
-            })
-            .eq('id', parseInt(id));
-
-        if (updateError) {
-            console.error('Error completing purchase:', updateError);
-            throw updateError;
-        }
-
-        const materialId = (purchase as any).material_id;
-        const quantity = (purchase as any).quantity;
-        const unitPrice = (purchase as any).unit_price;
-
-        const { data: existing } = await supabase
-            .from('warehouses_materials')
-            .select('id, quantity')
-            .eq('material_id', materialId)
-            .limit(1)
-            .maybeSingle();
-
-        if (existing) {
-            await supabase
-                .from('warehouses_materials')
-                .update({
-                    quantity: existing.quantity + quantity,
-                    cost_avg: unitPrice,
-                    updated_at: getBrazilTimestamp()
-                })
-                .eq('id', existing.id);
-        }
-
-        await supabase
-            .from('materials')
-            .update({ price_unit: unitPrice })
-            .eq('id', materialId);
 
         try {
+            const { data: purchase } = await supabase
+                .from('materials_purchases')
+                .select('material_id, requester_user_id')
+                .eq('id', parseInt(id))
+                .single();
+            if (!purchase) return;
+            const { data: materialData } = await supabase
+                .from('materials')
+                .select('description, code')
+                .eq('id', purchase.material_id)
+                .single();
             const materialDesc = materialData?.description || 'Material';
             const materialCode = materialData?.code || '';
             const completerName = currentUser?.nameShort || currentUser?.nameFull || 'Administrador';
-            const totalPrice = quantity * unitPrice;
-            const totalPriceFormatted = totalPrice.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-            const timestamp = getBrazilTimestamp();
+            const totalPriceFormatted = (data.quantity * data.unitPrice).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
             await supabase.from('users_notifications').insert({
                 user_id_to: purchase.requester_user_id,
                 user_id_from: currentUser?.id ? parseInt(currentUser.id) : null,
                 title: 'Compra Concluída',
-                body: `Sua solicitação de compra do material ${materialCode ? materialCode + ' - ' : ''}${materialDesc} foi concluída por ${completerName}.\nQuantidade: ${quantity}\nValor Total: ${totalPriceFormatted}`,
+                body: `Sua solicitação de compra do material ${materialCode ? materialCode + ' - ' : ''}${materialDesc} foi concluída por ${completerName}.\nQuantidade: ${data.quantity.toLocaleString('pt-BR')}\nValor Total: ${totalPriceFormatted}`,
                 type: 'Compra Concluída',
                 material_id: purchase.material_id,
-                created_at: timestamp,
+                created_at: getBrazilTimestamp(),
                 is_read: false
             });
         } catch (notifErr) {
