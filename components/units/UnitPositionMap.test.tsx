@@ -234,3 +234,61 @@ describe('UnitPositionMap — limpar', () => {
         expect(screen.getByRole('button', { name: /limpar/i })).toBeInTheDocument();
     });
 });
+
+describe('UnitPositionMap — endereço automático e resumo', () => {
+    const gps = () => mockPosition.mockResolvedValue({ latitude: -29.9, longitude: -51.1, accuracy: 5 });
+    const locate = async () => { await act(async () => { fireEvent.click(screen.getByRole('button', { name: /usar minha localização/i })); }); };
+    const field = () => screen.getByRole('textbox', { name: /endereço/i });
+
+    it('obter a localização preenche o endereço', async () => {
+        gps();
+        (globalThis as any).fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ address: { road: 'Rua A', house_number: '10', suburb: 'Centro', city: 'Canoas', state: 'RS', postcode: '92000-000' } }) });
+        open();
+        await locate();
+        expect((globalThis.fetch as jest.Mock).mock.calls[0][0]).toContain('/reverse?format=json&lat=-29.9&lon=-51.1');
+        expect(field()).toHaveValue('Rua A, 10 - Centro - Canoas - RS - 92000-000');
+    });
+
+    it('sem resposta do endereço, a localização vale e o campo fica como estava', async () => {
+        gps();
+        (globalThis as any).fetch = jest.fn().mockRejectedValue(new Error('sem rede'));
+        jest.spyOn(console, 'warn').mockImplementationOnce(() => { });
+        const { onChange } = open();
+        fireEvent.change(field(), { target: { value: 'meu texto' } });
+        await locate();
+        expect(onChange).toHaveBeenCalledWith({ latitude: -29.9, longitude: -51.1 });
+        expect(field()).toHaveValue('meu texto');
+    });
+
+    it('resposta que chega depois de "Limpar" não repreenche o campo', async () => {
+        gps();
+        let answer: (v: unknown) => void = () => { };
+        (globalThis as any).fetch = jest.fn(() => new Promise(r => { answer = r; }));
+        open({ latitude: 1, longitude: 2 });
+        await locate();
+        fireEvent.click(screen.getByRole('button', { name: /limpar/i }));
+        await act(async () => { answer({ ok: true, json: async () => ({ display_name: 'Rua Velha' }) }); });
+        expect(field()).toHaveValue('');
+    });
+
+    it('mapa fechado com localização mostra o endereço', () => {
+        const at = { latitude: 1, longitude: 2 };
+        render(<UnitPositionMap value={at} fallbackCenter={null} onChange={jest.fn()} initialAddress="Rua A, 10" />);
+        expect(screen.getByText('Rua A, 10')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /ver no mapa/i }));
+        expect(screen.queryByText('Rua A, 10')).toBeNull();
+        expect(field()).toHaveValue('Rua A, 10');
+    });
+
+    it('sem localização não mostra o resumo do endereço', () => {
+        render(<UnitPositionMap value={null} fallbackCenter={null} onChange={jest.fn()} initialAddress="Rua A, 10" />);
+        expect(screen.queryByText('Rua A, 10')).toBeNull();
+    });
+});
+
+it('"Limpar" só aparece com o mapa aberto', () => {
+    render(<UnitPositionMap value={{ latitude: 1, longitude: 2 }} fallbackCenter={null} onChange={jest.fn()} initialAddress="Rua A" />);
+    expect(screen.queryByRole('button', { name: /limpar/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /ver no mapa/i }));
+    expect(screen.getByRole('button', { name: /limpar/i })).toBeInTheDocument();
+});

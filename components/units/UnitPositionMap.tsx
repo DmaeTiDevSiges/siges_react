@@ -30,6 +30,23 @@ const pinIcon = () => L.divIcon({
     iconAnchor: [20, 38],
 });
 
+/** Endereço de um ponto (OpenStreetMap), no formato "Rua, nº - bairro - cidade - UF - CEP". */
+const reverseGeocode = async ({ latitude, longitude }: Coords): Promise<string> => {
+    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const a = data?.address ?? {};
+    const road = a.road || a.pedestrian || a.highway || a.path;
+    const parts = [
+        road && a.house_number ? `${road}, ${a.house_number}` : road,
+        a.suburb || a.neighbourhood || a.city_district || a.village,
+        a.city || a.town || a.municipality,
+        a.state,
+        a.postcode,
+    ].filter(Boolean);
+    return (parts.join(' - ') || data?.display_name || '').slice(0, 300);
+};
+
 export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbackCenter, onChange, address, onAddressChange }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<L.Map | null>(null);
@@ -40,6 +57,8 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     const [locating, setLocating] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [searching, setSearching] = useState(false);
+    /** Invalida respostas de endereço que chegam depois de outra leitura ou de "Limpar". */
+    const addressRequestRef = useRef(0);
     /** Falha ou ressalva da última leitura: fica na tela (o toast passa rápido). */
     const [notice, setNotice] = useState<string | null>(null);
     const valueRef = useRef(value);
@@ -115,6 +134,17 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
         }
     };
 
+    // Complemento: sem o endereço, a localização continua valendo.
+    const fillAddress = async (point: Coords) => {
+        const request = ++addressRequestRef.current;
+        try {
+            const found = await reverseGeocode(point);
+            if (found && request === addressRequestRef.current) onAddressChange(found);
+        } catch (error) {
+            console.warn('Endereço da localização indisponível:', error);
+        }
+    };
+
     const useMyLocation = async () => {
         setLocating(true);
         setNotice(null);
@@ -122,6 +152,7 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
             const { latitude, longitude, accuracy, approximate } = await readPosition();
             mapRef.current?.setView([latitude, longitude], 18);
             onChangeRef.current({ latitude, longitude });
+            fillAddress({ latitude, longitude });
             if (approximate) {
                 setNotice(`Localização aproximada${accuracy ? ` (±${Math.round(accuracy)} m)` : ''}: confira e ajuste o marcador.`);
             }
@@ -164,6 +195,7 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     };
 
     const clear = () => {
+        addressRequestRef.current++;
         onAddressChange('');
         setNotice(null);
         onChange(null);
@@ -201,7 +233,10 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
                             maxLength={300}
                             placeholder="Digite um endereço (rua, número, cidade)"
                             value={address}
-                            onChange={(e) => onAddressChange(e.target.value)}
+                            onChange={(e) => {
+                                addressRequestRef.current++; // o que a pessoa digita prevalece
+                                onAddressChange(e.target.value);
+                            }}
                             onKeyDown={(e) => {
                                 if (e.key !== 'Enter') return;
                                 e.preventDefault(); // o campo vive dentro do formulário do setor
@@ -222,6 +257,9 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
                     </div>
                 </>
             )}
+            {!expanded && value && address && (
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-300 wrap-break-word">{address}</p>
+            )}
             <div className="text-[10px] text-slate-400 font-mono">
                 {value ? `LAT: ${value.latitude.toFixed(6)}  LON: ${value.longitude.toFixed(6)}` : 'Sem localização'}
             </div>
@@ -233,7 +271,7 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
                         {locating ? 'Obtendo...' : 'Usar minha localização'}
                     </button>
                 )}
-                {(value || address || notice) && (
+                {expanded && (value || address || notice) && (
                     <button type="button" onClick={clear} className={`${actionClass} text-red-500`}>
                         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">location_off</span>
                         Limpar

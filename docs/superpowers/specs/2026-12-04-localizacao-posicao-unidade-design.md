@@ -33,7 +33,7 @@ Registrar onde cada posição (linha de `cfg_units_assets_tags`: Setor + Posiç�
 
 ### Formulário (`UnitAssetTagForm`)
 - Seção "Localização" com mapa, marcador arrastável (e toque no mapa), "Usar minha localização" e "Limpar".
-- A seção fica logo abaixo das grandezas (vazão, potência, pressão). O mapa começa recolhido; à direita do título, "Marcar no mapa" (sem localização) ou "Ver no mapa" (com localização). "Usar minha localização" só aparece com o mapa aberto. Abaixo do mapa, um campo de endereço (OpenStreetMap, priorizando a região da unidade) move o marcador para o resultado, que o usuário confere. "Limpar" apaga o ponto, o endereço digitado e o aviso; o mapa continua aberto. O mapa tem botões de zoom e o modal se ajusta à web e ao celular.
+- A seção fica logo abaixo das grandezas (vazão, potência, pressão). O mapa começa recolhido; à direita do título, "Marcar no mapa" (sem localização) ou "Ver no mapa" (com localização). "Usar minha localização" só aparece com o mapa aberto. Abaixo do mapa, um campo de endereço (OpenStreetMap, priorizando a região da unidade) move o marcador para o resultado, que o usuário confere. "Limpar" apaga o ponto, o endereço digitado e o aviso; o mapa continua aberto. O botão só aparece com o mapa aberto. O mapa tem botões de zoom e o modal se ajusta à web e ao celular.
 - Sem leitura precisa (tempo esgotado ou indisponível), tenta com precisão menor e avisa a margem. O motivo de uma falha fica escrito na tela.
 - Posição sem coordenada: nada é gravado até o usuário marcar um ponto. O mapa só se centraliza na unidade, se ela tiver coordenada.
 - GPS negado ou indisponível: aviso, mantendo o que já estava marcado.
@@ -62,6 +62,7 @@ Registrar onde cada posição (linha de `cfg_units_assets_tags`: Setor + Posiç�
 
 ### Endereço
 - Coluna `address` (`text`, opcional, migration 20261224), preenchida pelo campo abaixo do mapa, que também serve à busca. Independe das coordenadas; vazio grava `null`.
+- "Usar minha localização" preenche o endereço automaticamente (falha não impede a localização). Com o mapa fechado e localização informada, o endereço aparece como texto.
 
 ## Testes
 - Serviço: gravação, atualização e remoção das coordenadas.
