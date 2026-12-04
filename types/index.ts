@@ -1328,7 +1328,7 @@ export interface OrderVisitService {
   amount: number;
   discount: number;
   valueTotal: number;
-  comments?: string;
+  comments?: string; // detalhes do lançamento (ex.: NF e prestador de serviço)
   versionMode: string;
   createdUserId?: string;
   createdAt?: string;

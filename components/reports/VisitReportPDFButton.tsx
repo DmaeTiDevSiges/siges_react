@@ -11,6 +11,7 @@ import { HiOutlineDotsCircleHorizontal } from 'react-icons/hi';
 import { getBrazilDateInputValue } from '../../utils/formatters';
 import { buildReportChat } from '../../utils/visitReportChat';
 import { buildVisitReportJobs } from '../../utils/visitReportJobs';
+import { loadCompletedAlerts } from '../../utils/visitReportAlerts';
 import { loadJobDirectory } from '../../services/companies/jobDirectory';
 
 
@@ -167,11 +168,14 @@ export const VisitReportPDFButton = ({
                 return acc;
             }, {});
 
+            const alertsByAssetId = await loadCompletedAlerts(assets, id => dataService.getAssetAlerts(id));
+
             // Join data for report
             const assetsWithDetails = assets.map(a => ({
                 ...a,
                 activities: activitiesByAssetId[a.id] || [],
-                materials: materialsByAssetId[a.id] || []
+                materials: materialsByAssetId[a.id] || [],
+                completedAlerts: alertsByAssetId[a.id] || []
             }));
 
             // 3. Build report data object
@@ -244,7 +248,8 @@ export const VisitReportPDFButton = ({
                     serviceUnit: s.serviceUnit,
                     valueUnit: s.valueUnit,
                     discount: s.discount,
-                    valueTotal: s.valueTotal
+                    valueTotal: s.valueTotal,
+                    comments: s.comments
                 })),
                 assets: (assetsWithDetails || []).map((a: any) => ({
                     id: a.id,
@@ -267,6 +272,10 @@ export const VisitReportPDFButton = ({
                     beforeComments: a.beforeComments,
                     afterComments: a.afterComments,
                     isMoved: a.isMoved,
+                    hasRecorder: a.hasRecorder,
+                    beforeRecorder: a.beforeRecorder,
+                    afterRecorder: a.afterRecorder,
+                    completedAlerts: a.completedAlerts,
                     movedComments: a.movedComments,
                     processingId: a.processingId,
                     maintenancePlanId: (a.maintenancePlanId && a.maintenancePlanId !== '0' && a.maintenancePlanId !== 'null' && a.maintenancePlanId.trim() !== '') ? a.maintenancePlanId : undefined,
@@ -296,6 +305,7 @@ export const VisitReportPDFButton = ({
                         valueUnit: m.valueUnit,
                         discount: m.discount,
                         valueTotal: m.valueTotal,
+                        comments: m.comments,
                     })),
                 })),
             };

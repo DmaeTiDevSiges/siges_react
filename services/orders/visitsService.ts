@@ -2901,6 +2901,14 @@ export const visitsService = {
             return [];
         }
 
+        // A view não traz comments: lê direto da tabela.
+        const { data: notes, error: notesError } = await supabase
+            .from('orders_visits_services')
+            .select('id, comments')
+            .eq('ov_id', visitId);
+        if (notesError) console.warn('Error fetching visit services comments:', notesError);
+        const commentsById = new Map((notes || []).map((n: any) => [String(n.id), n.comments]));
+
         return (data || []).map((item: any) => ({
             id: item.id.toString(),
             ovId: item.ov_id.toString(),
@@ -2909,6 +2917,7 @@ export const visitsService = {
             valueUnit: Number(item.value_unit),
             discount: item.discount != null ? Number(item.discount) : 1, // banco: COALESCE(discount, 1)
             valueTotal: Number(item.value_total),
+            comments: commentsById.get(String(item.id)) || '',
             versionMode: item.version_mode,
             serviceDescription: item.description,
             serviceCode: item.code,
@@ -2953,7 +2962,20 @@ export const visitsService = {
         }
     },
 
-    async updateOrderVisitService(ovServiceId: string, updates: { amount?: number; discount?: number; valueUnit?: number }): Promise<void> {
+    async updateOrderVisitService(ovServiceId: string, updates: { amount?: number; discount?: number; valueUnit?: number; comments?: string }): Promise<void> {
+        // Só observações: não recalcula valores.
+        if (updates.comments !== undefined) {
+            const { error } = await supabase
+                .from('orders_visits_services')
+                .update({ comments: updates.comments.trim() || null, updated_at: new Date().toISOString() })
+                .eq('id', ovServiceId);
+            if (error) {
+                console.error('Error updating service comments:', error);
+                throw error;
+            }
+            if (updates.amount === undefined && updates.discount === undefined && updates.valueUnit === undefined) return;
+        }
+
         // Fetch current values to update total
         const { data: current } = await supabase
             .from('orders_visits_services')
@@ -3192,6 +3214,14 @@ export const visitsService = {
             return [];
         }
 
+        // A view não traz comments: lê direto da tabela.
+        const ovaIds = Array.from(new Set((data || []).map((item: any) => item.ova_id)));
+        const { data: notes, error: notesError } = ovaIds.length
+            ? await supabase.from('orders_visits_assets_materials').select('id, comments').in('ova_id', ovaIds)
+            : { data: [], error: null };
+        if (notesError) console.warn('Error fetching visit materials comments:', notesError);
+        const commentsById = new Map((notes || []).map((n: any) => [String(n.id), n.comments]));
+
         return (data || []).map((item: any) => ({
             id: item.id?.toString(),
             ovaId: item.ova_id?.toString(),
@@ -3201,6 +3231,7 @@ export const visitsService = {
             valueUnit: item.value_unit || 0,
             discount: item.discount || 0,
             valueTotal: item.value_total || 0,
+            comments: commentsById.get(String(item.id)) || '',
             isDeleted: false,
             createdUserId: undefined,
             createdAt: undefined,

@@ -4,7 +4,7 @@
  * Layout por largura do próprio conteúdo (container queries):
  *  - celular: busca no topo, resultados, depois "Neste ativo" em cartões;
  *  - desktop: catálogo à esquerda e tabela "Neste ativo" à direita.
- * Nos dois: barra fixa no rodapé com total, estado do salvamento e Voltar.
+ * Nos dois: Voltar, total e estado do salvamento no topo; rodapé = navegação da visita.
  *
  * Edição de quantidade / valor unitário / A-D:
  *  - grava ~1 s depois de parar de digitar (ou ao sair do campo / ao usar − +),
@@ -28,16 +28,20 @@ import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
-import { MaterialCommentsField } from '../../../components/ordersVisits/ordersVisitsCosts/MaterialCommentsField';
+import { OrderVisitBottomNav, type VisitTab } from '../../../components/ordersVisits/OrderVisitBottomNav';
+import { useKeyboard } from '../../../hooks/useKeyboard';
+import { CostCommentsField } from '../../../components/ordersVisits/ordersVisitsCosts/CostCommentsField';
 import { loadVisitAdFactor, type VisitRow } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
 import { OrderVisitAssetCardDetail } from '../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail';
 
 interface OrderVisitAssetMaterialsProps {
     ovAssetId: string;
     onBack: () => void;
+    /** Toque numa aba do rodapé (navegação da visita). */
+    onVisitTab?: (tab: VisitTab) => void;
 }
 
-export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> = ({ ovAssetId, onBack }) => {
+export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> = ({ ovAssetId, onBack, onVisitTab }) => {
     const { canView } = usePermissions();
     // Todos veem os custos; valor unitário e A/D só mudam com permissão.
     const canEditCosts = canView('orders_visits_costs');
@@ -74,6 +78,28 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                 setIsCostsApproved((visit?.ov_costs_status ?? visit?.ovCostsStatus) === 'approved');
             })
             .catch(() => undefined);
+        return () => { active = false; };
+    }, [visitId]);
+
+    // Contadores do rodapé (os mesmos da tela da visita)
+    const isKeyboardVisible = useKeyboard();
+    const [navCounts, setNavCounts] = useState({ assets: 0, vehicles: 0, services: 0 });
+    useEffect(() => {
+        if (!visitId) return;
+        let active = true;
+        const read = async <T,>(load: () => Promise<T>) => { try { return await load(); } catch { return null; } };
+        Promise.all([
+            read(() => dataService.getOrderVisitById(visitId)),
+            read(() => dataService.getOrderVisitVehicles(visitId)),
+            read(() => dataService.getOrderVisitServices(visitId)),
+        ]).then(([visit, vehicles, services]: any[]) => {
+            if (!active) return;
+            setNavCounts({
+                assets: Number(visit?.ov_assets_amount ?? visit?.ovAssetsAmount ?? 0),
+                vehicles: vehicles?.length || 0,
+                services: services?.length || 0,
+            });
+        });
         return () => { active = false; };
     }, [visitId]);
 
@@ -146,7 +172,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
     };
 
     const commentsField = (m: OrderVisitAssetMaterial) => (
-        <MaterialCommentsField value={m.comments || ''} disabled={isLocked} onSave={(text) => saveComments(m.id, text)} />
+        <CostCommentsField label="Observações (NF, fornecedor)" value={m.comments || ''} disabled={isLocked} onSave={(text) => saveComments(m.id, text)} />
     );
 
     // ── Catálogo ─────────────────────────────────────────────────────────────
@@ -440,6 +466,14 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                 <div className="space-y-5 @4xl/page:space-y-0 @4xl/page:grid @4xl/page:grid-cols-[340px_minmax(0,1fr)] @4xl/page:gap-6 @4xl/page:items-start">
                     {/* Ativo associado + catálogo (no desktop: coluna esquerda fixa) */}
                     <div className="space-y-5 @4xl/page:sticky @4xl/page:top-4">
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            className="h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-black uppercase tracking-widest text-xs flex items-center gap-2"
+                        >
+                            <span className="material-symbols-outlined text-lg" aria-hidden="true">arrow_back</span>
+                            Voltar
+                        </button>
                         {asset && <OrderVisitAssetCardDetail asset={asset} />}
                         {isLocked ? (
                             <CostsApprovedNotice items="materiais" reason={isCostsApproved ? undefined : 'Visita arquivada'} />
@@ -452,6 +486,21 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                     </div>
 
                     <section aria-label="Materiais neste ativo">
+                        {/* Resumo, como na aba Serviços */}
+                        <div className="mb-4 flex items-end justify-between gap-3">
+                            <div>
+                                <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
+                                    Materiais neste ativo ({count})
+                                </h3>
+                                <CostSaveStatus state={saveState} />
+                            </div>
+                            {count > 0 && (
+                                <div className="text-right">
+                                    <span className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">Total</span>
+                                    <span className="text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(total)}</span>
+                                </div>
+                            )}
+                        </div>
                         {count === 0 ? emptyUsed : (
                             <>
                                 {usedCards}
@@ -462,26 +511,18 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                 </div>
             </div>
 
-            {/* Barra fixa: total + salvamento + voltar (celular e desktop) */}
-            <div className="sticky bottom-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-                <div className="w-full max-w-md @4xl/page:max-w-6xl mx-auto flex flex-row-reverse items-center gap-3">
-                    <div className="min-w-0 flex-1 text-right">
-                        <p className="text-sm font-black text-slate-700 dark:text-slate-200 truncate">
-                            {count === 0 ? 'Nenhum material' : `${count} ${count === 1 ? 'material' : 'materiais'}`}
-                            {count > 0 && <span className="tabular-nums"> · {brl(total)}</span>}
-                        </p>
-                        <CostSaveStatus state={saveState} align="right" />
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        className="shrink-0 h-12 px-5 @4xl/page:px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-lg shadow-indigo-500/20 transition-colors flex items-center gap-2"
-                    >
-                        <span className="material-symbols-outlined text-lg">arrow_back</span>
-                        Voltar
-                    </button>
+            {onVisitTab && !isKeyboardVisible && (
+                <div className="sticky bottom-0 z-30">
+                    <OrderVisitBottomNav
+                        activeTab="assets"
+                        onTabChange={onVisitTab}
+                        assetsCount={navCounts.assets}
+                        vehiclesCount={navCounts.vehicles}
+                        servicesCount={navCounts.services}
+                        isAdminSuper={authUser?.isAdminSuper}
+                    />
                 </div>
-            </div>
+            )}
 
             <ConfirmDeleteModal
                 isOpen={!!materialToDelete}

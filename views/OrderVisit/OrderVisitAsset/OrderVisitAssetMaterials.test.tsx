@@ -14,6 +14,8 @@ jest.mock('../../../services/dataService', () => ({
         getOrderVisitAssetById: jest.fn(),
         getOrderVisitById: jest.fn(),
         getContractAdFactors: jest.fn(),
+        getOrderVisitVehicles: jest.fn(),
+        getOrderVisitServices: jest.fn(),
         getAvailableMaterials: jest.fn(),
         addMaterialToAsset: jest.fn(),
         updateMaterialInAsset: jest.fn(),
@@ -140,5 +142,31 @@ describe('OrderVisitAssetMaterials - A/D', () => {
         renderScreen();
         await screen.findByText(/aprovação financeira realizada/i);
         screen.getAllByLabelText(LABEL).forEach(el => expect(el).toBeDisabled());
+    });
+});
+
+describe('OrderVisitAssetMaterials - rodapé da visita', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockShowCosts = true;
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+        svc.getProviderCompanyByOvAssetId.mockResolvedValue('2');
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([{ id: '4', materialDescription: 'Cabo', amount: 1, valueUnit: 7, discount: 1, valueTotal: 7 }]);
+        svc.getOrderVisitAssetById.mockResolvedValue({ id: '3', ovId: '9' });
+        svc.getOrderVisitById.mockResolvedValue({ id: 9, ov_assets_amount: 6 });
+        svc.getOrderVisitVehicles.mockResolvedValue([{ id: '1' }]);
+        svc.getOrderVisitServices.mockResolvedValue([]);
+    });
+
+    it('mostra a navegação da visita, o total no topo e leva à aba escolhida', async () => {
+        const onTab = jest.fn();
+        const onBack = jest.fn();
+        render(<UiVersionProvider><OrderVisitAssetMaterials ovAssetId="3" onBack={onBack} onVisitTab={onTab} /></UiVersionProvider>);
+        await screen.findAllByText('Cabo');
+        expect(screen.getByRole('heading', { name: 'Materiais neste ativo (1)' })).toBeInTheDocument();
+        await userEvent.click(await screen.findByRole('button', { name: /serviços/i }));
+        expect(onTab).toHaveBeenCalledWith('services');
+        await userEvent.click(screen.getByRole('button', { name: /voltar/i }));
+        expect(onBack).toHaveBeenCalled();
     });
 });

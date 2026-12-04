@@ -298,20 +298,20 @@ export const OFFLINE_OPS: Record<string, OfflineOpSpec> = {
         },
     },
 
-    // updateOrderVisitService(ovServiceId, { amount, discount, valueUnit })
+    // updateOrderVisitService(ovServiceId, { amount, discount, valueUnit, comments })
     updateOrderVisitService: {
         entityKey: a => `service:${str(a[0])}`,
         visitId: a => visitOfListItem('getOrderVisitServices', a[0]),
         tmpIdTable: 'orders_visits_services',
         applyLocal: async (ctx, a) => {
-            const [id, u] = [str(a[0]), (a[1] || {}) as { amount?: number; discount?: number; valueUnit?: number }];
+            const [id, u] = [str(a[0]), (a[1] || {}) as { amount?: number; discount?: number; valueUnit?: number; comments?: string }];
             await patchCachedReadsOf<any[]>(ctx.store, 'getOrderVisitServices', list =>
                 patchList(list, id, s => {
                     const amount = u.amount ?? s.amount;
                     const discount = u.discount ?? s.discount;
                     const valueUnit = u.valueUnit ?? s.valueUnit;
                     // Mesma conta de visitsService.updateOrderVisitService.
-                    return { ...s, amount, discount, valueUnit, valueTotal: Number(amount) * Number(valueUnit || 0) * (Number(discount) || 1) };
+                    return { ...s, ...(u.comments !== undefined ? { comments: u.comments.trim() } : {}), amount, discount, valueUnit, valueTotal: Number(amount) * Number(valueUnit || 0) * (Number(discount) || 1) };
                 }),
             );
         },

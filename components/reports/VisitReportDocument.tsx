@@ -19,6 +19,14 @@ const C = {
     footerText: '#A0B4CC', // Light blue-gray from footer image
 };
 
+const fmtReading = (v?: number | null) => (v == null ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 }));
+
+/** Leituras do registrador do ativo (antes, depois e diferença). */
+const fmtRecorderLine = (before?: number | null, after?: number | null) => {
+    const diff = before != null && after != null ? Number(after) - Number(before) : null;
+    return `Antes: ${fmtReading(before)}  |  Depois: ${fmtReading(after)}${diff != null ? `  |  Dif.: ${fmtReading(diff)}` : ''}`;
+};
+
 const styles = StyleSheet.create({
     page: {
         paddingTop: 82,
@@ -140,6 +148,11 @@ const styles = StyleSheet.create({
     tdCellRight: {
         fontSize: 8,
         textAlign: 'right'
+    },
+    tdNote: {
+        fontSize: 7,
+        fontStyle: 'italic',
+        marginTop: 1
     },
 
     // ── Asset Section (Atividades Realizadas) ───────────────────────────────
@@ -505,6 +518,7 @@ export interface VisitReportData {
         valueUnit?: number;
         discount?: number;
         valueTotal?: number;
+        comments?: string;
     }>;
     // Vehicles
     vehicles: Array<{
@@ -564,7 +578,11 @@ export interface VisitReportData {
             sectionOrder?: number;
             activityOrder?: number;
         }>;
-        materials?: Array<{ description?: string; code?: string; amount?: number; unit?: string; valueUnit?: number; discount?: number; valueTotal?: number }>;
+        hasRecorder?: boolean;
+        beforeRecorder?: number | null;
+        afterRecorder?: number | null;
+        completedAlerts?: Array<{ id: string; description?: string; orderTypeName?: string; priorityName?: string }>;
+        materials?: Array<{ description?: string; code?: string; amount?: number; unit?: string; valueUnit?: number; discount?: number; valueTotal?: number; comments?: string }>;
     }>;
     // Additional visit-level photos (optional, from order)
     orderPhotoUrls?: (string | undefined)[];
@@ -781,7 +799,10 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                             </View>
                             {services.map((s, idx) => (
                                 <View key={s.id} style={styles.tableRow}>
-                                    <Text style={[styles.tdCell, { width: '40%' }]}>{fmt(s.serviceDescription)}</Text>
+                                    <View style={{ width: '40%' }}>
+                                        <Text style={styles.tdCell}>{fmt(s.serviceDescription)}</Text>
+                                        {s.comments ? <Text style={styles.tdNote}>{s.comments}</Text> : null}
+                                    </View>
                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{s.amount?.toFixed(2)} {s.serviceUnit}</Text>
                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{fmtCurrency(s.valueUnit)}</Text>
                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{s.discount?.toFixed(4) || '1.0000'}</Text>
@@ -905,6 +926,27 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                         );
                                     })()}
 
+                                    {asset.hasRecorder && (asset.beforeRecorder != null || asset.afterRecorder != null) ? (
+                                        <View style={{ marginTop: 5, flexDirection: 'row', gap: 4 }}>
+                                            <Text style={styles.thCell}>Registrador:</Text>
+                                            <Text style={styles.tdCell}>{fmtRecorderLine(asset.beforeRecorder, asset.afterRecorder)}</Text>
+                                        </View>
+                                    ) : null}
+
+                                    {asset.completedAlerts && asset.completedAlerts.length > 0 ? (
+                                        <View style={{ marginTop: 5 }}>
+                                            <Text style={styles.thCell}>Alertas concluídos</Text>
+                                            {asset.completedAlerts.map(alert => {
+                                                const detail = [alert.orderTypeName, alert.priorityName].filter(Boolean).join(' · ');
+                                                return (
+                                                    <Text key={alert.id} style={styles.tdCell}>
+                                                        {`• ${fmt(alert.description)}${detail ? ` (${detail})` : ''}`}
+                                                    </Text>
+                                                );
+                                            })}
+                                        </View>
+                                    ) : null}
+
                                     <View style={{ marginTop: 5 }}>
                                         <Text style={styles.tdCell}>
                                             <Text style={{ fontWeight: 'bold' }}>Intervenções: </Text>
@@ -980,7 +1022,10 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                             </View>
                                             {asset.materials.map((m, mIdx) => (
                                                 <View key={mIdx} style={styles.tableRow}>
-                                                    <Text style={[styles.tdCell, { width: '40%' }]}>{m.description}</Text>
+                                                    <View style={{ width: '40%' }}>
+                                                        <Text style={styles.tdCell}>{m.description}</Text>
+                                                        {m.comments ? <Text style={styles.tdNote}>{m.comments}</Text> : null}
+                                                    </View>
                                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{m.amount?.toFixed(2)} {m.unit}</Text>
                                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{fmtCurrency(m.valueUnit)}</Text>
                                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{m.discount?.toFixed(4) || '1.0000'}</Text>

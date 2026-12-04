@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Input } from '../../ui/Input';
 
 interface Props {
+    label: string;
     value: string;
     disabled?: boolean;
     onSave: (comments: string) => void;
 }
 
-/** Observações do material (NF, fornecedor). Grava ao sair do campo ou da tela. */
-export const MaterialCommentsField: React.FC<Props> = ({ value, disabled, onSave }) => {
+/** Observações de um lançamento de custo (NF, fornecedor, prestador). Grava ao sair do campo ou da tela. */
+export const CostCommentsField: React.FC<Props> = ({ label, value, disabled, onSave }) => {
     const [text, setText] = useState(value);
     const pending = useRef<string | null>(null);
     const saveRef = useRef(onSave);
@@ -28,8 +29,8 @@ export const MaterialCommentsField: React.FC<Props> = ({ value, disabled, onSave
 
     return (
         <Input
-            label="Observações (NF, fornecedor)"
-            aria-label="Observações (NF, fornecedor)"
+            label={label}
+            aria-label={label}
             type="text"
             maxLength={500}
             value={text}

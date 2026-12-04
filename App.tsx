@@ -3137,6 +3137,7 @@ const AppContent: React.FC = () => {
         return selectedOrderVisitAssetId ? (
           <OrderVisitAssetMaterials
             ovAssetId={selectedOrderVisitAssetId}
+            onVisitTab={handleVisitTabChange}
             onBack={() => {
               setAssetReportFocus('materials');
               setCurrentScreen('order-visit-asset-report');

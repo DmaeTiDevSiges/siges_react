@@ -90,3 +90,36 @@ describe('OrderVisitServicesList - sem permissão de custos', () => {
         expect(screen.getByRole('textbox', { name: /buscar|serviço/i })).toBeInTheDocument();
     });
 });
+
+describe('OrderVisitServicesList - observações', () => {
+    const LABEL = 'Observações (NF, prestador)';
+    const item = { id: '4', serviceId: '50', amount: 1, valueUnit: 10, discount: 1, valueTotal: 10, serviceDescription: 'Limpeza', comments: 'NF 1' };
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockCanCosts = true;
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+        svc.getOrderVisitServices.mockResolvedValue([item]);
+        svc.updateOrderVisitService.mockResolvedValue(undefined);
+    });
+    const renderList = (approved = false) =>
+        render(<UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" costsApproved={approved} /></UiVersionProvider>);
+
+    it('grava ao sair do campo, mesmo sem permissão de custos', async () => {
+        mockCanCosts = false;
+        renderList();
+        const campo = await screen.findByLabelText(LABEL);
+        expect(campo).toHaveValue('NF 1');
+        await userEvent.clear(campo);
+        await userEvent.type(campo, 'NF 22 - ACME');
+        await userEvent.tab();
+        await waitFor(() => expect(svc.updateOrderVisitService).toHaveBeenCalledWith('4', { comments: 'NF 22 - ACME' }));
+        expect(svc.updateOrderVisitService).toHaveBeenCalledTimes(1);
+        expect(campo).toHaveValue('NF 22 - ACME');
+        mockCanCosts = true;
+    });
+
+    it('custos aprovados: somente leitura', async () => {
+        renderList(true);
+        expect(await screen.findByLabelText(LABEL)).toBeDisabled();
+    });
+});

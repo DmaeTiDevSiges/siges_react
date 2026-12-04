@@ -22,6 +22,7 @@ import { CalculatorModal } from '../../../components/ui/CalculatorModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
 
+import { CostCommentsField } from '../../../components/ordersVisits/ordersVisitsCosts/CostCommentsField';
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { usePermissions } from '../../../contexts/PermissionsContext';
 import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
@@ -96,6 +97,17 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
             loadVisitServices();
         },
     });
+
+    const saveComments = async (id: string, comments: string) => {
+        setVisitServices(prev => prev.map(s => (s.id === id ? { ...s, comments } : s)));
+        try {
+            await dataService.updateOrderVisitService(id, { comments });
+        } catch (error) {
+            console.error('Error saving service comments:', error);
+            toast.error('Erro ao salvar as observações do serviço.');
+            loadVisitServices();
+        }
+    };
 
     // Serviços do contrato: poucos por contrato, carregados uma vez e filtrados aqui
     const ensureContractServices = async () => {
@@ -365,6 +377,15 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                                         {brl(vs.valueTotal)}
                                     </span>
                                 </div>
+                            </div>
+
+                            <div className="pl-5 pr-4 pb-3">
+                                <CostCommentsField
+                                    label="Observações (NF, prestador)"
+                                    value={vs.comments || ''}
+                                    disabled={!isEditable}
+                                    onSave={(text) => saveComments(vs.id, text)}
+                                />
                             </div>
                         </li>
                     ))}

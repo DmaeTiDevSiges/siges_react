@@ -572,3 +572,13 @@ describe('observações do material offline', () => {
         expect((await read(store, 'getOrderVisitAssetMaterials', ['7']))[0]).toMatchObject({ comments: 'NF 55', amount: 2, valueTotal: 20 });
     });
 });
+
+describe('observações do serviço offline', () => {
+    it('updateOrderVisitService guarda comments sem mexer nos valores', async () => {
+        const store = createMemoryStore();
+        setOfflineOpsStore(store);
+        await put(store, 'getOrderVisitServices', ['9'], [{ id: '4', amount: 2, valueUnit: 10, discount: 1 }]);
+        await OFFLINE_OPS.updateOrderVisitService.applyLocal(ctxOf(store), ['4', { comments: ' NF 55 ' }]);
+        expect((await read(store, 'getOrderVisitServices', ['9']))[0]).toMatchObject({ comments: 'NF 55', amount: 2, valueTotal: 20 });
+    });
+});

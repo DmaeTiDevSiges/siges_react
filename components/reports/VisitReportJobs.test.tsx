@@ -26,3 +26,36 @@ describe('Relatório de visita — cargos', () => {
         expect(screen.getByText('João')).toBeInTheDocument();
     });
 });
+
+describe('Relatório de visita — observações', () => {
+    it('mostra as observações dos serviços e dos materiais', () => {
+        render(<VisitReportDocument data={{
+            ...data({}, []),
+            services: [{ id: '1', serviceDescription: 'Torno', comments: 'NF 77 - Prestador ACME' }],
+            assets: [{ id: '2', materials: [{ description: 'Cabo', comments: 'NF 88 - Fornecedor Y' }] }],
+        }} />);
+        expect(screen.getByText('NF 77 - Prestador ACME')).toBeInTheDocument();
+        expect(screen.getByText('NF 88 - Fornecedor Y')).toBeInTheDocument();
+    });
+});
+
+describe('Relatório de visita — registrador e alertas', () => {
+    const withAsset = (asset: Partial<VisitReportData['assets'][number]>) =>
+        render(<VisitReportDocument data={{ ...data({}, []), assets: [{ id: '2', ...asset }] }} />);
+
+    it('mostra as marcações do registrador e a diferença', () => {
+        withAsset({ hasRecorder: true, beforeRecorder: 1000, afterRecorder: 1012.5 });
+        expect(screen.getByText('Antes: 1.000 | Depois: 1.012,5 | Dif.: 12,5')).toBeInTheDocument();
+    });
+
+    it('ativo sem registrador não mostra o quadro', () => {
+        withAsset({ hasRecorder: false, beforeRecorder: 5 });
+        expect(screen.queryByText(/Registrador/)).not.toBeInTheDocument();
+    });
+
+    it('lista os alertas concluídos', () => {
+        withAsset({ completedAlerts: [{ id: '1', description: 'Trocar correia', orderTypeName: 'Corretiva', priorityName: 'Alta' }] });
+        expect(screen.getByText('Alertas concluídos')).toBeInTheDocument();
+        expect(screen.getByText('• Trocar correia (Corretiva · Alta)')).toBeInTheDocument();
+    });
+});

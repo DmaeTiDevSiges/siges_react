@@ -9,6 +9,7 @@ import { imgproxyService } from '../../services/media/imgproxyService';
 import { PDFButton } from '../ui/PDFButton';
 import { buildReportChat } from '../../utils/visitReportChat';
 import { buildVisitReportJobs } from '../../utils/visitReportJobs';
+import { loadCompletedAlerts } from '../../utils/visitReportAlerts';
 import { loadJobDirectory } from '../../services/companies/jobDirectory';
 import { HiOutlineDotsCircleHorizontal } from 'react-icons/hi';
 
@@ -177,6 +178,8 @@ export const BatchVisitReportPDFButton = ({
                     activitiesByAssetId[assetId].sort((a: any, b: any) => (a.sectionOrder - b.sectionOrder) || (a.activityOrder - b.activityOrder));
                 });
 
+                const alertsByAssetId = await loadCompletedAlerts(assets, id => dataService.getAssetAlerts(id));
+
                 const materialsByAssetId = (allMaterials || []).reduce((acc: any, mat) => {
                     const assetId = mat.orderVisitAssetId;
                     if (assetId) {
@@ -190,7 +193,8 @@ export const BatchVisitReportPDFButton = ({
                 const assetsWithDetails = assets.map(a => ({
                     ...a,
                     activities: activitiesByAssetId[a.id] || [],
-                    materials: materialsByAssetId[a.id] || []
+                    materials: materialsByAssetId[a.id] || [],
+                    completedAlerts: alertsByAssetId[a.id] || []
                 }));
 
                 const jobs = buildVisitReportJobs({ visit, team: team || [], approvals, directory: jobDirectory });
@@ -228,6 +232,7 @@ export const BatchVisitReportPDFButton = ({
                         valueUnit: m.valueUnit,
                         discount: m.discount,
                         valueTotal: m.valueTotal,
+                        comments: m.comments,
                     })),
                 })),
                 };
