@@ -33,6 +33,8 @@ Registrar onde cada posição (linha de `cfg_units_assets_tags`: Setor + Posiç�
 
 ### Formulário (`UnitAssetTagForm`)
 - Seção "Localização" com mapa, marcador arrastável (e toque no mapa), "Usar minha localização" e "Remover".
+- A seção fica logo abaixo das grandezas (vazão, potência, pressão). Sem localização, o mapa fica recolhido ("Marcar no mapa" abre); "Usar minha localização" fica sempre visível.
+- Sem leitura precisa (tempo esgotado ou indisponível), tenta com precisão menor e avisa a margem. O motivo de uma falha fica escrito na tela.
 - Posição sem coordenada: nada é gravado até o usuário marcar um ponto. O mapa só se centraliza na unidade, se ela tiver coordenada.
 - GPS negado ou indisponível: aviso, mantendo o que já estava marcado.
 

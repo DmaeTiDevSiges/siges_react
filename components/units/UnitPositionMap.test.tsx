@@ -30,7 +30,7 @@ jest.mock('leaflet', () => {
 const mockPosition = jest.fn();
 jest.mock('../../services/core/currentPositionService', () => ({
     getCurrentPosition: (...a: unknown[]) => mockPosition(...a),
-    CurrentPositionError: class extends Error { },
+    CurrentPositionError: class extends Error { constructor(public code: string, message: string) { super(message); } },
     CURRENT_POSITION_MESSAGES: { unavailable: 'indisponível' },
 }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn() } }));
@@ -42,6 +42,7 @@ import { UnitPositionMap } from './UnitPositionMap';
 const open = (value: any = null, fallbackCenter: any = null) => {
     const onChange = jest.fn();
     const view = render(<UnitPositionMap value={value} fallbackCenter={fallbackCenter} onChange={onChange} />);
+    if (!value) fireEvent.click(screen.getByRole('button', { name: /marcar no mapa/i }));
     act(() => { jest.advanceTimersByTime(2500); });
     return { onChange, view };
 };
@@ -78,13 +79,46 @@ describe('UnitPositionMap', () => {
     });
 
     it('GPS negado mostra o aviso e não chama onChange', async () => {
-        const err = new (CurrentPositionError as any)('Permissão negada');
+        const err = new (CurrentPositionError as any)('permission_denied', 'Permissão negada');
         mockPosition.mockRejectedValue(err);
         jest.spyOn(console, 'error').mockImplementationOnce(() => { });
         const { onChange } = open();
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: /usar minha localização/i })); });
         expect(toast.error).toHaveBeenCalledWith('Permissão negada');
         expect(onChange).not.toHaveBeenCalled();
+        expect(screen.getByRole('alert')).toHaveTextContent('Permissão negada');
+        expect(mockPosition).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['timeout', 'unavailable'])('sem GPS preciso (%s) tenta com precisão menor e avisa a margem', async (code) => {
+        mockPosition
+            .mockRejectedValueOnce(new (CurrentPositionError as any)(code, 'falhou'))
+            .mockResolvedValueOnce({ latitude: 1, longitude: 2, accuracy: 1200 });
+        const { onChange } = open();
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /usar minha localização/i })); });
+        expect(mockPosition.mock.calls[1][0]).toMatchObject({ enableHighAccuracy: false });
+        expect(onChange).toHaveBeenCalledWith({ latitude: 1, longitude: 2 });
+        expect(screen.getByRole('alert')).toHaveTextContent('±1200 m');
+    });
+
+    it('sem localização o mapa fica recolhido, com o GPS à mão', () => {
+        render(<UnitPositionMap value={null} fallbackCenter={null} onChange={jest.fn()} />);
+        act(() => { jest.advanceTimersByTime(2500); });
+        expect(mockCenters).toHaveLength(0);
+        expect(screen.getByRole('button', { name: /usar minha localização/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /marcar no mapa/i })).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('chegando a localização o mapa abre; removendo, recolhe', () => {
+        const onChange = jest.fn();
+        const at = (value: any) => <UnitPositionMap value={value} fallbackCenter={null} onChange={onChange} />;
+        const view = render(at(null));
+        view.rerender(at({ latitude: 1, longitude: 2 }));
+        act(() => { jest.advanceTimersByTime(2500); });
+        expect(mockMarkers).toHaveLength(1);
+        fireEvent.click(screen.getByRole('button', { name: /remover/i }));
+        view.rerender(at(null));
+        expect(screen.getByRole('button', { name: /marcar no mapa/i })).toBeInTheDocument();
     });
 
     it('"Remover" só aparece com valor e chama onChange(null)', () => {

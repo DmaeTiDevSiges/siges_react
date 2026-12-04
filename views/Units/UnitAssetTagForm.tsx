@@ -425,6 +425,8 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     <MeasurementRowComponent label="Pressão" row={pressure} onChange={setPressure} />
                 </div>
 
+                <UnitPositionMap value={location} fallbackCenter={unitCenter} onChange={setLocation} />
+
                 <Input
                     label="Rateio disponibilidade (0 a 1)"
                     value={availabilityRate}
@@ -446,8 +448,6 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     }}
                     placeholder="0,00000"
                 />
-
-                <UnitPositionMap value={location} fallbackCenter={unitCenter} onChange={setLocation} />
 
                 <div className="pt-2 space-y-2">
                     <Button

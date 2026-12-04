@@ -34,6 +34,14 @@ const submit = async (name: RegExp) => { await act(async () => { fireEvent.click
 beforeEach(() => jest.clearAllMocks());
 
 describe('UnitAssetTagForm — localização', () => {
+    it('o mapa vem logo abaixo das grandezas, antes do rateio', async () => {
+        await open();
+        const follows = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const map = screen.getByTestId('loc');
+        expect(follows(screen.getByText('Pressão'), map)).toBe(true);
+        expect(follows(map, screen.getByText(/rateio disponibilidade/i))).toBe(true);
+    });
+
     it('incluir sem marcar envia latitude e longitude null', async () => {
         await open();
         const pick = async (index: number, option: string) => {

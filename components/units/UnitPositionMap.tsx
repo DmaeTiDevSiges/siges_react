@@ -35,6 +35,11 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     const [mapType, setMapType] = useState<keyof typeof TILES>('streets');
     const [ready, setReady] = useState(false);
     const [locating, setLocating] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    /** Falha ou ressalva da última leitura: fica na tela (o toast passa rápido). */
+    const [notice, setNotice] = useState<string | null>(null);
+    // Sem localização o mapa fica recolhido, a menos que se peça para marcar nele.
+    const isOpen = !!value || expanded;
     const valueRef = useRef(value);
     valueRef.current = value;
     const fallbackRef = useRef(fallbackCenter);
@@ -43,6 +48,7 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     onChangeRef.current = onChange;
 
     useEffect(() => {
+        if (!isOpen) return;
         const timers: ReturnType<typeof setTimeout>[] = [];
         // Atraso: o mapa vive num modal e precisa do tamanho final do contêiner.
         timers.push(setTimeout(() => {
@@ -62,8 +68,9 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
             mapRef.current = null;
             markerRef.current = null;
             tileRef.current = null;
+            setReady(false);
         };
-    }, []);
+    }, [isOpen]);
 
     useEffect(() => {
         const map = mapRef.current;
@@ -94,18 +101,41 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
         markerRef.current = marker;
     }, [ready, value?.latitude, value?.longitude]);
 
+    const readPosition = async () => {
+        try {
+            return { ...await getCurrentPosition({ enableHighAccuracy: true, timeout: 20_000 }), approximate: false };
+        } catch (error) {
+            const code = error instanceof CurrentPositionError ? error.code : null;
+            if (code !== 'timeout' && code !== 'unavailable') throw error;
+            // Computador ou local sem GPS: a posição por rede ainda serve de ponto de partida.
+            return { ...await getCurrentPosition({ enableHighAccuracy: false, timeout: 20_000, maximumAge: 60_000 }), approximate: true };
+        }
+    };
+
     const useMyLocation = async () => {
         setLocating(true);
+        setNotice(null);
         try {
-            const { latitude, longitude } = await getCurrentPosition({ enableHighAccuracy: true, timeout: 20_000 });
+            const { latitude, longitude, accuracy, approximate } = await readPosition();
             mapRef.current?.setView([latitude, longitude], 18);
             onChangeRef.current({ latitude, longitude });
+            if (approximate) {
+                setNotice(`Localização aproximada${accuracy ? ` (±${Math.round(accuracy)} m)` : ''}: confira e ajuste o marcador.`);
+            }
         } catch (error) {
             console.error('Erro ao obter a localização:', error);
-            toast.error(error instanceof CurrentPositionError ? error.message : CURRENT_POSITION_MESSAGES.unavailable);
+            const message = error instanceof CurrentPositionError ? error.message : CURRENT_POSITION_MESSAGES.unavailable;
+            setNotice(message);
+            toast.error(message);
         } finally {
             setLocating(false);
         }
+    };
+
+    const remove = () => {
+        setExpanded(false);
+        setNotice(null);
+        onChange(null);
     };
 
     const actionClass = 'flex-1 min-h-10 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold active:scale-95 transition-all disabled:opacity-50';
@@ -113,28 +143,39 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     return (
         <div className="space-y-2">
             <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Localização</label>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Toque no mapa ou arraste o marcador para ajustar</p>
-            <div className="relative h-64 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
-                <div ref={containerRef} className="w-full h-full" />
-                <button
-                    type="button"
-                    title={mapType === 'streets' ? 'Satélite' : 'Mapa'}
-                    onClick={() => setMapType(mapType === 'streets' ? 'satellite' : 'streets')}
-                    className="absolute top-3 right-3 z-[1000] h-10 w-10 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 shadow-lg flex items-center justify-center"
-                >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">{mapType === 'streets' ? 'satellite' : 'map'}</span>
-                </button>
-            </div>
+            {isOpen && (
+                <>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Toque no mapa ou arraste o marcador para ajustar</p>
+                    <div className="relative h-64 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                        <div ref={containerRef} className="w-full h-full" />
+                        <button
+                            type="button"
+                            title={mapType === 'streets' ? 'Satélite' : 'Mapa'}
+                            onClick={() => setMapType(mapType === 'streets' ? 'satellite' : 'streets')}
+                            className="absolute top-3 right-3 z-[1000] h-10 w-10 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 shadow-lg flex items-center justify-center"
+                        >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">{mapType === 'streets' ? 'satellite' : 'map'}</span>
+                        </button>
+                    </div>
+                </>
+            )}
             <div className="text-[10px] text-slate-400 font-mono">
                 {value ? `LAT: ${value.latitude.toFixed(6)}  LON: ${value.longitude.toFixed(6)}` : 'Sem localização'}
             </div>
+            {notice && <p role="alert" className="text-xs font-medium text-amber-600 dark:text-amber-400">{notice}</p>}
             <div className="flex gap-2">
+                {!value && (
+                    <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className={`${actionClass} text-slate-600 dark:text-slate-300`}>
+                        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{expanded ? 'expand_less' : 'map'}</span>
+                        {expanded ? 'Recolher mapa' : 'Marcar no mapa'}
+                    </button>
+                )}
                 <button type="button" onClick={useMyLocation} disabled={locating} className={`${actionClass} text-primary`}>
                     <span aria-hidden="true" className="material-symbols-outlined text-[18px]">my_location</span>
                     {locating ? 'Obtendo...' : 'Usar minha localização'}
                 </button>
                 {value && (
-                    <button type="button" onClick={() => onChange(null)} className={`${actionClass} text-red-500`}>
+                    <button type="button" onClick={remove} className={`${actionClass} text-red-500`}>
                         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">location_off</span>
                         Remover
                     </button>
