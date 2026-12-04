@@ -19,6 +19,7 @@ jest.mock('../../../services/dataService', () => ({
         getAvailableMaterials: jest.fn(),
         addMaterialToAsset: jest.fn(),
         updateMaterialInAsset: jest.fn(),
+        getLaunchOrigins: jest.fn(),
     },
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail', () => ({ OrderVisitAssetCardDetail: () => null }));
@@ -142,6 +143,57 @@ describe('OrderVisitAssetMaterials - A/D', () => {
         renderScreen();
         await screen.findByText(/aprovação financeira realizada/i);
         screen.getAllByLabelText(LABEL).forEach(el => expect(el).toBeDisabled());
+    });
+});
+
+describe('OrderVisitAssetMaterials - estoque por nota', () => {
+    const rolamento = { id: '4', materialDescription: 'Rolamento', amount: 5, valueUnit: 50, discount: 1, valueTotal: 250, stockPendingQty: 3, isPriceManual: false };
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockShowCosts = true;
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+        svc.getProviderCompanyByOvAssetId.mockResolvedValue('2');
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([rolamento]);
+        svc.getOrderVisitAssetById.mockResolvedValue({ id: '3', ovId: '9' });
+        svc.getOrderVisitById.mockResolvedValue({ id: 9, ov_is_filed: false });
+        svc.getLaunchOrigins.mockResolvedValue([{ ovamId: '4', invoiceNumber: '123', supplierName: 'Sul', quantity: 2, unitPrice: 50 }]);
+        svc.getAvailableMaterials.mockResolvedValue([{ id: '8', description: 'Tubo', priceUnit: 10, unit: 'm', totalStock: 7 }]);
+        svc.updateMaterialInAsset.mockResolvedValue(undefined);
+    });
+
+    it('mostra saldo no resultado da busca', async () => {
+        renderScreen();
+        await userEvent.type(await screen.findByRole('textbox', { name: /buscar material/i }), 'tubo');
+        expect(await screen.findByText(/saldo: 7/i, {}, { timeout: 3000 })).toBeInTheDocument();
+    });
+
+    it('mostra a pendência e a nota de origem', async () => {
+        renderScreen();
+        expect((await screen.findAllByText('Pendente de nota: 3')).length).toBeGreaterThan(0);
+        expect((await screen.findAllByText(/NF 123 · 2 × R\$\s50,00/)).length).toBeGreaterThan(0);
+    });
+
+    it('sem acesso às notas só a origem some', async () => {
+        svc.getLaunchOrigins.mockRejectedValue(new Error('offline'));
+        renderScreen();
+        expect((await screen.findAllByText('Pendente de nota: 3')).length).toBeGreaterThan(0);
+        expect(screen.queryByText(/NF 123/)).not.toBeInTheDocument();
+    });
+
+    it('ao salvar só a quantidade não envia valueUnit e recarrega o valor do servidor', async () => {
+        renderScreen();
+        const [mais] = await screen.findAllByRole('button', { name: /aumentar quantidade/i });
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([{ ...rolamento, amount: 6, valueUnit: 56.6667, valueTotal: 340 }]);
+        await userEvent.click(mais);
+        await waitFor(() => expect(svc.updateMaterialInAsset).toHaveBeenCalledWith('4', { amount: 6 }), { timeout: 3000 });
+        await waitFor(() => screen.getAllByLabelText('Vlr. unit.').forEach(el => expect(el).toHaveValue('56,67')));
+        expect(svc.updateMaterialInAsset).toHaveBeenCalledTimes(1);
+    });
+
+    it('lançamento feito sem internet mostra preço provisório', async () => {
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([{ ...rolamento, id: 'tmp:abc', stockPendingQty: 0 }]);
+        renderScreen();
+        expect((await screen.findAllByText(/preço provisório/i)).length).toBeGreaterThan(0);
     });
 });
 

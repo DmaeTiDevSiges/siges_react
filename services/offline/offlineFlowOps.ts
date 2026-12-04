@@ -328,6 +328,8 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
                 valueUnit,
                 valueTotal: amount * valueUnit * (opts.discount ?? 1),
                 discount: opts.discount ?? 1,
+                stockPendingQty: 0,
+                isPriceManual: false,
                 isDeleted: false,
                 createdUserId: userId,
                 createdAt: new Date(ctx.now()).toISOString(),

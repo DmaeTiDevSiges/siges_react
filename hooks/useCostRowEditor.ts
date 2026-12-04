@@ -58,6 +58,8 @@ interface Options<T extends CostRow> {
     save: (id: string, updates: Partial<Record<CostField, number>>) => Promise<void>;
     /** Busca o total oficial da linha após gravar (opcional). */
     fetchTotal?: (id: string) => Promise<number | undefined>;
+    /** Como fetchTotal, mas devolve os campos oficiais que o banco pode ter recalculado. */
+    fetchRow?: (id: string) => Promise<Partial<T> | undefined>;
     /** Falha ao gravar (ex.: avisar e recarregar). */
     onError?: (error: unknown) => void;
     /** Depois de cada gravação bem-sucedida (ex.: atualizar totais da visita). */
@@ -65,7 +67,7 @@ interface Options<T extends CostRow> {
     delayMs?: number;
 }
 
-export const useCostRowEditor = <T extends CostRow>({ setRows, save, fetchTotal, onError, onSaved, delayMs = 1000 }: Options<T>) => {
+export const useCostRowEditor = <T extends CostRow>({ setRows, save, fetchTotal, fetchRow, onError, onSaved, delayMs = 1000 }: Options<T>) => {
     const [drafts, setDrafts] = useState<Record<string, string>>({});
     const [saveState, setSaveState] = useState<CostSaveState>('idle');
     const pendingRef = useRef<Map<string, Partial<Record<CostField, number>>>>(new Map());
@@ -74,8 +76,8 @@ export const useCostRowEditor = <T extends CostRow>({ setRows, save, fetchTotal,
     const inFlightRef = useRef(0);
 
     // Callbacks mais recentes sem recriar flushRow
-    const cbRef = useRef({ save, fetchTotal, onError, onSaved });
-    cbRef.current = { save, fetchTotal, onError, onSaved };
+    const cbRef = useRef({ save, fetchTotal, fetchRow, onError, onSaved });
+    cbRef.current = { save, fetchTotal, fetchRow, onError, onSaved };
 
     const flushRow = useCallback((id: string): Promise<void> => {
         const timer = timersRef.current.get(id);
@@ -96,6 +98,11 @@ export const useCostRowEditor = <T extends CostRow>({ setRows, save, fetchTotal,
                 const official = cbRef.current.fetchTotal ? await cbRef.current.fetchTotal(id).catch(() => undefined) : undefined;
                 if (official !== undefined && !pendingRef.current.has(id)) {
                     setRows(prev => prev.map(r => (r.id === id ? { ...r, valueTotal: official } : r)));
+                }
+                const row = cbRef.current.fetchRow ? await cbRef.current.fetchRow(id).catch(() => undefined) : undefined;
+                // Com edição nova na fila, o que está na tela vale mais.
+                if (row && !pendingRef.current.has(id)) {
+                    setRows(prev => prev.map(r => (r.id === id ? { ...r, ...row } : r)));
                 }
                 inFlightRef.current -= 1;
                 if (inFlightRef.current === 0 && pendingRef.current.size === 0) setSaveState('saved');

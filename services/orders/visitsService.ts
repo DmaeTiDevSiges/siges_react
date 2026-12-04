@@ -2092,7 +2092,7 @@ export const visitsService = {
         // 3. Materiais: os do destino saem (excluídos) e entram cópias dos da origem.
         const { data: sourceMaterials, error: smError } = await supabase
             .from('orders_visits_assets_materials')
-            .select('material_id, amount, value_unit, discount, comments')
+            .select('material_id, amount, value_unit, discount, comments, is_price_manual')
             .eq('ova_id', sourceId).eq('is_deleted', false);
         if (smError) throw smError;
 
@@ -2112,6 +2112,8 @@ export const visitsService = {
                     value_unit: m.value_unit,
                     discount: m.discount,
                     comments: m.comments,
+                    // Valor digitado é preservado; os demais voltam a seguir a nota.
+                    is_price_manual: !!m.is_price_manual,
                     created_user_id: uid,
                     created_at: now,
                     is_deleted: false,

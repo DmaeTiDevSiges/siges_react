@@ -23,7 +23,8 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { dataService } from '../../../services/dataService';
 import { deviceCatalogDate } from '../../../services/offline/catalogSearch';
 import { catalogStockNotice } from '../../../services/offline/catalogStockNotice';
-import { Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../../types';
+import { LaunchOrigin, Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../../types';
+import { MaterialStockInfo } from '../../../components/ordersVisits/ordersVisitsCosts/MaterialStockInfo';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
@@ -148,12 +149,33 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ovAssetId]);
 
+    // De quais notas saiu cada lançamento. Sem internet ou sem permissão, só some.
+    const [origins, setOrigins] = useState<LaunchOrigin[]>([]);
+    const loadOrigins = useCallback(async (ids: string[], merge = false) => {
+        try {
+            const found = await dataService.getLaunchOrigins(ids.filter(id => !id.startsWith('tmp:')));
+            setOrigins(prev => (merge ? [...prev.filter(o => !ids.includes(o.ovamId)), ...(found || [])] : found || []));
+        } catch {
+            setOrigins(prev => (merge ? prev.filter(o => !ids.includes(o.ovamId)) : []));
+        }
+    }, []);
+    const usedIdsKey = usedMaterials.map(m => m.id).join(',');
+    useEffect(() => {
+        if (usedIdsKey) void loadOrigins(usedIdsKey.split(','));
+    }, [usedIdsKey, loadOrigins]);
+    const stockInfo = (m: OrderVisitAssetMaterial) => <MaterialStockInfo material={m} origins={origins.filter(o => o.ovamId === m.id)} />;
+
     // ── Edição (hooks/useCostRowEditor) ─────────────────────────────────────
     const editor = useCostRowEditor<OrderVisitAssetMaterial>({
         setRows: setUsedMaterials,
         save: (id, updates) => dataService.updateMaterialInAsset(id, updates),
-        // Total oficial (trigger do banco) só deste material
-        fetchTotal: async (id) => (await dataService.getOrderVisitAssetMaterials(ovAssetId)).find(m => m.id === id)?.valueTotal,
+        // Valores oficiais (gatilhos do banco): a baixa por nota pode mudar o valor unitário.
+        fetchRow: async (id) => {
+            const found = (await dataService.getOrderVisitAssetMaterials(ovAssetId)).find(m => m.id === id);
+            if (!found) return undefined;
+            void loadOrigins([id], true);
+            return { valueTotal: found.valueTotal, valueUnit: found.valueUnit, stockPendingQty: found.stockPendingQty, isPriceManual: found.isPriceManual };
+        },
         onError: () => {
             toast.error('Erro ao salvar o material. Os valores foram recarregados.');
             loadUsedMaterials();
@@ -319,6 +341,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                                     <p className="text-[11px] text-slate-500 mt-0.5">
                                         Unid.: <span className="font-bold text-indigo-500">{m.unit}</span>
                                         {m.priceUnit ? <> · {brl(m.priceUnit)}</> : null}
+                                        {m.totalStock !== undefined && <> · Saldo: {m.totalStock.toLocaleString('pt-BR')}</>}
                                     </p>
                                 </div>
                                 {added ? (
@@ -402,6 +425,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                         </div>
                     </div>
 
+                    <div className="mt-3 pl-1">{stockInfo(m)}</div>
                     <div className="mt-3 pl-1">{commentsField(m)}</div>
 
                     <div className="mt-3 pl-1 flex items-baseline justify-end gap-2">
@@ -454,6 +478,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                             <span className="block h-12 leading-[3rem] text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(m.valueTotal)}</span>
                         </div>
                     </div>
+                    <div className="pl-5 pr-4 pb-2">{stockInfo(m)}</div>
                     <div className="pl-5 pr-4 pb-3">{commentsField(m)}</div>
                 </li>
             ))}

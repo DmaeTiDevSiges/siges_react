@@ -543,6 +543,8 @@ export interface Material {
   initialQuantity?: number;
   minStock?: number;
   costAvg?: number;
+  /** Saldo somado dos almoxarifados (v_materials.total_stock). */
+  totalStock?: number;
 }
 
 export interface OrderVisitAssetMaterial {
@@ -555,6 +557,10 @@ export interface OrderVisitAssetMaterial {
   valueTotal: number;
   discount: number; // 0 = Addition, 1 = Discount
   comments?: string; // detalhes do lançamento (ex.: NF e fornecedor)
+  /** Quantidade aguardando nota fiscal (compra direta). */
+  stockPendingQty?: number;
+  /** Valor digitado por alguém: a baixa por nota não o sobrescreve. */
+  isPriceManual?: boolean;
   isDeleted: boolean;
   createdUserId?: string;
   createdAt?: string;

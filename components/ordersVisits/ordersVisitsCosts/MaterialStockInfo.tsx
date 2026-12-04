@@ -1,0 +1,20 @@
+import React from 'react';
+import type { LaunchOrigin, OrderVisitAssetMaterial } from '../../../types';
+import { brl } from './CostFields';
+
+/** Situação de estoque de um material lançado: notas de origem, pendência e preço. */
+export const MaterialStockInfo: React.FC<{ material: OrderVisitAssetMaterial; origins: LaunchOrigin[] }> = ({ material, origins }) => {
+    const pending = material.stockPendingQty || 0;
+    const provisional = material.id.startsWith('tmp:');
+    if (!pending && !provisional && !material.isPriceManual && origins.length === 0) return null;
+    return (
+        <div className="space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+            {origins.map((o, i) => (
+                <p key={i}>{o.invoiceNumber === 'Saldo inicial' ? o.invoiceNumber : `NF ${o.invoiceNumber}`} · {o.quantity.toLocaleString('pt-BR')} × {brl(o.unitPrice)}</p>
+            ))}
+            {pending > 0 && <p className="font-bold text-amber-600">Pendente de nota: {pending.toLocaleString('pt-BR')}</p>}
+            {material.isPriceManual && <p>Preço manual</p>}
+            {provisional && <p className="font-bold text-amber-600">Preço provisório até sincronizar</p>}
+        </div>
+    );
+};
