@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { toast } from 'sonner';
 import { getCurrentPosition, CurrentPositionError, CURRENT_POSITION_MESSAGES } from '../../services/core/currentPositionService';
-import type { Coords } from '../../utils/geo';
+import { Coords, toCoords } from '../../utils/geo';
 
 interface UnitPositionMapProps {
     value: Coords | null;
@@ -36,6 +36,8 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     const [ready, setReady] = useState(false);
     const [locating, setLocating] = useState(false);
     const [expanded, setExpanded] = useState(false);
+    const [address, setAddress] = useState('');
+    const [searching, setSearching] = useState(false);
     /** Falha ou ressalva da última leitura: fica na tela (o toast passa rápido). */
     const [notice, setNotice] = useState<string | null>(null);
     const valueRef = useRef(value);
@@ -131,8 +133,37 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
         }
     };
 
-    const remove = () => {
+    const searchAddress = async () => {
+        const query = address.trim();
+        if (!query || searching) return;
+        setSearching(true);
+        setNotice(null);
+        try {
+            const near = valueRef.current ?? fallbackRef.current;
+            // viewbox só prioriza resultados perto da unidade; não restringe a busca.
+            const bias = near ? `&viewbox=${near.longitude - 0.5},${near.latitude + 0.5},${near.longitude + 0.5},${near.latitude - 0.5}` : '';
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}${bias}`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const [result] = await response.json();
+            const found = result ? toCoords(result.lat, result.lon) : null;
+            if (!found) {
+                setNotice('Endereço não encontrado. Tente incluir número e cidade.');
+                return;
+            }
+            mapRef.current?.setView([found.latitude, found.longitude], 18);
+            onChangeRef.current(found);
+            setNotice(`Encontrado: ${result.display_name}. Confira e ajuste o marcador.`);
+        } catch (error) {
+            console.error('Erro ao buscar o endereço:', error);
+            setNotice('Não foi possível buscar o endereço. Verifique a conexão.');
+        } finally {
+            setSearching(false);
+        }
+    };
+
+    const clear = () => {
         setExpanded(false);
+        setAddress('');
         setNotice(null);
         onChange(null);
     };
@@ -162,6 +193,31 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
                             <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">{mapType === 'streets' ? 'satellite' : 'map'}</span>
                         </button>
                     </div>
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            aria-label="Endereço"
+                            placeholder="Digite um endereço (rua, número, cidade)"
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key !== 'Enter') return;
+                                e.preventDefault(); // o campo vive dentro do formulário do setor
+                                searchAddress();
+                            }}
+                            className="flex-1 min-w-0 min-h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm text-slate-700 dark:text-slate-200"
+                        />
+                        <button
+                            type="button"
+                            aria-label="Buscar endereço"
+                            title="Buscar endereço"
+                            onClick={searchAddress}
+                            disabled={searching}
+                            className="min-h-10 w-11 shrink-0 inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-primary active:scale-95 transition-all disabled:opacity-50"
+                        >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{searching ? 'hourglass_empty' : 'search'}</span>
+                        </button>
+                    </div>
                 </>
             )}
             <div className="text-[10px] text-slate-400 font-mono">
@@ -175,10 +231,10 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
                         {locating ? 'Obtendo...' : 'Usar minha localização'}
                     </button>
                 )}
-                {value && (
-                    <button type="button" onClick={remove} className={`${actionClass} text-red-500`}>
+                {(value || address || notice) && (
+                    <button type="button" onClick={clear} className={`${actionClass} text-red-500`}>
                         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">location_off</span>
-                        Remover
+                        Limpar
                     </button>
                 )}
             </div>
