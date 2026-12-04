@@ -1358,3 +1358,44 @@ describe('OrderVisitAssetReport — aprovação financeira', () => {
         expect(screen.getByTestId('materials')).toHaveAttribute('data-can-remove', canRemove);
     });
 });
+
+describe('OrderVisitAssetReport — materiais por permissão de custos', () => {
+    const open = async (visit: Record<string, unknown>, costs: boolean) => {
+        if (costs) mockPerms.view = new Set(['orders_visits_costs']);
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 5 })); // aprovado tecnicamente
+        mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 5, isFiled: false, ovCostsStatus: 'pending', ...visit });
+        await setup();
+        await waitFor(() => expect(mockData.getActiveOrderVisit).toHaveBeenCalled());
+    };
+    const expectMaterials = async (readOnly: string, canRemove: string) => {
+        await waitFor(() => expect(screen.getByTestId('materials')).toHaveAttribute('data-readonly', readOnly));
+        expect(screen.getByTestId('materials')).toHaveAttribute('data-can-remove', canRemove);
+    };
+
+    it('com permissão de custos, ativo aprovado ainda permite incluir e excluir', async () => {
+        await open({}, true);
+        await expectMaterials('false', 'true');
+    });
+
+    it('sem permissão de custos, ativo aprovado continua travado', async () => {
+        await open({}, false);
+        await expectMaterials('true', 'false');
+    });
+
+    it.each([
+        ['aprovação financeira', { ovCostsStatus: 'approved' }],
+        ['visita arquivada', { isFiled: true }],
+    ])('com permissão de custos, trava após %s', async (_n, visit) => {
+        await open(visit, true);
+        await expectMaterials('true', 'false');
+    });
+
+    it('visita recebida sem a situação dos custos é relida antes de liberar', async () => {
+        mockPerms.view = new Set(['orders_visits_costs']);
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId: 5 }));
+        mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 5, isFiled: false, ovCostsStatus: 'approved' });
+        await setup({ initialVisit: { id: '500', ovProcessingId: 5, isFiled: false } });
+        await waitFor(() => expect(mockData.getActiveOrderVisit).toHaveBeenCalled());
+        await expectMaterials('true', 'false');
+    });
+});

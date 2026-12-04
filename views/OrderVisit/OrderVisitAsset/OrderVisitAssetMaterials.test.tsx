@@ -84,4 +84,25 @@ describe('OrderVisitAssetMaterials - A/D', () => {
         screen.getAllByRole('textbox').forEach(el => expect(el).toBeDisabled());
         expect(screen.queryByRole('button', { name: /aumentar quantidade/i })).not.toBeInTheDocument();
     });
+
+    it('visita arquivada: não inclui nem exclui', async () => {
+        svc.getOrderVisitById.mockResolvedValue({ id: 9, o_contract_id: 7, ov_is_filed: true });
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([{ id: '4', materialDescription: 'Cabo', amount: 1, valueUnit: 1, discount: 1 }]);
+        renderScreen();
+        await screen.findAllByText('Cabo');
+        expect(await screen.findByText(/visita arquivada/i)).toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: /buscar material/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remover Cabo' })).not.toBeInTheDocument();
+    });
+
+    it('sem permissão de custos: vê valores, não altera valor nem A/D', async () => {
+        mockShowCosts = false;
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([{ id: '4', materialDescription: 'Cabo', amount: 1, valueUnit: 7, discount: 1, valueTotal: 7 }]);
+        renderScreen();
+        await screen.findAllByText('Cabo');
+        screen.getAllByLabelText('Vlr. unit.').forEach(el => expect(el).toBeDisabled());
+        screen.getAllByLabelText('A / D (fator)').forEach(el => expect(el).toBeDisabled());
+        screen.getAllByLabelText('Quantidade').forEach(el => expect(el).toBeEnabled());
+        expect(screen.getAllByRole('button', { name: 'Remover Cabo' }).length).toBeGreaterThan(0);
+    });
 });

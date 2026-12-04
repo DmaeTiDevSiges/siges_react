@@ -23,6 +23,7 @@ import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
 
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
+import { usePermissions } from '../../../contexts/PermissionsContext';
 import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
 
 interface OrderVisitServicesListProps {
@@ -46,6 +47,8 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     onVisitRefresh
 }) => {
     const isEditable = canEdit && !costsApproved;
+    // Todos veem os custos; valor unitário e A/D só mudam com permissão.
+    const canEditCosts = usePermissions().canView('orders_visits_costs');
     const { currentUser: authUser } = useAuth();
     const [visitServices, setVisitServices] = useState<OrderVisitService[]>([]);
     const [loading, setLoading] = useState(true);
@@ -340,7 +343,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                                 <NumberInput
                                     label="Vlr. unit."
                                     value={editor.fieldText(vs, 'valueUnit')}
-                                    disabled={!isEditable}
+                                    disabled={!isEditable || !canEditCosts}
                                     onChange={(t) => editor.change(vs.id, 'valueUnit', t)}
                                     onBlur={() => editor.blur(vs.id, 'valueUnit')}
                                 />
@@ -349,7 +352,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                                     <NumberInput
                                         label="A / D (fator)"
                                         value={editor.fieldText(vs, 'discount')}
-                                        disabled={!isEditable}
+                                        disabled={!isEditable || !canEditCosts}
                                         onChange={(t) => editor.change(vs.id, 'discount', t)}
                                         onBlur={() => editor.blur(vs.id, 'discount')}
                                     />

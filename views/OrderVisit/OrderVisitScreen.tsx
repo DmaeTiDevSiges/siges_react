@@ -811,9 +811,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                     </div>
                 );
             case 'costs':
-                if (!canView('orders_visits_costs')) {
-                    return <AccessDenied onBack={() => setActiveTab('home')} message="Você não tem permissão para visualizar os custos desta visita." />;
-                }
                 return (
                     <div className="animate-in fade-in slide-in-from-right-4 duration-500">
                         <OrderVisitFinancialDetail

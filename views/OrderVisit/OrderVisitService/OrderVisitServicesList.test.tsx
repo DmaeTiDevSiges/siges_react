@@ -17,6 +17,8 @@ jest.mock('../../../services/dataService', () => ({
     },
 }));
 jest.mock('../../../contexts/AuthContext', () => ({ useOptionalAuth: () => null, useAuth: () => ({ currentUser: { id: '1' } }) }));
+let mockCanCosts = true;
+jest.mock('../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => mockCanCosts }) }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn(), warning: jest.fn() } }));
 
 // A suíte completa roda sob carga: o padrão de 5 s estoura em telas com busca.
@@ -66,5 +68,25 @@ describe('OrderVisitServicesList - aprovação financeira', () => {
         expect(await screen.findByText(/aprovação financeira realizada/i)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Remover Limpeza' })).not.toBeInTheDocument();
         screen.getAllByRole('textbox').forEach(el => expect(el).toBeDisabled());
+    });
+});
+
+describe('OrderVisitServicesList - sem permissão de custos', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockCanCosts = false;
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+        svc.getOrderVisitServices.mockResolvedValue([{ id: '4', serviceId: '50', amount: 2, valueUnit: 10, discount: 0.9, valueTotal: 18, serviceDescription: 'Limpeza' }]);
+    });
+    afterAll(() => { mockCanCosts = true; });
+
+    it('vê os valores, não altera valor nem A/D; quantidade, inclusão e exclusão seguem', async () => {
+        render(<UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" /></UiVersionProvider>);
+        expect(await screen.findByLabelText('Vlr. unit.')).toBeDisabled();
+        expect(screen.getByLabelText('A / D (fator)')).toBeDisabled();
+        expect(screen.getByLabelText('A / D (fator)')).toHaveValue('0,9000');
+        expect(screen.getByLabelText('Quantidade')).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Remover Limpeza' })).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: /buscar|serviço/i })).toBeInTheDocument();
     });
 });

@@ -38,7 +38,8 @@ interface OrderVisitAssetMaterialsProps {
 
 export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> = ({ ovAssetId, onBack }) => {
     const { canView } = usePermissions();
-    const showCosts = canView('orders_visits_costs');
+    // Todos veem os custos; valor unitário e A/D só mudam com permissão.
+    const canEditCosts = canView('orders_visits_costs');
     const { currentUser: authUser } = useAuth();
 
     const [usedMaterials, setUsedMaterials] = useState<OrderVisitAssetMaterial[]>([]);
@@ -59,6 +60,8 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
     const [isFiled, setIsFiled] = useState(false);
     const [isCostsApproved, setIsCostsApproved] = useState(false);
     const visitId = asset?.ovId;
+    // Aprovação financeira ou arquivamento: nada muda mais.
+    const isLocked = isFiled || isCostsApproved;
 
     useEffect(() => {
         if (!visitId) return;
@@ -272,7 +275,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                                     <p className="text-sm font-bold text-slate-700 dark:text-slate-200 leading-snug">{m.description}</p>
                                     <p className="text-[11px] text-slate-500 mt-0.5">
                                         Unid.: <span className="font-bold text-indigo-500">{m.unit}</span>
-                                        {showCosts && m.priceUnit ? <> · {brl(m.priceUnit)}</> : null}
+                                        {m.priceUnit ? <> · {brl(m.priceUnit)}</> : null}
                                     </p>
                                 </div>
                                 {added ? (
@@ -309,7 +312,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         </div>
     );
 
-    const deleteButton = (m: OrderVisitAssetMaterial) => !isCostsApproved && (
+    const deleteButton = (m: OrderVisitAssetMaterial) => !isLocked && (
         <button
             type="button"
             onClick={() => setMaterialToDelete(m)}
@@ -338,7 +341,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                     <div className="mt-3 pl-1">
                         <span className={appLabelClass}>Quantidade</span>
                         <QtyStepper
-                            disabled={isCostsApproved}
+                            disabled={isLocked}
                             value={fieldText(m, 'amount')}
                             amount={m.amount || 0}
                             unit={m.materialUnit}
@@ -348,22 +351,18 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                         />
                     </div>
 
-                    {showCosts && (
-                        <div className="mt-3 pl-1 grid grid-cols-2 gap-3">
-                            <NumberInput label="Vlr. unit." disabled={isCostsApproved} value={fieldText(m, 'valueUnit')} onChange={(t) => handleFieldChange(m.id, 'valueUnit', t)} onBlur={() => handleFieldBlur(m.id, 'valueUnit')} />
-                            <div title={AD_TOOLTIP}>
-                                <NumberInput label="A / D (fator)" disabled={isFiled || isCostsApproved} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
-                                <AdjustHint factor={m.discount} />
-                            </div>
+                    <div className="mt-3 pl-1 grid grid-cols-2 gap-3">
+                        <NumberInput label="Vlr. unit." disabled={isLocked || !canEditCosts} value={fieldText(m, 'valueUnit')} onChange={(t) => handleFieldChange(m.id, 'valueUnit', t)} onBlur={() => handleFieldBlur(m.id, 'valueUnit')} />
+                        <div title={AD_TOOLTIP}>
+                            <NumberInput label="A / D (fator)" disabled={isLocked || !canEditCosts} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
+                            <AdjustHint factor={m.discount} />
                         </div>
-                    )}
+                    </div>
 
-                    {showCosts && (
-                        <div className="mt-3 pl-1 flex items-baseline justify-end gap-2">
-                            <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Total</span>
-                            <span className="text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(m.valueTotal)}</span>
-                        </div>
-                    )}
+                    <div className="mt-3 pl-1 flex items-baseline justify-end gap-2">
+                        <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Total</span>
+                        <span className="text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(m.valueTotal)}</span>
+                    </div>
                 </li>
             ))}
         </ul>
@@ -371,9 +370,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
 
     // Desktop: cada material em duas linhas —
     // 1) descrição + lixeira à direita; 2) quantidade, valores e total.
-    const cols = showCosts
-        ? 'grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]'
-        : 'grid-cols-[200px]';
+    const cols = 'grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]';
     const usedTable = (
         <ul className="hidden @4xl/page:block space-y-3">
             {usedMaterials.map(m => (
@@ -394,7 +391,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                         <div>
                             <span className={appLabelClass}>Quantidade</span>
                             <QtyStepper
-                            disabled={isCostsApproved}
+                            disabled={isLocked}
                                 value={fieldText(m, 'amount')}
                                 amount={m.amount || 0}
                                 onChange={(t) => handleFieldChange(m.id, 'amount', t)}
@@ -402,21 +399,15 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                                 onStep={(d) => handleStep(m, d)}
                             />
                         </div>
-                        {showCosts && (
-                            <NumberInput label="Vlr. unit." disabled={isCostsApproved} value={fieldText(m, 'valueUnit')} onChange={(t) => handleFieldChange(m.id, 'valueUnit', t)} onBlur={() => handleFieldBlur(m.id, 'valueUnit')} />
-                        )}
-                        {showCosts && (
-                            <div title={AD_TOOLTIP}>
-                                <NumberInput label="A / D (fator)" disabled={isFiled || isCostsApproved} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
-                                <AdjustHint factor={m.discount} />
-                            </div>
-                        )}
-                        {showCosts && (
-                            <div className="text-right">
-                                <span className={appLabelClass}>Total</span>
-                                <span className="block h-12 leading-[3rem] text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(m.valueTotal)}</span>
-                            </div>
-                        )}
+                        <NumberInput label="Vlr. unit." disabled={isLocked || !canEditCosts} value={fieldText(m, 'valueUnit')} onChange={(t) => handleFieldChange(m.id, 'valueUnit', t)} onBlur={() => handleFieldBlur(m.id, 'valueUnit')} />
+                        <div title={AD_TOOLTIP}>
+                            <NumberInput label="A / D (fator)" disabled={isLocked || !canEditCosts} value={fieldText(m, 'discount')} onChange={(t) => handleFieldChange(m.id, 'discount', t)} onBlur={() => handleFieldBlur(m.id, 'discount')} />
+                            <AdjustHint factor={m.discount} />
+                        </div>
+                        <div className="text-right">
+                            <span className={appLabelClass}>Total</span>
+                            <span className="block h-12 leading-[3rem] text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(m.valueTotal)}</span>
+                        </div>
                     </div>
                 </li>
             ))}
@@ -431,8 +422,8 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                     {/* Ativo associado + catálogo (no desktop: coluna esquerda fixa) */}
                     <div className="space-y-5 @4xl/page:sticky @4xl/page:top-4">
                         {asset && <OrderVisitAssetCardDetail asset={asset} />}
-                        {isCostsApproved ? (
-                            <CostsApprovedNotice items="materiais" />
+                        {isLocked ? (
+                            <CostsApprovedNotice items="materiais" reason={isCostsApproved ? undefined : 'Visita arquivada'} />
                         ) : (
                             <div>
                                 <h3 className="hidden @4xl/page:block mb-3 text-[11px] font-black text-slate-500 uppercase tracking-widest">Catálogo</h3>
@@ -458,7 +449,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                     <div className="min-w-0 flex-1 text-right">
                         <p className="text-sm font-black text-slate-700 dark:text-slate-200 truncate">
                             {count === 0 ? 'Nenhum material' : `${count} ${count === 1 ? 'material' : 'materiais'}`}
-                            {showCosts && count > 0 && <span className="tabular-nums"> · {brl(total)}</span>}
+                            {count > 0 && <span className="tabular-nums"> · {brl(total)}</span>}
                         </p>
                         <CostSaveStatus state={saveState} align="right" />
                     </div>

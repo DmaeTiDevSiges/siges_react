@@ -218,20 +218,12 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         expect(screen.queryByLabelText('A / D (fator)')).toBeNull();
     });
 
-    it('sem permissão de custos não mostra o A/D e lança com o padrão do contrato', async () => {
+    it('sem permissão de custos: vê o A/D e o valor, sem poder alterar', async () => {
         mockShowCosts = false;
-        svc.searchVehicles.mockResolvedValue([{ id: '6', plates: 'XYZ9K88', model: 'Strada' }]);
-        svc.getOrderVisitById.mockResolvedValue({ id: 1, o_contract_id: 7 });
-        svc.getContractAdFactors.mockResolvedValue({ services: 1, materials: 1, km: 0.9 });
-        svc.addVehicleToOrderVisit.mockResolvedValue(undefined);
-        render(<UiVersionProvider><OrderVisitVehiclesList visitId="1" /></UiVersionProvider>);
-        fireEvent.click(await screen.findByRole('button', { name: /associar/i }));
-        expect(screen.queryByLabelText('A / D (fator)')).toBeNull();
-        fireEvent.change(screen.getByLabelText('Buscar placa ou modelo...'), { target: { value: 'xyz' } });
-        const card = (await screen.findByText('XYZ9K88')).closest('.justify-between') as HTMLElement;
-        fireEvent.click(within(card).getByRole('button'));
-        await waitFor(() => expect(svc.addVehicleToOrderVisit).toHaveBeenCalledWith('1', '6', '1', { discount: 0.9 }));
-        expect(screen.queryByRole('button', { name: /^incluir$/i })).toBeNull();
+        render(<OrderVisitVehiclesList visitId="1" />);
+        expect(await screen.findByLabelText('A / D (fator)')).toBeDisabled();
+        expect(screen.getByLabelText('FIM')).toBeEnabled();
+        expect(screen.getAllByText('R$ 18.00').length).toBeGreaterThan(0);
         mockShowCosts = true;
     });
 

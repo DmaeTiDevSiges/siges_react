@@ -1,5 +1,5 @@
 /**
- * Materiais utilizados no ativo (com custo para quem tem orders_visits_costs).
+ * Materiais utilizados no ativo. Quando editável, tocar no item abre a tela de edição.
  */
 import React from 'react';
 import { OrderVisitAssetMaterial } from '../../../../types';
@@ -42,17 +42,37 @@ export const AssetReportMaterialsSection: React.FC<Props> = ({ id, className, ma
                                     key={item.id}
                                     className={`w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50 transition-all ${isRemoving ? 'opacity-50 pointer-events-none scale-[0.98]' : ''}`}
                                 >
-                                    <div className="flex min-w-0 flex-col items-start gap-1">
-                                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">
-                                            {item.materialCode}
-                                        </span>
-                                        <span className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">
-                                            {item.materialDescription}
-                                        </span>
-                                        <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-tight">
-                                            {item.amount} {item.materialUnit}
-                                        </span>
-                                    </div>
+                                    {isReadOnly ? (
+                                        <div className="flex min-w-0 flex-col items-start gap-1">
+                                            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">
+                                                {item.materialCode}
+                                            </span>
+                                            <span className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">
+                                                {item.materialDescription}
+                                            </span>
+                                            <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-tight">
+                                                {item.amount} {item.materialUnit}
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={onAdd}
+                                            aria-label={`Editar material ${item.materialDescription}`}
+                                            title="Editar material"
+                                            className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left cursor-pointer rounded-lg hover:opacity-80 focus-visible:outline-2 focus-visible:outline-primary"
+                                        >
+                                            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">
+                                                {item.materialCode}
+                                            </span>
+                                            <span className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">
+                                                {item.materialDescription}
+                                            </span>
+                                            <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-tight">
+                                                {item.amount} {item.materialUnit}
+                                            </span>
+                                        </button>
+                                    )}
                                     <div className="flex items-center gap-2 shrink-0">
                                         {showCosts && (
                                             <span className="text-xs font-black text-slate-900 dark:text-white">{brl(item.valueTotal)}</span>

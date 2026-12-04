@@ -5,6 +5,7 @@ import { OrderVisit, User } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import { isFinancialApprovalEnabled, isVehicleRentalEnabled, type VisitCostsStatus } from '../../features';
 import { dataService } from '../../services/dataService';
+import { usePermissions } from '../../contexts/PermissionsContext';
 import { Modal } from '../../components/ui/Modal';
 import { Textarea } from '../../components/ui/Textarea';
 
@@ -17,6 +18,7 @@ interface OrderVisitFinancialDetailProps {
 }
 
 export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps> = ({ visit, onVisitUpdated, isApprover = false, currentUser }) => {
+    const { canView } = usePermissions();
     const [isLoading, setIsLoading] = useState(false);
     const [showZeroCostModal, setShowZeroCostModal] = useState(false);
     const [showApproveModal, setShowApproveModal] = useState(false);
@@ -119,6 +121,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
     // Quem envia custos (contratada): visita aprovada tecnicamente e custos ainda não enviados ou rejeitados
     // Botão "Enviar/Reenviar para Aprovação" aparece quando costsStatus é null, pending ou rejected
     const canSubmitCosts = isFinancialApprovalEnabled() && 
+                            canView('orders_visits_costs') &&
                             visit.ovProcessingId === 5 && 
                             (costsStatus === null || costsStatus === 'pending' || costsStatus === 'rejected');
     // Quem já enviou e está aguardando a aprovação da contratante (não é aprovador)

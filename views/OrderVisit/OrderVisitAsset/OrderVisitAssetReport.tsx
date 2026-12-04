@@ -96,6 +96,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const [isVisitFiled, setIsVisitFiled] = useState(!!initialVisit?.isFiled);
     // Custos aprovados no financeiro: materiais não mudam mais.
     const [isCostsApproved, setIsCostsApproved] = useState(initialVisit?.ovCostsStatus === 'approved');
+    // Sem saber a situação dos custos, a liberação por permissão não vale.
+    const [isCostsStatusKnown, setIsCostsStatusKnown] = useState(initialVisit?.ovCostsStatus !== undefined);
     const [isContractManager, setIsContractManager] = useState(false);
     const [isContractManagerAdminSuper, setIsContractManagerAdminSuper] = useState(false);
     const [maintenanceProgress, setMaintenanceProgress] = useState<number>(initialAsset?.maintenancePlanProgress || 0);
@@ -187,6 +189,13 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         ? !EDITABLE_STATUSES.includes(processingId) && !localEditMode
         : true);
 
+    // Quem tem permissão de custos ajusta materiais mesmo com o ativo aprovado,
+    // até a aprovação financeira ou o arquivamento da visita.
+    const canEditMaterialsByCosts = !readOnly && !!asset && !isLockedByOther && !isNotReservedOffline
+        && canView('orders_visits_costs') && isCostsStatusKnown && !isCostsApproved && !isVisitFiled;
+    const materialsReadOnly = isCostsApproved || (isReadOnly && !canEditMaterialsByCosts);
+    const canRemoveMaterials = !isCostsApproved && (canRemoveItems || canEditMaterialsByCosts);
+
     useEffect(() => {
         const el = rootRef.current;
         if (!el) return;
@@ -214,13 +223,14 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                 readOnly ? Promise.resolve(null) : dataService.getCurrentUser()
             ]);
 
-            if (!readOnly && data?.ovId && !initialVisit) {
+            if (!readOnly && data?.ovId && initialVisit?.ovCostsStatus === undefined) {
                 try {
                     const visitData = await dataService.getActiveOrderVisit(data.ovId);
                     if (visitData) {
                         setVisitProcessingId(visitData.ovProcessingId);
                         setIsVisitFiled(!!visitData.isFiled);
                         setIsCostsApproved(visitData.ovCostsStatus === 'approved');
+                        setIsCostsStatusKnown(true);
                     }
                 } catch (vError) {
                     console.warn('Could not fetch visit data', vError);
@@ -653,9 +663,9 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                 id={REPORT_SECTION_IDS.materials}
                                 className="@2xl:col-span-2 @2xl:order-5"
                                 materials={usedMaterials}
-                                isReadOnly={isReadOnly || isCostsApproved}
-                                canRemove={canRemoveItems && !isCostsApproved}
-                                showCosts={canView('orders_visits_costs')}
+                                isReadOnly={materialsReadOnly}
+                                canRemove={canRemoveMaterials}
+                                showCosts
                                 removingMaterialId={removingMaterialId}
                                 onAdd={() => {
                                     if (onManageMaterials) onManageMaterials();

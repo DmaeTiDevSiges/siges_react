@@ -64,6 +64,8 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     const [visitVehicles, setVisitVehicles] = useState<OrderVisitVehicle[]>([]);
     const [loading, setLoading] = useState(true);
     const { canView } = usePermissions();
+    // Todos veem os custos; A/D e valor de aluguel só mudam com permissão.
+    const canEditCosts = canView('orders_visits_costs');
 
     // Contrato de aluguel vigente por veículo (para detectar só-aluguel)
     const [rentalContracts, setRentalContracts] = useState<Record<string, VehicleRentalContract | null>>({});
@@ -548,11 +550,9 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                     <p className="text-[11px] font-medium text-amber-700/80 dark:text-amber-200/70 leading-snug">
                                         Fora do total da visita. Entra na apuração da competência.
                                     </p>
-                                    {canView('orders_visits_costs') && (
-                                        <span className="text-lg font-black text-amber-600 dark:text-amber-300 whitespace-nowrap">
-                                            {vv.valueTotal ? `R$ ${vv.valueTotal.toFixed(2)}` : 'R$ 0,00'}
-                                        </span>
-                                    )}
+                                    <span className="text-lg font-black text-amber-600 dark:text-amber-300 whitespace-nowrap">
+                                        {vv.valueTotal ? `R$ ${vv.valueTotal.toFixed(2)}` : 'R$ 0,00'}
+                                    </span>
                                 </div>
                             </div>
                         ) : isRateioLine(vv.costType) ? (
@@ -670,12 +670,12 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         )}
 
                         {/* A/D só na linha de Km rodado */}
-                        {(vv.costType || 'odometer') === 'odometer' && canView('orders_visits_costs') && (
+                        {(vv.costType || 'odometer') === 'odometer' && (
                             <div className="mt-3 max-w-[10rem]" title={AD_TOOLTIP}>
                                 <NumberInput
                                     label="A / D (fator)"
                                     value={adDrafts[vv.id] ?? String(vv.discount ?? 1).replace('.', ',')}
-                                    disabled={!isEditable}
+                                    disabled={!isEditable || !canEditCosts}
                                     onChange={(t) => setAdDrafts(prev => ({ ...prev, [vv.id]: sanitizeCostNumber(t, 4).display }))}
                                     onBlur={() => saveDiscount(vv)}
                                 />
@@ -721,6 +721,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                                     Aluguel (R$)
                                                 </label>
                                                 <input aria-label="Aluguel (R$)"
+                                                    disabled={!canEditCosts}
                                                     type="number"
                                                     inputMode="decimal"
                                                     placeholder="0,00"
@@ -753,7 +754,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
 
 
                         {/* Mileage Calc Display */}
-                        {vv.recorderEnd != null && vv.recorderStart != null && vv.recorderEnd > vv.recorderStart && canView('orders_visits_costs') && (
+                        {vv.recorderEnd != null && vv.recorderStart != null && vv.recorderEnd > vv.recorderStart && (
                             <div className="mt-3 pt-3 border-t border-slate-100 dark:border-white/5 grid grid-cols-2 gap-4">
                                 {/* DIFERENÇA - Esquerda */}
                                 <div className="text-left">
@@ -785,7 +786,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                 ))}
 
                 {/* Total de Veículos (ociosidade fora do total) */}
-                {visitVehicles.length > 0 && canView('orders_visits_costs') && (
+                {visitVehicles.length > 0 && (
                     <div className="mt-2 flex justify-end">
                         <div className="text-right">
                             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block mb-1">TOTAL</span>
