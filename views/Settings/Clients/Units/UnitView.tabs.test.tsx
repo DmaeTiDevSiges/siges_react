@@ -99,3 +99,18 @@ describe('UnitView — abas', () => {
         jest.useRealTimers();
     });
 });
+
+describe('UnitView — localização das posições', () => {
+    it('mostra "Abrir no mapa" só na posição localizada', async () => {
+        const item = (id: string, extra: object) => ({ id, name: `P${id}`, details: '', status: 'ready', originalData: { id, ...extra } });
+        (dataService.getUnitAssetTags as jest.Mock).mockResolvedValueOnce([{ id: '3', name: 'Bombas', progress: 100 }]);
+        (dataService.getUnitAssetTagsItems as jest.Mock).mockResolvedValueOnce([item('1', { latitude: -29.9, longitude: -51.1 }), item('2', { latitude: null, longitude: null })]);
+        const spy = jest.spyOn(window, 'open').mockImplementation(() => null);
+        await open();
+        const buttons = screen.getAllByTitle('Abrir no mapa');
+        expect(buttons).toHaveLength(1);
+        fireEvent.click(buttons[0]);
+        expect(spy).toHaveBeenCalledWith('https://www.google.com/maps/search/?api=1&query=-29.9,-51.1', '_blank', 'noopener');
+        spy.mockRestore();
+    });
+});

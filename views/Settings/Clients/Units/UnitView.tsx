@@ -23,6 +23,7 @@ import { useReloadAfterSync } from '../../../../hooks/useReloadAfterSync';
 import { TabsBar } from '../../../../components/ui/TabsBar';
 import { UnitDocumentsSection } from '../../../../components/units/UnitDocumentsSection';
 import { UnitStructureOrganogram } from '../../../../components/units/UnitStructureOrganogram';
+import { externalMapUrl, toCoords } from '../../../../utils/geo';
 import { getRateBadge, getRateTotal, RateTone } from '../../../../utils/availabilityRate';
 
 
@@ -647,6 +648,18 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
                                                 </div>
                                             </div>
                                             <div className="flex items-center gap-2 shrink-0">
+                                                {(() => {
+                                                    const coords = toCoords(item.originalData.latitude, item.originalData.longitude);
+                                                    return coords && (
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); window.open(externalMapUrl(coords), '_blank', 'noopener'); }}
+                                                            className="w-10 h-10 flex items-center justify-center bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl text-slate-400 hover:text-primary transition-all active:scale-95 shadow-sm"
+                                                            title="Abrir no mapa"
+                                                        >
+                                                            <span className="material-symbols-outlined text-[20px]">location_on</span>
+                                                        </button>
+                                                    );
+                                                })()}
                                                 {canCreate('units_assets_tags') && (
                                                     <button
                                                         onClick={(e) => { e.stopPropagation(); setEditingSector(item.originalData); setIsSectorFormOpen(true); }}
@@ -938,6 +951,7 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
                             fetchAvailability();
                         }}
                         sectorData={editingSector}
+                        unitCenter={toCoords(unit.latitude, unit.longitude)}
                     />
 
                 </div>

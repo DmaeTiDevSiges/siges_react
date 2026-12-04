@@ -1,0 +1,69 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+
+jest.mock('../../services/dataService', () => ({
+    dataService: {
+        getCurrentUser: jest.fn().mockResolvedValue({ id: '5' }),
+        getAssetTags: jest.fn().mockResolvedValue([{ id: '3', code: '', description: 'Bombas' }]),
+        getAssetTagSubs: jest.fn().mockResolvedValue([{ id: '4', parentId: '3', code: '', description: 'B01' }]),
+        createUnitAssetTag: jest.fn().mockResolvedValue({}),
+        updateUnitAssetTag: jest.fn().mockResolvedValue({}),
+    },
+}));
+jest.mock('../../components/units/UnitPositionMap', () => ({
+    UnitPositionMap: ({ value, onChange }: any) => (
+        <div>
+            <span data-testid="loc">{value ? `${value.latitude},${value.longitude}` : 'vazio'}</span>
+            <button type="button" onClick={() => onChange(null)}>limpar-mapa</button>
+        </div>
+    ),
+}));
+jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
+
+import { dataService } from '../../services/dataService';
+import { UnitAssetTagForm } from './UnitAssetTagForm';
+
+const sector = (extra: any = {}) => ({ id: 8, asset_tag_id: 3, asset_tag_sub_id: 4, asset_available_rate: 0, is_active: true, ...extra }) as any;
+const form = (sectorData: any) => <UnitAssetTagForm isOpen onClose={jest.fn()} unitId="13" sectorData={sectorData} />;
+const open = async (sectorData: any = null) => {
+    const view = render(form(sectorData));
+    await act(async () => { });
+    return view;
+};
+const submit = async (name: RegExp) => { await act(async () => { fireEvent.click(screen.getByRole('button', { name })); }); };
+
+beforeEach(() => jest.clearAllMocks());
+
+describe('UnitAssetTagForm — localização', () => {
+    it('incluir sem marcar envia latitude e longitude null', async () => {
+        await open();
+        const pick = async (index: number, option: string) => {
+            await act(async () => { fireEvent.click(screen.getAllByRole('combobox')[index]); });
+            await act(async () => { fireEvent.click(screen.getByRole('option', { name: option })); });
+        };
+        await pick(0, 'Bombas');
+        await pick(1, 'Bombas - B01');
+        await submit(/incluir/i);
+        expect(dataService.createUnitAssetTag).toHaveBeenCalledWith(expect.objectContaining({ latitude: null, longitude: null }));
+    });
+
+    it('editar sem tocar no mapa mantém a localização salva', async () => {
+        await open(sector({ latitude: -29.9, longitude: -51.1 }));
+        expect(screen.getByTestId('loc')).toHaveTextContent('-29.9,-51.1');
+        await submit(/confirmar edição/i);
+        expect(dataService.updateUnitAssetTag).toHaveBeenCalledWith(8, expect.objectContaining({ latitude: -29.9, longitude: -51.1 }));
+    });
+
+    it('remover envia null', async () => {
+        await open(sector({ latitude: -29.9, longitude: -51.1 }));
+        fireEvent.click(screen.getByText('limpar-mapa'));
+        await submit(/confirmar edição/i);
+        expect(dataService.updateUnitAssetTag).toHaveBeenCalledWith(8, expect.objectContaining({ latitude: null, longitude: null }));
+    });
+
+    it('abrir outro setor sem localização não herda a anterior', async () => {
+        const view = await open(sector({ latitude: -29.9, longitude: -51.1 }));
+        view.rerender(form(sector({ id: 9 })));
+        await act(async () => { });
+        expect(screen.getByTestId('loc')).toHaveTextContent('vazio');
+    });
+});

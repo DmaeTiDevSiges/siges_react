@@ -6,6 +6,8 @@ import { Modal } from '../../components/ui/Modal';
 import { AlertModal } from '../../components/ui/AlertModal';
 import { dataService } from '../../services/dataService';
 import { toast } from 'sonner';
+import { UnitPositionMap } from '../../components/units/UnitPositionMap';
+import { Coords, toCoords } from '../../utils/geo';
 
 interface SectorData {
     id: number;
@@ -26,6 +28,8 @@ interface SectorData {
     pressure_unit: string | null;
     pressure_min: number | null;
     pressure_max: number | null;
+    latitude?: number | null;
+    longitude?: number | null;
     is_active: boolean;
 }
 
@@ -36,6 +40,8 @@ interface UnitAssetTagFormProps {
     unitDescription?: string;
     onCreated?: () => void;
     sectorData?: SectorData | null;
+    /** Coordenada da unidade, só para centralizar o mapa. */
+    unitCenter?: Coords | null;
 }
 
 interface AssetTagOption {
@@ -117,7 +123,8 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
     unitId,
     unitDescription,
     onCreated,
-    sectorData
+    sectorData,
+    unitCenter = null
 }) => {
     const [assetTags, setAssetTags] = useState<AssetTagOption[]>([]);
     const [assetTagSubs, setAssetTagSubs] = useState<AssetTagSubOption[]>([]);
@@ -126,6 +133,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
     const [operationUnit, setOperationUnit] = useState('');
     const [availabilityRate, setAvailabilityRate] = useState('0,00000');
     const [isActive, setIsActive] = useState(true);
+    const [location, setLocation] = useState<Coords | null>(null);
     const [loading, setLoading] = useState(false);
     const [loadingTags, setLoadingTags] = useState(false);
     const [currentUserId, setCurrentUserId] = useState<number | null>(null);
@@ -165,6 +173,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
         setOperationUnit(data.operation_unit || '');
         setAvailabilityRate(data.asset_available_rate != null ? Number(data.asset_available_rate).toFixed(5).replace('.', ',') : '0,00000');
         setIsActive(data.is_active);
+        setLocation(toCoords(data.latitude, data.longitude));
         setFlowRate({
             visible: data.flow_rate_is_visible,
             name: data.flow_rate_unit || '',
@@ -191,6 +200,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
         setOperationUnit('');
         setAvailabilityRate('0,00000');
         setIsActive(true);
+        setLocation(null);
         setFlowRate({ visible: false, name: '', min: '0,00', max: '0,00' });
         setPower({ visible: false, name: '', min: '0,00', max: '0,00' });
         setPressure({ visible: false, name: '', min: '0,00', max: '0,00' });
@@ -282,6 +292,8 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                 pressureUnit: pressure.name || null,
                 pressureMin: parseNumericValue(pressure.min),
                 pressureMax: parseNumericValue(pressure.max),
+                latitude: location?.latitude ?? null,
+                longitude: location?.longitude ?? null,
             };
 
             if (isEditMode && sectorData) {
@@ -428,6 +440,8 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     }}
                     placeholder="0,00000"
                 />
+
+                <UnitPositionMap value={location} fallbackCenter={unitCenter} onChange={setLocation} />
 
                 <div className="pt-2 space-y-2">
                     <Button
