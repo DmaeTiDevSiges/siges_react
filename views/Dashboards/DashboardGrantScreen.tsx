@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { formatAuthorizationStamp, hasAuthorizationMarker } from '../../utils/grantAuthorization';
 import { createPortal } from 'react-dom';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
 import { buildYearWeeks, isLastWeekOfMonth, monthWeekCounts, toBrazilDay, weekIndexOf, type GrantWeek } from '../../utils/grantWeeks';
@@ -135,7 +136,6 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
   const [isYearPickerOpen, setIsYearPickerOpen] = useState(false);
   const [yearPickerDecade, setYearPickerDecade] = useState(Math.floor(currentYear / 10) * 10);
   const [search, setSearch] = useState('');
-  const [showAuthorizedOrders, setShowAuthorizedOrders] = useState(true);
   const yearPickerRef = useRef<HTMLDivElement>(null);
 
   // ── Auto-adjustable and resizable UNIDADES column ──
@@ -875,19 +875,10 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
 
   // Filter units and OSs according to search query
   const filteredUnits = useMemo(() => {
-    const visibleUnits = unitsData
-      .map(unit => ({
-        ...unit,
-        bars: showAuthorizedOrders
-          ? unit.bars
-          : unit.bars.filter(bar => !bar.wasAuthorized),
-      }))
-      .filter(unit => unit.bars.length > 0);
-
-    if (!search.trim()) return visibleUnits;
+    if (!search.trim()) return unitsData;
 
     const term = search.toLowerCase().trim();
-    return visibleUnits
+    return unitsData
       .map(unit => {
         const unitMatches = unit.name.toLowerCase().includes(term);
         const matchingBars = unit.bars.filter(
@@ -902,7 +893,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
         return null;
       })
       .filter((u): u is UnitGroup => u !== null);
-  }, [unitsData, search, showAuthorizedOrders]);
+  }, [unitsData, search]);
 
   // Auto-adjust UNIDADES column width to fit the longest unit name
   useEffect(() => {
@@ -1039,7 +1030,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
     const cellWidth = totalWeeks * WEEK_WIDTH;
     const laneHeight = 44;
     const timelineBars = unit.bars.map(bar => {
-      const authorizationWeek = bar.wasAuthorized && (bar.statusId === 6 || bar.statusId === 8) && bar.authorizedAt
+      const authorizationWeek = hasAuthorizationMarker(bar) && bar.authorizedAt
         ? clampedWeekOf(bar.authorizedAt, weeks)
         : null;
       const timelineStartWeek = authorizationWeek === null
@@ -1115,10 +1106,20 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
               const barWidth = (bar.endWeek - bar.startWeek + 1) * WEEK_WIDTH;
               const timelineOffset = (bar.startWeek - startWeek) * WEEK_WIDTH;
               const markerCenter = hasMarker ? (authorizationWeek - startWeek) * WEEK_WIDTH + WEEK_WIDTH / 2 : 0;
-              // Autorizada → executada: trecho tracejado da autorização até o início da execução.
+              // Trecho tracejado liga o selo de autorização à cápsula quando caem em semanas diferentes.
               const capsuleTop = 8;
               const authBeforeStart = hasMarker && markerCenter < timelineOffset;
-              const authDay = hasMarker ? toBrazilDay(bar.authorizedAt)?.slice(8, 10) ?? '--' : '';
+              const authAfterEnd = hasMarker && markerCenter > timelineOffset + barWidth;
+              const authOutsideBar = authBeforeStart || authAfterEnd;
+              // Sem visita o selo traz data e hora; nas demais, só o dia.
+              const showStamp = bar.visitsCount === 0;
+              const authLabel = !hasMarker || !bar.authorizedAt ? ''
+                : showStamp ? formatAuthorizationStamp(bar.authorizedAt)
+                : toBrazilDay(bar.authorizedAt)?.slice(8, 10) ?? '--';
+              // Nas bordas da grade o selo largo cresce para dentro, para não ser cortado.
+              const markerShift = showStamp && authorizationWeek === 0 ? '-translate-x-3'
+                : showStamp && authorizationWeek === totalWeeks - 1 ? '-translate-x-[calc(100%-12px)]'
+                : '-translate-x-1/2';
 
               return (
                 <div
@@ -1144,15 +1145,22 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
                       style={{ left: markerCenter, width: timelineOffset - markerCenter, top: capsuleTop + 13 }}
                     />
                   )}
+                  {authAfterEnd && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute z-0 border-t-2 border-dashed border-sky-400/80 dark:border-sky-500/70"
+                      style={{ left: timelineOffset + barWidth, width: markerCenter - timelineOffset - barWidth, top: capsuleTop + 13 }}
+                    />
+                  )}
                   {hasMarker && (
                     <span
                       title={`Autorizada em ${bar.authorizedAt ? formatGrantDate(bar.authorizedAt) : 'data não informada'}`}
-                      aria-label={`Autorizada no dia ${authDay}`}
-                      className="absolute z-30 inline-flex h-4 -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border border-sky-300 bg-white px-1 text-[9px] font-bold leading-none text-sky-700 shadow-sm dark:border-sky-500/40 dark:bg-slate-900 dark:text-sky-300"
-                      style={{ left: markerCenter, top: authBeforeStart ? capsuleTop + 14 : capsuleTop - 1 }}
+                      aria-label={showStamp ? `Autorizada em ${authLabel}` : `Autorizada no dia ${authLabel}`}
+                      className={`absolute z-30 inline-flex h-4 ${markerShift} -translate-y-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border border-sky-300 bg-white px-1 text-[9px] font-bold leading-none text-sky-700 shadow-sm dark:border-sky-500/40 dark:bg-slate-900 dark:text-sky-300`}
+                      style={{ left: markerCenter, top: authOutsideBar ? capsuleTop + 14 : capsuleTop - 1 }}
                     >
                       <span className="material-symbols-outlined text-[11px] leading-none">verified</span>
-                      <span>{authDay}</span>
+                      <span>{authLabel}</span>
                     </span>
                   )}
                   <div
@@ -1368,15 +1376,6 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
                   className="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-[#0d162d] border border-slate-200 dark:border-[#1e2a44] text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#0284c7] transition-all"
                 />
               </div>
-              <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-[#1e2a44] bg-white dark:bg-[#0d162d] px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer hover:border-[#0284c7]/60 transition-colors">
-                <input
-                  type="checkbox"
-                  checked={showAuthorizedOrders}
-                  onChange={e => setShowAuthorizedOrders(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-[#090f1d] text-[#0284c7] focus:ring-[#0284c7] focus:ring-offset-0"
-                />
-                Mostrar OS's Autorizadas
-              </label>
             </div>
 
             {/* OS Statistics: Total, Suspensas, Concluídas */}
@@ -1416,7 +1415,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
                 <span className="material-symbols-outlined text-[11px] leading-none">verified</span>
               </span>
               <span className="w-5 border-t-2 border-dashed border-sky-400/80" />
-              Autorizada → execução
+              Autorizada
             </span>
             <span className="inline-flex items-center gap-1.5"><span className="h-3 w-0 border-l-2 border-dashed border-rose-500/70" />Hoje</span>
             <span className="inline-flex items-center gap-1.5">
