@@ -34,7 +34,7 @@
 
 ---
 
-### Tarefa 1: Corrigir a conclusão da compra com autorização
+### Task 1: Corrigir a conclusão da compra com autorização
 
 **Files:**
 - Create: `dev/supabase/migrations/20261225_fn_material_purchase_complete.sql` (+ `_DOWN`, `_TESTE`), `dev/supabase/diag_compras_concluidas.sql`, `services/materials/purchasesService.complete.test.ts`, `views/Settings/Materials/MaterialPurchaseCompleteModal.test.tsx`
@@ -54,7 +54,7 @@ Regras da função (`SECURITY DEFINER`, conferindo a mesma permissão que a tela
 - [ ] **Step 5:** Jest PASS, verificação completa; usuário aplica a migration (esperado `TESTE OK`).
 - [ ] **Step 6:** Commit `fix(compras): conclusão grava quantidade, valor e almoxarifado confirmados`.
 
-### Tarefa 2: Processo por empresa, fornecedores, notas e saldo inicial
+### Task 2: Processo por empresa, fornecedores, notas e saldo inicial
 
 **Files:** Create `dev/supabase/migrations/20261226_create_materials_invoices.sql` (+ `_DOWN`, `_TESTE`)
 
@@ -84,7 +84,7 @@ Antes de aplicar, rodar consulta (incluída no cabeçalho) de solicitações de 
 - [ ] **Step 3:** Usuário aplica e testa. Esperado: `TESTE OK`.
 - [ ] **Step 4:** Commit `feat(estoque): compra direta, fornecedores, notas e saldo inicial`.
 
-### Tarefa 3: Baixa PEPS, preço e pendências
+### Task 3: Baixa PEPS, preço e pendências
 
 **Files:** Create `dev/supabase/migrations/20261227_trg_materials_stock_consumption.sql` (+ `_DOWN`, `_TESTE`)
 
@@ -120,7 +120,7 @@ Algoritmo de `fn_stock_apply`:
 - [ ] **Step 3:** Usuário aplica e testa. Esperado: `TESTE OK`. Pedir também teste manual com duas abas do SQL Editor consumindo o mesmo lote: a segunda espera e o saldo não fica negativo.
 - [ ] **Step 4:** Commit `feat(estoque): baixa PEPS pelos materiais das visitas`.
 
-### Tarefa 4: Serviços de fornecedores e notas
+### Task 4: Serviços de fornecedores e notas
 
 **Files:** Create `services/materials/suppliersService.ts`, `invoicesService.ts`, `invoicesService.test.ts`; Modify `services/dataService.ts`, `types/index.ts`, `services/companies/companiesService.ts`
 
@@ -141,7 +141,7 @@ Algoritmo de `fn_stock_apply`:
 - [ ] **Step 4:** PASS e verificação completa.
 - [ ] **Step 5:** Commit `feat(estoque): serviços de fornecedores e notas`.
 
-### Tarefa 5: Telas de fornecedores e compra direta
+### Task 5: Telas de fornecedores e compra direta
 
 **Files:**
 - Create em `views/Settings/Materials/Invoices/`: `SuppliersList.tsx`, `SupplierFormModal.tsx`, `MaterialInvoicesList.tsx`, `MaterialInvoiceForm.tsx`, `MaterialInvoiceDetailsModal.tsx`, `MaterialInvoiceForm.test.tsx`
@@ -157,7 +157,7 @@ Rodapé do formulário: quantidade de itens, soma das quantidades, valor total; 
 - [ ] **Step 4:** PASS e verificação completa.
 - [ ] **Step 5:** Commit `feat(estoque): telas de fornecedores e compra direta`.
 
-### Tarefa 6: Lançamento no ativo, cópia e offline
+### Task 6: Lançamento no ativo, cópia e offline
 
 **Files:** Modify `views/OrderVisit/OrderVisitAsset/OrderVisitAssetMaterials.tsx` (+ `.test.tsx`), `services/materials/materialsService.ts`, `services/orders/visitsService.ts` (cópia, ~l. 2090), `services/offline/offlineFlowOps.ts` (+ teste), `types/index.ts`
 
@@ -176,7 +176,7 @@ Rodapé do formulário: quantidade de itens, soma das quantidades, valor total; 
 - [ ] **Step 4:** PASS e verificação completa.
 - [ ] **Step 5:** Commit `feat(estoque): saldo, origem e pendência no material do ativo`.
 
-### Tarefa 7: Saldo por nota, extrato, pendências, custos e ajustes de estoque
+### Task 7: Saldo por nota, extrato, pendências, custos e ajustes de estoque
 
 **Files:** Create `views/Settings/Materials/Invoices/MaterialStockPendingList.tsx`, `MaterialLotsSection.tsx` (+ `MaterialLotsSection.test.tsx`); Modify `MaterialDetails.tsx`, `MaterialsDashboard.tsx`, `app/routes.tsx`, `App.tsx` (tela `material-stock-pending`), `views/OrderVisit/OrderVisitFinancialDetail.tsx`, `services/materials/warehouseService.ts`, `materialsImportService.ts`
 
