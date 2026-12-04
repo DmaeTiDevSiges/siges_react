@@ -31,3 +31,22 @@ export function distanceToUnit(
     if (unitLat == null || unitLng == null) return null;
     return haversineDistance(userLat, userLng, unitLat, unitLng);
 }
+
+export interface Coords {
+    latitude: number;
+    longitude: number;
+}
+
+const toNumber = (v: unknown): number =>
+    typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
+
+/** Par válido de coordenadas ou null: valor ausente nunca vira o ponto (0, 0). */
+export const toCoords = (latitude: unknown, longitude: unknown): Coords | null => {
+    const lat = toNumber(latitude);
+    const lng = toNumber(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { latitude: lat, longitude: lng };
+};
+
+export const externalMapUrl = ({ latitude, longitude }: Coords): string =>
+    `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;

@@ -579,6 +579,8 @@ export const assetTagsService = {
         amperageUnit?: string;
         amperageMin?: number;
         amperageMax?: number;
+        latitude?: number | null;
+        longitude?: number | null;
         createdUserId?: number;
     }): Promise<any> {
         const { data, error } = await supabase
@@ -610,6 +612,8 @@ export const assetTagsService = {
                 amperage_unit: payload.amperageUnit || null,
                 amperage_min: payload.amperageMin ?? 0,
                 amperage_max: payload.amperageMax ?? 0,
+                latitude: payload.latitude ?? null,
+                longitude: payload.longitude ?? null,
                 is_active: true,
                 is_deleted: false,
                 last_created_at: getBrazilTimestamp(),
@@ -643,6 +647,8 @@ export const assetTagsService = {
         pressureUnit?: string;
         pressureMin?: number;
         pressureMax?: number;
+        latitude?: number | null;
+        longitude?: number | null;
         isActive?: boolean;
         updatedUserId?: number;
     }): Promise<any> {
@@ -668,6 +674,9 @@ export const assetTagsService = {
         if (payload.pressureMin !== undefined) updateData.pressure_min = payload.pressureMin;
         if (payload.pressureMax !== undefined) updateData.pressure_max = payload.pressureMax;
         if (payload.isActive !== undefined) updateData.is_active = payload.isActive;
+
+        if (payload.latitude !== undefined) updateData.latitude = payload.latitude;
+        if (payload.longitude !== undefined) updateData.longitude = payload.longitude;
 
         updateData.updated_at = getBrazilTimestamp();
         if (payload.updatedUserId !== undefined) updateData.updated_user_id = payload.updatedUserId;
