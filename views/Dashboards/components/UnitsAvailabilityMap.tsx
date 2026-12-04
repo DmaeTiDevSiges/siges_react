@@ -2,6 +2,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { CircularGauge } from '../../../components/ui/CircularGauge';
+import type { PositionMarker } from '../../../utils/positionMarkers';
 
 // Fix for default Leaflet marker icons in some environments (like Vite/Capacitor)
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -33,9 +34,25 @@ interface UnitsAvailabilityMapProps {
     unitTagPercentage?: number;
     /** Unidades com setor recém-atualizado: o marcador pulsa (classe CSS, sem recriar o mapa). */
     highlightedUnitIds?: ReadonlySet<string>;
+    selectedUnitId?: number | null;
+    /** Posições localizadas a marcar (da unidade selecionada ou de todas). */
+    positions?: PositionMarker[];
+    onPositionClick?: (positionId: string) => void;
+    showAllPositions?: boolean;
+    /** Sem a ação (nenhuma posição localizada), o botão não aparece. */
+    onToggleAllPositions?: () => void;
 }
 
-export const UnitsAvailabilityMap: React.FC<UnitsAvailabilityMapProps> = ({ units, onUnitClick, className = '', unitTagDescription, unitTagPercentage = 0, highlightedUnitIds }) => {
+const NO_POSITIONS: PositionMarker[] = [];
+
+const positionIcon = (isAvailable: boolean) => L.divIcon({
+    className: 'position-marker',
+    html: `<div class="w-8 h-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center ${isAvailable ? 'bg-emerald-500' : 'bg-rose-500'}"><span class="material-symbols-outlined text-white" style="font-size:18px">${isAvailable ? 'thumb_up' : 'thumb_down'}</span></div>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 16]
+});
+
+export const UnitsAvailabilityMap: React.FC<UnitsAvailabilityMapProps> = ({ units, onUnitClick, className = '', unitTagDescription, unitTagPercentage = 0, highlightedUnitIds, selectedUnitId = null, positions = NO_POSITIONS, onPositionClick, showAllPositions = false, onToggleAllPositions }) => {
     const mapRef = useRef<HTMLDivElement>(null);
     const leafletMap = useRef<L.Map | null>(null);
     const markersRef = useRef<L.Marker[]>([]);
@@ -43,6 +60,13 @@ export const UnitsAvailabilityMap: React.FC<UnitsAvailabilityMapProps> = ({ unit
     // Keep callback ref to avoid restarting the map on every render
     const onUnitClickRef = useRef(onUnitClick);
     useEffect(() => { onUnitClickRef.current = onUnitClick; }, [onUnitClick]);
+    const onPositionClickRef = useRef(onPositionClick);
+    onPositionClickRef.current = onPositionClick;
+    const selectedUnitIdRef = useRef(selectedUnitId);
+    selectedUnitIdRef.current = selectedUnitId;
+    const showAllRef = useRef(showAllPositions);
+    showAllRef.current = showAllPositions;
+    const fitKeyRef = useRef('');
 
     useEffect(() => {
         if (!mapRef.current) return;
@@ -173,20 +197,56 @@ export const UnitsAvailabilityMap: React.FC<UnitsAvailabilityMapProps> = ({ unit
                     }
                 })
                 .on('click', () => {
+                    // Segundo clique recolhe (sem aproximar); com "todas", o zoom fica no conjunto.
+                    const zoom = selectedUnitIdRef.current !== Number(unit.id) && !showAllRef.current;
                     onUnitClickRef.current(Number(unit.id));
-                    leafletMap.current?.setView(latLng, 19, { animate: true });
+                    if (zoom) leafletMap.current?.setView(latLng, 19, { animate: true });
                 });
 
             markersRef.current.push(marker);
             markersByUnitRef.current.set(String(unit.id), marker);
         });
 
-        if (validCoords > 0) {
+        // Com posições em foco, atualizar as unidades não desfaz o enquadramento.
+        if (validCoords > 0 && selectedUnitIdRef.current === null && !showAllRef.current) {
             leafletMap.current.fitBounds(bounds, { padding: [50, 50] });
         }
 
         return cleanup;
     }, [units]); // onUnitClick excluded intentionally — handled via ref to prevent map re-init
+
+    // Posições localizadas: camada própria, sem recriar os marcadores das unidades.
+    useEffect(() => {
+        const map = leafletMap.current;
+        if (!map) return;
+
+        const markers = positions.map(position => {
+            // Elemento com textContent: o nome vem do banco e não pode virar HTML.
+            const label = document.createElement('span');
+            label.textContent = position.label;
+            return L.marker(L.latLng(position.latitude, position.longitude), { icon: positionIcon(position.isAvailable), zIndexOffset: 2000 })
+                .addTo(map)
+                .bindTooltip(label, { direction: 'top', offset: [0, -16], className: 'custom-unit-tooltip', permanent: !showAllPositions })
+                .on('click', () => onPositionClickRef.current?.(position.id));
+        });
+
+        // Reenquadra só quando muda o que está à mostra, não quando muda o status.
+        const key = positions.length
+            ? `${selectedUnitId}|${showAllPositions}|${positions.map(p => p.id).sort().join(',')}`
+            : '';
+        if (key && key !== fitKeyRef.current) {
+            const bounds = L.latLngBounds([]);
+            markersByUnitRef.current.forEach((marker, unitId) => {
+                if (showAllPositions || Number(unitId) === selectedUnitId) bounds.extend(marker.getLatLng());
+            });
+            positions.forEach(p => bounds.extend(L.latLng(p.latitude, p.longitude)));
+            // Folga embaixo para o cartão da unidade não cobrir os marcadores.
+            map.fitBounds(bounds, { paddingTopLeft: [60, 60], paddingBottomRight: [60, selectedUnitId === null ? 60 : 220], maxZoom: 19 });
+        }
+        fitKeyRef.current = key;
+
+        return () => markers.forEach(m => m.remove());
+    }, [positions, selectedUnitId, showAllPositions]);
 
     // Pulso no marcador da unidade recém-atualizada. Aplicado direto no elemento:
     // recriar os marcadores reajustaria o zoom (fitBounds) a cada destaque.
@@ -232,6 +292,19 @@ export const UnitsAvailabilityMap: React.FC<UnitsAvailabilityMapProps> = ({ unit
         <div className={`relative w-full h-full min-h-[400px] rounded-[32px] overflow-hidden border border-slate-200 dark:border-white/5 shadow-inner bg-slate-100 dark:bg-slate-900 ${className}`} style={{ transform: 'translateZ(0)', willChange: 'transform' }}>
             <div ref={mapRef} className="absolute inset-0 z-0 bg-transparent" />
             
+            {onToggleAllPositions && (
+                <button
+                    type="button"
+                    onClick={onToggleAllPositions}
+                    aria-pressed={showAllPositions}
+                    title={showAllPositions ? 'Esconder todas' : 'Mostrar todas as posições'}
+                    aria-label={showAllPositions ? 'Esconder todas' : 'Mostrar todas as posições'}
+                    className={`absolute top-20 right-4 z-5000 h-12 w-12 backdrop-blur-md rounded-2xl border shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-all ${showAllPositions ? 'bg-primary text-white border-primary' : 'bg-white/90 dark:bg-slate-800/90 text-primary border-slate-200 dark:border-white/10'}`}
+                >
+                    <span aria-hidden="true" className="material-symbols-outlined text-[26px]">{showAllPositions ? 'location_off' : 'pin_drop'}</span>
+                </button>
+            )}
+
             {/* Legend Overlay */}
             <div className="absolute top-4 left-4 bg-white/95 dark:bg-slate-800/95 backdrop-blur-md p-4 rounded-[28px]! border border-slate-200/50 dark:border-white/10 shadow-xl z-5000 flex flex-col gap-4 min-w-[180px]">
                 <div className="flex items-center gap-4">
@@ -269,6 +342,7 @@ export const UnitsAvailabilityMap: React.FC<UnitsAvailabilityMapProps> = ({ unit
             </div>
 
             <style>{`
+                .position-marker,
                 .custom-unit-marker {
                     background: transparent !important;
                     border: none !important;

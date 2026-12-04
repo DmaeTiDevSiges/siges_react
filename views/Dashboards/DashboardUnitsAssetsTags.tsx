@@ -6,6 +6,7 @@ import { pickActivePeriodsAt } from '../../utils/appNoticePeriod';
 import { noticeAppliesToUnitSystemParent, resolveNoticeSystemParentIds } from '../../utils/appNoticeSystemScope';
 import { User, System, UnitType } from '../../types';
 import { useAssetModal } from '../../hooks/useAssetModal';
+import { buildPositionMarkers, hasLocatedPositions } from '../../utils/positionMarkers';
 import { computeMoExtraByUnit, computeMoExtraSummary, computeSectorsStats, computeUnitsRows, computeSectorPercentage, filterByUnitTypes } from '../../utils/unitsAssetsTagsDashboard';
 import { toast } from 'sonner';
 import { Card } from '../../components/ui/Card';
@@ -395,6 +396,30 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
         return ids;
     }, [unitsRows, recentlyChangedIds]);
 
+    const mapUnits = useMemo(() => unitsRows.filter((u: any) => u.assets.some((a: any) => a.isActive)), [unitsRows]);
+
+    // Posições localizadas no mapa: da unidade expandida ou, com o botão, de todas.
+    const [showAllPositions, setShowAllPositions] = useState(false);
+    const mapPositions = useMemo(
+        () => buildPositionMarkers(mapUnits, selectedUnitIdFromMap, showAllPositions),
+        [mapUnits, selectedUnitIdFromMap, showAllPositions]
+    );
+    const toggleAllPositions = () => {
+        if (showAllPositions) setSelectedUnitIdFromMap(null);
+        setShowAllPositions(!showAllPositions);
+    };
+    const positionMapProps = {
+        selectedUnitId: selectedUnitIdFromMap,
+        positions: mapPositions,
+        showAllPositions,
+        // Ligado, o botão fica visível mesmo que o filtro atual não tenha posições (dá para desligar).
+        onToggleAllPositions: showAllPositions || hasLocatedPositions(mapUnits) ? toggleAllPositions : undefined,
+        onPositionClick: (positionId: string) => {
+            const asset = mapUnits.flatMap((u: any) => u.assets).find((a: any) => String(a.id) === positionId);
+            if (asset) setSelectedAssetForModal(asset);
+        },
+    };
+
     const unitSearchSuggestions = useMemo(
         () => unitsRows.slice(0, 6),
         [unitsRows]
@@ -488,11 +513,13 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
                 <div className="fixed inset-0 bg-background-light dark:bg-background-dark z-8000 screen-safe">
                     <UnitsAvailabilityMap
 highlightedUnitIds={highlightedUnitIds}
-                        units={unitsRows.filter((u: any) => u.assets.some((a: any) => a.isActive))}
+                        units={mapUnits}
+                        {...positionMapProps}
                         unitTagDescription={selectedSectorName}
                         unitTagPercentage={sectorPercentage}
                         onUnitClick={(id) => {
-                            setSelectedUnitIdFromMap(id);
+                            // Clicar de novo na mesma unidade recolhe.
+                            setSelectedUnitIdFromMap(prev => prev === id ? null : id);
                             if (Capacitor.isNativePlatform()) Haptics.impact({ style: ImpactStyle.Light });
                         }}
                         className="w-full h-full rounded-none!"
@@ -993,11 +1020,13 @@ highlightedIds={recentlyChangedIds}
                                     <div className="relative w-full h-[600px] lg:h-[calc(100vh-380px)] min-h-[500px]">
                                         <UnitsAvailabilityMap
 highlightedUnitIds={highlightedUnitIds}
-                                            units={unitsRows.filter((u: any) => u.assets.some((a: any) => a.isActive))}
+                                            units={mapUnits}
+                                            {...positionMapProps}
                                             unitTagDescription={selectedSectorName}
                                             unitTagPercentage={sectorPercentage}
                                             onUnitClick={(id) => {
-                                                setSelectedUnitIdFromMap(id);
+                                                // Clicar de novo na mesma unidade recolhe.
+                                                setSelectedUnitIdFromMap(prev => prev === id ? null : id);
                                                 if (Capacitor.isNativePlatform()) Haptics.impact({ style: ImpactStyle.Light });
                                             }}
                                             className="w-full h-full"
