@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { VisitMaterialOrigins } from '../../components/ordersVisits/ordersVisitsCosts/VisitMaterialOrigins';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { OrderVisit, User } from '../../types';
@@ -403,6 +404,8 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                     </div>
                 </div>
             )}
+
+            {(visit.materialsValue || 0) > 0 && <VisitMaterialOrigins visitId={String(visit.id)} />}
 
             {/* Info Message */}
             <div className="bg-indigo-50 dark:bg-indigo-500/5 rounded-2xl p-4 flex gap-4 items-start border border-indigo-100/50 dark:border-indigo-500/10">

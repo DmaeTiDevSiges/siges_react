@@ -11,6 +11,7 @@ import { usePermissions } from '../../../contexts/PermissionsContext';
 import { Button } from '../../../components/ui/Button';
 import { SuppliersList } from './Invoices/SuppliersList';
 import { MaterialInvoicesList } from './Invoices/MaterialInvoicesList';
+import { MaterialStockPendingList } from './Invoices/MaterialStockPendingList';
 
 interface MaterialsDashboardProps {
     onBack?: () => void;
@@ -133,7 +134,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
     // Processo de compra da empresa: com autorização (como antes) ou compra direta por nota.
     const { canView } = usePermissions();
     const [purchaseFlow, setPurchaseFlow] = useState<'approval' | 'direct'>('approval');
-    const [directView, setDirectView] = useState<'suppliers' | 'invoices' | null>(null);
+    const [directView, setDirectView] = useState<'suppliers' | 'invoices' | 'pendings' | null>(null);
     const isDirect = purchaseFlow === 'direct';
 
     useEffect(() => {
@@ -278,6 +279,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
 
     if (loading) return <Loading />;
     if (directView === 'suppliers') return <SuppliersList onBack={() => setDirectView(null)} />;
+    if (directView === 'pendings') return <MaterialStockPendingList onBack={() => setDirectView(null)} />;
     if (directView === 'invoices') return <MaterialInvoicesList onBack={() => { setDirectView(null); loadDashboard(); }} />;
 
     return (
@@ -299,6 +301,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                     <div className="flex flex-wrap gap-2">
                         <Button size="sm" onClick={() => setDirectView('invoices')}>Notas de entrada</Button>
                         <Button size="sm" variant="secondary" onClick={() => setDirectView('suppliers')}>Fornecedores</Button>
+                        <Button size="sm" variant="secondary" onClick={() => setDirectView('pendings')}>Pendentes de nota</Button>
                     </div>
                 )}
 

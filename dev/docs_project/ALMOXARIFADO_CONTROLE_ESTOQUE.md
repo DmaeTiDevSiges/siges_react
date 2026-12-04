@@ -1,3 +1,5 @@
+> **Aviso:** o controle de estoque implementado está descrito em [docs/superpowers/specs/2026-12-04-controle-estoque-nf-design.md](../../docs/superpowers/specs/2026-12-04-controle-estoque-nf-design.md). O texto abaixo é um planejamento anterior.
+
 # Especificação Funcional — Módulo de Almoxarifado e Controle de Estoque
 
 Este documento descreve as especificações funcionais e técnicas do **Módulo de Almoxarifado e Controle de Estoque** integrado ao SIGES, estabelecendo a arquitetura do banco de dados, fluxo de processamento de solicitações de materiais, regras de negócio e interfaces do usuário.

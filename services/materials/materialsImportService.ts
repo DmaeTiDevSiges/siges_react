@@ -354,13 +354,13 @@ export const materialsImportService = {
 
             if (
                 row.initialQuantity === null ||
-                !Number.isInteger(row.initialQuantity) ||
+                !Number.isFinite(row.initialQuantity) ||
                 row.initialQuantity < 0
             ) {
                 rowErrors.push({
                     line: row.line,
                     field: 'initialQuantity',
-                    message: 'Quantidade Inicial inválida (informe um inteiro maior ou igual a 0).'
+                    message: 'Quantidade Inicial inválida (informe um número maior ou igual a 0).'
                 });
             }
 
