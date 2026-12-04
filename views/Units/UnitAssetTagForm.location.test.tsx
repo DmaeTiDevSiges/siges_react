@@ -34,6 +34,12 @@ const submit = async (name: RegExp) => { await act(async () => { fireEvent.click
 beforeEach(() => jest.clearAllMocks());
 
 describe('UnitAssetTagForm — localização', () => {
+    it('o modal ocupa a largura da web e a tela do celular', async () => {
+        await open();
+        const box = screen.getByRole('dialog').querySelector('.max-w-2xl');
+        expect(box).toHaveClass('max-h-modal-safe-92');
+    });
+
     it('o mapa vem logo abaixo das grandezas, antes do rateio', async () => {
         await open();
         const follows = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

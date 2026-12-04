@@ -90,7 +90,7 @@ const MeasurementRowComponent: React.FC<{
                 }`}
             />
         </button>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
             <Input
                 label={label}
                 value={row.name}
@@ -98,7 +98,7 @@ const MeasurementRowComponent: React.FC<{
                 placeholder="Un."
             />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
             <Input
                 label="Mín"
                 value={row.min}
@@ -106,7 +106,7 @@ const MeasurementRowComponent: React.FC<{
                 placeholder="0,00"
             />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
             <Input
                 label="Máx"
                 value={row.max}
@@ -362,34 +362,37 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     </span>
                 </div>
             }
-            maxWidth="md"
+            maxWidth="2xl"
+            fullScreenMobile
             noPadding
         >
             <form onSubmit={handleSubmit} className="p-4 space-y-4">
-                <Select
-                    label="Setor"
-                    value={selectedTagId}
-                    onChange={(e) => setSelectedTagId(e.target.value)}
-                    options={[
-                        { value: '', label: 'Selecione o setor...' },
-                        ...assetTags.map(t => ({ value: t.id, label: t.description }))
-                    ]}
-                    placeholder="Selecione..."
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Select
+                        label="Setor"
+                        value={selectedTagId}
+                        onChange={(e) => setSelectedTagId(e.target.value)}
+                        options={[
+                            { value: '', label: 'Selecione o setor...' },
+                            ...assetTags.map(t => ({ value: t.id, label: t.description }))
+                        ]}
+                        placeholder="Selecione..."
+                    />
 
-                <Select
-                    label="Posição"
-                    value={selectedSubId}
-                    onChange={(e) => setSelectedSubId(e.target.value)}
-                    options={[
-                        { value: '', label: 'Selecione a posição...' },
-                        ...assetTagSubs.map(s => {
-                            const parentTag = assetTags.find(t => t.id === s.parentId);
-                            return { value: s.id, label: parentTag ? `${parentTag.description} - ${s.description}` : s.description };
-                        })
-                    ]}
-                    placeholder="Selecione..."
-                />
+                    <Select
+                        label="Posição"
+                        value={selectedSubId}
+                        onChange={(e) => setSelectedSubId(e.target.value)}
+                        options={[
+                            { value: '', label: 'Selecione a posição...' },
+                            ...assetTagSubs.map(s => {
+                                const parentTag = assetTags.find(t => t.id === s.parentId);
+                                return { value: s.id, label: parentTag ? `${parentTag.description} - ${s.description}` : s.description };
+                            })
+                        ]}
+                        placeholder="Selecione..."
+                    />
+                </div>
 
                 <Input
                     label="Unidade Operação (km, h e etc)"
@@ -449,7 +452,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     placeholder="0,00000"
                 />
 
-                <div className="pt-2 space-y-2">
+                <div className="pt-2 flex flex-col gap-2 sm:flex-row-reverse">
                     <Button
                         type="submit"
                         variant="primary"

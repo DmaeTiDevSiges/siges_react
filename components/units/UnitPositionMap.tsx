@@ -38,8 +38,6 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     const [expanded, setExpanded] = useState(false);
     /** Falha ou ressalva da última leitura: fica na tela (o toast passa rápido). */
     const [notice, setNotice] = useState<string | null>(null);
-    // Sem localização o mapa fica recolhido, a menos que se peça para marcar nele.
-    const isOpen = !!value || expanded;
     const valueRef = useRef(value);
     valueRef.current = value;
     const fallbackRef = useRef(fallbackCenter);
@@ -48,7 +46,7 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     onChangeRef.current = onChange;
 
     useEffect(() => {
-        if (!isOpen) return;
+        if (!expanded) return;
         const timers: ReturnType<typeof setTimeout>[] = [];
         // Atraso: o mapa vive num modal e precisa do tamanho final do contêiner.
         timers.push(setTimeout(() => {
@@ -56,6 +54,7 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
             const center = valueRef.current ?? fallbackRef.current ?? DEFAULT_CENTER;
             const map = L.map(containerRef.current, { zoomControl: false, attributionControl: false })
                 .setView([center.latitude, center.longitude], valueRef.current ? 18 : 15);
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
             map.on('click', (e: L.LeafletMouseEvent) => onChangeRef.current({ latitude: e.latlng.lat, longitude: e.latlng.lng }));
             mapRef.current = map;
             setReady(true);
@@ -70,7 +69,7 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
             tileRef.current = null;
             setReady(false);
         };
-    }, [isOpen]);
+    }, [expanded]);
 
     useEffect(() => {
         const map = mapRef.current;
@@ -144,17 +143,15 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
         <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
                 <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Localização</label>
-                {!value && (
-                    <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-8 inline-flex items-center gap-1 px-2 rounded-lg text-xs font-bold text-primary active:scale-95 transition-all">
-                        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{expanded ? 'expand_less' : 'map'}</span>
-                        {expanded ? 'Recolher mapa' : 'Marcar no mapa'}
-                    </button>
-                )}
+                <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-8 inline-flex items-center gap-1 px-2 rounded-lg text-xs font-bold text-primary active:scale-95 transition-all">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{expanded ? 'expand_less' : 'map'}</span>
+                    {expanded ? 'Recolher mapa' : value ? 'Ver no mapa' : 'Marcar no mapa'}
+                </button>
             </div>
-            {isOpen && (
+            {expanded && (
                 <>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Toque no mapa ou arraste o marcador para ajustar</p>
-                    <div className="relative h-64 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                    <div className="relative h-72 sm:h-96 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
                         <div ref={containerRef} className="w-full h-full" />
                         <button
                             type="button"
@@ -172,10 +169,12 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
             </div>
             {notice && <p role="alert" className="text-xs font-medium text-amber-600 dark:text-amber-400">{notice}</p>}
             <div className="flex gap-2">
-                <button type="button" onClick={useMyLocation} disabled={locating} className={`${actionClass} text-primary`}>
-                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">my_location</span>
-                    {locating ? 'Obtendo...' : 'Usar minha localização'}
-                </button>
+                {expanded && (
+                    <button type="button" onClick={useMyLocation} disabled={locating} className={`${actionClass} text-primary`}>
+                        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">my_location</span>
+                        {locating ? 'Obtendo...' : 'Usar minha localização'}
+                    </button>
+                )}
                 {value && (
                     <button type="button" onClick={remove} className={`${actionClass} text-red-500`}>
                         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">location_off</span>

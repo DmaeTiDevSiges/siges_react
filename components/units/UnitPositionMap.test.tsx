@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 const mockMapHandlers: Record<string, (e?: any) => void> = {};
 const mockMarkers: any[] = [];
 const mockCenters: any[] = [];
+const mockZoom = jest.fn();
 jest.mock('leaflet', () => {
     const map: any = {
         setView: (c: any) => { mockCenters.push(c); return map; },
@@ -11,6 +12,7 @@ jest.mock('leaflet', () => {
     };
     const L = {
         map: () => map,
+        control: { zoom: (o: any) => ({ addTo: () => mockZoom(o) }) },
         tileLayer: () => ({ addTo: () => ({}) }),
         marker: (pos: any) => {
             const m: any = {
@@ -42,7 +44,7 @@ import { UnitPositionMap } from './UnitPositionMap';
 const open = (value: any = null, fallbackCenter: any = null) => {
     const onChange = jest.fn();
     const view = render(<UnitPositionMap value={value} fallbackCenter={fallbackCenter} onChange={onChange} />);
-    if (!value) fireEvent.click(screen.getByRole('button', { name: /marcar no mapa/i }));
+    fireEvent.click(screen.getByRole('button', { name: value ? /ver no mapa/i : /marcar no mapa/i }));
     act(() => { jest.advanceTimersByTime(2500); });
     return { onChange, view };
 };
@@ -57,6 +59,12 @@ describe('UnitPositionMap', () => {
         expect(mockCenters[0]).toEqual([10, 20]);
         expect(onChange).not.toHaveBeenCalled();
         expect(screen.getByText('Sem localização')).toBeInTheDocument();
+    });
+
+    it('o mapa tem botões de zoom, longe do botão de satélite', () => {
+        mockZoom.mockClear();
+        open();
+        expect(mockZoom).toHaveBeenCalledWith({ position: 'bottomright' });
     });
 
     it('toque no mapa marca o ponto', () => {
@@ -101,11 +109,30 @@ describe('UnitPositionMap', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('±1200 m');
     });
 
-    it('sem localização o mapa fica recolhido, com o GPS à mão', () => {
+    it('sem localização: recolhido, "Marcar no mapa" e sem botão de GPS', () => {
         render(<UnitPositionMap value={null} fallbackCenter={null} onChange={jest.fn()} />);
         act(() => { jest.advanceTimersByTime(2500); });
         expect(mockCenters).toHaveLength(0);
+        expect(screen.queryByRole('button', { name: /usar minha localização/i })).toBeNull();
+        expect(screen.getByRole('button', { name: /marcar no mapa/i })).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('com localização: recolhido, "Ver no mapa"; abrir mostra mapa e GPS, recolher esconde', () => {
+        render(<UnitPositionMap value={{ latitude: 1, longitude: 2 }} fallbackCenter={null} onChange={jest.fn()} />);
+        act(() => { jest.advanceTimersByTime(2500); });
+        expect(mockCenters).toHaveLength(0);
+        fireEvent.click(screen.getByRole('button', { name: /ver no mapa/i }));
+        act(() => { jest.advanceTimersByTime(2500); });
+        expect(mockMarkers).toHaveLength(1);
         expect(screen.getByRole('button', { name: /usar minha localização/i })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /recolher mapa/i }));
+        expect(screen.queryByRole('button', { name: /usar minha localização/i })).toBeNull();
+    });
+
+    it('removendo a localização o mapa recolhe', () => {
+        const view = open({ latitude: 1, longitude: 2 }).view;
+        fireEvent.click(screen.getByRole('button', { name: /remover/i }));
+        view.rerender(<UnitPositionMap value={null} fallbackCenter={null} onChange={jest.fn()} />);
         expect(screen.getByRole('button', { name: /marcar no mapa/i })).toHaveAttribute('aria-expanded', 'false');
     });
 
@@ -113,18 +140,6 @@ describe('UnitPositionMap', () => {
         render(<UnitPositionMap value={null} fallbackCenter={null} onChange={jest.fn()} />);
         const toggle = screen.getByRole('button', { name: /marcar no mapa/i });
         expect(toggle.parentElement).toContainElement(screen.getByText('Localização'));
-    });
-
-    it('chegando a localização o mapa abre; removendo, recolhe', () => {
-        const onChange = jest.fn();
-        const at = (value: any) => <UnitPositionMap value={value} fallbackCenter={null} onChange={onChange} />;
-        const view = render(at(null));
-        view.rerender(at({ latitude: 1, longitude: 2 }));
-        act(() => { jest.advanceTimersByTime(2500); });
-        expect(mockMarkers).toHaveLength(1);
-        fireEvent.click(screen.getByRole('button', { name: /remover/i }));
-        view.rerender(at(null));
-        expect(screen.getByRole('button', { name: /marcar no mapa/i })).toBeInTheDocument();
     });
 
     it('"Remover" só aparece com valor e chama onChange(null)', () => {
