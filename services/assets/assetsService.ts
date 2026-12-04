@@ -1256,8 +1256,26 @@ export const assetsService = {
         }
 
         const rows = data || [];
+
+        // Localização das posições: direto da tabela (a view não traz as colunas).
+        // É complemento do mapa: falha aqui não derruba o painel.
+        const locations = new Map<string, { latitude: number; longitude: number }>();
+        try {
+            const { data: located, error: locationsError } = await supabase
+                .from('cfg_units_assets_tags')
+                .select('id, latitude, longitude')
+                .in('unit_id', unitIds)
+                .not('latitude', 'is', null);
+            if (locationsError) throw locationsError;
+            (located || []).forEach((p: any) => locations.set(String(p.id), p));
+        } catch (locationsError) {
+            console.warn('Localização das posições indisponível:', locationsError);
+        }
+
         return rows.map(row => ({
             ...row,
+            position_latitude: locations.get(String(row.id))?.latitude ?? null,
+            position_longitude: locations.get(String(row.id))?.longitude ?? null,
             last_reported_image: row.last_file_path && row.last_file_name
                 ? getPublicImageUrl(row.last_file_path, row.last_file_name, { width: 100, height: 100, resize: 'cover' })
                 : null,

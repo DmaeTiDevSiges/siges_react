@@ -134,3 +134,13 @@ describe('computeSectorPercentage', () => {
         expect(computeSectorPercentage(base)).toBe(4);
     });
 });
+
+describe('computeUnitsRows — localização', () => {
+    it('cada posição recebe location, ou null sem coordenada', () => {
+        const [unit] = computeUnitsRows([
+            row({ id: 1, tag_sub_description: 'A', position_latitude: -29.9, position_longitude: -51.1 }),
+            row({ id: 2, tag_sub_description: 'B', position_latitude: null, position_longitude: null }),
+        ], 'Água', 'alfabetica', '');
+        expect(unit.assets.map((a: any) => a.location)).toEqual([{ latitude: -29.9, longitude: -51.1 }, null]);
+    });
+});

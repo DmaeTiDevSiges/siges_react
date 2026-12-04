@@ -3,6 +3,7 @@
  * componente na etapa 4 do PLANO_MELHORIAS_FRONTEND.md — corpo copiado sem alteração.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { toCoords } from './geo';
 
 export function computeMoExtraByUnit(noticeWorkersAll: any[], activeNotices: any[] | undefined) {
     const map = new Map<number, {
@@ -264,7 +265,8 @@ export function computeUnitsRows(allData: any[], selectedSectorName: string, sor
                 companyLogo: row.last_provider_company_logo,
                 clientId: row.client_id,
                 clientName: row.client_name,
-                opCounter: row.op_counter || 0
+                opCounter: row.op_counter || 0,
+                location: toCoords(row.position_latitude, row.position_longitude)
             });
         }
     });
