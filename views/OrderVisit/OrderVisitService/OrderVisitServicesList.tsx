@@ -20,6 +20,7 @@ import { AD_TOOLTIP, AdjustHint, CostSaveStatus, NumberInput, QtyStepper, appLab
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { CalculatorModal } from '../../../components/ui/CalculatorModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
+import { Button } from '../../../components/ui/Button';
 import { Loading } from '../../../components/ui/Loading';
 
 import { CostCommentsField } from '../../../components/ordersVisits/ordersVisitsCosts/CostCommentsField';
@@ -34,6 +35,7 @@ interface OrderVisitServicesListProps {
     costsApproved?: boolean;
     contractId?: string;
     onVisitRefresh?: () => void;
+    onBack?: () => void;
 }
 
 /** Minúsculas e sem acento. */
@@ -45,7 +47,8 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     isEditable: canEdit = true,
     costsApproved = false,
     contractId,
-    onVisitRefresh
+    onVisitRefresh,
+    onBack
 }) => {
     const isEditable = canEdit && !costsApproved;
     // Todos veem os custos; valor unitário e A/D só mudam com permissão.
@@ -191,7 +194,18 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                 : ''}`}
         >
             {/* Desktop (lg+, com inclusão liberada): busca no contrato à esquerda (fixa ao rolar),
-                serviços realizados à direita. Mobile: empilhado — resumo, busca, lista. */}
+                serviços realizados à direita. Mobile: empilhado — voltar, resumo, busca, lista. */}
+
+            {onBack && (
+                <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={onBack}
+                    className="self-start lg:col-start-1 lg:row-start-1 lg:justify-self-start"
+                >
+                    <span className="material-symbols-outlined mr-1 text-base" aria-hidden="true">arrow_back</span>Voltar
+                </Button>
+            )}
 
             {/* Resumo */}
             <div className="flex items-end justify-between gap-3 lg:col-start-2 lg:row-start-1">
@@ -221,7 +235,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
             {/* Busca no contrato */}
             {canAdd && (
                 <section
-                    className="space-y-2 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60"
+                    className="space-y-2 lg:col-start-1 lg:row-start-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60"
                     aria-label="Serviços do contrato"
                 >
                     <h3 className="hidden lg:block text-[11px] font-black text-slate-500 uppercase tracking-widest">

@@ -27,6 +27,7 @@ import { Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../..
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
+import { Button } from '../../../components/ui/Button';
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { OrderVisitBottomNav, type VisitTab } from '../../../components/ordersVisits/OrderVisitBottomNav';
 import { useKeyboard } from '../../../hooks/useKeyboard';
@@ -466,14 +467,9 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                 <div className="space-y-5 @4xl/page:space-y-0 @4xl/page:grid @4xl/page:grid-cols-[340px_minmax(0,1fr)] @4xl/page:gap-6 @4xl/page:items-start">
                     {/* Ativo associado + catálogo (no desktop: coluna esquerda fixa) */}
                     <div className="space-y-5 @4xl/page:sticky @4xl/page:top-4">
-                        <button
-                            type="button"
-                            onClick={onBack}
-                            className="h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-black uppercase tracking-widest text-xs flex items-center gap-2"
-                        >
-                            <span className="material-symbols-outlined text-lg" aria-hidden="true">arrow_back</span>
-                            Voltar
-                        </button>
+                        <Button type="button" variant="secondary" onClick={onBack}>
+                            <span className="material-symbols-outlined mr-1 text-base" aria-hidden="true">arrow_back</span>Voltar
+                        </Button>
                         {asset && <OrderVisitAssetCardDetail asset={asset} />}
                         {isLocked ? (
                             <CostsApprovedNotice items="materiais" reason={isCostsApproved ? undefined : 'Visita arquivada'} />

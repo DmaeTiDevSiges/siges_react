@@ -126,7 +126,6 @@ describe('OrderVisitVehiclesList - modo empilhado (dentro de modal)', () => {
 
     it('stacked: a busca ocupa a largura toda (sem grade de 2 colunas nem cartão lateral)', async () => {
         const { container } = render(<OrderVisitVehiclesList visitId="1" stacked />);
-        fireEvent.click(await screen.findByText('ASSOCIAR'));
         await screen.findByLabelText('Buscar placa ou modelo...');
         expect(container.querySelector('.lg\\:grid')).toBeNull();
         expect(container.querySelector('.lg\\:sticky')).toBeNull();
@@ -134,7 +133,6 @@ describe('OrderVisitVehiclesList - modo empilhado (dentro de modal)', () => {
 
     it('sem stacked mantém a grade de 2 colunas no desktop', async () => {
         const { container } = render(<OrderVisitVehiclesList visitId="1" />);
-        fireEvent.click(await screen.findByText('ASSOCIAR'));
         await screen.findByLabelText('Buscar placa ou modelo...');
         expect(container.querySelector('.lg\\:grid')).not.toBeNull();
     });
@@ -234,8 +232,7 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         svc.getContractAdFactors.mockResolvedValue({ services: 1, materials: 1, km: 0.9 });
         svc.addVehicleToOrderVisit.mockResolvedValue(undefined);
         render(<UiVersionProvider><OrderVisitVehiclesList visitId="1" /></UiVersionProvider>);
-        fireEvent.click(await screen.findByRole('button', { name: /associar/i }));
-        fireEvent.change(screen.getByLabelText('Buscar placa ou modelo...'), { target: { value: 'xyz' } });
+        fireEvent.change(await screen.findByLabelText('Buscar placa ou modelo...'), { target: { value: 'xyz' } });
         const card = (await screen.findByText('XYZ9K88')).closest('.justify-between') as HTMLElement;
         fireEvent.click(within(card).getByRole('button'));
         await waitFor(() => expect(svc.addVehicleToOrderVisit).toHaveBeenCalledWith('1', '6', '1', { discount: 0.9 }));
@@ -258,6 +255,6 @@ describe('OrderVisitVehiclesList - aprovação financeira', () => {
         expect(screen.getByLabelText('FIM')).toBeDisabled();
         expect(screen.getByLabelText('A / D (fator)')).toBeDisabled();
         expect(screen.getByText(/aprovação financeira realizada/i)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /associar/i })).toBeNull();
+        expect(screen.queryByLabelText('Buscar placa ou modelo...')).toBeNull();
     });
 });

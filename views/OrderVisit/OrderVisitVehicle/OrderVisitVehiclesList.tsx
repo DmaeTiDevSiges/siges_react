@@ -14,9 +14,11 @@ import { needsKmConfirmation } from '../../../utils/vehicleKm';
 import { toast } from 'sonner';
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
-import { AD_TOOLTIP, AdjustHint, NumberInput } from '../../../components/ordersVisits/ordersVisitsCosts/CostFields';
+import { AD_TOOLTIP, AdjustHint, NumberInput, brl } from '../../../components/ordersVisits/ordersVisitsCosts/CostFields';
 import { sanitizeCostNumber } from '../../../hooks/useCostRowEditor';
 import { Loading } from '../../../components/ui/Loading';
+import { Button } from '../../../components/ui/Button';
+import { SearchInput } from '../../../components/ui/SearchInput';
 
 
 type KmType = 'initial' | 'final';
@@ -32,6 +34,7 @@ interface OrderVisitVehiclesListProps {
     stacked?: boolean;
     /** Abertura da visita: ainda não há leitura final, então só a foto inicial é oferecida. */
     initialPhotoOnly?: boolean;
+    onBack?: () => void;
 }
 
 /** Leitura do Km pela foto só faz sentido para veículo medido em Km (não horímetro). */
@@ -58,7 +61,8 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     companyId,
     onVisitRefresh,
     stacked = false,
-    initialPhotoOnly = false
+    initialPhotoOnly = false,
+    onBack
 }) => {
     const isEditable = canEdit && !costsApproved;
     const [visitVehicles, setVisitVehicles] = useState<OrderVisitVehicle[]>([]);
@@ -82,7 +86,6 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     const [idleSaving, setIdleSaving] = useState(false);
 
     // Add Vehicle State
-    const [isAdding, setIsAdding] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [searchResults, setSearchResults] = useState<Vehicle[]>([]);
     const [searching, setSearching] = useState(false);
@@ -221,7 +224,6 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
             }, 1500);
 
             // Removed premature close to allow adding multiple vehicles
-            // setIsAdding(false);
             // setSearchTerm('');
             
             loadVehicles();
@@ -408,57 +410,67 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         );
     }
 
+    const count = visitVehicles.length;
+    const sumTotal = (idle: boolean) => visitVehicles
+        .filter(vv => isIdleLine(vv.costType) === idle)
+        .reduce((sum, vv) => sum + (vv.valueTotal || 0), 0);
+    const split = isEditable && !stacked;
+
     return (
-        // Desktop (lg+): incluindo → busca à esquerda (fixa ao rolar) e veículos à direita;
-        // sem incluir → veículos na largura toda, 2 colunas. Mobile: empilhado como antes.
-        <div className={`flex flex-col gap-4 ${isAdding && !stacked ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-6 lg:items-start' : ''}`}>
-            {/* Header / Add Button */}
-            <div className={`flex justify-between items-center ${stacked ? '' : 'lg:col-span-2'}`}>
-                <h3 className="text-sm font-black text-slate-500 uppercase tracking-widest">
-                    TRANSPORTE
+        // Mesmo layout das abas Serviços e Materiais. Desktop (lg+): voltar e busca à esquerda,
+        // resumo e veículos à direita. Mobile: empilhado — voltar, resumo, busca, lista.
+        <div className={`flex flex-col gap-4 ${split ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-6 lg:items-start' : ''}`}>
+            {onBack && (
+                <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={onBack}
+                    className={`self-start ${split ? 'lg:col-start-1 lg:row-start-1 lg:justify-self-start' : ''}`}
+                >
+                    <span className="material-symbols-outlined mr-1 text-base" aria-hidden="true">arrow_back</span>Voltar
+                </Button>
+            )}
+
+            {/* Resumo */}
+            <div className={`flex items-end justify-between gap-3 ${split ? 'lg:col-start-2 lg:row-start-1' : ''}`}>
+                <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
+                    Veículos na visita ({count})
                 </h3>
-                {isEditable && (
-                    <button
-                        onClick={() => setIsAdding(!isAdding)}
-                        className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 ${isAdding
-                            ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                            : 'bg-indigo-500 text-white hover:bg-indigo-600'
-                            }`}
-                    >
-                        {isAdding ? (
-                            <>
-                                <span className="material-symbols-outlined text-sm">close</span>
-                                CANCELAR
-                            </>
-                        ) : (
-                            <>
-                                <span className="material-symbols-outlined text-sm">add</span>
-                                ASSOCIAR
-                            </>
+                {count > 0 && (
+                    <div className="text-right">
+                        <span className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">Total</span>
+                        <span className="text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(sumTotal(false))}</span>
+                        {visitVehicles.some(vv => isIdleLine(vv.costType)) && (
+                            <span className="block text-xs font-bold text-amber-600 dark:text-amber-300">
+                                Ociosidade (fora do total): {brl(sumTotal(true))}
+                            </span>
                         )}
-                    </button>
+                    </div>
                 )}
             </div>
 
-            {costsApproved && <CostsApprovedNotice items="veículos" className={stacked ? '' : 'lg:col-span-2'} />}
+            {costsApproved && <CostsApprovedNotice items="veículos" />}
 
-            {/* Add Vehicle Search Area */}
-            {isAdding && (
-                <div className={`animate-in slide-in-from-top-2 duration-300 mb-4 ${stacked ? 'w-full' : 'lg:mb-0 lg:col-start-1 lg:row-start-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60'}`}>
-
-                    <div className="relative">
-                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-                            search
-                        </span>
-                        <input aria-label="Buscar placa ou modelo..."
-                            type="text"
-                            placeholder="Buscar placa ou modelo..."
-                            value={searchTerm}
-                            onChange={(e) => handleSearch(e.target.value)}
-                            className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium"
-                            autoFocus
-                        />
-                    </div>
+            {/* Busca na frota */}
+            {isEditable && (
+                <section
+                    className={`space-y-2 ${split ? 'lg:col-start-1 lg:row-start-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60' : ''}`}
+                    aria-label="Frota"
+                >
+                    {split && (
+                        <h3 className="hidden lg:block text-[11px] font-black text-slate-500 uppercase tracking-widest">
+                            Frota
+                        </h3>
+                    )}
+                    <SearchInput
+                        inputMode="search"
+                        aria-label="Buscar placa ou modelo..."
+                        placeholder="Buscar placa ou modelo..."
+                        value={searchTerm}
+                        onChange={(e) => handleSearch(e.target.value)}
+                        onClear={() => handleSearch('')}
+                        className="text-base"
+                    />
 
                     {searching && (
                         <div className="p-4 text-center text-slate-400 text-xs font-bold">
@@ -472,7 +484,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         </div>
                     )}
 
-                    <div className={`mt-2 max-h-60 ${stacked ? '' : 'lg:max-h-[calc(100vh-20rem)]'} overflow-y-auto space-y-2`}>
+                    <div className={`mt-2 max-h-60 ${stacked ? '' : 'lg:max-h-[calc(100vh-18rem)]'} overflow-y-auto space-y-2`}>
                         {searchResults.filter(vehicle => !visitVehicles.some(vv => vv.vehicleId === vehicle.id)).map(vehicle => (
                             <div key={vehicle.id} className="flex items-center justify-between p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-white/5 shadow-sm">
                                 <div className="flex items-center gap-3">
@@ -497,12 +509,12 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         ))}
                     </div>
 
-                </div>
+                </section>
             )}
 
             {/* List */}
-            <div className={`grid gap-4 content-start min-w-0 ${stacked ? '' : 'lg:col-start-2 lg:row-start-2'}`}>
-                {visitVehicles.length === 0 && !isAdding && (
+            <div className={`grid gap-4 content-start min-w-0 ${split ? 'lg:col-start-2 lg:row-start-2' : ''}`}>
+                {visitVehicles.length === 0 && (
                     <div className="text-center py-8 opacity-50">
                         <span className="material-symbols-outlined text-4xl mb-2">no_crash</span>
                         <p className="text-xs font-bold uppercase tracking-widest">Nenhum veículo associado</p>
@@ -558,29 +570,33 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         ) : isRateioLine(vv.costType) ? (
                             /* Linha de rateio: somente leitura (gerada pela apuração mensal) */
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
+                                <div className="flex flex-col bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
                                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">
                                         KM INICIAL
                                     </label>
                                     <span className="text-lg font-bold text-slate-700 dark:text-white">
                                         {vv.recorderStart != null ? vv.recorderStart.toLocaleString('pt-BR') : '—'}
                                     </span>
-                                    <OdometerPhotoField visitVehicleId={vv.id} type="initial" path={vv.odometerStartImgPath} name={vv.odometerStartImgName} />
+                                    <div className="mt-auto">
+                                        <OdometerPhotoField visitVehicleId={vv.id} type="initial" path={vv.odometerStartImgPath} name={vv.odometerStartImgName} />
+                                    </div>
                                 </div>
 
-                                <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
+                                <div className="flex flex-col bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
                                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">
                                         KM FINAL
                                     </label>
                                     <span className="text-lg font-bold text-slate-700 dark:text-white">
                                         {vv.recorderEnd != null ? vv.recorderEnd.toLocaleString('pt-BR') : '—'}
                                     </span>
-                                    <OdometerPhotoField visitVehicleId={vv.id} type="final" path={vv.odometerEndImgPath} name={vv.odometerEndImgName} />
+                                    <div className="mt-auto">
+                                        <OdometerPhotoField visitVehicleId={vv.id} type="final" path={vv.odometerEndImgPath} name={vv.odometerEndImgName} />
+                                    </div>
                                 </div>
                             </div>
                         ) : (
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
+                            <div className="flex flex-col bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
                                 <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">
                                     INÍCIO
                                 </label>
@@ -616,19 +632,21 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                         Último Km final registrado (lançamento anterior): <span className="font-bold">{lastOdometers[vv.id]!.toLocaleString('pt-BR')}</span> — informe um valor igual ou maior.
                                     </p>
                                 )}
-                                <OdometerPhotoField
-                                    visitVehicleId={vv.id}
-                                    type="initial"
-                                    path={vv.odometerStartImgPath}
-                                    name={vv.odometerStartImgName}
-                                    isEditable={isEditable}
-                                    onChange={(path, name) => setOdometerPhoto(vv.id, 'initial', path, name)}
-                                    currentKm={savedKmRef.current[vv.id]?.initial}
-                                    onUseKm={isKmUnit(vv.unit) ? km => handleUpdateKm(vv.id, 'initial', String(km)) : undefined}
-                                />
+                                <div className="mt-auto">
+                                    <OdometerPhotoField
+                                        visitVehicleId={vv.id}
+                                        type="initial"
+                                        path={vv.odometerStartImgPath}
+                                        name={vv.odometerStartImgName}
+                                        isEditable={isEditable}
+                                        onChange={(path, name) => setOdometerPhoto(vv.id, 'initial', path, name)}
+                                        currentKm={savedKmRef.current[vv.id]?.initial}
+                                        onUseKm={isKmUnit(vv.unit) ? km => handleUpdateKm(vv.id, 'initial', String(km)) : undefined}
+                                    />
+                                </div>
                             </div>
 
-                            <div className="bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
+                            <div className="flex flex-col bg-slate-50 dark:bg-black/20 p-3 rounded-xl border border-slate-100 dark:border-white/5">
                                 <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">
                                     FIM
                                 </label>
@@ -654,16 +672,18 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                     <span className="text-xs font-bold text-slate-400 absolute right-0 top-1.5 pointer-events-none">{vv.unit || 'KM'}</span>
                                 </div>
                                 {!initialPhotoOnly && (
-                                    <OdometerPhotoField
-                                        visitVehicleId={vv.id}
-                                        type="final"
-                                        path={vv.odometerEndImgPath}
-                                        name={vv.odometerEndImgName}
-                                        isEditable={isEditable}
-                                        onChange={(path, name) => setOdometerPhoto(vv.id, 'final', path, name)}
-                                        currentKm={savedKmRef.current[vv.id]?.final}
-                                        onUseKm={isKmUnit(vv.unit) ? km => handleUpdateKm(vv.id, 'final', String(km)) : undefined}
-                                    />
+                                    <div className="mt-auto">
+                                        <OdometerPhotoField
+                                            visitVehicleId={vv.id}
+                                            type="final"
+                                            path={vv.odometerEndImgPath}
+                                            name={vv.odometerEndImgName}
+                                            isEditable={isEditable}
+                                            onChange={(path, name) => setOdometerPhoto(vv.id, 'final', path, name)}
+                                            currentKm={savedKmRef.current[vv.id]?.final}
+                                            onUseKm={isKmUnit(vv.unit) ? km => handleUpdateKm(vv.id, 'final', String(km)) : undefined}
+                                        />
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -671,7 +691,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
 
                         {/* A/D só na linha de Km rodado */}
                         {(vv.costType || 'odometer') === 'odometer' && (
-                            <div className="mt-3 max-w-[10rem]" title={AD_TOOLTIP}>
+                            <div className="mt-3 ml-auto max-w-[10rem]" title={AD_TOOLTIP}>
                                 <NumberInput
                                     label="A / D (fator)"
                                     value={adDrafts[vv.id] ?? String(vv.discount ?? 1).replace('.', ',')}
@@ -784,23 +804,6 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
 
                     </Card>
                 ))}
-
-                {/* Total de Veículos (ociosidade fora do total) */}
-                {visitVehicles.length > 0 && (
-                    <div className="mt-2 flex justify-end">
-                        <div className="text-right">
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block mb-1">TOTAL</span>
-                            <span className="text-2xl font-black text-blue-600 dark:text-blue-400">
-                                R$ {visitVehicles.filter(vv => !isIdleLine(vv.costType)).reduce((sum, vv) => sum + (vv.valueTotal || 0), 0).toFixed(2)}
-                            </span>
-                            {visitVehicles.some(vv => isIdleLine(vv.costType)) && (
-                                <span className="text-xs font-bold text-amber-600 dark:text-amber-300 block mt-1">
-                                    Ociosidade (fora do total): R$ {visitVehicles.filter(vv => isIdleLine(vv.costType)).reduce((sum, vv) => sum + (vv.valueTotal || 0), 0).toFixed(2)}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                )}
             </div>
             {/* Confirmação do percurso alto */}
             <AlertModal

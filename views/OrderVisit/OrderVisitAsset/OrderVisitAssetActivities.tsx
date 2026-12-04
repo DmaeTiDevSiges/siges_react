@@ -14,6 +14,7 @@ import { dataService } from '../../../services/dataService';
 import { useAuth } from '../../../contexts/AuthContext';
 import { Activity, OrderVisitAssetView } from '../../../types';
 import { Loading } from '../../../components/ui/Loading';
+import { Button } from '../../../components/ui/Button';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { OrderVisitAssetCardDetail } from '../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail';
 
@@ -276,14 +277,9 @@ export const OrderVisitAssetActivities: React.FC<OrderVisitAssetActivitiesProps>
                             {isSaving ? 'Salvando...' : 'Salvo automaticamente'}
                         </p>
                     </div>
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        className="shrink-0 h-12 px-5 @4xl/page:px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-lg shadow-indigo-500/20 transition-colors flex items-center gap-2"
-                    >
-                        <span className="material-symbols-outlined text-lg">arrow_back</span>
-                        Voltar
-                    </button>
+                    <Button type="button" variant="secondary" onClick={onBack} className="shrink-0">
+                        <span className="material-symbols-outlined mr-1 text-base" aria-hidden="true">arrow_back</span>Voltar
+                    </Button>
                 </div>
             </div>
         </div>

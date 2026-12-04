@@ -726,7 +726,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
 
                             <AssetReportRecorderSection
                                 id={REPORT_SECTION_IDS.recorder}
-                                className={`@2xl:order-7 ${readOnly ? '@2xl:col-span-2' : ''}`}
+                                className={`@2xl:order-7 @2xl:self-start ${readOnly ? '@2xl:col-span-2' : ''}`}
                                 hasRecorder={hasRecorder}
                                 before={beforeRecorder}
                                 after={afterRecorder}

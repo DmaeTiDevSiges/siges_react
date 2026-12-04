@@ -63,7 +63,6 @@ export const OrderVisitAssetCardDetail: React.FC<OrderVisitAssetCardDetailProps>
                     processingId={asset.processingId || 1}
                     size="sm"
                     showLabel={true}
-                    className="bg-slate-50 dark:bg-slate-800"
                 />
             </div>
 
