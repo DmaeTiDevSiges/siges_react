@@ -46,11 +46,13 @@ describe('UnitAssetTagForm — localização', () => {
         expect(dataService.createUnitAssetTag).toHaveBeenCalledWith(expect.objectContaining({ latitude: null, longitude: null }));
     });
 
-    it('editar sem tocar no mapa mantém a localização salva', async () => {
+    it('editar sem tocar no mapa não regrava a localização (dado antigo na tela não apaga a salva)', async () => {
         await open(sector({ latitude: -29.9, longitude: -51.1 }));
         expect(screen.getByTestId('loc')).toHaveTextContent('-29.9,-51.1');
         await submit(/confirmar edição/i);
-        expect(dataService.updateUnitAssetTag).toHaveBeenCalledWith(8, expect.objectContaining({ latitude: -29.9, longitude: -51.1 }));
+        const [, payload] = (dataService.updateUnitAssetTag as jest.Mock).mock.calls[0];
+        expect(payload).not.toHaveProperty('latitude');
+        expect(payload).not.toHaveProperty('longitude');
     });
 
     it('remover envia null', async () => {

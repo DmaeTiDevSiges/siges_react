@@ -103,6 +103,15 @@ describe('UnitsAvailabilityMap — posições', () => {
         expect(positionMarkers()[0].options.icon.html).toContain('thumb_down');
     });
 
+    it('com "todas", abrir ou fechar o cartão não reenquadra', () => {
+        const props = { showAllPositions: true, positions: [position()] };
+        const view = render(map(props));
+        mockMap.fitBounds.mockClear();
+        view.rerender(map({ ...props, selectedUnitId: 10 }));
+        view.rerender(map({ ...props, selectedUnitId: null }));
+        expect(mockMap.fitBounds).not.toHaveBeenCalled();
+    });
+
     it('sem posições os marcadores de posição somem', () => {
         const view = render(map({ selectedUnitId: 10, positions: [position()] }));
         view.rerender(map({ selectedUnitId: null, positions: [] }));

@@ -292,13 +292,18 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                 pressureUnit: pressure.name || null,
                 pressureMin: parseNumericValue(pressure.min),
                 pressureMax: parseNumericValue(pressure.max),
-                latitude: location?.latitude ?? null,
-                longitude: location?.longitude ?? null,
             };
 
+            const coords = { latitude: location?.latitude ?? null, longitude: location?.longitude ?? null };
+
             if (isEditMode && sectorData) {
+                // Só grava a localização se mudou: a linha em tela pode ser uma cópia antiga
+                // do aparelho, e regravá-la apagaria a que está no servidor.
+                const saved = toCoords(sectorData.latitude, sectorData.longitude);
+                const moved = coords.latitude !== (saved?.latitude ?? null) || coords.longitude !== (saved?.longitude ?? null);
                 await dataService.updateUnitAssetTag(sectorData.id, {
                     ...payload,
+                    ...(moved ? coords : {}),
                     isActive,
                     updatedUserId: currentUserId,
                 });
@@ -306,6 +311,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
             } else {
                 await dataService.createUnitAssetTag({
                     ...payload,
+                    ...coords,
                     createdUserId: currentUserId,
                 });
                 toast.success('Setor incluído com sucesso!');

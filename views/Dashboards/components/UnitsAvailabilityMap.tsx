@@ -232,7 +232,8 @@ export const UnitsAvailabilityMap: React.FC<UnitsAvailabilityMapProps> = ({ unit
 
         // Reenquadra só quando muda o que está à mostra, não quando muda o status.
         const key = positions.length
-            ? `${selectedUnitId}|${showAllPositions}|${positions.map(p => p.id).sort().join(',')}`
+            // Com "todas", abrir ou fechar um cartão não muda o que está à mostra.
+            ? `${showAllPositions ? 'todas' : selectedUnitId}|${positions.map(p => p.id).sort().join(',')}`
             : '';
         if (key && key !== fitKeyRef.current) {
             const bounds = L.latLngBounds([]);
