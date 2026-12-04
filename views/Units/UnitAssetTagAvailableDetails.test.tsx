@@ -12,7 +12,7 @@ import { UnitAssetTagAvailableDetails } from './UnitAssetTagAvailableDetails';
 
 const open = async (extra: Record<string, unknown>) => {
     mockData.getUnitAssetTagItemById.mockResolvedValue({ last_is_available: true, last_reported_at: '2026-11-28 10:00:00', last_reported_by_name: 'José', ...extra });
-    render(<UnitAssetTagAvailableDetails unitId="13" assetTagId="8" onBack={jest.fn()} onNewEntry={jest.fn()} />);
+    render(<UnitAssetTagAvailableDetails unitId="13" assetTagId="8" onBack={jest.fn()} />);
     await screen.findByText('José');
 };
 

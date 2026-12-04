@@ -15,7 +15,7 @@ import {
   UnitTypesList, UnitTypeForm, UnitDocumentTypesList,
   ClientsList, ClientDetails, ClientForm,
   UnitsList, UnitForm, UnitDetails, UnitStructure,
-  UnitAssetTagAvailableForm, UnitAssetTagAvailableDetails,
+  UnitAssetTagAvailableDetails,
   ActivitiesList, ActivityForm,
   ServicesList, ServiceForm,
   MaterialsList, MaterialsSearch, MaterialForm, MaterialDetails, MaterialsDashboard,
@@ -280,7 +280,7 @@ export const SETTINGS_SCREENS = new Set([
   'unit-types', 'unit-type-form', 'unit-type-edit', 'unit-document-types',
   'clients', 'client-details', 'client-form', 'client-edit',
   'client-units', 'client-unit-form', 'client-unit-edit',
-  'unit-details', 'unit-structure', 'unit-asset-tag-available', 'unit-asset-tag-details',
+  'unit-details', 'unit-structure', 'unit-asset-tag-details',
   'activities', 'activity-form', 'activity-edit',
   'services', 'service-form', 'service-edit',
   'materials', 'materials-search', 'material-form', 'material-edit', 'material-details', 'materials-dashboard',
@@ -417,7 +417,6 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
             onNewOrder={() => console.log('New Order')}
             onSelectAsset={handleAssetSelect}
             onManageAvailability={(assetTag) => { setSelectedUnitAssetTag(assetTag); nav('unit-asset-tag-details'); }}
-            onInformAvailability={(assetTag) => { setSelectedUnitAssetTag(assetTag); nav('unit-asset-tag-available'); }}
           />
         )
         : null;
@@ -432,17 +431,6 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
           />
         )
         : null;
-    case 'unit-asset-tag-available':
-      return selectedUnit && selectedUnitAssetTag
-        ? (
-          <UnitAssetTagAvailableForm
-            unitId={selectedUnit.id}
-            assetTagId={selectedUnitAssetTag.id}
-            onBack={() => nav('unit-details')}
-            onSave={() => { setUnitsListRefreshKey(prev => prev + 1); nav('unit-details'); }}
-          />
-        )
-        : null;
     case 'unit-asset-tag-details':
       return selectedUnit && selectedUnitAssetTag
         ? (
@@ -450,7 +438,6 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
             unitId={selectedUnit.id}
             assetTagId={selectedUnitAssetTag.id}
             onBack={() => nav('unit-details')}
-            onNewEntry={() => nav('unit-asset-tag-available')}
           />
         )
         : null;

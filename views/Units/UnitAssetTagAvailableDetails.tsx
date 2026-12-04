@@ -12,21 +12,22 @@ import { usePermissions } from '../../contexts/PermissionsContext';
 import { Loading } from '../../components/ui/Loading';
 
 
+import { UnitAssetTagAvailableForm } from './UnitAssetTagAvailableForm';
 
 interface UnitAssetTagAvailableDetailsProps {
     unitId: string;
     assetTagId: string;
     onBack: () => void;
-    onNewEntry: () => void;
 }
 
 export const UnitAssetTagAvailableDetails: React.FC<UnitAssetTagAvailableDetailsProps> = ({ 
     unitId, 
     assetTagId, 
-    onBack,
-    onNewEntry 
+    onBack
 }) => {
     const { canCreate } = usePermissions();
+    const [isInforming, setIsInforming] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
     const [loading, setLoading] = useState(true);
     const [unit, setUnit] = useState<Unit | null>(null);
     const [assetTag, setAssetTag] = useState<any | null>(null);
@@ -59,7 +60,7 @@ export const UnitAssetTagAvailableDetails: React.FC<UnitAssetTagAvailableDetails
         };
 
         loadData();
-    }, [unitId, assetTagId]);
+    }, [unitId, assetTagId, reloadKey]);
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -75,7 +76,7 @@ export const UnitAssetTagAvailableDetails: React.FC<UnitAssetTagAvailableDetails
         };
 
         fetchHistory();
-    }, [assetTagId, historyOffset]);
+    }, [assetTagId, historyOffset, reloadKey]);
 
     if (loading) {
         return (
@@ -211,13 +212,22 @@ export const UnitAssetTagAvailableDetails: React.FC<UnitAssetTagAvailableDetails
                 {/* Floating Action Button */}
                 {canCreate('assets_available') && (
                     <button aria-label="Novo lançamento" 
-                        onClick={onNewEntry}
+                        onClick={() => setIsInforming(true)}
                         className="fixed bottom-[calc(var(--bottom-nav-h,calc(4.5rem+env(safe-area-inset-bottom,0px)))+1rem)] md:bottom-6 right-6 w-16 h-16 bg-primary text-white rounded-2xl shadow-2xl shadow-primary/40 flex items-center justify-center active:scale-90 transition-all z-20 hover:scale-105"
                     >
                         <span className="material-symbols-outlined text-3xl">add</span>
                     </button>
                 )}
             </div>
+
+            {isInforming && (
+                <UnitAssetTagAvailableForm
+                    unitId={unitId}
+                    assetTagId={assetTagId}
+                    onClose={() => setIsInforming(false)}
+                    onSave={() => setReloadKey(k => k + 1)}
+                />
+            )}
 
             {lightboxImage && (
                 <PhotoViewer

@@ -13,7 +13,7 @@ import { Capacitor } from '@capacitor/core';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { CAMERA_PHOTO_LIMITS } from '../../utils/cameraOptions';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
-import { KeyboardAwareScrollView } from '../../components/ui/KeyboardAwareScrollView';
+import { Modal } from '../../components/ui/Modal';
 import { ImageEditorModal } from '../../components/ui/ImageEditorModal';
 import { OptimizedImage } from '../../components/ui/OptimizedImage';
 import { Loading } from '../../components/ui/Loading';
@@ -22,14 +22,14 @@ import { Loading } from '../../components/ui/Loading';
 interface UnitAssetTagAvailableFormProps {
     unitId: string;
     assetTagId: string;
-    onBack: () => void;
+    onClose: () => void;
     onSave?: () => void;
 }
 
 export const UnitAssetTagAvailableForm: React.FC<UnitAssetTagAvailableFormProps> = ({
     unitId,
     assetTagId,
-    onBack,
+    onClose,
     onSave
 }) => {
     const [loading, setLoading] = useState(true);
@@ -253,7 +253,7 @@ export const UnitAssetTagAvailableForm: React.FC<UnitAssetTagAvailableFormProps>
                     : 'Registrado no histórico: já existe um informe mais recente neste setor.');
             }
             if (onSave) onSave();
-            onBack();
+            onClose();
         } catch (error: any) {
             console.error('Error saving availability:', error);
             // Bloqueio de cascata (RPC): mensagem amigável já traduzida pelo serviço
@@ -269,50 +269,62 @@ export const UnitAssetTagAvailableForm: React.FC<UnitAssetTagAvailableFormProps>
     };
 
     return (
-        <div className="flex flex-col bg-background-light dark:bg-background-dark min-h-full h-full overflow-hidden animate-in fade-in duration-300">
+        <>
+            <Modal
+                isOpen
+                draggable
+                maxWidth="lg"
+                onClose={saving ? () => undefined : onClose}
+                onConfirm={loading ? undefined : handleSave}
+                confirmLabel="Salvar Disponibilidade"
+                confirmLoading={saving}
+                confirmLoadingLabel="Salvando..."
+                title={
+                    <div className="flex flex-col py-1">
+                        <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.15em] leading-tight">
+                            {loading ? 'Disponibilidade' : assetTag?.client_name || 'CLIENTE NÃO INFORMADO'}
+                        </span>
+                        {!loading && (
+                            <>
+                                <span className="text-[19px] font-black text-slate-900 dark:text-white uppercase leading-tight tracking-tight mt-1">
+                                    {assetTag?.unit_description || 'UNIDADE'}
+                                </span>
+                                <span className="text-[13px] font-black text-slate-500 dark:text-slate-300 uppercase tracking-widest leading-tight mt-1">
+                                    {assetTag?.asset_tag_tag_sub_description || 'SETOR / POSIÇÃO'}
+                                </span>
+                            </>
+                        )}
+                    </div>
+                }
+            >
             {loading ? (
-                <div className="flex flex-col items-center justify-center min-h-[400px]">
+                <div className="flex flex-col items-center justify-center py-16">
                     <Loading size="md" />
                     <p className="text-slate-500 text-xs font-bold uppercase tracking-widest animate-pulse">Carregando...</p>
                 </div>
             ) : (
-                <KeyboardAwareScrollView className="flex-1 no-scrollbar px-4 py-6 pb-24" extraPadding={40}>
-                    {/* Status Selection Card */}
-                    <div className="mb-8 relative group">
-
-                        <div className="flex items-center justify-between relative z-10 w-full">
-                            <div className="flex flex-col py-1">
-                                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.15em] leading-none mb-1 opacity-80">
-                                    {assetTag?.client_name || 'CLIENTE NÃO INFORMADO'}
-                                </span>
-                                <span className="text-[18px] font-black text-slate-900 dark:text-white uppercase leading-tight tracking-tight">
-                                    {assetTag?.unit_description || 'UNIDADE'}
-                                </span>
-                                <span className="text-[14px] font-black text-white dark:text-white uppercase tracking-widest leading-none mt-1.5">
-                                    {assetTag?.asset_tag_tag_sub_description || 'SETOR / POSIÇÃO'}
-                                </span>
-                            </div>
-
-                            <div className="flex bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-2xl gap-1.5 shadow-inner">
-                                <button aria-label="Disponível"
-                                    onClick={() => {
-                                        setIsAvailable(true);
-                                        if (Capacitor.isNativePlatform()) Haptics.impact({ style: ImpactStyle.Light });
-                                    }}
-                                    className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all active:scale-95 ${isAvailable === true ? 'bg-white dark:bg-slate-700 text-emerald-500 shadow-md ring-1 ring-emerald-500/10' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}
-                                >
-                                    <span className={`material-symbols-outlined text-[26px] ${isAvailable === true ? '[font-variation-settings:\'FILL\'_1]' : ''}`}>thumb_up</span>
-                                </button>
-                                <button aria-label="Indisponível"
-                                    onClick={() => {
-                                        setIsAvailable(false);
-                                        if (Capacitor.isNativePlatform()) Haptics.impact({ style: ImpactStyle.Light });
-                                    }}
-                                    className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all active:scale-95 ${isAvailable === false ? 'bg-white dark:bg-slate-700 text-red-500 shadow-md ring-1 ring-red-500/10' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}
-                                >
-                                    <span className={`material-symbols-outlined text-[26px] ${isAvailable === false ? '[font-variation-settings:\'FILL\'_1]' : ''}`}>thumb_down</span>
-                                </button>
-                            </div>
+                <div className="space-y-6">
+                    {/* Status Selection */}
+                    <div className="flex justify-center">
+                        <div className="flex bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-2xl gap-1.5 shadow-inner">
+                            <button aria-label="Disponível"
+                                onClick={() => {
+                                    setIsAvailable(true);
+                                    if (Capacitor.isNativePlatform()) Haptics.impact({ style: ImpactStyle.Light });
+                                }}
+                                className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all active:scale-95 ${isAvailable === true ? 'bg-white dark:bg-slate-700 text-emerald-500 shadow-md ring-1 ring-emerald-500/10' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}
+                            >
+                                <span className={`material-symbols-outlined text-[26px] ${isAvailable === true ? '[font-variation-settings:\'FILL\'_1]' : ''}`}>thumb_up</span>
+                            </button>
+                            <button aria-label="Indisponível"
+                                onClick={() => {
+                                    setIsAvailable(false);
+                                    if (Capacitor.isNativePlatform()) Haptics.impact({ style: ImpactStyle.Light });
+                                }}
+                                className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all active:scale-95 ${isAvailable === false ? 'bg-white dark:bg-slate-700 text-red-500 shadow-md ring-1 ring-red-500/10' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}
+                            >
+                                <span className={`material-symbols-outlined text-[26px] ${isAvailable === false ? '[font-variation-settings:\'FILL\'_1]' : ''}`}>thumb_down</span>
+                            </button>
                         </div>
                     </div>
 
@@ -413,26 +425,10 @@ export const UnitAssetTagAvailableForm: React.FC<UnitAssetTagAvailableFormProps>
                                 alt="Evidência Fotográfica"
                             />
                         )}
-
-                        <div className="pt-4">
-                            <button
-                                onClick={handleSave}
-                                disabled={saving}
-                                className={`w-full h-14 rounded-2xl bg-primary text-white font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-primary/25 flex items-center justify-center gap-3 active:scale-[0.98] transition-all hover:brightness-110 ${saving ? 'opacity-70 cursor-not-allowed' : ''}`}
-                            >
-                                {saving ? (
-                                    <Loading size="xs" />
-                                ) : (
-                                    <>
-                                        <span className="material-symbols-outlined text-[20px] [font-variation-settings:'wght'_600]">assignment_turned_in</span>
-                                        <span>Salvar Disponibilidade</span>
-                                    </>
-                                )}
-                            </button>
-                        </div>
                     </div>
-                </KeyboardAwareScrollView>
+                </div>
             )}
+            </Modal>
 
             {/* Image Source Selection Sheet */}
             <BottomSheet
@@ -481,6 +477,6 @@ export const UnitAssetTagAvailableForm: React.FC<UnitAssetTagAvailableFormProps>
                     onSave={handleSaveEditedImage}
                 />
             )}
-        </div>
+        </>
     );
 };

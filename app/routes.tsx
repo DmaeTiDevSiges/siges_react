@@ -163,7 +163,6 @@ export const AssetLoanChecklistTypeForm = lazyWithRetry(() => import('../views/S
 export const LoansChecklistsList = lazyWithRetry(() => import('../views/Settings/Assets/AssetLoanChecklists/LoansChecklistsList').then(m => ({ default: m.LoansChecklistsList })));
 export const LoansChecklistForm = lazyWithRetry(() => import('../views/Settings/Assets/AssetLoanChecklists/LoansChecklistForm').then(m => ({ default: m.LoansChecklistForm })));
 export const UnitsSearch = lazyWithRetry(() => import('../views/Units/UnitsSearch').then(m => ({ default: m.UnitsSearch })));
-export const UnitAssetTagAvailableForm = lazyWithRetry(() => import('../views/Units/UnitAssetTagAvailableForm').then(m => ({ default: m.UnitAssetTagAvailableForm })));
 export const UnitAssetTagAvailableDetails = lazyWithRetry(() => import('../views/Units/UnitAssetTagAvailableDetails').then(m => ({ default: m.UnitAssetTagAvailableDetails })));
 export const AssetsSearch = lazyWithRetry(() => import('../views/Assets/AssetsSearch').then(m => ({ default: m.AssetsSearch })));
 export const AssetDetails = lazyWithRetry(() => import('../views/Assets/AssetView').then(m => ({ default: m.AssetDetails })));

@@ -36,7 +36,6 @@ interface UnitDetailsProps {
     onNewOrder?: () => void;
     onSelectAsset?: (asset: Asset) => void;
     onManageAvailability?: (item: any) => void;
-    onInformAvailability?: (item: any) => void;
 }
 
 // Subcomponent for Circular Gauge
@@ -106,10 +105,11 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
     onViewUnits,
     onNewOrder,
     onSelectAsset,
-    onManageAvailability,
-    onInformAvailability
+    onManageAvailability
 }) => {
     const { canView, canCreate } = usePermissions();
+    // Setor com o modal de informe de disponibilidade aberto
+    const [informingSector, setInformingSector] = useState<any>(null);
     // Gestão da unidade (editar/excluir): rota units + escopo de cliente
     const { canEditUnit, canDeleteUnit } = useUnitEditScope();
     const [selectedSector, setSelectedSector] = useState<string | null>(() => {
@@ -785,7 +785,7 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
                                                     onClick={(e) => { 
                                                         e.stopPropagation(); 
                                                         if (item.isActive && !underCascade) {
-                                                            onInformAvailability?.(item);
+                                                            setInformingSector(item);
                                                         }
                                                     }}
                                                     disabled={informDisabled}
@@ -937,6 +937,18 @@ const UnitDetailsContent: React.FC<UnitDetailsProps> = ({
                             src={lightboxImage} 
                             alt="Visualização do Reporte"
                             onClose={() => setLightboxImage(null)} 
+                        />
+                    )}
+
+                    {informingSector && (
+                        <UnitAssetTagAvailableForm
+                            unitId={unit.id}
+                            assetTagId={informingSector.id}
+                            onClose={() => setInformingSector(null)}
+                            onSave={() => {
+                                loadSectors();
+                                fetchAvailability();
+                            }}
                         />
                     )}
 

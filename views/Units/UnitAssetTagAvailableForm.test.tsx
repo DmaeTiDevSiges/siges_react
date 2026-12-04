@@ -20,9 +20,9 @@ import { UnitAssetTagAvailableForm } from './UnitAssetTagAvailableForm';
 // O 1º teste carrega a tela inteira: com a suíte completa em paralelo passa de 5 s.
 jest.setTimeout(20000);
 
-const onBack = jest.fn();
+const onClose = jest.fn();
 const open = async () => {
-    render(<UnitAssetTagAvailableForm unitId="13" assetTagId="8" onBack={onBack} />);
+    render(<UnitAssetTagAvailableForm unitId="13" assetTagId="8" onClose={onClose} />);
     await screen.findByRole('button', { name: 'Disponível' });
 };
 const save = () => fireEvent.click(screen.getByRole('button', { name: /salvar disponibilidade/i }));
@@ -46,7 +46,7 @@ describe('UnitAssetTagAvailableForm — envio', () => {
         await open();
         fireEvent.click(screen.getByRole('button', { name: 'Disponível' }));
         save();
-        await waitFor(() => expect(onBack).toHaveBeenCalled());
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(mockData.submitUnitAvailability).toHaveBeenCalledTimes(1);
         expect(sent()).toMatchObject({ unitAssetTagId: '8', unitId: 13, assetTagId: 3, assetTagSubId: 4, isAvailable: true, reportedById: '5', isWeb: true, notification: null });
         expect(sent().offlineUuid).toMatch(/^[0-9a-f-]{36}$/);
@@ -71,7 +71,7 @@ describe('UnitAssetTagAvailableForm — envio', () => {
         await open();
         fireEvent.click(screen.getByRole('button', { name: 'Disponível' }));
         save();
-        await waitFor(() => expect(onBack).toHaveBeenCalled());
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(mockToast.success).not.toHaveBeenCalled();
     });
 
@@ -88,7 +88,7 @@ describe('UnitAssetTagAvailableForm — envio', () => {
         await open();
         fireEvent.click(screen.getByRole('button', { name: 'Disponível' }));
         save();
-        await waitFor(() => expect(onBack).toHaveBeenCalled());
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(mockToast.success).toHaveBeenCalledWith('Registrado no histórico: já existe um informe mais recente neste setor.');
     });
 });
