@@ -551,6 +551,7 @@ export interface OrderVisitAssetMaterial {
   valueUnit: number;
   valueTotal: number;
   discount: number; // 0 = Addition, 1 = Discount
+  comments?: string; // detalhes do lançamento (ex.: NF e fornecedor)
   isDeleted: boolean;
   createdUserId?: string;
   createdAt?: string;

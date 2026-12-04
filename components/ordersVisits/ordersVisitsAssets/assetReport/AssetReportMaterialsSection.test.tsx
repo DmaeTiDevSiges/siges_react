@@ -41,3 +41,14 @@ describe('AssetReportMaterialsSection - toque no item', () => {
         expect(screen.getByText('Disco de corte')).toBeInTheDocument();
     });
 });
+
+describe('AssetReportMaterialsSection - observações', () => {
+    it('mostra as observações do material', () => {
+        render(
+            <UiVersionProvider>
+                <AssetReportMaterialsSection id="m" materials={[{ ...material, comments: 'NF 123 - ACME' }]} isReadOnly canRemove={false} showCosts removingMaterialId={null} onAdd={jest.fn()} onRemove={jest.fn()} />
+            </UiVersionProvider>,
+        );
+        expect(screen.getByText('NF 123 - ACME')).toBeInTheDocument();
+    });
+});

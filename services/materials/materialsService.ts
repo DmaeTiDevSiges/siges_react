@@ -315,6 +315,14 @@ export const materialsService = {
             return [];
         }
 
+        // A view não traz comments: lê direto da tabela.
+        const { data: notes, error: notesError } = await supabase
+            .from('orders_visits_assets_materials')
+            .select('id, comments')
+            .eq('ova_id', parseInt(ovAssetId));
+        if (notesError) console.warn('Error fetching asset materials comments:', notesError);
+        const commentsById = new Map((notes || []).map((n: any) => [String(n.id), n.comments]));
+
         return (data || []).map((item: any) => ({
             id: item.id?.toString(),
             ovaId: item.ova_id?.toString(),
@@ -323,6 +331,7 @@ export const materialsService = {
             valueUnit: item.value_unit || 0,
             valueTotal: item.value_total || 0,
             discount: item.discount ?? 1, // banco: COALESCE(discount, 1)
+            comments: commentsById.get(String(item.id)) || '',
             isDeleted: !!item.is_deleted || !!item.is_deteted, // Handle both just in case
             createdUserId: item.created_user_id?.toString(),
 
@@ -361,11 +370,12 @@ export const materialsService = {
             }, offlineUuidOf(options));
     },
 
-    async updateMaterialInAsset(id: string, updates: { amount?: number, discount?: number, valueUnit?: number }): Promise<void> {
+    async updateMaterialInAsset(id: string, updates: { amount?: number, discount?: number, valueUnit?: number, comments?: string }): Promise<void> {
         const payload: any = {};
         if (updates.amount !== undefined) payload.amount = updates.amount;
         if (updates.discount !== undefined) payload.discount = updates.discount;
         if (updates.valueUnit !== undefined) payload.value_unit = updates.valueUnit;
+        if (updates.comments !== undefined) payload.comments = updates.comments.trim() || null;
 
         // Ensure record is active if we are updating it
         // Check if is_deteted exists in schema based on error, but trying is_deleted as requested

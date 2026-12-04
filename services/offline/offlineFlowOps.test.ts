@@ -562,3 +562,13 @@ describe('A/D do Km rodado offline', () => {
         expect(OFFLINE_OPS.updateVehicleDiscount.entityKey(['10', 0.9])).toBe(OFFLINE_OPS.updateVehicleKm.entityKey(['10']));
     });
 });
+
+describe('observações do material offline', () => {
+    it('updateMaterialInAsset guarda comments sem mexer nos valores', async () => {
+        const store = createMemoryStore();
+        setOfflineOpsStore(store);
+        await put(store, 'getOrderVisitAssetMaterials', ['7'], [{ id: '12', amount: 2, valueUnit: 10, discount: 1 }]);
+        await OFFLINE_OPS.updateMaterialInAsset.applyLocal(ctxOf(store), ['12', { comments: 'NF 55' }]);
+        expect((await read(store, 'getOrderVisitAssetMaterials', ['7']))[0]).toMatchObject({ comments: 'NF 55', amount: 2, valueTotal: 20 });
+    });
+});

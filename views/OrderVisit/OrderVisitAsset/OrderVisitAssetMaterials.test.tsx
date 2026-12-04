@@ -105,4 +105,40 @@ describe('OrderVisitAssetMaterials - A/D', () => {
         screen.getAllByLabelText('Quantidade').forEach(el => expect(el).toBeEnabled());
         expect(screen.getAllByRole('button', { name: 'Remover Cabo' }).length).toBeGreaterThan(0);
     });
+
+    const comMaterial = { id: '4', materialDescription: 'Cabo', amount: 1, valueUnit: 7, discount: 1, valueTotal: 7, comments: 'NF 1' };
+    const LABEL = 'Observações (NF, fornecedor)';
+
+    it('edita as observações e grava ao sair do campo, mesmo sem permissão de custos', async () => {
+        mockShowCosts = false;
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([comMaterial]);
+        svc.updateMaterialInAsset.mockResolvedValue(undefined);
+        renderScreen();
+        const [campo] = await screen.findAllByLabelText(LABEL);
+        expect(campo).toHaveValue('NF 1');
+        await userEvent.clear(campo);
+        await userEvent.type(campo, 'NF 22 - ACME');
+        await userEvent.tab();
+        await waitFor(() => expect(svc.updateMaterialInAsset).toHaveBeenCalledWith('4', { comments: 'NF 22 - ACME' }));
+        expect(svc.updateMaterialInAsset).toHaveBeenCalledTimes(1);
+        screen.getAllByLabelText(LABEL).forEach(el => expect(el).toHaveValue('NF 22 - ACME'));
+    });
+
+    it('sair da tela sem tirar o foco também grava', async () => {
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([comMaterial]);
+        svc.updateMaterialInAsset.mockResolvedValue(undefined);
+        const { unmount } = renderScreen();
+        const [campo] = await screen.findAllByLabelText(LABEL);
+        await userEvent.type(campo, ' x');
+        unmount();
+        expect(svc.updateMaterialInAsset).toHaveBeenCalledWith('4', { comments: 'NF 1 x' });
+    });
+
+    it('custos aprovados: observações somente leitura', async () => {
+        svc.getOrderVisitById.mockResolvedValue({ id: 9, o_contract_id: 7, ov_costs_status: 'approved' });
+        svc.getOrderVisitAssetMaterials.mockResolvedValue([comMaterial]);
+        renderScreen();
+        await screen.findByText(/aprovação financeira realizada/i);
+        screen.getAllByLabelText(LABEL).forEach(el => expect(el).toBeDisabled());
+    });
 });

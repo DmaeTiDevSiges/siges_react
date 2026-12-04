@@ -274,19 +274,20 @@ export const OFFLINE_OPS: Record<string, OfflineOpSpec> = {
         },
     },
 
-    // updateMaterialInAsset(id, { amount, discount, valueUnit })
+    // updateMaterialInAsset(id, { amount, discount, valueUnit, comments })
     updateMaterialInAsset: {
         ovaId: a => (storeRef ? ovaOfMaterial({ store: storeRef }, str(a[0])) : undefined),
         entityKey: a => `material:${str(a[0])}`,
         tmpIdTable: 'orders_visits_assets_materials',
         applyLocal: async (ctx, a) => {
-            const [id, u] = [str(a[0]), (a[1] || {}) as { amount?: number; discount?: number; valueUnit?: number }];
+            const [id, u] = [str(a[0]), (a[1] || {}) as { amount?: number; discount?: number; valueUnit?: number; comments?: string }];
             await patchCachedReadsOf<any[]>(ctx.store, 'getOrderVisitAssetMaterials', list =>
                 patchList(list, id, m => {
                     const amount = u.amount ?? m.amount;
                     const valueUnit = u.valueUnit ?? m.valueUnit;
                     return {
                         ...m,
+                        ...(u.comments !== undefined ? { comments: u.comments.trim() } : {}),
                         amount,
                         discount: u.discount ?? m.discount,
                         valueUnit,

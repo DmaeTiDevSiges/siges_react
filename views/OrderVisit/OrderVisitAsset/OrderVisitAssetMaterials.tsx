@@ -28,6 +28,7 @@ import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
+import { MaterialCommentsField } from '../../../components/ordersVisits/ordersVisitsCosts/MaterialCommentsField';
 import { loadVisitAdFactor, type VisitRow } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
 import { OrderVisitAssetCardDetail } from '../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail';
 
@@ -132,6 +133,21 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         },
     });
     const { saveState, fieldText, change: handleFieldChange, blur: handleFieldBlur, step: handleStep } = editor;
+
+    const saveComments = async (id: string, comments: string) => {
+        setUsedMaterials(prev => prev.map(m => (m.id === id ? { ...m, comments } : m)));
+        try {
+            await dataService.updateMaterialInAsset(id, { comments });
+        } catch (error) {
+            console.error('Error saving material comments:', error);
+            toast.error('Erro ao salvar as observações do material.');
+            loadUsedMaterials();
+        }
+    };
+
+    const commentsField = (m: OrderVisitAssetMaterial) => (
+        <MaterialCommentsField value={m.comments || ''} disabled={isLocked} onSave={(text) => saveComments(m.id, text)} />
+    );
 
     // ── Catálogo ─────────────────────────────────────────────────────────────
 
@@ -359,6 +375,8 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                         </div>
                     </div>
 
+                    <div className="mt-3 pl-1">{commentsField(m)}</div>
+
                     <div className="mt-3 pl-1 flex items-baseline justify-end gap-2">
                         <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Total</span>
                         <span className="text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(m.valueTotal)}</span>
@@ -409,6 +427,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                             <span className="block h-12 leading-[3rem] text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(m.valueTotal)}</span>
                         </div>
                     </div>
+                    <div className="pl-5 pr-4 pb-3">{commentsField(m)}</div>
                 </li>
             ))}
         </ul>

@@ -53,6 +53,9 @@ export const AssetReportMaterialsSection: React.FC<Props> = ({ id, className, ma
                                             <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-tight">
                                                 {item.amount} {item.materialUnit}
                                             </span>
+                                            {item.comments && (
+                                                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 break-words">{item.comments}</span>
+                                            )}
                                         </div>
                                     ) : (
                                         <button
@@ -71,6 +74,9 @@ export const AssetReportMaterialsSection: React.FC<Props> = ({ id, className, ma
                                             <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-tight">
                                                 {item.amount} {item.materialUnit}
                                             </span>
+                                            {item.comments && (
+                                                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 break-words">{item.comments}</span>
+                                            )}
                                         </button>
                                     )}
                                     <div className="flex items-center gap-2 shrink-0">
