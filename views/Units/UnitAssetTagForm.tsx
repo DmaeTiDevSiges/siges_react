@@ -30,6 +30,7 @@ interface SectorData {
     pressure_max: number | null;
     latitude?: number | null;
     longitude?: number | null;
+    address?: string | null;
     is_active: boolean;
 }
 
@@ -134,6 +135,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
     const [availabilityRate, setAvailabilityRate] = useState('0,00000');
     const [isActive, setIsActive] = useState(true);
     const [location, setLocation] = useState<Coords | null>(null);
+    const [address, setAddress] = useState('');
     const [loading, setLoading] = useState(false);
     const [loadingTags, setLoadingTags] = useState(false);
     const [currentUserId, setCurrentUserId] = useState<number | null>(null);
@@ -174,6 +176,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
         setAvailabilityRate(data.asset_available_rate != null ? Number(data.asset_available_rate).toFixed(5).replace('.', ',') : '0,00000');
         setIsActive(data.is_active);
         setLocation(toCoords(data.latitude, data.longitude));
+        setAddress(data.address || '');
         setFlowRate({
             visible: data.flow_rate_is_visible,
             name: data.flow_rate_unit || '',
@@ -201,6 +204,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
         setAvailabilityRate('0,00000');
         setIsActive(true);
         setLocation(null);
+        setAddress('');
         setFlowRate({ visible: false, name: '', min: '0,00', max: '0,00' });
         setPower({ visible: false, name: '', min: '0,00', max: '0,00' });
         setPressure({ visible: false, name: '', min: '0,00', max: '0,00' });
@@ -296,6 +300,8 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
 
             const coords = { latitude: location?.latitude ?? null, longitude: location?.longitude ?? null };
 
+            const trimmedAddress = address.trim() || null;
+
             if (isEditMode && sectorData) {
                 // Só grava a localização se mudou: a linha em tela pode ser uma cópia antiga
                 // do aparelho, e regravá-la apagaria a que está no servidor.
@@ -304,6 +310,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                 await dataService.updateUnitAssetTag(sectorData.id, {
                     ...payload,
                     ...(moved ? coords : {}),
+                    ...(trimmedAddress !== (sectorData.address?.trim() || null) ? { address: trimmedAddress } : {}),
                     isActive,
                     updatedUserId: currentUserId,
                 });
@@ -312,6 +319,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                 await dataService.createUnitAssetTag({
                     ...payload,
                     ...coords,
+                    address: trimmedAddress,
                     createdUserId: currentUserId,
                 });
                 toast.success('Setor incluído com sucesso!');
@@ -428,7 +436,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     <MeasurementRowComponent label="Pressão" row={pressure} onChange={setPressure} />
                 </div>
 
-                <UnitPositionMap value={location} fallbackCenter={unitCenter} onChange={setLocation} />
+                <UnitPositionMap value={location} fallbackCenter={unitCenter} onChange={setLocation} address={address} onAddressChange={setAddress} />
 
                 <Input
                     label="Rateio disponibilidade (0 a 1)"

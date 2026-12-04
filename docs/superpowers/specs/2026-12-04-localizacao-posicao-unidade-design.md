@@ -60,6 +60,9 @@ Registrar onde cada posição (linha de `cfg_units_assets_tags`: Setor + Posiç�
 - Dados: `getUnitsAssetsTagsDashboard` busca as coordenadas direto em `cfg_units_assets_tags` e junta pelo id, sem alterar a view `v_units_assets_tags`. Falha nessa busca não derruba o painel.
 - Alternativa descartada: acrescentar as colunas à view. Evita uma consulta, mas mexe numa view compartilhada cuja definição no banco vivo pode diferir do `schema.sql`.
 
+### Endereço
+- Coluna `address` (`text`, opcional, migration 20261224), preenchida pelo campo abaixo do mapa, que também serve à busca. Independe das coordenadas; vazio grava `null`.
+
 ## Testes
 - Serviço: gravação, atualização e remoção das coordenadas.
 - Formulário: salvar sem localização, marcar por GPS, remover.

@@ -10,6 +10,9 @@ interface UnitPositionMapProps {
     /** Só centraliza o mapa quando não há ponto: nada é gravado a partir dele. */
     fallbackCenter: Coords | null;
     onChange: (value: Coords | null) => void;
+    /** Endereço da posição (gravado com o setor); também serve de texto da busca. */
+    address: string;
+    onAddressChange: (address: string) => void;
 }
 
 const DEFAULT_CENTER: Coords = { latitude: -29.98, longitude: -51.18 };
@@ -27,7 +30,7 @@ const pinIcon = () => L.divIcon({
     iconAnchor: [20, 38],
 });
 
-export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbackCenter, onChange }) => {
+export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbackCenter, onChange, address, onAddressChange }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<L.Map | null>(null);
     const markerRef = useRef<L.Marker | null>(null);
@@ -36,7 +39,6 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     const [ready, setReady] = useState(false);
     const [locating, setLocating] = useState(false);
     const [expanded, setExpanded] = useState(false);
-    const [address, setAddress] = useState('');
     const [searching, setSearching] = useState(false);
     /** Falha ou ressalva da última leitura: fica na tela (o toast passa rápido). */
     const [notice, setNotice] = useState<string | null>(null);
@@ -162,7 +164,7 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     };
 
     const clear = () => {
-        setAddress('');
+        onAddressChange('');
         setNotice(null);
         onChange(null);
     };
@@ -196,9 +198,10 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
                         <input
                             type="text"
                             aria-label="Endereço"
+                            maxLength={300}
                             placeholder="Digite um endereço (rua, número, cidade)"
                             value={address}
-                            onChange={(e) => setAddress(e.target.value)}
+                            onChange={(e) => onAddressChange(e.target.value)}
                             onKeyDown={(e) => {
                                 if (e.key !== 'Enter') return;
                                 e.preventDefault(); // o campo vive dentro do formulário do setor

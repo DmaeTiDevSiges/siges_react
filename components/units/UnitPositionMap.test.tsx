@@ -39,7 +39,14 @@ jest.mock('sonner', () => ({ toast: { error: jest.fn() } }));
 
 import { toast } from 'sonner';
 import { CurrentPositionError } from '../../services/core/currentPositionService';
-import { UnitPositionMap } from './UnitPositionMap';
+import { UnitPositionMap as Controlled } from './UnitPositionMap';
+import React from 'react';
+
+const mockAddress = jest.fn();
+const UnitPositionMap = (props: any) => {
+    const [address, setAddress] = React.useState(props.initialAddress ?? '');
+    return <Controlled {...props} address={address} onAddressChange={(v: string) => { mockAddress(v); setAddress(v); }} />;
+};
 
 const open = (value: any = null, fallbackCenter: any = null) => {
     const onChange = jest.fn();
@@ -215,6 +222,7 @@ describe('UnitPositionMap — limpar', () => {
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: /buscar endereço/i })); });
         fireEvent.click(screen.getByRole('button', { name: /limpar/i }));
         expect(onChange).toHaveBeenCalledWith(null);
+        expect(mockAddress).toHaveBeenLastCalledWith('');
         expect(screen.queryByRole('alert')).toBeNull();
         expect(screen.getByRole('textbox', { name: /endereço/i })).toHaveValue('');
     });

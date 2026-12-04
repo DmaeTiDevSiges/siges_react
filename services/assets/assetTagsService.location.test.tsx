@@ -34,9 +34,17 @@ describe('localização da posição', () => {
         expect(mockWrites[0]).toMatchObject({ latitude: null, longitude: null });
     });
 
+    it('grava o endereço; vazio vira null', async () => {
+        await assetTagsService.createUnitAssetTag({ unitId: 1, assetTagId: 2, address: 'Rua A, 10' });
+        await assetTagsService.updateUnitAssetTag(9, { address: null });
+        expect(mockWrites[0]).toMatchObject({ address: 'Rua A, 10' });
+        expect(mockWrites[1]).toMatchObject({ address: null });
+    });
+
     it('update sem os campos não os envia', async () => {
         await assetTagsService.updateUnitAssetTag(9, { isActive: true });
         expect(mockWrites[0]).not.toHaveProperty('latitude');
         expect(mockWrites[0]).not.toHaveProperty('longitude');
+        expect(mockWrites[0]).not.toHaveProperty('address');
     });
 });

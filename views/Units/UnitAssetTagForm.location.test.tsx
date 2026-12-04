@@ -10,8 +10,9 @@ jest.mock('../../services/dataService', () => ({
     },
 }));
 jest.mock('../../components/units/UnitPositionMap', () => ({
-    UnitPositionMap: ({ value, onChange }: any) => (
+    UnitPositionMap: ({ value, onChange, address, onAddressChange }: any) => (
         <div>
+            <input aria-label="end" value={address} onChange={e => onAddressChange(e.target.value)} />
             <span data-testid="loc">{value ? `${value.latitude},${value.longitude}` : 'vazio'}</span>
             <button type="button" onClick={() => onChange(null)}>limpar-mapa</button>
         </div>
@@ -34,6 +35,33 @@ const submit = async (name: RegExp) => { await act(async () => { fireEvent.click
 beforeEach(() => jest.clearAllMocks());
 
 describe('UnitAssetTagForm — localização', () => {
+    it('incluir envia o endereço digitado, sem espaços sobrando', async () => {
+        await open();
+        const pick = async (index: number, option: string) => {
+            await act(async () => { fireEvent.click(screen.getAllByRole('combobox')[index]); });
+            await act(async () => { fireEvent.click(screen.getByRole('option', { name: option })); });
+        };
+        await pick(0, 'Bombas');
+        await pick(1, 'Bombas - B01');
+        fireEvent.change(screen.getByLabelText('end'), { target: { value: '  Rua A, 10 ' } });
+        await submit(/incluir/i);
+        expect(dataService.createUnitAssetTag).toHaveBeenCalledWith(expect.objectContaining({ address: 'Rua A, 10' }));
+    });
+
+    it('editar carrega o endereço salvo e só regrava se mudar', async () => {
+        await open(sector({ address: 'Rua A' }));
+        expect(screen.getByLabelText('end')).toHaveValue('Rua A');
+        await submit(/confirmar edição/i);
+        expect((dataService.updateUnitAssetTag as jest.Mock).mock.calls[0][1]).not.toHaveProperty('address');
+    });
+
+    it('apagar o endereço envia null', async () => {
+        await open(sector({ address: 'Rua A' }));
+        fireEvent.change(screen.getByLabelText('end'), { target: { value: '' } });
+        await submit(/confirmar edição/i);
+        expect(dataService.updateUnitAssetTag).toHaveBeenCalledWith(8, expect.objectContaining({ address: null }));
+    });
+
     it('o modal ocupa a largura da web e a tela do celular', async () => {
         await open();
         const box = screen.getByRole('dialog').querySelector('.max-w-2xl');
