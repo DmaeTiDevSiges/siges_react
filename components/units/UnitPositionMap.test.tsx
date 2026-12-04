@@ -129,11 +129,12 @@ describe('UnitPositionMap', () => {
         expect(screen.queryByRole('button', { name: /usar minha localização/i })).toBeNull();
     });
 
-    it('limpando a localização o mapa recolhe', () => {
+    it('limpar a localização mantém o mapa aberto', () => {
         const view = open({ latitude: 1, longitude: 2 }).view;
         fireEvent.click(screen.getByRole('button', { name: /limpar/i }));
         view.rerender(<UnitPositionMap value={null} fallbackCenter={null} onChange={jest.fn()} />);
-        expect(screen.getByRole('button', { name: /marcar no mapa/i })).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByRole('button', { name: /recolher mapa/i })).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('textbox', { name: /endereço/i })).toBeInTheDocument();
     });
 
     it('a opção de abrir o mapa fica ao lado do título', () => {
@@ -207,7 +208,7 @@ describe('UnitPositionMap — busca por endereço', () => {
 });
 
 describe('UnitPositionMap — limpar', () => {
-    it('apaga ponto, endereço digitado e aviso, e recolhe', async () => {
+    it('apaga ponto, endereço digitado e aviso, sem fechar o mapa', async () => {
         (globalThis as any).fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => [] });
         const { onChange } = open({ latitude: 1, longitude: 2 });
         fireEvent.change(screen.getByRole('textbox', { name: /endereço/i }), { target: { value: 'rua' } });
@@ -215,7 +216,6 @@ describe('UnitPositionMap — limpar', () => {
         fireEvent.click(screen.getByRole('button', { name: /limpar/i }));
         expect(onChange).toHaveBeenCalledWith(null);
         expect(screen.queryByRole('alert')).toBeNull();
-        fireEvent.click(screen.getByRole('button', { name: /ver no mapa/i }));
         expect(screen.getByRole('textbox', { name: /endereço/i })).toHaveValue('');
     });
 

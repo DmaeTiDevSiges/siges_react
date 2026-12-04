@@ -162,7 +162,6 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     };
 
     const clear = () => {
-        setExpanded(false);
         setAddress('');
         setNotice(null);
         onChange(null);
