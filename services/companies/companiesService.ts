@@ -128,6 +128,7 @@ export const companiesService = {
             email_sufix: company.emailSuffix,
             is_available: company.status === 'active',
             img_file_path: company.logoUrl?.startsWith('data:') ? null : company.logoUrl,
+            ...(company.purchaseFlow && { purchase_flow: company.purchaseFlow })
         };
 
         const { data: newCompany, error: insertError } = await supabase
@@ -192,7 +193,8 @@ export const companiesService = {
             description: company.name,
             code: company.code,
             email_sufix: company.emailSuffix,
-            is_available: company.status === 'active'
+            is_available: company.status === 'active',
+            ...(company.purchaseFlow && { purchase_flow: company.purchaseFlow })
         };
 
         let oldLogoPath = null;

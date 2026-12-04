@@ -4,6 +4,8 @@ import { Input } from '../../../components/ui/Input';
 import { ButtonSave } from '../../../components/ui/ButtonSave';
 import { Modal } from '../../../components/ui/Modal';
 import { ImageEditorModal } from '../../../components/ui/ImageEditorModal';
+import { Select } from '../../../components/ui/Select';
+import { useOptionalAuth } from '../../../contexts/AuthContext';
 
 interface CompanyFormProps {
     initialCompany?: Partial<Company>;
@@ -13,6 +15,9 @@ interface CompanyFormProps {
 
 export const CompanyForm: React.FC<CompanyFormProps> = ({ initialCompany, onSave, onCancel }) => {
     const [isSaving, setIsSaving] = useState(false);
+    // Só o super admin escolhe o processo de compra (o banco também exige).
+    const isSuperAdmin = !!useOptionalAuth()?.currentUser?.isAdminSuper;
+    const [purchaseFlow, setPurchaseFlow] = useState<'approval' | 'direct'>(initialCompany?.purchaseFlow || 'direct');
     const [uploadProgress, setUploadProgress] = useState(0);
     const [form, setForm] = useState({
         name: initialCompany?.name || '',
@@ -50,7 +55,8 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({ initialCompany, onSave
         try {
             setIsSaving(true);
             setUploadProgress(0);
-            await onSave(form as Partial<Company>, (progress) => {
+            const flowChanged = isSuperAdmin && purchaseFlow !== (initialCompany?.purchaseFlow || 'direct');
+            await onSave({ ...form, ...(flowChanged && { purchaseFlow }) } as Partial<Company>, (progress) => {
                 setUploadProgress(progress);
             });
         } catch (error) {
@@ -96,6 +102,13 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({ initialCompany, onSave
                     onChange={(e) => setForm({ ...form, emailSuffix: e.target.value })}
                     required
                 />
+
+                {isSuperAdmin && (
+                    <Select label="Processo de compra" value={purchaseFlow} onChange={(e) => setPurchaseFlow(e.target.value)}>
+                        <option value="approval">Compra com autorização</option>
+                        <option value="direct">Compra direta</option>
+                    </Select>
+                )}
 
                 <div className="space-y-2">
                     <label className="text-sm font-medium text-slate-700 dark:text-slate-300">

@@ -40,6 +40,15 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
 }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
     const [showMenu, setShowMenu] = useState(false);
+    // Compra direta não tem solicitações: a entrada é pela nota (dashboard de materiais).
+    const [isDirect, setIsDirect] = useState(false);
+    useEffect(() => {
+        let active = true;
+        Promise.resolve(dataService.getMyPurchaseFlow?.())
+            .then(flow => { if (active && flow === 'direct') { setIsDirect(true); setActiveTab('almoxarifados'); } })
+            .catch(() => undefined);
+        return () => { active = false; };
+    }, []);
     const [stocks, setStocks] = useState<WarehouseStock[]>([]);
     const [loadingStocks, setLoadingStocks] = useState(true);
     const [statuses, setStatuses] = useState<{ id: number; code: string; description: string }[]>([]);
@@ -219,7 +228,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     <TabsBar
                         tabs={[
                             { id: 'almoxarifados', label: 'Almoxarifados' },
-                            { id: 'compras', label: 'Compras' }
+                            ...(isDirect ? [] : [{ id: 'compras', label: 'Compras' }])
                         ]}
                         activeTab={activeTab}
                         onTabChange={(id) => setActiveTab(id as 'almoxarifados' | 'compras')}
@@ -233,7 +242,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                             Almoxarifado
                         </button>
                     )}
-                    {activeTab === 'compras' && canCreate('materials_purchases_create') && (
+                    {activeTab === 'compras' && !isDirect && canCreate('materials_purchases_create') && (
                         <button
                             onClick={() => setShowPurchaseForm(true)}
                             className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-bold shadow-md shadow-primary/20 hover:opacity-90 active:scale-95 transition-all"
@@ -308,7 +317,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     </>
                 )}
 
-                {activeTab === 'compras' && (
+                {activeTab === 'compras' && !isDirect && (
                     <MaterialPurchasesTab material={material} onAddPurchase={() => setShowPurchaseForm(true)} refreshKey={purchasesRefreshKey} />
                 )}
             </div>
