@@ -1,0 +1,66 @@
+const mockFrom = jest.fn();
+const mockRpc = jest.fn();
+const mockUpload = jest.fn();
+jest.mock('../core/supabase', () => ({ supabase: { from: (t: string) => mockFrom(t), rpc: (...a: unknown[]) => mockRpc(...a) } }));
+jest.mock('../users/usersService', () => ({ usersService: { getCurrentUser: jest.fn().mockResolvedValue({ id: '1', companyId: '7' }) } }));
+jest.mock('../media/r2Service', () => ({ uploadFile: (...a: unknown[]) => mockUpload(...a) }));
+
+import { invoicesService } from './invoicesService';
+import { suppliersService } from './suppliersService';
+
+const input = { supplierId: '3', number: ' 123 ', series: '1', issuedAt: '2026-12-01', warehouseId: '2', items: [{ materialId: '8', quantity: 2.5, unitPrice: 50 }] };
+
+describe('invoicesService', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        mockRpc.mockResolvedValue({ data: 41, error: null });
+        mockUpload.mockResolvedValue({ path: 'x' });
+    });
+
+    it('salva pela RPC com chaves snake_case e número sem espaços', async () => {
+        await expect(invoicesService.saveMaterialInvoice(null, input)).resolves.toBe('41');
+        expect(mockRpc).toHaveBeenCalledWith('fn_materials_invoice_save', {
+            p_id: null,
+            p_invoice: {
+                supplier_id: 3, number: '123', series: '1', issued_at: '2026-12-01', warehouse_id: 2, file_path: null, file_name: null,
+                items: [{ id: null, material_id: 8, quantity: 2.5, unit_price: 50 }],
+            },
+        });
+    });
+
+    it('traduz nota duplicada', async () => {
+        mockRpc.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+        await expect(invoicesService.saveMaterialInvoice(null, input)).rejects.toThrow('Esta nota fiscal já foi registrada para o fornecedor.');
+    });
+
+    it('envia o anexo antes e grava caminho e nome', async () => {
+        const file = { name: 'nota fiscal.pdf' } as File;
+        await invoicesService.saveMaterialInvoice('9', { ...input, file });
+        const path = mockUpload.mock.calls[0][1] as string;
+        expect(path).toMatch(/^materials\/invoices\/7\/\d+_nota_fiscal\.pdf$/);
+        expect(mockRpc.mock.calls[0][1].p_invoice).toMatchObject({ file_path: path, file_name: 'nota fiscal.pdf' });
+    });
+
+    it('falha no upload não chama a RPC', async () => {
+        mockUpload.mockRejectedValue(new Error('sem rede'));
+        await expect(invoicesService.saveMaterialInvoice(null, { ...input, file: { name: 'a.pdf' } as File })).rejects.toThrow('sem rede');
+        expect(mockRpc).not.toHaveBeenCalled();
+    });
+
+    it('grava documento do fornecedor só com dígitos', async () => {
+        const q: any = {};
+        q.insert = jest.fn(() => q);
+        q.select = jest.fn(() => q);
+        q.single = jest.fn().mockResolvedValue({ data: { id: 3, provider_company_id: 7, name: 'Sul', document: '12345678000199' }, error: null });
+        mockFrom.mockReturnValue(q);
+        const saved = await suppliersService.saveSupplier({ name: ' Sul ', document: '12.345.678/0001-99' });
+        expect(q.insert.mock.calls[0][0]).toMatchObject({ provider_company_id: 7, name: 'Sul', document: '12345678000199' });
+        expect(saved).toMatchObject({ id: '3', name: 'Sul' });
+    });
+
+    it('sem lançamentos não consulta as origens', async () => {
+        await expect(invoicesService.getLaunchOrigins([])).resolves.toEqual([]);
+        expect(mockFrom).not.toHaveBeenCalled();
+    });
+});
