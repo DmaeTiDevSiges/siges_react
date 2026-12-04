@@ -390,6 +390,8 @@ export const dataService = {
 
     getOrdersVisitsDashboardSummary: (...args: Parameters<typeof dashboardService.getOrdersVisitsDashboardSummary>): ReturnType<typeof dashboardService.getOrdersVisitsDashboardSummary> => dashboardService.getOrdersVisitsDashboardSummary(...args),
 
+    getAuthorizedOrderRows: (...args: Parameters<typeof dashboardService.getAuthorizedOrderRows>): ReturnType<typeof dashboardService.getAuthorizedOrderRows> => dashboardService.getAuthorizedOrderRows(...args),
+
     getAuthorizedOrdersFromStatusLogs: (...args: Parameters<typeof dashboardService.getAuthorizedOrdersFromStatusLogs>): ReturnType<typeof dashboardService.getAuthorizedOrdersFromStatusLogs> => dashboardService.getAuthorizedOrdersFromStatusLogs(...args),
 
     getOrdersForCalendar: (...args: Parameters<typeof dashboardService.getOrdersForCalendar>): ReturnType<typeof dashboardService.getOrdersForCalendar> => dashboardService.getOrdersForCalendar(...args),

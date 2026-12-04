@@ -55,6 +55,70 @@ const parseVisitTimestamp = (value: string): number => {
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
 export const dashboardService = {
+    /**
+     * Cronograma: OSs autorizadas (status 3) solicitadas no intervalo. A v_orders_visits parte das
+     * visitas, então OS sem visita não aparece nela; aqui vêm no mesmo formato de linha (o_*).
+     */
+    async getAuthorizedOrderRows(filters: OrderFilters & { startDate: string; endDate: string }) {
+        const columns: Array<[string, unknown]> = [
+            ['contract_id', filters.contractId],
+            ['system_parent_id', filters.systemParentId],
+            ['system_id', filters.systemId],
+            ['unit_type_parent_id', filters.unitTypeParentId],
+            ['unit_id', filters.unitId],
+            ['object_id', filters.orderObjectId],
+            ['type_id', filters.orderTypeId],
+            ['type_sub_id', filters.orderTypeSubId],
+            ['asset_tag_id', filters.assetTagId],
+            ['asset_tag_sub_id', filters.assetTagSubId],
+            ['cause_reason_id', filters.causeReasonId],
+            ['plan_id', filters.orderPlanId],
+            ['team_id', filters.orderTeamId],
+            ['team_id', filters.responsibleTeamId],
+            ['provider_company_id', filters.providerCompanyId],
+        ];
+        const pageSize = 1000;
+        const rows: any[] = [];
+
+        for (let from = 0; ; from += pageSize) {
+            let query = supabase
+                .from('v_orders')
+                .select('*')
+                .eq('status_id', 3)
+                .gte('requested_at', filters.startDate)
+                .lte('requested_at', filters.endDate);
+            for (const [column, value] of columns) {
+                if (Array.isArray(value)) {
+                    if (value.length > 0) query = query.in(column, value);
+                } else if (value) {
+                    query = query.eq(column, value);
+                }
+            }
+            const { data, error } = await query.order('id', { ascending: true }).range(from, from + pageSize - 1);
+            if (error) throw error;
+            rows.push(...(data ?? []));
+            if (!data || data.length < pageSize) break;
+        }
+
+        return rows.map(o => ({
+            o_id: o.id,
+            o_mask: o.order_mask,
+            o_type_code: o.type_code,
+            o_type_sub_code: o.type_sub_code,
+            o_type_description: o.type_description,
+            o_asset_tag_id: o.asset_tag_id,
+            o_asset_tag_description: o.asset_tag_description,
+            o_asset_tag_sub_description: o.asset_tag_sub_description,
+            o_cause_reason_description: o.cause_reason_description,
+            o_requested_services: o.requested_services,
+            o_unit_id: o.unit_id,
+            o_unit_description: o.unit_description,
+            o_status_id: o.status_id,
+            o_status_description: o.status_description,
+            o_requested_at: o.requested_at,
+        }));
+    },
+
     async getAuthorizedOrdersFromStatusLogs(
         orderIds: Array<string | number>
     ): Promise<Array<{ orderId: string; authorizedAt: string | null }>> {

@@ -1,4 +1,4 @@
-import { formatAuthorizationStamp, hasAuthorizationMarker } from './grantAuthorization';
+import { formatAuthorizationStamp, hasAuthorizationMarker, isStampOnly } from './grantAuthorization';
 
 describe('hasAuthorizationMarker', () => {
   const base = { wasAuthorized: true, authorizedAt: '2026-12-04 14:30:00', statusId: 3, visitsCount: 0 };
@@ -16,6 +16,20 @@ describe('hasAuthorizationMarker', () => {
     expect(hasAuthorizationMarker({ ...base, visitsCount: 1 })).toBe(false);
     expect(hasAuthorizationMarker({ ...base, wasAuthorized: false })).toBe(false);
     expect(hasAuthorizationMarker({ ...base, authorizedAt: null })).toBe(false);
+  });
+});
+
+describe('isStampOnly', () => {
+  const base = { wasAuthorized: true, authorizedAt: '2026-12-04 09:39:00', statusId: 3, visitsCount: 0 };
+
+  it('só o selo para OS autorizada sem visita', () => {
+    expect(isStampOnly(base)).toBe(true);
+  });
+
+  it('mantém a cápsula quando há visita, outro status ou não há data de autorização', () => {
+    expect(isStampOnly({ ...base, visitsCount: 1 })).toBe(false);
+    expect(isStampOnly({ ...base, statusId: 8 })).toBe(false);
+    expect(isStampOnly({ ...base, authorizedAt: null })).toBe(false);
   });
 });
 

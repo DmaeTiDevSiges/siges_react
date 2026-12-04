@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { formatAuthorizationStamp, hasAuthorizationMarker } from '../../utils/grantAuthorization';
+import { formatAuthorizationStamp, hasAuthorizationMarker, isStampOnly } from '../../utils/grantAuthorization';
 import { createPortal } from 'react-dom';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
 import { buildYearWeeks, isLastWeekOfMonth, monthWeekCounts, toBrazilDay, weekIndexOf, type GrantWeek } from '../../utils/grantWeeks';
@@ -444,6 +444,16 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
       if (truncated) {
         toast.warning(`Cronograma incompleto: ${allRows.length.toLocaleString('pt-BR')} de ${expectedTotal?.toLocaleString('pt-BR') ?? 'muitas'} visitas carregadas. Refine os filtros.`);
       }
+
+      // OS autorizada sem nenhuma visita não vem na view de visitas.
+      const loadedOrderIds = new Set(allRows.map(row => String(row.o_id || row.id)));
+      const authorizedRows = await dataService.getAuthorizedOrderRows({
+        ...orderFilters,
+        startDate,
+        endDate,
+        assetTagId: selectedSectors.length > 0 ? selectedSectors.map(String) : undefined,
+      });
+      allRows.push(...authorizedRows.filter(row => !loadedOrderIds.has(String(row.o_id))));
 
       const selectedMaintenancePlanIds = Array.isArray(maintenancePlanId)
         ? maintenancePlanId.filter(Boolean)
@@ -1033,12 +1043,15 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
       const authorizationWeek = hasAuthorizationMarker(bar) && bar.authorizedAt
         ? clampedWeekOf(bar.authorizedAt, weeks)
         : null;
+      // Só o selo: a faixa ocupada é a da autorização, não a da solicitação.
+      const anchorStart = authorizationWeek !== null && isStampOnly(bar) ? authorizationWeek : bar.startWeek;
+      const anchorEnd = authorizationWeek !== null && isStampOnly(bar) ? authorizationWeek : bar.endWeek;
       const timelineStartWeek = authorizationWeek === null
         ? bar.startWeek
-        : Math.max(0, Math.min(bar.startWeek, authorizationWeek) - 1);
+        : Math.max(0, Math.min(anchorStart, authorizationWeek) - 1);
       const timelineEndWeek = authorizationWeek === null
         ? bar.endWeek
-        : Math.min(totalWeeks - 1, Math.max(bar.endWeek, authorizationWeek) + 1);
+        : Math.min(totalWeeks - 1, Math.max(anchorEnd, authorizationWeek) + 1);
       return {
         bar,
         authorizationWeek,
@@ -1108,8 +1121,9 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
               const markerCenter = hasMarker ? (authorizationWeek - startWeek) * WEEK_WIDTH + WEEK_WIDTH / 2 : 0;
               // Trecho tracejado liga o selo de autorização à cápsula quando caem em semanas diferentes.
               const capsuleTop = 8;
-              const authBeforeStart = hasMarker && markerCenter < timelineOffset;
-              const authAfterEnd = hasMarker && markerCenter > timelineOffset + barWidth;
+              const stampOnly = hasMarker && isStampOnly(bar);
+              const authBeforeStart = hasMarker && !stampOnly && markerCenter < timelineOffset;
+              const authAfterEnd = hasMarker && !stampOnly && markerCenter > timelineOffset + barWidth;
               const authOutsideBar = authBeforeStart || authAfterEnd;
               // Sem visita o selo traz data e hora; nas demais, só o dia.
               const showStamp = bar.visitsCount === 0;
@@ -1154,16 +1168,17 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
                   )}
                   {hasMarker && (
                     <span
+                      data-os-capsule={stampOnly ? '' : undefined}
                       title={`Autorizada em ${bar.authorizedAt ? formatGrantDate(bar.authorizedAt) : 'data não informada'}`}
                       aria-label={showStamp ? `Autorizada em ${authLabel}` : `Autorizada no dia ${authLabel}`}
                       className={`absolute z-30 inline-flex h-4 ${markerShift} -translate-y-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border border-sky-300 bg-white px-1 text-[9px] font-bold leading-none text-sky-700 shadow-sm dark:border-sky-500/40 dark:bg-slate-900 dark:text-sky-300`}
-                      style={{ left: markerCenter, top: authOutsideBar ? capsuleTop + 14 : capsuleTop - 1 }}
+                      style={{ left: markerCenter, top: stampOnly || authOutsideBar ? capsuleTop + 14 : capsuleTop - 1 }}
                     >
                       <span className="material-symbols-outlined text-[11px] leading-none">verified</span>
                       <span>{authLabel}</span>
                     </span>
                   )}
-                  <div
+                  {!stampOnly && <div
                     data-os-capsule=""
                     className="absolute left-0"
                     style={{ left: timelineOffset, top: capsuleTop, width: barWidth }}
@@ -1187,7 +1202,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
                         <span className="material-symbols-outlined text-[13px] leading-none">chevron_right</span>
                       </span>
                     )}
-                  </div>
+                  </div>}
                 </div>
               );
             })}
