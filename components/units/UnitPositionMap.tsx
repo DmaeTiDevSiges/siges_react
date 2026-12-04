@@ -142,7 +142,15 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
 
     return (
         <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Localização</label>
+            <div className="flex items-center justify-between gap-2">
+                <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Localização</label>
+                {!value && (
+                    <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-8 inline-flex items-center gap-1 px-2 rounded-lg text-xs font-bold text-primary active:scale-95 transition-all">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{expanded ? 'expand_less' : 'map'}</span>
+                        {expanded ? 'Recolher mapa' : 'Marcar no mapa'}
+                    </button>
+                )}
+            </div>
             {isOpen && (
                 <>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Toque no mapa ou arraste o marcador para ajustar</p>
@@ -164,12 +172,6 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
             </div>
             {notice && <p role="alert" className="text-xs font-medium text-amber-600 dark:text-amber-400">{notice}</p>}
             <div className="flex gap-2">
-                {!value && (
-                    <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className={`${actionClass} text-slate-600 dark:text-slate-300`}>
-                        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{expanded ? 'expand_less' : 'map'}</span>
-                        {expanded ? 'Recolher mapa' : 'Marcar no mapa'}
-                    </button>
-                )}
                 <button type="button" onClick={useMyLocation} disabled={locating} className={`${actionClass} text-primary`}>
                     <span aria-hidden="true" className="material-symbols-outlined text-[18px]">my_location</span>
                     {locating ? 'Obtendo...' : 'Usar minha localização'}

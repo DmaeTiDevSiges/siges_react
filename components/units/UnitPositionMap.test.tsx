@@ -109,6 +109,12 @@ describe('UnitPositionMap', () => {
         expect(screen.getByRole('button', { name: /marcar no mapa/i })).toHaveAttribute('aria-expanded', 'false');
     });
 
+    it('a opção de abrir o mapa fica ao lado do título', () => {
+        render(<UnitPositionMap value={null} fallbackCenter={null} onChange={jest.fn()} />);
+        const toggle = screen.getByRole('button', { name: /marcar no mapa/i });
+        expect(toggle.parentElement).toContainElement(screen.getByText('Localização'));
+    });
+
     it('chegando a localização o mapa abre; removendo, recolhe', () => {
         const onChange = jest.fn();
         const at = (value: any) => <UnitPositionMap value={value} fallbackCenter={null} onChange={onChange} />;
