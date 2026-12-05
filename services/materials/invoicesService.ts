@@ -9,7 +9,9 @@ import { uploadFile } from '../media/r2Service';
 import type { LaunchOrigin, MaterialInvoice, MaterialInvoiceInput, MaterialInvoiceItem, StockPending, StockStatementEntry } from '../../types';
 
 const OPENING_LABEL = 'Saldo inicial';
-const invoiceLabel = (invoice: any): string => (invoice?.is_opening ? OPENING_LABEL : invoice?.number || '');
+const invoiceLabel = (invoice: any): string => (invoice?.is_opening ? OPENING_LABEL : invoice?.number === 'AJUSTE' ? 'Ajuste' : invoice?.number || '');
+/** Nota de ajuste é interna: o link só existe para nota de verdade. */
+const invoiceLinkId = (invoice: any): string | undefined => (invoice?.id != null && !invoice.is_adjustment ? String(invoice.id) : undefined);
 
 const fail = (error: { code?: string; message?: string }): never => {
     if (error.code === '23505') throw new Error('Esta nota fiscal já foi registrada para o fornecedor.');
@@ -23,6 +25,7 @@ const mapItem = (row: any): MaterialInvoiceItem => ({
     quantity: Number(row.quantity),
     unitPrice: Number(row.unit_price),
     balance: Number(row.balance),
+    isAdjusted: !!row.adjustments?.length,
 });
 
 const isSuperAdmin = (user: any): boolean => !!(user?.isAdminSuper ?? user?.is_admin_super);
@@ -45,7 +48,8 @@ export const invoicesService = {
     async getMaterialInvoices(): Promise<MaterialInvoice[]> {
         const { data, error } = await supabase
             .from('materials_invoices')
-            .select('*, supplier:materials_suppliers(name), warehouse:warehouses(description), items:materials_invoices_items(*, material:materials(description))')
+            .select('*, supplier:materials_suppliers(name), warehouse:warehouses(description), items:materials_invoices_items(*, material:materials(description), adjustments:materials_adjustments_lots(adjustment_id))')
+            .eq('is_adjustment', false)
             .order('issued_at', { ascending: false })
             .order('id', { ascending: false });
         if (error) throw error;
@@ -114,7 +118,7 @@ export const invoicesService = {
     async getMaterialLots(materialId: string): Promise<MaterialInvoiceItem[]> {
         const { data, error } = await supabase
             .from('materials_invoices_items')
-            .select('*, invoice:materials_invoices!inner(id, number, issued_at, is_opening, status, warehouse_id, supplier:materials_suppliers(name), warehouse:warehouses(description))')
+            .select('*, invoice:materials_invoices!inner(id, number, issued_at, is_opening, is_adjustment, status, warehouse_id, supplier:materials_suppliers(name), warehouse:warehouses(description))')
             .eq('material_id', parseInt(materialId))
             .eq('invoice.status', 'finalized')
             .gt('balance', 0);
@@ -129,7 +133,7 @@ export const invoicesService = {
                 issuedAt: row.invoice?.issued_at,
                 warehouseName: row.invoice?.warehouse?.description || '',
                 warehouseId: String(row.invoice?.warehouse_id ?? ''),
-                invoiceId: row.invoice?.id != null ? String(row.invoice.id) : undefined,
+                invoiceId: invoiceLinkId(row.invoice),
             }));
     },
 
@@ -139,9 +143,9 @@ export const invoicesService = {
         const [entries, uses] = await Promise.all([
             supabase.from('materials_invoices_items')
                 .select('quantity, unit_price, invoice:materials_invoices!inner(id, number, issued_at, is_opening, status, warehouse_id)')
-                .eq('material_id', id).eq('invoice.status', 'finalized'),
+                .eq('material_id', id).eq('invoice.status', 'finalized').eq('invoice.is_adjustment', false),
             supabase.from('orders_visits_assets_materials_lots')
-                .select('quantity, unit_price, created_at, item:materials_invoices_items!inner(material_id, invoice:materials_invoices(id, number, is_opening, warehouse_id)), launch:orders_visits_assets_materials(ov_id, ova_id)')
+                .select('quantity, unit_price, created_at, item:materials_invoices_items!inner(material_id, invoice:materials_invoices(id, number, is_opening, is_adjustment, warehouse_id)), launch:orders_visits_assets_materials(ov_id, ova_id)')
                 .eq('item.material_id', id),
         ]);
         if (entries.error) throw entries.error;
@@ -167,7 +171,7 @@ export const invoicesService = {
             ...(uses.data || []).map((u: any) => ({
                 date: u.created_at,
                 warehouseId: String(u.item?.invoice?.warehouse_id ?? ''),
-                invoiceId: u.item?.invoice?.id != null ? String(u.item.invoice.id) : undefined,
+                invoiceId: invoiceLinkId(u.item?.invoice),
                 kind: 'use' as const,
                 quantity: Number(u.quantity),
                 unitPrice: Number(u.unit_price),

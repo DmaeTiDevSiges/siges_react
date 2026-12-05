@@ -2564,6 +2564,8 @@ export interface MaterialInvoiceItem {
   unitPrice: number;
   /** Saldo ainda não consumido. */
   balance?: number;
+  /** Item que sofreu ajuste de inventário. */
+  isAdjusted?: boolean;
   invoiceNumber?: string;
   supplierName?: string;
   issuedAt?: string;
@@ -2601,6 +2603,19 @@ export interface MaterialInvoiceInput {
   items: MaterialInvoiceItem[];
 }
 
+export type AdjustmentReason = 'loss' | 'breakage' | 'count' | 'typo' | 'supplier_return' | 'other';
+
+export interface AdjustmentInput {
+  type: 'out' | 'in' | 'price';
+  warehouseId: string;
+  materialId: string;
+  quantity?: number;
+  unitPrice?: number;
+  invoiceItemId?: string;
+  reason: AdjustmentReason;
+  justification: string;
+}
+
 export interface StockStatementEntry {
   warehouseId?: string;
   /** Nota de origem, para abrir os detalhes. */
@@ -2610,7 +2625,13 @@ export interface StockStatementEntry {
   visitMask?: string;
   assetCode?: string;
   date: string;
-  kind: 'entry' | 'use';
+  kind: 'entry' | 'use' | 'adjust_in' | 'adjust_out' | 'price';
+  /** Ajustes: identificação, motivo, justificativa, autor e preço anterior. */
+  id?: string;
+  reason?: AdjustmentReason;
+  justification?: string;
+  userName?: string;
+  oldPrice?: number;
   quantity: number;
   unitPrice: number;
   invoiceNumber: string;

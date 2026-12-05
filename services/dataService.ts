@@ -6,6 +6,7 @@ import { warehouseService } from './materials/warehouseService';
 import { purchasesService } from './materials/purchasesService';
 import { invoicesService } from './materials/invoicesService';
 import { suppliersService } from './materials/suppliersService';
+import { adjustmentsService } from './materials/adjustmentsService';
 import { materialsImportService } from './materials/materialsImportService';
 import type {
     MaterialsImportProgress,
@@ -1683,6 +1684,8 @@ export const dataService = {
     saveSupplier: (...args: Parameters<typeof suppliersService.saveSupplier>): ReturnType<typeof suppliersService.saveSupplier> => suppliersService.saveSupplier(...args),
     deleteSupplier: (...args: Parameters<typeof suppliersService.deleteSupplier>): ReturnType<typeof suppliersService.deleteSupplier> => suppliersService.deleteSupplier(...args),
     getPurchaseFlow: (...args: Parameters<typeof invoicesService.getPurchaseFlow>): ReturnType<typeof invoicesService.getPurchaseFlow> => invoicesService.getPurchaseFlow(...args),
+    adjustMaterialStock: (...args: Parameters<typeof adjustmentsService.adjustMaterialStock>): ReturnType<typeof adjustmentsService.adjustMaterialStock> => adjustmentsService.adjustMaterialStock(...args),
+    getMaterialAdjustments: (...args: Parameters<typeof adjustmentsService.getMaterialAdjustments>): ReturnType<typeof adjustmentsService.getMaterialAdjustments> => adjustmentsService.getMaterialAdjustments(...args),
     getMyPurchaseFlow: (...args: Parameters<typeof invoicesService.getMyPurchaseFlow>): ReturnType<typeof invoicesService.getMyPurchaseFlow> => invoicesService.getMyPurchaseFlow(...args),
     getMaterialInvoices: (...args: Parameters<typeof invoicesService.getMaterialInvoices>): ReturnType<typeof invoicesService.getMaterialInvoices> => invoicesService.getMaterialInvoices(...args),
     saveMaterialInvoice: (...args: Parameters<typeof invoicesService.saveMaterialInvoice>): ReturnType<typeof invoicesService.saveMaterialInvoice> => invoicesService.saveMaterialInvoice(...args),

@@ -7,7 +7,8 @@ import { Modal } from '../../../../components/ui/Modal';
 import { Loading } from '../../../../components/ui/Loading';
 import { formatDateInBrazil } from '../../../../utils/formatters';
 import { invoiceTitle } from '../../../../utils/launchOrigins';
-import { buildLedger } from '../../../../utils/materialLedger';
+import { buildLedger, type LedgerRow } from '../../../../utils/materialLedger';
+import { ADJUSTMENT_REASONS } from '../../../../utils/adjustmentLabels';
 import type { Material, MaterialInvoice } from '../../../../types';
 import { brl, qty } from './format';
 
@@ -30,16 +31,39 @@ const Tile: React.FC<{ label: string; value: string; tone?: string }> = ({ label
     </div>
 );
 
+const AdjustmentRow: React.FC<{ row: LedgerRow; link: (number: string, id: string | undefined, className: string) => React.ReactNode }> = ({ row, link }) => {
+    const isPrice = row.kind === 'price';
+    const sign = row.kind === 'adjust_in' ? '+' : '−';
+    return (
+        <div data-testid="material-statement" className={`${columns} py-2.5`}>
+            <div className="tabular-nums">
+                <p className="text-xs text-slate-500">{formatDateInBrazil(row.date, 'date', 'pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}</p>
+                <p className="text-xs font-bold text-amber-600">{isPrice ? 'Preço' : 'Ajuste'}</p>
+            </div>
+            <div className="min-w-0 text-[11px] text-slate-500">
+                {row.invoiceNumber && <p>{link(row.invoiceNumber, row.invoiceId, 'font-bold')}</p>}
+                {isPrice && <p className="font-bold text-slate-700 dark:text-slate-200">{brl(row.oldPrice || 0)} → {brl(row.unitPrice)}</p>}
+                {row.kind === 'adjust_in' && <p>Vlr unit: {brl(row.unitPrice)}</p>}
+                <p className="font-bold text-slate-700 dark:text-slate-200">{row.reason ? ADJUSTMENT_REASONS[row.reason] : 'Ajuste'}</p>
+                <p className="break-words">{row.justification}{row.userName && ` · ${row.userName}`}</p>
+            </div>
+            <span className="text-right text-sm font-black tabular-nums text-amber-600">{isPrice ? '—' : `${sign}${qty(row.quantity)}`}</span>
+            <span className="text-right text-sm font-bold text-slate-900 dark:text-white tabular-nums">{qty(row.balance)}</span>
+        </div>
+    );
+};
+
 /** Extrato do material em um almoxarifado: resumo, saldo por nota e movimentos. */
 export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, onClose, onOpenVisitAsset }) => {
     const lots = useQuery({ queryKey: ['materialLots', material.id], queryFn: () => dataService.getMaterialLots(material.id) });
     const statement = useQuery({ queryKey: ['materialStatement', material.id], queryFn: () => dataService.getMaterialStatement(material.id) });
     const ofWarehouse = <T extends { warehouseId?: string }>(list?: T[]) => (list || []).filter(e => e.warehouseId === warehouse.id);
+    const adjustments = useQuery({ queryKey: ['materialAdjustments', material.id], queryFn: () => dataService.getMaterialAdjustments(material.id) });
     const balances = ofWarehouse(lots.data);
-    const ledger = buildLedger(ofWarehouse(statement.data));
+    const ledger = buildLedger([...ofWarehouse(statement.data), ...ofWarehouse(adjustments.data)]);
     const stockValue = balances.reduce((sum, l) => sum + (l.balance || 0) * l.unitPrice, 0);
-    const loading = lots.isLoading || statement.isLoading;
-    const failed = lots.isError || statement.isError;
+    const loading = lots.isLoading || statement.isLoading || adjustments.isLoading;
+    const failed = lots.isError || statement.isError || adjustments.isError;
     const [openInvoice, setOpenInvoice] = useState<MaterialInvoice | null>(null);
 
     const showInvoice = async (invoiceId: string) => {
@@ -76,9 +100,10 @@ export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, o
 
                 {!loading && !failed && (
                     <>
-                        <div data-testid="statement-summary" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div data-testid="statement-summary" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                             <Tile label="Entradas" value={qty(ledger.entries)} tone="text-emerald-600" />
                             <Tile label="Saídas" value={qty(ledger.uses)} tone="text-indigo-600" />
+                            <Tile label="Ajustes" value={`${ledger.adjustments > 0 ? '+' : ledger.adjustments < 0 ? '−' : ''}${qty(Math.abs(ledger.adjustments))}`} tone="text-amber-600" />
                             <Tile label="Saldo atual" value={qty(warehouse.quantity)} tone="text-primary" />
                             <Tile label="Valor em estoque" value={brl(stockValue)} />
                         </div>
@@ -114,6 +139,7 @@ export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, o
                                     </div>
                                     <div className="divide-y divide-slate-100 dark:divide-slate-800">
                                         {ledger.rows.map((e, i) => {
+                                            if (e.kind !== 'entry' && e.kind !== 'use') return <AdjustmentRow key={i} row={e} link={invoiceLink} />;
                                             const isEntry = e.kind === 'entry';
                                             return (
                                                 <div key={i} data-testid="material-statement" className={`${columns} py-2.5`}>

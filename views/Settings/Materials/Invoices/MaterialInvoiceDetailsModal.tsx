@@ -57,6 +57,7 @@ export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose,
                         <div key={i.id || i.materialId} data-testid="invoice-item" className="flex items-center justify-between gap-3 rounded-xl p-3 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark">
                             <div className="min-w-0">
                                 <p className="text-sm font-bold text-slate-900 dark:text-white">{i.materialDescription}</p>
+                                {i.isAdjusted && <p className="text-[11px] font-bold uppercase text-amber-600">Ajustado</p>}
                                 <p className="text-xs text-slate-500">
                                     {qty(i.quantity)} × {brl(i.unitPrice)}
                                     {invoice.status === 'finalized' && i.balance !== undefined && ` · saldo ${qty(i.balance)}`}

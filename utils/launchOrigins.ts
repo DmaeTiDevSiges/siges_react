@@ -23,7 +23,7 @@ export const groupOrigins = (origins: LaunchOrigin[]): OriginGroup[] => {
     return groups;
 };
 
-export const invoiceTitle = (invoiceNumber: string): string => (invoiceNumber === 'Saldo inicial' ? invoiceNumber : `NF ${invoiceNumber}`);
+export const invoiceTitle = (invoiceNumber: string): string => (invoiceNumber === 'Saldo inicial' || invoiceNumber === 'Ajuste' ? invoiceNumber : `NF ${invoiceNumber}`);
 
 /**
  * Relatório de visita: acrescenta a cada material as linhas "Fornecedor · NF".

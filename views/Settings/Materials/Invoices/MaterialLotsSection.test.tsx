@@ -14,7 +14,7 @@ jest.mock('../../../../services/dataService', () => ({
         getMyPurchaseFlow: jest.fn(), getMaterialLots: jest.fn(), getMaterialStatement: jest.fn(),
         getWarehouseMaterials: jest.fn(), getMaterialsStatuses: jest.fn(), getWarehouses: jest.fn(),
         updateWarehouseMaterial: jest.fn(), createWarehouseMaterial: jest.fn(), getStockPendings: jest.fn(),
-        getOrderVisitAssetsMaterialsByVisit: jest.fn(), getLaunchOrigins: jest.fn(), getMaterialInvoices: jest.fn(),
+        getOrderVisitAssetsMaterialsByVisit: jest.fn(), getLaunchOrigins: jest.fn(), getMaterialInvoices: jest.fn(), getMaterialAdjustments: jest.fn(), adjustMaterialStock: jest.fn(),
     },
 }));
 jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
@@ -46,9 +46,16 @@ beforeEach(() => {
         { date: '2026-11-30', kind: 'entry', warehouseId: '9', quantity: 4, unitPrice: 1, invoiceNumber: '999' },
     ]);
     svc.updateWarehouseMaterial.mockResolvedValue(undefined);
+    svc.getMaterialAdjustments.mockResolvedValue([]);
 });
 
 describe('estoque por nota no material', () => {
+    it('material controlado oferece o ajuste no cartão do almoxarifado', async () => {
+        details();
+        await userEvent.click(await screen.findByRole('button', { name: 'Ajustar estoque de Central' }, { timeout: 8000 }));
+        expect(await screen.findByTestId('adjust-preview')).toBeInTheDocument();
+    });
+
     it('o extrato só aparece pelo botão do almoxarifado', async () => {
         details();
         await screen.findByRole('button', { name: 'Ver extrato de Central' }, { timeout: 8000 });

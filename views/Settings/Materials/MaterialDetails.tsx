@@ -12,6 +12,8 @@ import { toast } from 'sonner';
 import { MaterialPurchasesTab } from './MaterialPurchasesTab';
 import { MaterialStockControl } from './Invoices/MaterialStockControl';
 import { MaterialStatementModal } from './Invoices/MaterialStatementModal';
+import { MaterialAdjustModal } from './Invoices/MaterialAdjustModal';
+import { useQueryClient } from '@tanstack/react-query';
 import { MaterialPurchaseFormModal } from './MaterialPurchaseFormModal';
 
 interface MaterialDetailsProps {
@@ -34,6 +36,29 @@ interface WarehouseStock {
     cost_avg: number;
 }
 
+
+const AdjustButton: React.FC<{ warehouse: string; onClick(): void }> = ({ warehouse, onClick }) => (
+    <button type="button" onClick={onClick} title="Ajustar estoque" aria-label={`Ajustar estoque de ${warehouse}`}
+        className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500 hover:text-primary transition-colors">
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+    </button>
+);
+
+// Separado: o useQueryClient só é preciso quando a janela abre.
+const AdjustDialog: React.FC<{ material: Material; stock: WarehouseStock; onClose(): void; onSaved(): void }> = ({ material, stock, onClose, onSaved }) => {
+    const queryClient = useQueryClient();
+    return (
+        <MaterialAdjustModal
+            material={material}
+            warehouse={{ id: String(stock.warehouse_id), description: stock.warehouse_description, quantity: stock.quantity }}
+            onClose={onClose}
+            onSaved={() => {
+                ['materialLots', 'materialStatement', 'materialAdjustments'].forEach(key => queryClient.invalidateQueries({ queryKey: [key, material.id] }));
+                onSaved();
+            }}
+        />
+    );
+};
 
 export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
     material,
@@ -74,6 +99,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
     // Material com entrada por nota: o saldo só muda por nota ou consumo.
     const [isControlled, setIsControlled] = useState(false);
     const [statementStock, setStatementStock] = useState<WarehouseStock | null>(null);
+    const [adjustStock, setAdjustStock] = useState<WarehouseStock | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
     const canEditDelete = canEdit('materials_create_edit_delete') || canDelete('materials_create_edit_delete');
@@ -301,6 +327,9 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                                     
                                     {/* Ícones (ocupam as duas linhas verticalmente) */}
                                     <div className="row-span-2 pl-3 ml-2 border-l border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1 h-full">
+                                        {isControlled && canCreate('materials_adjustments') && (
+                                            <AdjustButton warehouse={s.warehouse_description} onClick={() => setAdjustStock(s)} />
+                                        )}
                                         {isControlled && (
                                             <button
                                                 type="button"
@@ -441,6 +470,15 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     </div>
                 )}
             </Modal>
+
+            {adjustStock && (
+                <AdjustDialog
+                    material={material}
+                    stock={adjustStock}
+                    onClose={() => setAdjustStock(null)}
+                    onSaved={() => { setAdjustStock(null); onUpdate?.(material); loadStocks(); }}
+                />
+            )}
 
             {statementStock && (
                 <MaterialStatementModal
