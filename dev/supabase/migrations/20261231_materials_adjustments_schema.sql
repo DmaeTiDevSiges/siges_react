@@ -67,8 +67,10 @@ ALTER TABLE public.materials_adjustments_lots ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.materials_adjustments, public.materials_adjustments_lots FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.materials_adjustments, public.materials_adjustments_lots TO authenticated;
 DROP POLICY IF EXISTS "Adjustments: view" ON public.materials_adjustments;
+-- Quem vê as notas precisa ver os ajustes: sem eles o saldo do extrato não fecha.
 CREATE POLICY "Adjustments: view" ON public.materials_adjustments FOR SELECT TO authenticated
-    USING (public.fc_materials_adjustments_can(provider_company_id, 'view'));
+    USING (public.fc_materials_adjustments_can(provider_company_id, 'view')
+           OR public.fc_materials_invoices_can(provider_company_id, 'view'));
 DROP POLICY IF EXISTS "Adjustment lots: view" ON public.materials_adjustments_lots;
 CREATE POLICY "Adjustment lots: view" ON public.materials_adjustments_lots FOR SELECT TO authenticated
     USING (EXISTS (SELECT 1 FROM public.materials_adjustments a WHERE a.id = adjustment_id));

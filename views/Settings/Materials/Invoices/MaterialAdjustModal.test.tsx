@@ -78,6 +78,19 @@ describe('ajuste de inventário', () => {
         expect(screen.getByLabelText('Valor unitário *')).toHaveValue('55,90');
     });
 
+    it('entrada sem nota sugere o preço do catálogo e não aceita zero', async () => {
+        await abrir();
+        await userEvent.click(screen.getByRole('radio', { name: 'Entrada' }));
+        const preco = screen.getByLabelText('Valor unitário *');
+        expect(preco).toHaveValue('55,90');
+        await userEvent.clear(preco);
+        await userEvent.type(screen.getByLabelText('Quantidade *'), '100');
+        await preencherMotivo();
+        await ajustar();
+        expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/valor unitário maior que zero/i));
+        expect(screen.queryByRole('button', { name: 'Confirmar ajuste' })).not.toBeInTheDocument();
+    });
+
     it('correção de preço exige nota e preço diferente, e não pede quantidade', async () => {
         await abrir();
         await userEvent.click(screen.getByRole('radio', { name: 'Correção de preço' }));

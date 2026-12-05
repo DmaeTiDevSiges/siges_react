@@ -87,3 +87,28 @@ describe('invoicesService.getMaterialStatement', () => {
         expect(use).toMatchObject({ ovaId: '900', visitMask: '2345.1.2026.03', assetCode: 'BB-01', assetDescription: 'Bomba', warehouseId: '2' });
     });
 });
+
+describe('invoicesService — notas depois de ajustes', () => {
+    const chain = (data: unknown) => {
+        const q: any = { then: (ok: any) => Promise.resolve({ data, error: null }).then(ok) };
+        for (const n of ['select', 'eq', 'in', 'order']) q[n] = jest.fn(() => q);
+        return q;
+    };
+
+    it('lote criado a partir do saldo inicial aparece como "Saldo inicial", não como "NF" vazia', async () => {
+        mockFrom.mockReset();
+        mockFrom.mockReturnValue(chain([{ ovam_id: 4, quantity: 1, unit_price: 5, item: { invoice: { number: 'SALDO INICIAL', is_opening: false, supplier: null } } }]));
+        const [origin] = await invoicesService.getLaunchOrigins(['4']);
+        expect(origin.invoiceNumber).toBe('Saldo inicial');
+    });
+
+    it('saldo movido por correção de preço não conta como usado na nota de origem', async () => {
+        mockFrom.mockReset();
+        const invoices = [{ id: 1, provider_company_id: 7, supplier_id: 3, number: '123', series: '', issued_at: '2026-12-01', warehouse_id: 2, status: 'finalized',
+            items: [{ id: 10, material_id: 8, quantity: 10, unit_price: 50, balance: 0, replaced_by_item_id: 20 }] }];
+        const adjusted = [{ id: 20, balance: 0, replaced_by_item_id: 30 }, { id: 30, balance: 8, replaced_by_item_id: null }];
+        mockFrom.mockImplementation((t: string) => chain(t === 'materials_invoices' ? invoices : adjusted));
+        const [invoice] = await invoicesService.getMaterialInvoices();
+        expect(invoice.items[0]).toMatchObject({ balance: 8, isAdjusted: true });
+    });
+});

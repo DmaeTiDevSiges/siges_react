@@ -88,12 +88,22 @@ BEGIN
     PERFORM 1 FROM public.orders_visits_assets_materials WHERE id = v_l3 AND stock_pending_qty = 0;
     IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: pendência não atendida'; END IF;
 
+    -- Correção de preço de saldo inicial mantém a identificação.
+    INSERT INTO public.materials (id, code, description, provider_company_id) VALUES (v_mat + 3, 'TST-AJ5', 'Com saldo antigo', v_emp);
+    INSERT INTO public.warehouses_materials (warehouse_id, material_id, quantity, cost_avg) VALUES (v_wh, v_mat + 3, 4, 30);
+    SELECT i.id INTO v_novo FROM public.materials_invoices_items i WHERE i.material_id = v_mat + 3;
+    PERFORM public.fn_material_adjust(v_base || jsonb_build_object('type', 'price', 'unit_price', 35, 'invoice_item_id', v_novo, 'material_id', v_mat + 3));
+    PERFORM 1 FROM public.materials_invoices_items i JOIN public.materials_invoices n ON n.id = i.invoice_id
+      WHERE i.material_id = v_mat + 3 AND i.balance = 4 AND n.is_adjustment AND n.number = 'SALDO INICIAL';
+    IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: saldo inicial corrigido perdeu a identificação'; END IF;
+
     -- Recusas.
     FOR r IN SELECT * FROM (VALUES
         (v_base || '{"type":"out","quantity":1,"justification":"  "}'),
         (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 1)),
         (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 2)),
-        (v_base || '{"type":"price","unit_price":1}')) t(j) LOOP
+        (v_base || '{"type":"price","unit_price":1}'),
+        (v_base || '{"type":"in","quantity":1,"unit_price":0}')) t(j) LOOP
         v_negado := false;
         BEGIN PERFORM public.fn_material_adjust(r.j); EXCEPTION WHEN raise_exception THEN v_negado := true; END;
         IF NOT v_negado THEN RAISE EXCEPTION 'TESTE falhou: aceitou %', r.j; END IF;

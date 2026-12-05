@@ -70,8 +70,10 @@ ALTER TABLE public.materials_adjustments_lots ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.materials_adjustments, public.materials_adjustments_lots FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.materials_adjustments, public.materials_adjustments_lots TO authenticated;
 DROP POLICY IF EXISTS "Adjustments: view" ON public.materials_adjustments;
+-- Quem vê as notas precisa ver os ajustes: sem eles o saldo do extrato não fecha.
 CREATE POLICY "Adjustments: view" ON public.materials_adjustments FOR SELECT TO authenticated
-    USING (public.fc_materials_adjustments_can(provider_company_id, 'view'));
+    USING (public.fc_materials_adjustments_can(provider_company_id, 'view')
+           OR public.fc_materials_invoices_can(provider_company_id, 'view'));
 DROP POLICY IF EXISTS "Adjustment lots: view" ON public.materials_adjustments_lots;
 CREATE POLICY "Adjustment lots: view" ON public.materials_adjustments_lots FOR SELECT TO authenticated
     USING (EXISTS (SELECT 1 FROM public.materials_adjustments a WHERE a.id = adjustment_id));
@@ -300,13 +302,14 @@ BEGIN
     IF v_type = 'price' THEN
         IF v_item IS NULL THEN RAISE EXCEPTION 'Escolha uma nota com saldo para corrigir o preço.'; END IF;
         IF v_src.balance <= 0 THEN RAISE EXCEPTION 'Escolha uma nota com saldo para corrigir o preço.'; END IF;
-        IF v_price IS NULL OR v_price < 0 OR round(v_price, 4) = v_old_price THEN
+        IF v_price IS NULL OR v_price <= 0 OR round(v_price, 4) = v_old_price THEN
             RAISE EXCEPTION 'Informe um preço novo, diferente do atual.';
         END IF;
         v_quantity := v_src.balance;
     ELSE
         IF COALESCE(v_quantity, 0) <= 0 THEN RAISE EXCEPTION 'Informe uma quantidade maior que zero.'; END IF;
-        IF v_type = 'in' AND COALESCE(v_price, -1) < 0 THEN RAISE EXCEPTION 'Informe o valor unitário da entrada.'; END IF;
+        -- Lote a zero cobraria R$ 0 nas visitas.
+        IF v_type = 'in' AND COALESCE(v_price, 0) <= 0 THEN RAISE EXCEPTION 'Informe um valor unitário maior que zero.'; END IF;
     END IF;
 
     INSERT INTO public.materials_adjustments
@@ -350,7 +353,10 @@ BEGIN
     ELSE
         INSERT INTO public.materials_invoices
             (provider_company_id, supplier_id, number, series, issued_at, warehouse_id, status, is_adjustment, finalized_at, finalized_user_id, created_user_id)
-        VALUES (v_company, v_src.supplier_id, v_src.number, v_src.series, v_src.issued_at, v_warehouse, 'finalized', true, v_now, v_user, v_user)
+        -- Saldo inicial não tem número: sem a marca, a origem apareceria como "NF" vazia.
+        VALUES (v_company, v_src.supplier_id,
+                CASE WHEN v_src.number IS NULL THEN 'SALDO INICIAL' ELSE v_src.number END,
+                v_src.series, v_src.issued_at, v_warehouse, 'finalized', true, v_now, v_user, v_user)
         RETURNING id INTO v_invoice;
         -- Mesmo lugar da origem na fila PEPS.
         INSERT INTO public.materials_invoices_items (invoice_id, material_id, quantity, unit_price, balance, fifo_opening, fifo_date, fifo_id)
@@ -532,12 +538,22 @@ BEGIN
     PERFORM 1 FROM public.orders_visits_assets_materials WHERE id = v_l3 AND stock_pending_qty = 0;
     IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: pendência não atendida'; END IF;
 
+    -- Correção de preço de saldo inicial mantém a identificação.
+    INSERT INTO public.materials (id, code, description, provider_company_id) VALUES (v_mat + 3, 'TST-AJ5', 'Com saldo antigo', v_emp);
+    INSERT INTO public.warehouses_materials (warehouse_id, material_id, quantity, cost_avg) VALUES (v_wh, v_mat + 3, 4, 30);
+    SELECT i.id INTO v_novo FROM public.materials_invoices_items i WHERE i.material_id = v_mat + 3;
+    PERFORM public.fn_material_adjust(v_base || jsonb_build_object('type', 'price', 'unit_price', 35, 'invoice_item_id', v_novo, 'material_id', v_mat + 3));
+    PERFORM 1 FROM public.materials_invoices_items i JOIN public.materials_invoices n ON n.id = i.invoice_id
+      WHERE i.material_id = v_mat + 3 AND i.balance = 4 AND n.is_adjustment AND n.number = 'SALDO INICIAL';
+    IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: saldo inicial corrigido perdeu a identificação'; END IF;
+
     -- Recusas.
     FOR r IN SELECT * FROM (VALUES
         (v_base || '{"type":"out","quantity":1,"justification":"  "}'),
         (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 1)),
         (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 2)),
-        (v_base || '{"type":"price","unit_price":1}')) t(j) LOOP
+        (v_base || '{"type":"price","unit_price":1}'),
+        (v_base || '{"type":"in","quantity":1,"unit_price":0}')) t(j) LOOP
         v_negado := false;
         BEGIN PERFORM public.fn_material_adjust(r.j); EXCEPTION WHEN raise_exception THEN v_negado := true; END;
         IF NOT v_negado THEN RAISE EXCEPTION 'TESTE falhou: aceitou %', r.j; END IF;

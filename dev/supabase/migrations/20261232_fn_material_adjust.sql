@@ -61,13 +61,14 @@ BEGIN
     IF v_type = 'price' THEN
         IF v_item IS NULL THEN RAISE EXCEPTION 'Escolha uma nota com saldo para corrigir o preço.'; END IF;
         IF v_src.balance <= 0 THEN RAISE EXCEPTION 'Escolha uma nota com saldo para corrigir o preço.'; END IF;
-        IF v_price IS NULL OR v_price < 0 OR round(v_price, 4) = v_old_price THEN
+        IF v_price IS NULL OR v_price <= 0 OR round(v_price, 4) = v_old_price THEN
             RAISE EXCEPTION 'Informe um preço novo, diferente do atual.';
         END IF;
         v_quantity := v_src.balance;
     ELSE
         IF COALESCE(v_quantity, 0) <= 0 THEN RAISE EXCEPTION 'Informe uma quantidade maior que zero.'; END IF;
-        IF v_type = 'in' AND COALESCE(v_price, -1) < 0 THEN RAISE EXCEPTION 'Informe o valor unitário da entrada.'; END IF;
+        -- Lote a zero cobraria R$ 0 nas visitas.
+        IF v_type = 'in' AND COALESCE(v_price, 0) <= 0 THEN RAISE EXCEPTION 'Informe um valor unitário maior que zero.'; END IF;
     END IF;
 
     INSERT INTO public.materials_adjustments
@@ -111,7 +112,10 @@ BEGIN
     ELSE
         INSERT INTO public.materials_invoices
             (provider_company_id, supplier_id, number, series, issued_at, warehouse_id, status, is_adjustment, finalized_at, finalized_user_id, created_user_id)
-        VALUES (v_company, v_src.supplier_id, v_src.number, v_src.series, v_src.issued_at, v_warehouse, 'finalized', true, v_now, v_user, v_user)
+        -- Saldo inicial não tem número: sem a marca, a origem apareceria como "NF" vazia.
+        VALUES (v_company, v_src.supplier_id,
+                CASE WHEN v_src.number IS NULL THEN 'SALDO INICIAL' ELSE v_src.number END,
+                v_src.series, v_src.issued_at, v_warehouse, 'finalized', true, v_now, v_user, v_user)
         RETURNING id INTO v_invoice;
         -- Mesmo lugar da origem na fila PEPS.
         INSERT INTO public.materials_invoices_items (invoice_id, material_id, quantity, unit_price, balance, fifo_opening, fifo_date, fifo_id)

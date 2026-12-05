@@ -9,7 +9,7 @@ import { uploadFile } from '../media/r2Service';
 import type { LaunchOrigin, MaterialInvoice, MaterialInvoiceInput, MaterialInvoiceItem, StockPending, StockStatementEntry } from '../../types';
 
 const OPENING_LABEL = 'Saldo inicial';
-const invoiceLabel = (invoice: any): string => (invoice?.is_opening ? OPENING_LABEL : invoice?.number === 'AJUSTE' ? 'Ajuste' : invoice?.number || '');
+const invoiceLabel = (invoice: any): string => (invoice?.is_opening || invoice?.number === 'SALDO INICIAL' ? OPENING_LABEL : invoice?.number === 'AJUSTE' ? 'Ajuste' : invoice?.number || '');
 /** Nota de ajuste é interna: o link só existe para nota de verdade. */
 const invoiceLinkId = (invoice: any): string | undefined => (invoice?.id != null && !invoice.is_adjustment ? String(invoice.id) : undefined);
 
@@ -53,6 +53,28 @@ export const invoicesService = {
             .order('issued_at', { ascending: false })
             .order('id', { ascending: false });
         if (error) throw error;
+
+        // Correção de preço move o saldo para um lote de ajuste: ele continua em estoque e
+        // não pode aparecer como usado na nota de origem.
+        const items = (data || []).flatMap((row: any) => row.items || []);
+        const moved = new Map<string, any>();
+        if (items.some((i: any) => i.replaced_by_item_id)) {
+            const adjusted = await supabase
+                .from('materials_invoices_items')
+                .select('id, balance, replaced_by_item_id, invoice:materials_invoices!inner(is_adjustment)')
+                .in('material_id', Array.from(new Set(items.filter((i: any) => i.replaced_by_item_id).map((i: any) => i.material_id))))
+                .eq('invoice.is_adjustment', true);
+            if (adjusted.error) throw adjusted.error;
+            (adjusted.data || []).forEach((i: any) => moved.set(String(i.id), i));
+        }
+        const withMoved = (row: any): MaterialInvoiceItem => {
+            const item = mapItem(row);
+            if (!row.replaced_by_item_id) return item;
+            let last = moved.get(String(row.replaced_by_item_id));
+            while (last?.replaced_by_item_id) last = moved.get(String(last.replaced_by_item_id));
+            return { ...item, isAdjusted: true, balance: Math.min(item.quantity, (item.balance || 0) + Number(last?.balance || 0)) };
+        };
+
         return (data || []).map((row: any) => ({
             id: String(row.id),
             providerCompanyId: String(row.provider_company_id),
@@ -67,7 +89,7 @@ export const invoicesService = {
             status: row.status,
             filePath: row.file_path || undefined,
             fileName: row.file_name || undefined,
-            items: (row.items || []).map(mapItem),
+            items: (row.items || []).map(withMoved),
         }));
     },
 

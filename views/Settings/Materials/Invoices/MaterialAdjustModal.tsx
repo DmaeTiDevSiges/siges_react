@@ -50,13 +50,15 @@ export const MaterialAdjustModal: React.FC<Props> = ({ material, warehouse, onCl
     const chooseLot = (id: string) => {
         setItemId(id);
         const chosen = warehouseLots.find(l => l.id === id);
-        if (chosen && type !== 'out') setPrice(chosen.unitPrice);
+        if (type !== 'out') setPrice(chosen ? chosen.unitPrice : type === 'in' ? material.priceUnit || 0 : 0);
     };
 
     const problem = (): string | null => {
         if (type === 'price' && !lot) return 'Escolha a nota com saldo para corrigir o preço.';
         if (type === 'price' && price === lot?.unitPrice) return 'Informe um preço diferente do atual.';
         if (type !== 'price' && !(quantity > 0)) return 'Informe a quantidade.';
+        // Lote a zero cobraria R$ 0 nas visitas.
+        if (type !== 'out' && !(price > 0)) return 'Informe um valor unitário maior que zero.';
         if (type === 'out' && quantity > available) return `Saldo insuficiente: há ${qty(available)}.`;
         if (!reason || !justification.trim()) return 'Informe o motivo e a justificativa.';
         return null;
@@ -110,7 +112,7 @@ export const MaterialAdjustModal: React.FC<Props> = ({ material, warehouse, onCl
                         <div role="radiogroup" aria-label="Tipo de ajuste" className="grid grid-cols-3 gap-2">
                             {TYPES.map(t => (
                                 <label key={t.id} className={`cursor-pointer rounded-xl border p-2 text-center text-xs font-bold ${type === t.id ? 'border-primary text-primary bg-primary/10' : 'border-slate-200 dark:border-slate-700 text-slate-500'}`}>
-                                    <input type="radio" name="adjust-type" className="sr-only" checked={type === t.id} onChange={() => { setType(t.id); setItemId(''); setPrice(0); setQuantity(0); }} />
+                                    <input type="radio" name="adjust-type" className="sr-only" checked={type === t.id} onChange={() => { setType(t.id); setItemId(''); setPrice(t.id === 'in' ? material.priceUnit || 0 : 0); setQuantity(0); }} />
                                     {t.label}
                                 </label>
                             ))}

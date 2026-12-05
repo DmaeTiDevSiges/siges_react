@@ -43,7 +43,7 @@ export const adjustmentsService = {
                 quantity: Number(row.quantity),
                 unitPrice: Number(row.new_price ?? 0),
                 oldPrice: row.old_price != null ? Number(row.old_price) : undefined,
-                invoiceNumber: invoice ? (invoice.is_opening ? 'Saldo inicial' : invoice.number === 'AJUSTE' ? 'Ajuste' : invoice.number) : '',
+                invoiceNumber: invoice ? (invoice.is_opening || invoice.number === 'SALDO INICIAL' ? 'Saldo inicial' : invoice.number === 'AJUSTE' ? 'Ajuste' : invoice.number) : '',
                 invoiceId: invoice && !invoice.is_adjustment ? String(invoice.id) : undefined,
                 reason: row.reason,
                 justification: row.justification,
