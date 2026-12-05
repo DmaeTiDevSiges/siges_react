@@ -149,6 +149,11 @@ const styles = StyleSheet.create({
         fontSize: 8,
         textAlign: 'right'
     },
+    tdOrigin: {
+        fontSize: 6.5,
+        color: '#718096',
+        marginTop: 1
+    },
     tdNote: {
         fontSize: 7,
         fontStyle: 'italic',
@@ -582,7 +587,7 @@ export interface VisitReportData {
         beforeRecorder?: number | null;
         afterRecorder?: number | null;
         completedAlerts?: Array<{ id: string; description?: string; orderTypeName?: string; priorityName?: string }>;
-        materials?: Array<{ description?: string; code?: string; amount?: number; unit?: string; valueUnit?: number; discount?: number; valueTotal?: number; comments?: string }>;
+        materials?: Array<{ description?: string; code?: string; amount?: number; unit?: string; valueUnit?: number; discount?: number; valueTotal?: number; comments?: string; originLines?: string[] }>;
     }>;
     // Additional visit-level photos (optional, from order)
     orderPhotoUrls?: (string | undefined)[];
@@ -1024,6 +1029,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                                 <View key={mIdx} style={styles.tableRow}>
                                                     <View style={{ width: '40%' }}>
                                                         <Text style={styles.tdCell}>{m.description}</Text>
+                                                        {(m.originLines ?? []).map(line => <Text key={line} style={styles.tdOrigin}>{line}</Text>)}
                                                         {m.comments ? <Text style={styles.tdNote}>{m.comments}</Text> : null}
                                                     </View>
                                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{m.amount?.toFixed(2)} {m.unit}</Text>

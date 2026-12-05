@@ -24,3 +24,28 @@ export const groupOrigins = (origins: LaunchOrigin[]): OriginGroup[] => {
 };
 
 export const invoiceTitle = (invoiceNumber: string): string => (invoiceNumber === 'Saldo inicial' ? invoiceNumber : `NF ${invoiceNumber}`);
+
+/**
+ * Relatório de visita: acrescenta a cada material as linhas "Fornecedor · NF".
+ * A origem é complemento — sem acesso às notas ou sem internet, o relatório sai
+ * sem ela.
+ */
+export const attachOriginLines = async <T extends { id?: string }>(
+    materials: T[],
+    load: (ids: string[]) => Promise<LaunchOrigin[]>,
+): Promise<(T & { originLines: string[] })[]> => {
+    let origins: LaunchOrigin[] = [];
+    try {
+        origins = (await load(materials.map(m => String(m.id)))) || [];
+    } catch (error) {
+        console.warn('Relatório sem a origem dos materiais:', error);
+    }
+    return materials.map(m => {
+        const groups = groupOrigins(origins.filter(o => o.ovamId === String(m.id)));
+        const several = groups.reduce((count, g) => count + g.lines.length, 0) > 1;
+        const originLines = groups.flatMap(g => g.lines.map(l => [
+            g.supplierName, invoiceTitle(l.invoiceNumber), several && `qtde ${l.quantity.toLocaleString('pt-BR')}`,
+        ].filter(Boolean).join(' · ')));
+        return { ...m, originLines };
+    });
+};

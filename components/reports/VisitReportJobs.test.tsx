@@ -59,3 +59,13 @@ describe('Relatório de visita — registrador e alertas', () => {
         expect(screen.getByText('• Trocar correia (Corretiva · Alta)')).toBeInTheDocument();
     });
 });
+
+describe('Relatório de visita — origem dos materiais', () => {
+    it('mostra fornecedor e NF abaixo da descrição do material', () => {
+        render(<VisitReportDocument data={{
+            ...data({}, []),
+            assets: [{ id: '2', materials: [{ description: 'Rolamento 6310', originLines: ['Ferramentas Gerais · NF 123456'] }] }],
+        }} />);
+        expect(screen.getByText('Ferramentas Gerais · NF 123456')).toBeInTheDocument();
+    });
+});

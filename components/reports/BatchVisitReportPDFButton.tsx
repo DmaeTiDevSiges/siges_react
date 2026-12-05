@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { attachOriginLines } from '../../utils/launchOrigins';
 import { pdf } from '@react-pdf/renderer';
 import { toast } from 'sonner';
 import { FileUtils } from '../../utils/FileUtils';
@@ -180,7 +181,9 @@ export const BatchVisitReportPDFButton = ({
 
                 const alertsByAssetId = await loadCompletedAlerts(assets, id => dataService.getAssetAlerts(id));
 
-                const materialsByAssetId = (allMaterials || []).reduce((acc: any, mat) => {
+                // Fornecedor e NF de cada material (compra direta).
+                const materialsWithOrigin = await attachOriginLines(allMaterials || [], ids => dataService.getLaunchOrigins(ids));
+                const materialsByAssetId = materialsWithOrigin.reduce((acc: any, mat) => {
                     const assetId = mat.orderVisitAssetId;
                     if (assetId) {
                         if (!acc[assetId]) acc[assetId] = [];
@@ -233,6 +236,7 @@ export const BatchVisitReportPDFButton = ({
                         discount: m.discount,
                         valueTotal: m.valueTotal,
                         comments: m.comments,
+                        originLines: m.originLines,
                     })),
                 })),
                 };
