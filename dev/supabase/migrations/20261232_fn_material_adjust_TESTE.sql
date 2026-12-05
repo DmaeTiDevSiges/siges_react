@@ -92,7 +92,8 @@ BEGIN
     FOR r IN SELECT * FROM (VALUES
         (v_base || '{"type":"out","quantity":1,"justification":"  "}'),
         (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 1)),
-        (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 2))) t(j) LOOP
+        (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 2)),
+        (v_base || '{"type":"price","unit_price":1}')) t(j) LOOP
         v_negado := false;
         BEGIN PERFORM public.fn_material_adjust(r.j); EXCEPTION WHEN raise_exception THEN v_negado := true; END;
         IF NOT v_negado THEN RAISE EXCEPTION 'TESTE falhou: aceitou %', r.j; END IF;

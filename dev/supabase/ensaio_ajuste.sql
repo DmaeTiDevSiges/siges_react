@@ -260,6 +260,9 @@ DECLARE
     v_justification text := btrim(COALESCE(p ->> 'justification', ''));
     v_company bigint; v_user bigint; v_id bigint; v_invoice bigint; v_new bigint; v_left numeric; v_take numeric;
     v_now timestamp := timezone('America/Sao_Paulo', now());
+    -- v_src só existe quando há nota indicada: ler um campo dele sem isso é erro,
+    -- mesmo dentro de um CASE ou de um OR. O preço antigo fica em variável própria.
+    v_old_price numeric;
     v_src record; r record;
 BEGIN
     IF v_type IS NULL OR v_type NOT IN ('out', 'in', 'price') OR v_warehouse IS NULL OR v_material IS NULL THEN
@@ -291,11 +294,13 @@ BEGIN
          WHERE i.id = v_item AND i.material_id = v_material AND n.warehouse_id = v_warehouse AND n.status = 'finalized'
            FOR UPDATE OF i;
         IF NOT FOUND THEN RAISE EXCEPTION 'Nota de origem não encontrada neste almoxarifado.'; END IF;
+        v_old_price := v_src.unit_price;
     END IF;
 
     IF v_type = 'price' THEN
-        IF v_item IS NULL OR v_src.balance <= 0 THEN RAISE EXCEPTION 'Escolha uma nota com saldo para corrigir o preço.'; END IF;
-        IF v_price IS NULL OR v_price < 0 OR round(v_price, 4) = v_src.unit_price THEN
+        IF v_item IS NULL THEN RAISE EXCEPTION 'Escolha uma nota com saldo para corrigir o preço.'; END IF;
+        IF v_src.balance <= 0 THEN RAISE EXCEPTION 'Escolha uma nota com saldo para corrigir o preço.'; END IF;
+        IF v_price IS NULL OR v_price < 0 OR round(v_price, 4) = v_old_price THEN
             RAISE EXCEPTION 'Informe um preço novo, diferente do atual.';
         END IF;
         v_quantity := v_src.balance;
@@ -307,7 +312,7 @@ BEGIN
     INSERT INTO public.materials_adjustments
         (provider_company_id, warehouse_id, material_id, type, reason, justification, quantity, old_price, new_price, source_item_id, created_user_id)
     VALUES (v_company, v_warehouse, v_material, v_type, v_reason, v_justification, v_quantity,
-            CASE WHEN v_type = 'price' THEN v_src.unit_price END,
+            CASE WHEN v_type = 'price' THEN v_old_price END,
             CASE WHEN v_type IN ('price', 'in') THEN v_price END, v_item, v_user)
     RETURNING id INTO v_id;
 
@@ -531,7 +536,8 @@ BEGIN
     FOR r IN SELECT * FROM (VALUES
         (v_base || '{"type":"out","quantity":1,"justification":"  "}'),
         (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 1)),
-        (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 2))) t(j) LOOP
+        (v_base || jsonb_build_object('type', 'out', 'quantity', 1, 'material_id', v_mat + 2)),
+        (v_base || '{"type":"price","unit_price":1}')) t(j) LOOP
         v_negado := false;
         BEGIN PERFORM public.fn_material_adjust(r.j); EXCEPTION WHEN raise_exception THEN v_negado := true; END;
         IF NOT v_negado THEN RAISE EXCEPTION 'TESTE falhou: aceitou %', r.j; END IF;
