@@ -67,6 +67,7 @@ describe('MaterialInvoiceForm', () => {
         form(draft());
         await userEvent.click(screen.getByRole('button', { name: /finalizar e dar entrada/i }));
         expect(svc.saveMaterialInvoice).not.toHaveBeenCalled();
+        expect(screen.getByText(/não poderá ser editada nem cancelada/i)).toBeInTheDocument();
         await userEvent.click(await screen.findByRole('button', { name: /^dar entrada$/i }));
         await waitFor(() => expect(svc.finalizeMaterialInvoice).toHaveBeenCalledWith('41'));
     });

@@ -2567,6 +2567,7 @@ export interface MaterialInvoiceItem {
   invoiceNumber?: string;
   supplierName?: string;
   issuedAt?: string;
+  warehouseId?: string;
   warehouseName?: string;
 }
 
@@ -2600,6 +2601,7 @@ export interface MaterialInvoiceInput {
 }
 
 export interface StockStatementEntry {
+  warehouseId?: string;
   date: string;
   kind: 'entry' | 'use';
   quantity: number;

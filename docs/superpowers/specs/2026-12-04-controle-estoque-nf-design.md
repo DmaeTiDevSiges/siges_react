@@ -98,7 +98,7 @@ O lançamento é aceito. A parte sem lote fica **pendente de nota**, com o preç
 
 ### 5.6 Compras e correções
 - **Compra direta:** não há solicitação nem autorização. Solicitações em aberto dessas empresas devem ser concluídas ou canceladas antes da ativação.
-- Nota finalizada sem consumo pode ser editada ou cancelada. Com consumo, a quantidade não pode ficar abaixo do já usado, e o preço e o material não mudam.
+- Nota finalizada é definitiva: não pode ser editada nem cancelada, mesmo sem consumo (decisão de 05/12/2026). Só o rascunho pode ser alterado ou descartado.
 - Em material controlado, o saldo só muda por nota ou consumo. **Não há ajuste manual** para perda, quebra ou inventário nesta entrega.
 
 ### 5.6.1 Correção da compra com autorização

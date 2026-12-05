@@ -10,7 +10,8 @@ import { Modal } from '../../../components/ui/Modal';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { toast } from 'sonner';
 import { MaterialPurchasesTab } from './MaterialPurchasesTab';
-import { MaterialLotsSection } from './Invoices/MaterialLotsSection';
+import { MaterialStockControl } from './Invoices/MaterialStockControl';
+import { MaterialStatementModal } from './Invoices/MaterialStatementModal';
 import { MaterialPurchaseFormModal } from './MaterialPurchaseFormModal';
 
 interface MaterialDetailsProps {
@@ -69,6 +70,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
     const minStock = parseFloat(minStockText) || 0;
     // Material com entrada por nota: o saldo só muda por nota ou consumo.
     const [isControlled, setIsControlled] = useState(false);
+    const [statementStock, setStatementStock] = useState<WarehouseStock | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
     const canEditDelete = canEdit('materials_create_edit_delete') || canDelete('materials_create_edit_delete');
@@ -294,8 +296,19 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                                         {s.quantity}
                                     </p>
                                     
-                                    {/* Ícone de Edição (ocupa as duas linhas verticalmente) */}
-                                    <div className="row-span-2 pl-3 ml-2 border-l border-slate-100 dark:border-slate-800 flex items-center justify-center h-full">
+                                    {/* Ícones (ocupam as duas linhas verticalmente) */}
+                                    <div className="row-span-2 pl-3 ml-2 border-l border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1 h-full">
+                                        {isControlled && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setStatementStock(s)}
+                                                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500 hover:text-primary transition-colors"
+                                                title="Extrato"
+                                                aria-label={`Ver extrato de ${s.warehouse_description}`}
+                                            >
+                                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+                                            </button>
+                                        )}
                                         {canEdit('materials_create_edit_delete') ? (
                                             <button
                                                 onClick={() => handleOpenEditModal(s)}
@@ -324,7 +337,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                 )}
 
                 {activeTab === 'almoxarifados' && isDirect && (
-                    <MaterialLotsSection materialId={material.id} onControlledChange={setIsControlled} />
+                    <MaterialStockControl materialId={material.id} onChange={setIsControlled} />
                 )}
 
                 {activeTab === 'compras' && !isDirect && (
@@ -425,6 +438,14 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     </div>
                 )}
             </Modal>
+
+            {statementStock && (
+                <MaterialStatementModal
+                    material={material}
+                    warehouse={{ id: String(statementStock.warehouse_id), description: statementStock.warehouse_description, quantity: statementStock.quantity }}
+                    onClose={() => setStatementStock(null)}
+                />
+            )}
 
             <MaterialPurchaseFormModal
                 isOpen={showPurchaseForm}

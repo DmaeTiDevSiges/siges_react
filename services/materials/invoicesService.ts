@@ -114,7 +114,7 @@ export const invoicesService = {
     async getMaterialLots(materialId: string): Promise<MaterialInvoiceItem[]> {
         const { data, error } = await supabase
             .from('materials_invoices_items')
-            .select('*, invoice:materials_invoices!inner(number, issued_at, is_opening, status, supplier:materials_suppliers(name), warehouse:warehouses(description))')
+            .select('*, invoice:materials_invoices!inner(number, issued_at, is_opening, status, warehouse_id, supplier:materials_suppliers(name), warehouse:warehouses(description))')
             .eq('material_id', parseInt(materialId))
             .eq('invoice.status', 'finalized')
             .gt('balance', 0);
@@ -128,6 +128,7 @@ export const invoicesService = {
                 supplierName: row.invoice?.supplier?.name || '',
                 issuedAt: row.invoice?.issued_at,
                 warehouseName: row.invoice?.warehouse?.description || '',
+                warehouseId: String(row.invoice?.warehouse_id ?? ''),
             }));
     },
 
@@ -136,10 +137,10 @@ export const invoicesService = {
         const id = parseInt(materialId);
         const [entries, uses] = await Promise.all([
             supabase.from('materials_invoices_items')
-                .select('quantity, unit_price, invoice:materials_invoices!inner(number, issued_at, is_opening, status)')
+                .select('quantity, unit_price, invoice:materials_invoices!inner(number, issued_at, is_opening, status, warehouse_id)')
                 .eq('material_id', id).eq('invoice.status', 'finalized'),
             supabase.from('orders_visits_assets_materials_lots')
-                .select('quantity, unit_price, created_at, item:materials_invoices_items!inner(material_id, invoice:materials_invoices(number, is_opening)), launch:orders_visits_assets_materials(ov_id, asset_id)')
+                .select('quantity, unit_price, created_at, item:materials_invoices_items!inner(material_id, invoice:materials_invoices(number, is_opening, warehouse_id)), launch:orders_visits_assets_materials(ov_id, asset_id)')
                 .eq('item.material_id', id),
         ]);
         if (entries.error) throw entries.error;
@@ -154,6 +155,7 @@ export const invoicesService = {
         const list: StockStatementEntry[] = [
             ...(entries.data || []).map((e: any) => ({
                 date: e.invoice?.issued_at,
+                warehouseId: String(e.invoice?.warehouse_id ?? ''),
                 kind: 'entry' as const,
                 quantity: Number(e.quantity),
                 unitPrice: Number(e.unit_price),
@@ -161,6 +163,7 @@ export const invoicesService = {
             })),
             ...(uses.data || []).map((u: any) => ({
                 date: u.created_at,
+                warehouseId: String(u.item?.invoice?.warehouse_id ?? ''),
                 kind: 'use' as const,
                 quantity: Number(u.quantity),
                 unitPrice: Number(u.unit_price),

@@ -1,10 +1,11 @@
 import React from 'react';
 import { Modal } from '../../../../components/ui/Modal';
 import { Button } from '../../../../components/ui/Button';
+import { StatusBadge } from '../../../../components/ui/StatusBadge';
 import { r2PublicUrl } from '../../../../services/media/r2PublicUrl';
 import { formatDateInBrazil } from '../../../../utils/formatters';
 import type { MaterialInvoice } from '../../../../types';
-import { brl, qty, STATUS_LABEL } from './format';
+import { brl, qty, STATUS_LABEL, STATUS_STYLE } from './format';
 
 interface Props {
     invoice: MaterialInvoice | null;
@@ -18,32 +19,64 @@ const fileUrl = (path: string) => {
     return r2PublicUrl(path.slice(0, cut), path.slice(cut + 1));
 };
 
+const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+    <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase text-slate-400 dark:text-slate-500">{label}</p>
+        <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{value}</p>
+    </div>
+);
+
 export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onCancelInvoice }) => {
     if (!invoice) return null;
-    const editable = !invoice.isOpening && invoice.status !== 'cancelled';
+    // Nota finalizada é definitiva (o banco também recusa — migration 20261230).
+    const editable = !invoice.isOpening && invoice.status === 'draft';
     const total = invoice.items.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0);
+    const series = /[0-9a-z]/i.test(invoice.series) ? invoice.series : '';
+
     return (
-        <Modal isOpen onClose={onClose} title={invoice.isOpening ? 'Saldo inicial' : `NF ${invoice.number}`} cancelLabel="Fechar" maxWidth="lg">
-            <div className="space-y-3 text-sm text-slate-700 dark:text-slate-200">
-                <p>{STATUS_LABEL[invoice.status]} · {formatDateInBrazil(invoice.issuedAt, 'date')} · {invoice.warehouseName}</p>
-                {invoice.supplierName && <p>{invoice.supplierName}{invoice.series ? ` · série ${invoice.series}` : ''}</p>}
-                {invoice.filePath && <a className="text-primary underline" href={fileUrl(invoice.filePath)} target="_blank" rel="noreferrer">{invoice.fileName || 'Anexo'}</a>}
-                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {invoice.items.map(i => (
-                        <li key={i.id || i.materialId} className="py-2">
-                            <p className="font-bold">{i.materialDescription}</p>
-                            <p className="text-xs">{qty(i.quantity)} × {brl(i.unitPrice)} = {brl(i.quantity * i.unitPrice)}
-                                {invoice.status === 'finalized' && i.balance !== undefined && ` · saldo ${qty(i.balance)}`}</p>
-                        </li>
-                    ))}
-                </ul>
-                <p className="font-bold">Total: {brl(total)}</p>
-                {editable && (
-                    <div className="flex gap-2">
-                        {onEdit && <Button size="sm" onClick={() => onEdit(invoice)}>Editar</Button>}
-                        {onCancelInvoice && <Button size="sm" variant="secondary" onClick={() => onCancelInvoice(invoice)}>Cancelar nota</Button>}
+        <Modal isOpen onClose={onClose} title={invoice.isOpening ? 'Saldo inicial' : `NF ${invoice.number}`} cancelLabel="Fechar" maxWidth="lg" hideCancelButton>
+            <div className="space-y-4">
+                <header data-testid="invoice-header" className="rounded-xl p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 text-base font-bold text-slate-900 dark:text-white">{invoice.supplierName || 'Sem fornecedor'}</p>
+                        <StatusBadge size="sm" status={STATUS_STYLE[invoice.status]} label={STATUS_LABEL[invoice.status]} className="shrink-0" />
                     </div>
-                )}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <Field label="Emissão" value={formatDateInBrazil(invoice.issuedAt, 'date')} />
+                        <Field label="Almoxarifado" value={invoice.warehouseName} />
+                        {series && <Field label="Série" value={series} />}
+                    </div>
+                    {invoice.filePath && (
+                        <a className="inline-flex items-center gap-1 text-sm font-bold text-primary" href={fileUrl(invoice.filePath)} target="_blank" rel="noreferrer">
+                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">attach_file</span>{invoice.fileName || 'Anexo'}
+                        </a>
+                    )}
+                </header>
+
+                <section className="space-y-2 max-h-[45vh] overflow-y-auto" aria-label="Materiais da nota">
+                    <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Materiais ({invoice.items.length})</h3>
+                    {invoice.items.map(i => (
+                        <div key={i.id || i.materialId} data-testid="invoice-item" className="flex items-center justify-between gap-3 rounded-xl p-3 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark">
+                            <div className="min-w-0">
+                                <p className="text-sm font-bold text-slate-900 dark:text-white">{i.materialDescription}</p>
+                                <p className="text-xs text-slate-500">
+                                    {qty(i.quantity)} × {brl(i.unitPrice)}
+                                    {invoice.status === 'finalized' && i.balance !== undefined && ` · saldo ${qty(i.balance)}`}
+                                </p>
+                            </div>
+                            <p className="shrink-0 text-sm font-black text-primary tabular-nums">{brl(i.quantity * i.unitPrice)}</p>
+                        </div>
+                    ))}
+                </section>
+
+                <footer data-testid="invoice-footer" className="flex items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    {editable && onEdit && <Button size="sm" onClick={() => onEdit(invoice)}>Editar</Button>}
+                    {editable && onCancelInvoice && <Button size="sm" variant="secondary" onClick={() => onCancelInvoice(invoice)}>Cancelar nota</Button>}
+                    <div className="ml-auto text-right">
+                        <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Total da NF</p>
+                        <p className="text-xl font-black text-primary tabular-nums">{brl(total)}</p>
+                    </div>
+                </footer>
             </div>
         </Modal>
     );

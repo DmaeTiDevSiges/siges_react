@@ -233,7 +233,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
             </Modal>
 
             <Modal isOpen={confirming} onClose={() => setConfirming(false)} onConfirm={() => submit(true)} title="Dar entrada no estoque?"
-                message={`${rows.length} ${rows.length === 1 ? 'item' : 'itens'}, ${brl(totalValue)}. O saldo do almoxarifado será atualizado.`} confirmLabel="Dar entrada" />
+                message={`${rows.length} ${rows.length === 1 ? 'item' : 'itens'}, ${brl(totalValue)}. O saldo do almoxarifado será atualizado. Depois de finalizada, a nota não poderá ser editada nem cancelada.`} confirmLabel="Dar entrada" />
         </div>
     );
 };
