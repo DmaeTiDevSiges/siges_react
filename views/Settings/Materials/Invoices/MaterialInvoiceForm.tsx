@@ -149,7 +149,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
 
     return (
         <div className="space-y-4 p-4">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white">{savedId ? 'Nota de entrada' : 'Nova nota de entrada'}</h2>
+            <h2 className="text-lg font-black text-slate-900 dark:text-white">{savedId ? 'NF de entrada' : 'Nova NF de entrada'}</h2>
             <Select label="Fornecedor *" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} placeholder="Selecione o fornecedor">
                 <option value="">Selecione...</option>
                 {suppliers.filter(s => s.isAvailable || s.id === supplierId).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}

@@ -298,8 +298,8 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                         className="pt-4 border-b border-slate-200 dark:border-slate-800"
                         tabs={[
                             { id: 'suppliers', label: 'Fornecedores' },
-                            { id: 'invoices', label: 'Notas de Entrada' },
-                            { id: 'pendings', label: 'Pendentes de Notas' },
+                            { id: 'invoices', label: 'NFs de Entrada' },
+                            { id: 'pendings', label: 'Pendentes de NFs' },
                         ]}
                         activeTab={directTab}
                         onTabChange={(id) => setDirectTab(id as typeof directTab)}

@@ -47,8 +47,8 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
         <div className="p-4 space-y-3">
             <div className={`flex items-center gap-2 ${embedded ? 'justify-end' : 'justify-between'}`}>
                 {!embedded && <Button size="sm" variant="secondary" onClick={onBack}>Voltar</Button>}
-                {!embedded && <h2 className="text-lg font-black text-slate-900 dark:text-white">Notas de entrada</h2>}
-                {canCreate('materials_invoices') ? <Button size="sm" onClick={() => setEditing('new')}>Nova nota</Button> : <span />}
+                {!embedded && <h2 className="text-lg font-black text-slate-900 dark:text-white">NFs de entrada</h2>}
+                {canCreate('materials_invoices') ? <Button size="sm" onClick={() => setEditing('new')}>Nova NF</Button> : <span />}
             </div>
             {isLoading && <Loading overlay={!embedded} />}
             {isError && <p className="text-sm text-red-500">Erro ao carregar as notas.</p>}
