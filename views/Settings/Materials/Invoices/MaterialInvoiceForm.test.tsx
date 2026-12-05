@@ -11,6 +11,8 @@ import { dataService } from '../../../../services/dataService';
 import { toast } from 'sonner';
 import type { MaterialInvoice } from '../../../../types';
 
+// react-pdf é só ESM: o botão de relatório fica fora destes testes.
+jest.mock('../../../../components/reports/MaterialInvoicesPDFButton', () => ({ MaterialInvoicesPDFButton: () => null }));
 jest.mock('../../../../services/dataService', () => ({
     dataService: {
         getMaterialInvoices: jest.fn(), getStockPendings: jest.fn(), getSuppliers: jest.fn(), saveSupplier: jest.fn(), createMaterial: jest.fn(), checkMaterialCodeExists: jest.fn(), getMaterialsStatuses: jest.fn(), getMaterialsTypes: jest.fn(), getWarehouses: jest.fn(), getAvailableMaterials: jest.fn(),

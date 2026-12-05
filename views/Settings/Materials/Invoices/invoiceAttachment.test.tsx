@@ -8,6 +8,8 @@ import { MaterialInvoicesList } from './MaterialInvoicesList';
 import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
 import { dataService } from '../../../../services/dataService';
 
+// react-pdf é só ESM: o botão de relatório fica fora destes testes.
+jest.mock('../../../../components/reports/MaterialInvoicesPDFButton', () => ({ MaterialInvoicesPDFButton: () => null }));
 jest.mock('../../../../services/dataService', () => ({ dataService: { getMaterialInvoices: jest.fn() } }));
 jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
 jest.mock('../../../../services/media/r2PublicUrl', () => ({ r2PublicUrl: (p: string, f: string) => `https://arquivos/${p}/${f}` }));
