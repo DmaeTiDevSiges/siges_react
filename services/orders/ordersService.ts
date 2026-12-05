@@ -8,8 +8,6 @@ import { usersService } from '../users/usersService';
 const ordersMetadataCache = {
     companies: null as any[] | null,
     companiesTimestamp: 0,
-    leaders: null as Map<string, any> | null,
-    leadersTimestamp: 0,
     units: null as Map<string, any> | null,
     unitsTimestamp: 0,
     CACHE_DURATION: 5 * 60 * 1000
@@ -965,7 +963,6 @@ export const ordersService = {
         item: any,
         companyMap?: Map<string, any>,
         realStatusMap?: Record<string, string>,
-        leaderMap?: Map<string, any>,
         unitMap?: Map<string, any>
     ): Order {
         if (!item) return {} as Order;
@@ -1004,7 +1001,6 @@ export const ordersService = {
             providerLogoUrl = company?.signedUrl;
         }
 
-        const leaderLoc = item.team_leader_id ? leaderMap?.get(item.team_leader_id.toString()) : null;
         const unitInfo = item.unit_id ? unitMap?.get(item.unit_id.toString()) : null;
 
         return {
@@ -1498,55 +1494,6 @@ export const ordersService = {
             }
         }
 
-        const teamLeaderIds = Array.from(new Set((data || []).map((o: any) => o.team_leader_id).filter(Boolean)));
-        let leaderMap = new Map<string, { latitude: number; longitude: number; avatarUrl?: string; isAvailable?: boolean; ovIdInProgress?: number }>();
-
-        if (teamLeaderIds.length > 0) {
-            if (!ordersMetadataCache.leaders) {
-                ordersMetadataCache.leaders = new Map();
-                ordersMetadataCache.leadersTimestamp = now;
-            }
-
-            const currentLeadersCache = ordersMetadataCache.leaders;
-            const idsToFetch = teamLeaderIds.filter(id => !currentLeadersCache.has(id.toString()));
-
-            if (idsToFetch.length > 0) {
-                try {
-                    const { data: leaders, error: leaderError } = await supabase
-                        .from('users')
-                        .select('id, latitude, longitude, img_file_path, img_file_name, is_available, ov_id_in_progress')
-                        .in('id', idsToFetch);
-
-                    if (!leaderError && leaders) {
-                        leaders.forEach((l: any) => {
-                            const avatarUrl = getPublicImageUrl(
-                                l.img_file_path,
-                                l.img_file_name || 'noImageUser.png',
-                                { width: 100, height: 100, resize: 'cover' }
-                            );
-                            const leaderData = {
-                                latitude: l.latitude,
-                                longitude: l.longitude,
-                                avatarUrl,
-                                isAvailable: l.is_available,
-                                ovIdInProgress: l.ov_id_in_progress
-                            };
-                            currentLeadersCache.set(l.id.toString(), leaderData);
-                        });
-                    }
-                } catch (error) {
-                    console.error('Error fetching team leader locations:', error);
-                }
-            }
-
-            teamLeaderIds.forEach(id => {
-                const cached = currentLeadersCache.get(id.toString());
-                if (cached && cached.latitude && cached.longitude) {
-                    leaderMap.set(id.toString(), cached);
-                }
-            });
-        }
-
         const unitIds = Array.from(new Set((data || []).map((o: any) => o.unit_id).filter(Boolean)));
         let unitMap = new Map<string, { avatarUrl?: string }>();
 
@@ -1593,7 +1540,7 @@ export const ordersService = {
             });
         }
 
-        const orders = (data || []).map((item: any) => this._mapOrder(item, companyMap, realStatusMap, leaderMap, unitMap));
+        const orders = (data || []).map((item: any) => this._mapOrder(item, companyMap, realStatusMap, unitMap));
 
         return { data: orders, hasMore, total };
     },
