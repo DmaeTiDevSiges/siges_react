@@ -64,6 +64,9 @@ Registrar onde cada posição (linha de `cfg_units_assets_tags`: Setor + Posiç�
 - Coluna `address` (`text`, opcional, migration 20261224), preenchida pelo campo abaixo do mapa, que também serve à busca. Independe das coordenadas; vazio grava `null`.
 - "Usar minha localização" preenche o endereço automaticamente (falha não impede a localização). Com o mapa fechado e localização informada, o endereço aparece como texto.
 
+### Busca por coordenadas
+- A lupa (ou Enter) aceita também coordenadas ("lat, long", com ponto ou vírgula decimal): marca o ponto sem busca e preenche o endereço quando houver internet.
+
 ## Testes
 - Serviço: gravação, atualização e remoção das coordenadas.
 - Formulário: salvar sem localização, marcar por GPS, remover.

@@ -48,5 +48,15 @@ export const toCoords = (latitude: unknown, longitude: unknown): Coords | null =
     return { latitude: lat, longitude: lng };
 };
 
+/**
+ * Coordenadas digitadas ou coladas ("-29.97, -51.13", com vírgula decimal, "LAT: … LON: …").
+ * Exige casas decimais nos dois números, para não confundir com endereço.
+ */
+export const parseCoords = (text: string): Coords | null => {
+    const clean = text.replace(/\b(lat|lon|lng)\b\s*:?/gi, ' ').replace(/[()]/g, ' ').trim();
+    const match = clean.match(/^(-?\d{1,3}[.,]\d+)(?:\s*[;,]\s*|\s+)(-?\d{1,3}[.,]\d+)$/);
+    return match ? toCoords(match[1].replace(',', '.'), match[2].replace(',', '.')) : null;
+};
+
 export const externalMapUrl = ({ latitude, longitude }: Coords): string =>
     `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;

@@ -292,3 +292,29 @@ it('"Limpar" só aparece com o mapa aberto', () => {
     fireEvent.click(screen.getByRole('button', { name: /ver no mapa/i }));
     expect(screen.getByRole('button', { name: /limpar/i })).toBeInTheDocument();
 });
+
+describe('UnitPositionMap — busca por coordenadas', () => {
+    const search = async (text: string) => {
+        fireEvent.change(screen.getByRole('textbox', { name: /endereço/i }), { target: { value: text } });
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /buscar/i })); });
+    };
+
+    it('a lupa leva o marcador às coordenadas digitadas e preenche o endereço', async () => {
+        (globalThis as any).fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ address: { road: 'Rua Josué de Castro' } }) });
+        const { onChange } = open();
+        await search('-29.978971, -51.138107');
+        expect(onChange).toHaveBeenCalledWith({ latitude: -29.978971, longitude: -51.138107 });
+        expect(mockCenters.at(-1)).toEqual([-29.978971, -51.138107]);
+        expect((globalThis.fetch as jest.Mock).mock.calls).toHaveLength(1);
+        expect((globalThis.fetch as jest.Mock).mock.calls[0][0]).toContain('/reverse?');
+        expect(screen.getByRole('textbox', { name: /endereço/i })).toHaveValue('Rua Josué de Castro');
+    });
+
+    it('sem internet as coordenadas valem mesmo assim', async () => {
+        (globalThis as any).fetch = jest.fn().mockRejectedValue(new Error('sem rede'));
+        jest.spyOn(console, 'warn').mockImplementationOnce(() => { });
+        const { onChange } = open();
+        await search('-29.978971 -51.138107');
+        expect(onChange).toHaveBeenCalledWith({ latitude: -29.978971, longitude: -51.138107 });
+    });
+});

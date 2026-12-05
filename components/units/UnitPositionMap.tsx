@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { toast } from 'sonner';
 import { getCurrentPosition, CurrentPositionError, CURRENT_POSITION_MESSAGES } from '../../services/core/currentPositionService';
-import { Coords, toCoords } from '../../utils/geo';
+import { Coords, parseCoords, toCoords } from '../../utils/geo';
 
 interface UnitPositionMapProps {
     value: Coords | null;
@@ -169,8 +169,16 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
     const searchAddress = async () => {
         const query = address.trim();
         if (!query || searching) return;
-        setSearching(true);
         setNotice(null);
+        const typed = parseCoords(query);
+        if (typed) {
+            // Coordenadas não precisam de busca: marcam o ponto mesmo sem internet.
+            mapRef.current?.setView([typed.latitude, typed.longitude], 18);
+            onChangeRef.current(typed);
+            fillAddress(typed);
+            return;
+        }
+        setSearching(true);
         try {
             const near = valueRef.current ?? fallbackRef.current;
             // viewbox só prioriza resultados perto da unidade; não restringe a busca.
@@ -231,7 +239,7 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
                             type="text"
                             aria-label="Endereço"
                             maxLength={300}
-                            placeholder="Digite um endereço (rua, número, cidade)"
+                            placeholder="Endereço ou coordenadas (lat, long)"
                             value={address}
                             onChange={(e) => {
                                 addressRequestRef.current++; // o que a pessoa digita prevalece
@@ -246,8 +254,8 @@ export const UnitPositionMap: React.FC<UnitPositionMapProps> = ({ value, fallbac
                         />
                         <button
                             type="button"
-                            aria-label="Buscar endereço"
-                            title="Buscar endereço"
+                            aria-label="Buscar endereço ou coordenadas"
+                            title="Buscar endereço ou coordenadas"
                             onClick={searchAddress}
                             disabled={searching}
                             className="min-h-10 w-11 shrink-0 inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-primary active:scale-95 transition-all disabled:opacity-50"
