@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { aggregateAppropriation } from '../../utils/aggregateAppropriation';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { dataService } from '../../services/dataService';
@@ -1487,43 +1488,10 @@ export const DashboardUnitsPowerElectric: React.FC<DashboardUnitsPowerElectricPr
                 dataService.getOrdersVisitsVehiclesMerged(ovIds)
             ]);
 
-            // Aggregate helper - Groups by: description, code, unit value, and discount
-            const aggregate = (items: any[], codeKey: string, descKey: string) => {
-                const map = new Map<string, any>();
-                items.forEach(item => {
-                    const code = item[codeKey] || 'N/A';
-                    const desc = item[descKey] || item.description || 'Sem descrição';
-                    const valueUnit = Number(item.value_unit || 0).toFixed(2);
-                    const discount = Number(item.discount || 1).toFixed(3);
-
-                    // Group by: code + description + unit value + discount
-                    const key = `${code}_${desc}_${valueUnit}_${discount}`;
-
-                    if (map.has(key)) {
-                        const existing = map.get(key);
-                        existing.amount = (existing.amount || 0) + Number(item.amount || 0);
-                        existing.value_total = (existing.value_total || 0) + Number(item.value_total || 0);
-                    } else {
-                        map.set(key, {
-                            ...item,
-                            code,
-                            description: desc,
-                            amount: Number(item.amount || 0),
-                            value_total: Number(item.value_total || 0),
-                            value_unit: Number(item.value_unit || 0),
-                            discount: Number(item.discount || 1)
-                        });
-                    }
-                });
-                return Array.from(map.values()).sort((a, b) =>
-                    (a.description || '').localeCompare(b.description || '', 'pt-BR')
-                );
-            };
-
             setAppropriationData({
-                services: aggregate(servicesRaw, 'code', 'description'),
-                materials: aggregate(materialsRaw, 'material_code', 'material_description'),
-                vehicles: aggregate(vehiclesRaw, 'code', 'vehicle_description')
+                services: aggregateAppropriation(servicesRaw, 'code', 'description'),
+                materials: aggregateAppropriation(materialsRaw, 'code', 'description'),
+                vehicles: aggregateAppropriation(vehiclesRaw, 'code', 'vehicle_description')
             });
         } catch (error) {
             console.error('Error fetching appropriation data:', error);

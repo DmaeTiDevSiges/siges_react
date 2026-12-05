@@ -48,7 +48,7 @@ export const AppropriationTable: React.FC<{ items: any[] }> = ({ items }) => {
                             </td>
                             <td className="px-5 py-3.5 text-center">
                                 <span className={`text-[10px] font-black ${item.discount < 1 ? 'text-red-500 dark:text-red-400' : 'text-slate-400 dark:text-slate-500'}`}>
-                                    {item.discount?.toFixed(3) || '1.000'}
+                                    {Number(item.discount || 1).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
                                 </span>
                             </td>
                             <td className="px-5 py-3.5 text-center">
