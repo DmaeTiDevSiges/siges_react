@@ -1,5 +1,8 @@
 -- Reverte a 20261227: a baixa para. Saldos e apropriações já gravados ficam.
 BEGIN;
+DROP TRIGGER IF EXISTS trg_orders_stock_cancel ON public.orders;
+DROP TRIGGER IF EXISTS trg_orders_visits_stock_cancel ON public.orders_visits;
+DROP FUNCTION IF EXISTS public.fc_stock_reapply_on_cancel();
 DROP TRIGGER IF EXISTS trg_ovam_stock_before_insert ON public.orders_visits_assets_materials;
 DROP TRIGGER IF EXISTS trg_ovam_stock_after_insert ON public.orders_visits_assets_materials;
 DROP TRIGGER IF EXISTS trg_ovam_stock_after_update ON public.orders_visits_assets_materials;

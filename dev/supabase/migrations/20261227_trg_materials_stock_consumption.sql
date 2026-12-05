@@ -57,7 +57,11 @@ BEGIN
 
     SELECT provider_company_id, COALESCE(price_unit, 0) INTO v_company, v_catalog
       FROM public.materials WHERE id = v_row.material_id;
-    v_target := CASE WHEN COALESCE(v_row.is_deleted, false) THEN 0 ELSE GREATEST(COALESCE(v_row.amount, 0), 0) END;
+    v_target := CASE WHEN COALESCE(v_row.is_deleted, false)
+                       OR EXISTS (SELECT 1 FROM public.orders_visits v
+                                    LEFT JOIN public.orders o ON o.id = v.o_id
+                                   WHERE v.id = v_row.ov_id AND (COALESCE(v.is_canceled, false) OR o.status_id = 7))
+                     THEN 0 ELSE GREATEST(COALESCE(v_row.amount, 0), 0) END;
     SELECT COALESCE(sum(quantity), 0) INTO v_used
       FROM public.orders_visits_assets_materials_lots WHERE ovam_id = p_ovam_id;
 
@@ -106,10 +110,12 @@ CREATE OR REPLACE FUNCTION public.fn_stock_allocate_pending(p_material_id bigint
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE v_id bigint;
 BEGIN
-    -- Pela ordem de inclusão (created_at nem sempre é preenchido).
+    -- Pela ordem de inclusão (created_at nem sempre é preenchido). Linha em edição por outra
+    -- transação é pulada (o gatilho dela a resolve): esperar aqui causaria deadlock.
     FOR v_id IN SELECT id FROM public.orders_visits_assets_materials
                  WHERE material_id = p_material_id AND stock_pending_qty > 0 AND NOT COALESCE(is_deleted, false)
-                 ORDER BY id LOOP
+                 ORDER BY id
+                 FOR UPDATE SKIP LOCKED LOOP
         PERFORM public.fn_stock_apply(v_id);
     END LOOP;
 END $$;
@@ -146,6 +152,32 @@ BEGIN
     RETURN OLD;
 END $$;
 
+-- Cancelar (ou reativar) a OS ou a visita devolve (ou volta a baixar) o estoque.
+CREATE OR REPLACE FUNCTION public.fc_stock_reapply_on_cancel()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE v_id bigint;
+BEGIN
+    FOR v_id IN
+        SELECT l.id FROM public.orders_visits_assets_materials l
+          JOIN public.orders_visits v ON v.id = l.ov_id
+         WHERE l.stock_controlled
+           AND CASE WHEN TG_TABLE_NAME = 'orders' THEN v.o_id = NEW.id ELSE v.id = NEW.id END
+         ORDER BY l.material_id, l.id
+    LOOP
+        PERFORM public.fn_stock_apply(v_id);
+    END LOOP;
+    RETURN NULL;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_orders_stock_cancel ON public.orders;
+CREATE TRIGGER trg_orders_stock_cancel AFTER UPDATE OF status_id ON public.orders
+    FOR EACH ROW WHEN ((OLD.status_id = 7) IS DISTINCT FROM (NEW.status_id = 7))
+    EXECUTE FUNCTION public.fc_stock_reapply_on_cancel();
+DROP TRIGGER IF EXISTS trg_orders_visits_stock_cancel ON public.orders_visits;
+CREATE TRIGGER trg_orders_visits_stock_cancel AFTER UPDATE OF is_canceled ON public.orders_visits
+    FOR EACH ROW WHEN (OLD.is_canceled IS DISTINCT FROM NEW.is_canceled)
+    EXECUTE FUNCTION public.fc_stock_reapply_on_cancel();
+
 -- Valor digitado por alguém passa a valer; a baixa não o sobrescreve.
 CREATE OR REPLACE FUNCTION public.fc_ovam_stock_manual_price()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
@@ -181,7 +213,7 @@ CREATE TRIGGER trg_ovam_stock_manual_price BEFORE UPDATE OF value_unit ON public
 REVOKE ALL ON FUNCTION public.fn_stock_release(bigint, numeric), public.fn_stock_apply(bigint),
     public.fn_stock_allocate_pending(bigint), public.fc_ovam_stock_before_insert(),
     public.fc_ovam_stock_after_write(), public.fc_ovam_stock_before_delete(),
-    public.fc_ovam_stock_manual_price()
+    public.fc_ovam_stock_manual_price(), public.fc_stock_reapply_on_cancel()
     FROM PUBLIC, anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';

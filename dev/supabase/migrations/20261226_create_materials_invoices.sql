@@ -13,6 +13,17 @@
 --      AND m.provider_company_id <> 1
 --    ORDER BY m.provider_company_id, mp.id;
 --
+-- ANTES de aplicar, listar também os saldos que entrariam como "saldo inicial"
+-- A ZERO (sem custo médio e sem preço no catálogo) e preencher o preço:
+--   SELECT m.provider_company_id, m.id, m.code, m.description, w.description AS almoxarifado, wm.quantity
+--     FROM public.warehouses_materials wm
+--     JOIN public.materials m ON m.id = wm.material_id
+--     JOIN public.warehouses w ON w.id = wm.warehouse_id
+--    WHERE wm.quantity > 0 AND NOT COALESCE(wm.is_deleted, false) AND NOT COALESCE(m.is_deleted, false)
+--      AND m.provider_company_id <> 1
+--      AND COALESCE(wm.cost_avg, 0) = 0 AND COALESCE(m.price_unit, 0) = 0
+--    ORDER BY 1, m.description;
+--
 -- Entrega: processo de compra por empresa, fornecedores, notas de entrada,
 -- lotes, saldo inicial e funções de gravação. A baixa vem na 20261227.
 -- Reverter: 20261226_create_materials_invoices_DOWN.sql
@@ -85,8 +96,11 @@ CREATE TABLE IF NOT EXISTS public.materials_invoices (
     CONSTRAINT materials_invoices_identificacao_ck
         CHECK (is_opening OR (supplier_id IS NOT NULL AND btrim(COALESCE(number, '')) <> ''))
 );
+-- Ignora caixa, espaços, pontuação e zeros à esquerda: "000.123" = "123".
 CREATE UNIQUE INDEX IF NOT EXISTS ux_materials_invoices_number
-    ON public.materials_invoices (provider_company_id, supplier_id, lower(btrim(number)), lower(btrim(series)))
+    ON public.materials_invoices (provider_company_id, supplier_id,
+        ltrim(regexp_replace(lower(number), '[^0-9a-z]', '', 'g'), '0'),
+        ltrim(regexp_replace(lower(series), '[^0-9a-z]', '', 'g'), '0'))
     WHERE status <> 'cancelled' AND NOT is_opening;
 CREATE INDEX IF NOT EXISTS idx_materials_invoices_supplier ON public.materials_invoices (supplier_id);
 CREATE INDEX IF NOT EXISTS idx_materials_invoices_warehouse ON public.materials_invoices (warehouse_id);
@@ -239,7 +253,11 @@ BEGIN
         RETURNING id INTO v_invoice;
     END IF;
     INSERT INTO public.materials_invoices_items (invoice_id, material_id, quantity, unit_price, balance)
-    VALUES (v_invoice, p_material_id, p_quantity, GREATEST(COALESCE(p_unit_price, 0), 0), p_quantity);
+    -- Saldo antigo sem custo médio entra ao preço do catálogo: lote a zero cobraria R$ 0 nas visitas.
+    VALUES (v_invoice, p_material_id, p_quantity,
+            GREATEST(COALESCE(NULLIF(p_unit_price, 0),
+                              (SELECT price_unit FROM public.materials WHERE id = p_material_id), 0), 0),
+            p_quantity);
 END $$;
 
 -- Saldos digitados que ainda não têm lote viram saldo inicial.
@@ -333,6 +351,9 @@ BEGIN
     END IF;
     IF TG_OP = 'INSERT' THEN
         IF NEW.quantity > 0 AND NOT COALESCE(NEW.is_deleted, false) THEN
+            IF public.fc_stock_is_controlled(NEW.material_id) THEN
+                RAISE EXCEPTION 'Saldo controlado por nota fiscal: registre ou corrija a nota.';
+            END IF;
             PERFORM public.fn_stock_open_lot(v_company, NEW.warehouse_id, NEW.material_id, NEW.quantity, NEW.cost_avg);
             PERFORM public.fn_stock_allocate_pending(NEW.material_id);
         END IF;

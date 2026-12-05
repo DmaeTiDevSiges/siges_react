@@ -120,7 +120,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
             await dataService.createWarehouseMaterial({
                 warehouseId,
                 materialId: material.id,
-                quantity,
+                quantity: isControlled ? 0 : quantity,
                 minStock
             });
             toast.success('Estoque cadastrado com sucesso!');
@@ -366,6 +366,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
 
                         <Input
                             label="Quantidade Inicial"
+                            disabled={isControlled}
                             type="number"
                             step="any"
                             placeholder="0"

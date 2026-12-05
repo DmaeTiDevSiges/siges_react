@@ -85,6 +85,24 @@ BEGIN
       WHERE n.is_opening AND i.material_id = v_mat1 + 1 AND i.balance = 4 AND i.unit_price = 30;
     IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: saldo inicial não criado'; END IF;
 
+    -- Mesma nota com zeros à esquerda, pontuação ou espaços internos é recusada.
+    v_negado := false;
+    BEGIN PERFORM public.fn_materials_invoice_save(NULL, v_nota || '{"number":"000.1 23"}'::jsonb);
+    EXCEPTION WHEN unique_violation THEN v_negado := true; END;
+    IF NOT v_negado THEN RAISE EXCEPTION 'TESTE falhou: aceitou nota repetida com outra grafia'; END IF;
+
+    -- Material já controlado não recebe saldo digitado em outro almoxarifado.
+    v_negado := false;
+    BEGIN INSERT INTO public.warehouses_materials (warehouse_id, material_id, quantity, cost_avg) VALUES (v_wh1, v_mat, 100, 0);
+    EXCEPTION WHEN raise_exception THEN v_negado := true; END;
+    IF NOT v_negado THEN RAISE EXCEPTION 'TESTE falhou: aceitou saldo manual em material controlado'; END IF;
+
+    -- Saldo antigo sem custo médio entra ao preço do catálogo, nunca a zero por omissão.
+    INSERT INTO public.materials (id, code, description, provider_company_id, price_unit) VALUES (v_mat1 + 2, 'TST-NF-4', 'Sem custo', v_emp, 25);
+    INSERT INTO public.warehouses_materials (warehouse_id, material_id, quantity, cost_avg) VALUES (v_wh, v_mat1 + 2, 4, 0);
+    PERFORM 1 FROM public.materials_invoices_items WHERE material_id = v_mat1 + 2 AND unit_price = 25;
+    IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: saldo inicial sem custo ficou a zero'; END IF;
+
     -- Fornecedor, material ou fluxo errados são recusados.
     FOR r IN SELECT * FROM (VALUES
         (v_nota || jsonb_build_object('number', '900', 'supplier_id', v_forn1)),

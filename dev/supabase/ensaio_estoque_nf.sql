@@ -19,6 +19,17 @@ BEGIN;
 --      AND m.provider_company_id <> 1
 --    ORDER BY m.provider_company_id, mp.id;
 --
+-- ANTES de aplicar, listar também os saldos que entrariam como "saldo inicial"
+-- A ZERO (sem custo médio e sem preço no catálogo) e preencher o preço:
+--   SELECT m.provider_company_id, m.id, m.code, m.description, w.description AS almoxarifado, wm.quantity
+--     FROM public.warehouses_materials wm
+--     JOIN public.materials m ON m.id = wm.material_id
+--     JOIN public.warehouses w ON w.id = wm.warehouse_id
+--    WHERE wm.quantity > 0 AND NOT COALESCE(wm.is_deleted, false) AND NOT COALESCE(m.is_deleted, false)
+--      AND m.provider_company_id <> 1
+--      AND COALESCE(wm.cost_avg, 0) = 0 AND COALESCE(m.price_unit, 0) = 0
+--    ORDER BY 1, m.description;
+--
 -- Entrega: processo de compra por empresa, fornecedores, notas de entrada,
 -- lotes, saldo inicial e funções de gravação. A baixa vem na 20261227.
 -- Reverter: 20261226_create_materials_invoices_DOWN.sql
@@ -90,8 +101,11 @@ CREATE TABLE IF NOT EXISTS public.materials_invoices (
     CONSTRAINT materials_invoices_identificacao_ck
         CHECK (is_opening OR (supplier_id IS NOT NULL AND btrim(COALESCE(number, '')) <> ''))
 );
+-- Ignora caixa, espaços, pontuação e zeros à esquerda: "000.123" = "123".
 CREATE UNIQUE INDEX IF NOT EXISTS ux_materials_invoices_number
-    ON public.materials_invoices (provider_company_id, supplier_id, lower(btrim(number)), lower(btrim(series)))
+    ON public.materials_invoices (provider_company_id, supplier_id,
+        ltrim(regexp_replace(lower(number), '[^0-9a-z]', '', 'g'), '0'),
+        ltrim(regexp_replace(lower(series), '[^0-9a-z]', '', 'g'), '0'))
     WHERE status <> 'cancelled' AND NOT is_opening;
 CREATE INDEX IF NOT EXISTS idx_materials_invoices_supplier ON public.materials_invoices (supplier_id);
 CREATE INDEX IF NOT EXISTS idx_materials_invoices_warehouse ON public.materials_invoices (warehouse_id);
@@ -244,7 +258,11 @@ BEGIN
         RETURNING id INTO v_invoice;
     END IF;
     INSERT INTO public.materials_invoices_items (invoice_id, material_id, quantity, unit_price, balance)
-    VALUES (v_invoice, p_material_id, p_quantity, GREATEST(COALESCE(p_unit_price, 0), 0), p_quantity);
+    -- Saldo antigo sem custo médio entra ao preço do catálogo: lote a zero cobraria R$ 0 nas visitas.
+    VALUES (v_invoice, p_material_id, p_quantity,
+            GREATEST(COALESCE(NULLIF(p_unit_price, 0),
+                              (SELECT price_unit FROM public.materials WHERE id = p_material_id), 0), 0),
+            p_quantity);
 END $$;
 
 -- Saldos digitados que ainda não têm lote viram saldo inicial.
@@ -338,6 +356,9 @@ BEGIN
     END IF;
     IF TG_OP = 'INSERT' THEN
         IF NEW.quantity > 0 AND NOT COALESCE(NEW.is_deleted, false) THEN
+            IF public.fc_stock_is_controlled(NEW.material_id) THEN
+                RAISE EXCEPTION 'Saldo controlado por nota fiscal: registre ou corrija a nota.';
+            END IF;
             PERFORM public.fn_stock_open_lot(v_company, NEW.warehouse_id, NEW.material_id, NEW.quantity, NEW.cost_avg);
             PERFORM public.fn_stock_allocate_pending(NEW.material_id);
         END IF;
@@ -693,7 +714,11 @@ BEGIN
 
     SELECT provider_company_id, COALESCE(price_unit, 0) INTO v_company, v_catalog
       FROM public.materials WHERE id = v_row.material_id;
-    v_target := CASE WHEN COALESCE(v_row.is_deleted, false) THEN 0 ELSE GREATEST(COALESCE(v_row.amount, 0), 0) END;
+    v_target := CASE WHEN COALESCE(v_row.is_deleted, false)
+                       OR EXISTS (SELECT 1 FROM public.orders_visits v
+                                    LEFT JOIN public.orders o ON o.id = v.o_id
+                                   WHERE v.id = v_row.ov_id AND (COALESCE(v.is_canceled, false) OR o.status_id = 7))
+                     THEN 0 ELSE GREATEST(COALESCE(v_row.amount, 0), 0) END;
     SELECT COALESCE(sum(quantity), 0) INTO v_used
       FROM public.orders_visits_assets_materials_lots WHERE ovam_id = p_ovam_id;
 
@@ -742,10 +767,12 @@ CREATE OR REPLACE FUNCTION public.fn_stock_allocate_pending(p_material_id bigint
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE v_id bigint;
 BEGIN
-    -- Pela ordem de inclusão (created_at nem sempre é preenchido).
+    -- Pela ordem de inclusão (created_at nem sempre é preenchido). Linha em edição por outra
+    -- transação é pulada (o gatilho dela a resolve): esperar aqui causaria deadlock.
     FOR v_id IN SELECT id FROM public.orders_visits_assets_materials
                  WHERE material_id = p_material_id AND stock_pending_qty > 0 AND NOT COALESCE(is_deleted, false)
-                 ORDER BY id LOOP
+                 ORDER BY id
+                 FOR UPDATE SKIP LOCKED LOOP
         PERFORM public.fn_stock_apply(v_id);
     END LOOP;
 END $$;
@@ -782,6 +809,32 @@ BEGIN
     RETURN OLD;
 END $$;
 
+-- Cancelar (ou reativar) a OS ou a visita devolve (ou volta a baixar) o estoque.
+CREATE OR REPLACE FUNCTION public.fc_stock_reapply_on_cancel()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE v_id bigint;
+BEGIN
+    FOR v_id IN
+        SELECT l.id FROM public.orders_visits_assets_materials l
+          JOIN public.orders_visits v ON v.id = l.ov_id
+         WHERE l.stock_controlled
+           AND CASE WHEN TG_TABLE_NAME = 'orders' THEN v.o_id = NEW.id ELSE v.id = NEW.id END
+         ORDER BY l.material_id, l.id
+    LOOP
+        PERFORM public.fn_stock_apply(v_id);
+    END LOOP;
+    RETURN NULL;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_orders_stock_cancel ON public.orders;
+CREATE TRIGGER trg_orders_stock_cancel AFTER UPDATE OF status_id ON public.orders
+    FOR EACH ROW WHEN ((OLD.status_id = 7) IS DISTINCT FROM (NEW.status_id = 7))
+    EXECUTE FUNCTION public.fc_stock_reapply_on_cancel();
+DROP TRIGGER IF EXISTS trg_orders_visits_stock_cancel ON public.orders_visits;
+CREATE TRIGGER trg_orders_visits_stock_cancel AFTER UPDATE OF is_canceled ON public.orders_visits
+    FOR EACH ROW WHEN (OLD.is_canceled IS DISTINCT FROM NEW.is_canceled)
+    EXECUTE FUNCTION public.fc_stock_reapply_on_cancel();
+
 -- Valor digitado por alguém passa a valer; a baixa não o sobrescreve.
 CREATE OR REPLACE FUNCTION public.fc_ovam_stock_manual_price()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
@@ -817,7 +870,7 @@ CREATE TRIGGER trg_ovam_stock_manual_price BEFORE UPDATE OF value_unit ON public
 REVOKE ALL ON FUNCTION public.fn_stock_release(bigint, numeric), public.fn_stock_apply(bigint),
     public.fn_stock_allocate_pending(bigint), public.fc_ovam_stock_before_insert(),
     public.fc_ovam_stock_after_write(), public.fc_ovam_stock_before_delete(),
-    public.fc_ovam_stock_manual_price()
+    public.fc_ovam_stock_manual_price(), public.fc_stock_reapply_on_cancel()
     FROM PUBLIC, anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
@@ -908,6 +961,24 @@ BEGIN
     PERFORM 1 FROM public.materials_invoices_items i JOIN public.materials_invoices n ON n.id = i.invoice_id
       WHERE n.is_opening AND i.material_id = v_mat1 + 1 AND i.balance = 4 AND i.unit_price = 30;
     IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: saldo inicial não criado'; END IF;
+
+    -- Mesma nota com zeros à esquerda, pontuação ou espaços internos é recusada.
+    v_negado := false;
+    BEGIN PERFORM public.fn_materials_invoice_save(NULL, v_nota || '{"number":"000.1 23"}'::jsonb);
+    EXCEPTION WHEN unique_violation THEN v_negado := true; END;
+    IF NOT v_negado THEN RAISE EXCEPTION 'TESTE falhou: aceitou nota repetida com outra grafia'; END IF;
+
+    -- Material já controlado não recebe saldo digitado em outro almoxarifado.
+    v_negado := false;
+    BEGIN INSERT INTO public.warehouses_materials (warehouse_id, material_id, quantity, cost_avg) VALUES (v_wh1, v_mat, 100, 0);
+    EXCEPTION WHEN raise_exception THEN v_negado := true; END;
+    IF NOT v_negado THEN RAISE EXCEPTION 'TESTE falhou: aceitou saldo manual em material controlado'; END IF;
+
+    -- Saldo antigo sem custo médio entra ao preço do catálogo, nunca a zero por omissão.
+    INSERT INTO public.materials (id, code, description, provider_company_id, price_unit) VALUES (v_mat1 + 2, 'TST-NF-4', 'Sem custo', v_emp, 25);
+    INSERT INTO public.warehouses_materials (warehouse_id, material_id, quantity, cost_avg) VALUES (v_wh, v_mat1 + 2, 4, 0);
+    PERFORM 1 FROM public.materials_invoices_items WHERE material_id = v_mat1 + 2 AND unit_price = 25;
+    IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: saldo inicial sem custo ficou a zero'; END IF;
 
     -- Fornecedor, material ou fluxo errados são recusados.
     FOR r IN SELECT * FROM (VALUES
@@ -1037,6 +1108,14 @@ BEGIN
         PERFORM 1 FROM public.orders_visits_assets_materials WHERE id = v_l2 AND value_unit = 33 AND stock_pending_qty = 0 AND NOT stock_controlled;
         IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: material não controlado mudou'; END IF;
     END LOOP;
+
+    -- Cancelar a OS devolve o estoque; reativar volta a baixar.
+    UPDATE public.orders SET status_id = 7 WHERE id = (SELECT o_id FROM public.orders_visits WHERE id = v_ov);
+    PERFORM 1 FROM public.warehouses_materials WHERE material_id = v_base + 2 AND quantity = 20;
+    IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: cancelamento da OS não devolveu o saldo'; END IF;
+    UPDATE public.orders SET status_id = 5 WHERE id = (SELECT o_id FROM public.orders_visits WHERE id = v_ov);
+    PERFORM 1 FROM public.warehouses_materials WHERE material_id = v_base + 2 AND quantity = 8;
+    IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: OS reativada não voltou a baixar'; END IF;
 
     -- Visita aprovada: a nota é vinculada, o valor cobrado não muda.
     INSERT INTO public.orders_visits_assets_materials (ov_id, ova_id, asset_id, material_id, amount, value_unit, discount, is_deleted)

@@ -111,6 +111,14 @@ BEGIN
         IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: material não controlado mudou'; END IF;
     END LOOP;
 
+    -- Cancelar a OS devolve o estoque; reativar volta a baixar.
+    UPDATE public.orders SET status_id = 7 WHERE id = (SELECT o_id FROM public.orders_visits WHERE id = v_ov);
+    PERFORM 1 FROM public.warehouses_materials WHERE material_id = v_base + 2 AND quantity = 20;
+    IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: cancelamento da OS não devolveu o saldo'; END IF;
+    UPDATE public.orders SET status_id = 5 WHERE id = (SELECT o_id FROM public.orders_visits WHERE id = v_ov);
+    PERFORM 1 FROM public.warehouses_materials WHERE material_id = v_base + 2 AND quantity = 8;
+    IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: OS reativada não voltou a baixar'; END IF;
+
     -- Visita aprovada: a nota é vinculada, o valor cobrado não muda.
     INSERT INTO public.orders_visits_assets_materials (ov_id, ova_id, asset_id, material_id, amount, value_unit, discount, is_deleted)
     VALUES (v_ov, v_ova, v_asset, v_base + 4, 4, 12, 1, false) RETURNING id INTO v_l1;

@@ -13,7 +13,7 @@ jest.mock('../../../../services/dataService', () => ({
     dataService: {
         getMyPurchaseFlow: jest.fn(), getMaterialLots: jest.fn(), getMaterialStatement: jest.fn(),
         getWarehouseMaterials: jest.fn(), getMaterialsStatuses: jest.fn(), getWarehouses: jest.fn(),
-        updateWarehouseMaterial: jest.fn(), getStockPendings: jest.fn(),
+        updateWarehouseMaterial: jest.fn(), createWarehouseMaterial: jest.fn(), getStockPendings: jest.fn(),
         getOrderVisitAssetsMaterialsByVisit: jest.fn(), getLaunchOrigins: jest.fn(),
     },
 }));
@@ -55,6 +55,19 @@ describe('estoque por nota no material', () => {
         const lines = await screen.findAllByTestId('material-statement');
         expect(lines[0]).toHaveTextContent(/Uso.*Visita 77.*Bomba 1/);
         expect(lines[1]).toHaveTextContent(/Entrada.*NF 100/);
+    });
+
+    it('incluir almoxarifado em material controlado não aceita saldo digitado', async () => {
+        svc.getWarehouses.mockResolvedValue([{ id: '3', code: 'F', description: 'Filial' }]);
+        svc.createWarehouseMaterial.mockResolvedValue(undefined);
+        details();
+        await screen.findAllByTestId('material-lot');
+        await userEvent.click(screen.getByRole('button', { name: /almoxarifado$/i }));
+        expect(await screen.findByLabelText('Quantidade Inicial')).toBeDisabled();
+        await userEvent.click(screen.getByRole('combobox'));
+        await userEvent.click(await screen.findByRole('option', { name: /Filial/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        await waitFor(() => expect(svc.createWarehouseMaterial).toHaveBeenCalledWith({ warehouseId: '3', materialId: '8', quantity: 0, minStock: 0 }));
     });
 
     it('saldo de material controlado não é editável; estoque mínimo continua', async () => {
