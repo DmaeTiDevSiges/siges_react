@@ -2112,6 +2112,15 @@ const AppContent: React.FC = () => {
     setCurrentScreen('material-details');
   };
 
+  // Extrato do material → relatório do ativo naquela visita; o voltar retorna ao material.
+  const handleOpenMaterialVisitAsset = (ovaId: string) => {
+    setSelectedOrderVisitAssetId(ovaId);
+    setSelectedOrderVisitAsset(null);
+    setSelectedVisitForAssetReport(null);
+    setAssetReportBackScreen('material-details');
+    setCurrentScreen('order-visit-asset-report');
+  };
+
   const handleSaveMaterial = async (material: Partial<import('./types').Material>) => {
     try {
       if (selectedMaterial?.id && currentScreen === 'material-edit') {
@@ -2298,7 +2307,7 @@ const AppContent: React.FC = () => {
             handleUnitSelect, handleSaveUnit,
             selectedActivity, handleActivitySelect, handleSaveActivity,
             selectedService, handleServiceSelect, handleSaveService,
-            selectedMaterial, setSelectedMaterial, materialDefaultTab, handleMaterialSelect, handleSaveMaterial,
+            selectedMaterial, setSelectedMaterial, materialDefaultTab, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset,
             selectedPriority, handlePrioritySelect, handleSavePriority,
             selectedOrderType, handleOrderTypeSelect, handleSaveOrderType,
             selectedOrderSubType, handleOrderSubTypeSelect, handleSaveOrderSubType,

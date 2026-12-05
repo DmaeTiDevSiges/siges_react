@@ -2,7 +2,8 @@ import React from 'react';
 import { Modal } from '../../../../components/ui/Modal';
 import { Button } from '../../../../components/ui/Button';
 import { StatusBadge } from '../../../../components/ui/StatusBadge';
-import { r2PublicUrl } from '../../../../services/media/r2PublicUrl';
+import { InvoiceAttachmentButton } from './InvoiceAttachmentButton';
+import { invoiceUsage } from '../../../../utils/invoiceUsage';
 import { formatDateInBrazil } from '../../../../utils/formatters';
 import type { MaterialInvoice } from '../../../../types';
 import { brl, qty, STATUS_LABEL, STATUS_STYLE } from './format';
@@ -13,11 +14,6 @@ interface Props {
     onEdit?: (invoice: MaterialInvoice) => void;
     onCancelInvoice?: (invoice: MaterialInvoice) => void;
 }
-
-const fileUrl = (path: string) => {
-    const cut = path.lastIndexOf('/');
-    return r2PublicUrl(path.slice(0, cut), path.slice(cut + 1));
-};
 
 const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => (
     <div className="min-w-0">
@@ -31,6 +27,7 @@ export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose,
     // Nota finalizada é definitiva (o banco também recusa — migration 20261230).
     const editable = !invoice.isOpening && invoice.status === 'draft';
     const total = invoice.items.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0);
+    const usage = invoiceUsage(invoice.status, invoice.items);
     const series = /[0-9a-z]/i.test(invoice.series) ? invoice.series : '';
 
     return (
@@ -46,10 +43,11 @@ export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose,
                         <Field label="Almoxarifado" value={invoice.warehouseName} />
                         {series && <Field label="Série" value={series} />}
                     </div>
-                    {invoice.filePath && (
-                        <a className="inline-flex items-center gap-1 text-sm font-bold text-primary" href={fileUrl(invoice.filePath)} target="_blank" rel="noreferrer">
-                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">attach_file</span>{invoice.fileName || 'Anexo'}
-                        </a>
+                    {(usage || invoice.filePath) && (
+                        <div className="flex items-center justify-between gap-3">
+                            <p className="text-sm font-bold text-primary">{usage?.label}</p>
+                            {invoice.filePath && <InvoiceAttachmentButton filePath={invoice.filePath} invoiceNumber={invoice.number} />}
+                        </div>
                     )}
                 </header>
 

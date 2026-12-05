@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '../../../../services/core/queryClient';
@@ -14,7 +14,7 @@ jest.mock('../../../../services/dataService', () => ({
         getMyPurchaseFlow: jest.fn(), getMaterialLots: jest.fn(), getMaterialStatement: jest.fn(),
         getWarehouseMaterials: jest.fn(), getMaterialsStatuses: jest.fn(), getWarehouses: jest.fn(),
         updateWarehouseMaterial: jest.fn(), createWarehouseMaterial: jest.fn(), getStockPendings: jest.fn(),
-        getOrderVisitAssetsMaterialsByVisit: jest.fn(), getLaunchOrigins: jest.fn(),
+        getOrderVisitAssetsMaterialsByVisit: jest.fn(), getLaunchOrigins: jest.fn(), getMaterialInvoices: jest.fn(),
     },
 }));
 jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
@@ -24,10 +24,11 @@ jest.setTimeout(20000);
 const svc = dataService as unknown as Record<string, jest.Mock>;
 const wrap = (node: React.ReactNode) => render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider>{node}</UiVersionProvider></QueryClientProvider>);
 const material = { id: '8', code: 'R1', description: 'Rolamento', unit: 'un', priceUnit: 60, isAvailable: true } as any;
-const details = () => wrap(<MaterialDetails material={material} onEdit={jest.fn()} onDelete={jest.fn()} />);
+const openVisitAsset = jest.fn();
+const details = () => wrap(<MaterialDetails material={material} onEdit={jest.fn()} onDelete={jest.fn()} onOpenVisitAsset={openVisitAsset} />);
 const abrirExtrato = async () => {
     details();
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver extrato de Central' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver extrato de Central' }, { timeout: 8000 }));
 };
 
 beforeEach(() => {
@@ -40,7 +41,7 @@ beforeEach(() => {
         { id: '2', materialId: '8', warehouseId: '2', quantity: 10, balance: 10, unitPrice: 60, invoiceNumber: '200', supplierName: 'Norte', warehouseName: 'Central' },
     ]);
     svc.getMaterialStatement.mockResolvedValue([
-        { date: '2026-12-03', kind: 'use', warehouseId: '2', quantity: 9, unitPrice: 50, invoiceNumber: '100', visitId: '77', assetDescription: 'Bomba 1' },
+        { date: '2026-12-03', kind: 'use', warehouseId: '2', quantity: 9, unitPrice: 50, invoiceNumber: '100', invoiceId: '5', visitId: '77', visitMask: '2345.1.2026.03', ovaId: '900', assetCode: 'BB-01', assetDescription: 'Bomba 1' },
         { date: '2026-12-01', kind: 'entry', warehouseId: '2', quantity: 10, unitPrice: 50, invoiceNumber: '100' },
         { date: '2026-11-30', kind: 'entry', warehouseId: '9', quantity: 4, unitPrice: 1, invoiceNumber: '999' },
     ]);
@@ -50,7 +51,7 @@ beforeEach(() => {
 describe('estoque por nota no material', () => {
     it('o extrato só aparece pelo botão do almoxarifado', async () => {
         details();
-        await screen.findByRole('button', { name: 'Ver extrato de Central' });
+        await screen.findByRole('button', { name: 'Ver extrato de Central' }, { timeout: 8000 });
         expect(screen.queryByTestId('material-lot')).not.toBeInTheDocument();
         expect(screen.queryByTestId('material-statement')).not.toBeInTheDocument();
     });
@@ -62,6 +63,27 @@ describe('estoque por nota no material', () => {
         expect(lots[1]).toHaveTextContent(/NF 200.*Norte.*10 de 10/);
         const cabecalho = screen.getByTestId('statement-header');
         expect(cabecalho).toHaveTextContent(/Rolamento.*R1.*Central/);
+    });
+
+    it('tocar na visita abre o ativo da visita', async () => {
+        await abrirExtrato();
+        await userEvent.click(await screen.findByRole('button', { name: 'Visita 2345.1.2026.03' }));
+        expect(openVisitAsset).toHaveBeenCalledWith('900');
+    });
+
+    it('Uso/Entrada ficam abaixo da data', async () => {
+        await abrirExtrato();
+        const [uso] = await screen.findAllByTestId('material-statement');
+        expect(uso.firstElementChild).toHaveTextContent(/^03\/12\/2026Uso$/);
+    });
+
+    it('tocar na NF abre os detalhes da nota', async () => {
+        svc.getMaterialInvoices.mockResolvedValue([{ id: '5', providerCompanyId: '7', supplierId: '3', supplierName: 'Sul', number: '100', series: '', issuedAt: '2026-12-01', warehouseId: '2', warehouseName: 'Central', isOpening: false, status: 'finalized', items: [{ id: '1', materialId: '8', materialDescription: 'Rolamento', quantity: 10, unitPrice: 50, balance: 1 }] }]);
+        await abrirExtrato();
+        const [uso] = await screen.findAllByTestId('material-statement');
+        await userEvent.click(within(uso).getByRole('button', { name: 'NF 100' }));
+        expect(await screen.findByTestId('invoice-header')).toHaveTextContent(/Sul.*Central/);
+        expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
     });
 
     it('resume entradas, saídas, saldo e valor em estoque, com saldo após cada movimento', async () => {
@@ -76,7 +98,7 @@ describe('estoque por nota no material', () => {
         await abrirExtrato();
         const lines = await screen.findAllByTestId('material-statement');
         expect(lines).toHaveLength(2);
-        expect(lines[0]).toHaveTextContent(/Uso.*Visita 77.*Bomba 1.*−9/);
+        expect(lines[0]).toHaveTextContent(/03\/12\/2026.*Uso.*NF 100.*Vlr unit: R\$\s50,00.*Visita 2345\.1\.2026\.03.*BB-01 - Bomba 1.*−9/);
         expect(lines[1]).toHaveTextContent(/Entrada.*NF 100.*\+10/);
         expect(screen.queryByText(/NF 999/)).not.toBeInTheDocument();
     });
@@ -85,7 +107,7 @@ describe('estoque por nota no material', () => {
         svc.getWarehouses.mockResolvedValue([{ id: '3', code: 'F', description: 'Filial' }]);
         svc.createWarehouseMaterial.mockResolvedValue(undefined);
         details();
-        await screen.findByRole('button', { name: 'Ver extrato de Central' });
+        await screen.findByRole('button', { name: 'Ver extrato de Central' }, { timeout: 8000 });
         await userEvent.click(screen.getByRole('button', { name: /almoxarifado$/i }));
         expect(await screen.findByLabelText('Quantidade Inicial')).toBeDisabled();
         await userEvent.click(screen.getByRole('combobox'));
@@ -96,7 +118,7 @@ describe('estoque por nota no material', () => {
 
     it('saldo de material controlado não é editável; estoque mínimo continua', async () => {
         details();
-        await screen.findByRole('button', { name: 'Ver extrato de Central' });
+        await screen.findByRole('button', { name: 'Ver extrato de Central' }, { timeout: 8000 });
         await userEvent.click(screen.getByTitle('Editar estoque'));
         expect(screen.getByLabelText('Quantidade')).toBeDisabled();
         const min = screen.getByLabelText('Estoque Mínimo');

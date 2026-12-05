@@ -1,0 +1,49 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from '../../../../services/core/queryClient';
+import { UiVersionProvider } from '../../../../contexts/UiVersionContext';
+import { MaterialInvoicesList } from './MaterialInvoicesList';
+import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
+import { dataService } from '../../../../services/dataService';
+
+jest.mock('../../../../services/dataService', () => ({ dataService: { getMaterialInvoices: jest.fn() } }));
+jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
+jest.mock('../../../../services/media/r2PublicUrl', () => ({ r2PublicUrl: (p: string, f: string) => `https://arquivos/${p}/${f}` }));
+
+const nota = (over: object = {}) => ({
+    id: '1', providerCompanyId: '7', supplierId: '3', supplierName: 'Ferramentas', number: '123456', series: '', issuedAt: '2026-12-04',
+    warehouseId: '2', warehouseName: 'Almoxarifado 01', isOpening: false, status: 'finalized' as const,
+    filePath: 'materials/invoices/7/1_nf.pdf', fileName: 'nf.pdf',
+    items: [{ id: '1', materialId: '8', materialDescription: 'Rolamento', quantity: 10, unitPrice: 10, balance: 8 }], ...over,
+});
+const lista = async (n: object) => {
+    (dataService.getMaterialInvoices as jest.Mock).mockResolvedValue([n]);
+    render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider><MaterialInvoicesList embedded /></UiVersionProvider></QueryClientProvider>);
+    await screen.findByText(/NF 123456/);
+};
+let open: jest.SpyInstance;
+beforeEach(() => { open = jest.spyOn(window, 'open').mockImplementation(() => null); });
+afterEach(() => open.mockRestore());
+
+it('cartão: selo "Entrada realizada", uso e botão PDF que abre o anexo sem abrir os detalhes', async () => {
+    await lista(nota());
+    expect(screen.getByText('Entrada realizada')).toBeInTheDocument();
+    expect(screen.getByText('Parcialmente usada · 20%')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ver PDF da NF 123456' }));
+    expect(open).toHaveBeenCalledWith('https://arquivos/materials/invoices/7/1_nf.pdf', '_blank', 'noopener');
+    expect(screen.queryByTestId('invoice-header')).not.toBeInTheDocument();
+});
+
+it('sem anexo não há botão', async () => {
+    await lista(nota({ filePath: undefined }));
+    expect(screen.queryByRole('button', { name: /ver pdf/i })).not.toBeInTheDocument();
+});
+
+it('detalhes: botão PDF padrão e uso no cabeçalho', async () => {
+    render(<UiVersionProvider><MaterialInvoiceDetailsModal invoice={nota()} onClose={jest.fn()} /></UiVersionProvider>);
+    expect(screen.getByTestId('invoice-header')).toHaveTextContent('Parcialmente usada · 20%');
+    await userEvent.click(screen.getByRole('button', { name: /pdf/i }));
+    expect(open).toHaveBeenCalledTimes(1);
+});

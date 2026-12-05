@@ -30,7 +30,7 @@ describe('detalhes da nota — layout', () => {
     it('cabeçalho com os dados, materiais no corpo e total no rodapé à direita', () => {
         abrir('finalized');
         const header = screen.getByTestId('invoice-header');
-        expect(header).toHaveTextContent(/Ferramentas.*Finalizada.*04\/12\/2026.*Almoxarifado 01/);
+        expect(header).toHaveTextContent(/Ferramentas.*Entrada realizada.*04\/12\/2026.*Almoxarifado 01/);
         const item = screen.getByTestId('invoice-item');
         expect(item).toHaveTextContent(/Rolamento.*10 × R\$\s55,90.*saldo 10.*R\$\s559,00/);
         const footer = screen.getByTestId('invoice-footer');

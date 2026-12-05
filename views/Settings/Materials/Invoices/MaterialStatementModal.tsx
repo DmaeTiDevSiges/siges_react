@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { toast } from 'sonner';
+import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
 import { useQuery } from '@tanstack/react-query';
 import { dataService } from '../../../../services/dataService';
 import { Modal } from '../../../../components/ui/Modal';
@@ -6,19 +8,20 @@ import { Loading } from '../../../../components/ui/Loading';
 import { formatDateInBrazil } from '../../../../utils/formatters';
 import { invoiceTitle } from '../../../../utils/launchOrigins';
 import { buildLedger } from '../../../../utils/materialLedger';
-import type { Material } from '../../../../types';
+import type { Material, MaterialInvoice } from '../../../../types';
 import { brl, qty } from './format';
 
 interface Props {
     material: Material;
     warehouse: { id: string; description: string; quantity: number };
     onClose(): void;
+    onOpenVisitAsset?: (ovaId: string) => void;
 }
 
 const box = 'rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark';
 const caption = 'text-[11px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500';
-// Data | histórico | movimento | saldo
-const columns = 'grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem_3.5rem] items-center gap-2 px-3';
+// Data e tipo | histórico | movimento | saldo
+const columns = 'grid grid-cols-[5.5rem_minmax(0,1fr)_3rem_3rem] items-start gap-2 px-3';
 
 const Tile: React.FC<{ label: string; value: string; tone?: string }> = ({ label, value, tone = 'text-slate-900 dark:text-white' }) => (
     <div className={`${box} p-3`}>
@@ -28,7 +31,7 @@ const Tile: React.FC<{ label: string; value: string; tone?: string }> = ({ label
 );
 
 /** Extrato do material em um almoxarifado: resumo, saldo por nota e movimentos. */
-export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, onClose }) => {
+export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, onClose, onOpenVisitAsset }) => {
     const lots = useQuery({ queryKey: ['materialLots', material.id], queryFn: () => dataService.getMaterialLots(material.id) });
     const statement = useQuery({ queryKey: ['materialStatement', material.id], queryFn: () => dataService.getMaterialStatement(material.id) });
     const ofWarehouse = <T extends { warehouseId?: string }>(list?: T[]) => (list || []).filter(e => e.warehouseId === warehouse.id);
@@ -37,6 +40,20 @@ export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, o
     const stockValue = balances.reduce((sum, l) => sum + (l.balance || 0) * l.unitPrice, 0);
     const loading = lots.isLoading || statement.isLoading;
     const failed = lots.isError || statement.isError;
+    const [openInvoice, setOpenInvoice] = useState<MaterialInvoice | null>(null);
+
+    const showInvoice = async (invoiceId: string) => {
+        try {
+            const found = (await dataService.getMaterialInvoices()).find(n => n.id === invoiceId);
+            if (found) setOpenInvoice(found);
+            else toast.error('Nota não disponível para o seu perfil.');
+        } catch {
+            toast.error('Erro ao abrir a nota');
+        }
+    };
+    const invoiceLink = (number: string, invoiceId: string | undefined, className: string) => (invoiceId
+        ? <button type="button" onClick={() => showInvoice(invoiceId)} className={`${className} text-primary underline`}>{invoiceTitle(number)}</button>
+        : <span className={className}>{invoiceTitle(number)}</span>);
 
     return (
         <Modal isOpen onClose={onClose} title="Extrato do material" maxWidth="2xl" hideCancelButton>
@@ -73,7 +90,7 @@ export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, o
                                 <div key={l.id} data-testid="material-lot" className={`${box} p-3 space-y-2`}>
                                     <div className="flex items-center justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="text-sm font-bold text-slate-900 dark:text-white">{invoiceTitle(l.invoiceNumber || '')}</p>
+                                            <p>{invoiceLink(l.invoiceNumber || '', l.invoiceId, 'text-sm font-bold')}</p>
                                             <p className="text-xs text-slate-500">{[l.supplierName, brl(l.unitPrice)].filter(Boolean).join(' · ')}</p>
                                         </div>
                                         <div className="shrink-0 text-right tabular-nums">
@@ -93,22 +110,29 @@ export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, o
                             {ledger.rows.length === 0 ? <p className="text-xs text-slate-400">Sem movimentos.</p> : (
                                 <div className={`${box} overflow-hidden`}>
                                     <div className={`${columns} py-2 bg-slate-50 dark:bg-slate-800/60 ${caption}`}>
-                                        <span>Data</span><span>Histórico</span><span className="text-right">Qtde</span><span className="text-right">Saldo</span>
+                                        <span>Data / tipo</span><span>Histórico</span><span className="text-right">Qtde</span><span className="text-right">Saldo</span>
                                     </div>
                                     <div className="divide-y divide-slate-100 dark:divide-slate-800">
                                         {ledger.rows.map((e, i) => {
                                             const isEntry = e.kind === 'entry';
                                             return (
                                                 <div key={i} data-testid="material-statement" className={`${columns} py-2.5`}>
-                                                    <span className="text-xs text-slate-500 tabular-nums">{e.date ? formatDateInBrazil(e.date, 'date', 'pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—'}</span>
+                                                    <div className="tabular-nums">
+                                                        <p className="text-xs text-slate-500">{e.date ? formatDateInBrazil(e.date, 'date', 'pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}</p>
+                                                        <p className={`text-xs font-bold ${isEntry ? 'text-emerald-600' : 'text-indigo-600'}`}>{isEntry ? 'Entrada' : 'Uso'}</p>
+                                                    </div>
                                                     <div className="min-w-0">
-                                                        <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                                                            <span className={isEntry ? 'text-emerald-600' : 'text-indigo-600'}>{isEntry ? 'Entrada' : 'Uso'}</span>
-                                                            {e.visitId && ` · Visita ${e.visitId}`}
-                                                        </p>
-                                                        <p className="text-[11px] text-slate-500 truncate" title={e.assetDescription}>
-                                                            {[invoiceTitle(e.invoiceNumber), brl(e.unitPrice), e.assetDescription].filter(Boolean).join(' · ')}
-                                                        </p>
+                                                        <p className="text-[11px] text-slate-500">{invoiceLink(e.invoiceNumber, e.invoiceId, 'font-bold')} - Vlr unit: {brl(e.unitPrice)}</p>
+                                                        {e.visitId && (e.ovaId && onOpenVisitAsset ? (
+                                                            <button type="button" onClick={() => onOpenVisitAsset(e.ovaId!)} className="block text-left text-[11px] font-bold text-primary underline">
+                                                                Visita {e.visitMask || e.visitId}
+                                                            </button>
+                                                        ) : (
+                                                            <p className="text-[11px] text-slate-500">Visita {e.visitMask || e.visitId}</p>
+                                                        ))}
+                                                        {(e.assetCode || e.assetDescription) && (
+                                                            <p className="text-[11px] text-slate-500 break-words">{[e.assetCode, e.assetDescription].filter(Boolean).join(' - ')}</p>
+                                                        )}
                                                     </div>
                                                     <span className={`text-right text-sm font-black tabular-nums ${isEntry ? 'text-emerald-600' : 'text-indigo-600'}`}>{isEntry ? '+' : '−'}{qty(e.quantity)}</span>
                                                     <span className="text-right text-sm font-bold text-slate-900 dark:text-white tabular-nums">{qty(e.balance)}</span>
@@ -122,6 +146,7 @@ export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, o
                     </>
                 )}
             </div>
+            <MaterialInvoiceDetailsModal invoice={openInvoice} onClose={() => setOpenInvoice(null)} />
         </Modal>
     );
 };

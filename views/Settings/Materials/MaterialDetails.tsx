@@ -20,6 +20,8 @@ interface MaterialDetailsProps {
     onDelete?: () => void;
     onUpdate?: (material: Material) => void;
     defaultTab?: 'almoxarifados' | 'compras';
+    /** Abre o relatório do ativo de uma visita (a partir do extrato). */
+    onOpenVisitAsset?: (ovaId: string) => void;
 }
 
 interface WarehouseStock {
@@ -38,7 +40,8 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
     onEdit,
     onDelete,
     onUpdate,
-    defaultTab = 'almoxarifados'
+    defaultTab = 'almoxarifados',
+    onOpenVisitAsset
 }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
     const [showMenu, setShowMenu] = useState(false);
@@ -444,6 +447,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     material={material}
                     warehouse={{ id: String(statementStock.warehouse_id), description: statementStock.warehouse_description, quantity: statementStock.quantity }}
                     onClose={() => setStatementStock(null)}
+                    onOpenVisitAsset={onOpenVisitAsset && ((ovaId) => { setStatementStock(null); onOpenVisitAsset(ovaId); })}
                 />
             )}
 

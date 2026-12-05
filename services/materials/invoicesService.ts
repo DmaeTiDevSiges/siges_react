@@ -114,7 +114,7 @@ export const invoicesService = {
     async getMaterialLots(materialId: string): Promise<MaterialInvoiceItem[]> {
         const { data, error } = await supabase
             .from('materials_invoices_items')
-            .select('*, invoice:materials_invoices!inner(number, issued_at, is_opening, status, warehouse_id, supplier:materials_suppliers(name), warehouse:warehouses(description))')
+            .select('*, invoice:materials_invoices!inner(id, number, issued_at, is_opening, status, warehouse_id, supplier:materials_suppliers(name), warehouse:warehouses(description))')
             .eq('material_id', parseInt(materialId))
             .eq('invoice.status', 'finalized')
             .gt('balance', 0);
@@ -129,6 +129,7 @@ export const invoicesService = {
                 issuedAt: row.invoice?.issued_at,
                 warehouseName: row.invoice?.warehouse?.description || '',
                 warehouseId: String(row.invoice?.warehouse_id ?? ''),
+                invoiceId: row.invoice?.id != null ? String(row.invoice.id) : undefined,
             }));
     },
 
@@ -137,25 +138,27 @@ export const invoicesService = {
         const id = parseInt(materialId);
         const [entries, uses] = await Promise.all([
             supabase.from('materials_invoices_items')
-                .select('quantity, unit_price, invoice:materials_invoices!inner(number, issued_at, is_opening, status, warehouse_id)')
+                .select('quantity, unit_price, invoice:materials_invoices!inner(id, number, issued_at, is_opening, status, warehouse_id)')
                 .eq('material_id', id).eq('invoice.status', 'finalized'),
             supabase.from('orders_visits_assets_materials_lots')
-                .select('quantity, unit_price, created_at, item:materials_invoices_items!inner(material_id, invoice:materials_invoices(number, is_opening, warehouse_id)), launch:orders_visits_assets_materials(ov_id, asset_id)')
+                .select('quantity, unit_price, created_at, item:materials_invoices_items!inner(material_id, invoice:materials_invoices(id, number, is_opening, warehouse_id)), launch:orders_visits_assets_materials(ov_id, ova_id)')
                 .eq('item.material_id', id),
         ]);
         if (entries.error) throw entries.error;
         if (uses.error) throw uses.error;
 
-        const assetIds = Array.from(new Set((uses.data || []).map((u: any) => u.launch?.asset_id).filter(Boolean)));
-        const assets = assetIds.length
-            ? await supabase.from('v_assets').select('id, description').in('id', assetIds)
+        // Máscara da visita e ativo: vêm da view de ativos da visita.
+        const ovaIds = Array.from(new Set((uses.data || []).map((u: any) => u.launch?.ova_id).filter(Boolean)));
+        const visitAssets = ovaIds.length
+            ? await supabase.from('v_orders_visits_assets').select('id, ov_mask, code, description').in('id', ovaIds)
             : { data: [] as any[] };
-        const assetName = new Map((assets.data || []).map((a: any) => [String(a.id), a.description]));
+        const byOva = new Map<string, any>((visitAssets.data || []).map((a: any) => [String(a.id), a]));
 
         const list: StockStatementEntry[] = [
             ...(entries.data || []).map((e: any) => ({
                 date: e.invoice?.issued_at,
                 warehouseId: String(e.invoice?.warehouse_id ?? ''),
+                invoiceId: e.invoice?.id != null ? String(e.invoice.id) : undefined,
                 kind: 'entry' as const,
                 quantity: Number(e.quantity),
                 unitPrice: Number(e.unit_price),
@@ -164,12 +167,16 @@ export const invoicesService = {
             ...(uses.data || []).map((u: any) => ({
                 date: u.created_at,
                 warehouseId: String(u.item?.invoice?.warehouse_id ?? ''),
+                invoiceId: u.item?.invoice?.id != null ? String(u.item.invoice.id) : undefined,
                 kind: 'use' as const,
                 quantity: Number(u.quantity),
                 unitPrice: Number(u.unit_price),
                 invoiceNumber: invoiceLabel(u.item?.invoice),
                 visitId: u.launch?.ov_id != null ? String(u.launch.ov_id) : undefined,
-                assetDescription: assetName.get(String(u.launch?.asset_id)),
+                ovaId: u.launch?.ova_id != null ? String(u.launch.ova_id) : undefined,
+                visitMask: byOva.get(String(u.launch?.ova_id))?.ov_mask || undefined,
+                assetCode: byOva.get(String(u.launch?.ova_id))?.code || undefined,
+                assetDescription: byOva.get(String(u.launch?.ova_id))?.description || undefined,
             })),
         ];
         return list.sort((a, b) => String(b.date).localeCompare(String(a.date)));

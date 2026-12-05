@@ -2568,6 +2568,7 @@ export interface MaterialInvoiceItem {
   supplierName?: string;
   issuedAt?: string;
   warehouseId?: string;
+  invoiceId?: string;
   warehouseName?: string;
 }
 
@@ -2602,6 +2603,12 @@ export interface MaterialInvoiceInput {
 
 export interface StockStatementEntry {
   warehouseId?: string;
+  /** Nota de origem, para abrir os detalhes. */
+  invoiceId?: string;
+  /** Uso: ativo na visita (para abrir), máscara da visita e código do ativo. */
+  ovaId?: string;
+  visitMask?: string;
+  assetCode?: string;
   date: string;
   kind: 'entry' | 'use';
   quantity: number;

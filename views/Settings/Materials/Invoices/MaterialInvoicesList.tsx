@@ -12,6 +12,8 @@ import { formatDateInBrazil } from '../../../../utils/formatters';
 import type { MaterialInvoice } from '../../../../types';
 import { MaterialInvoiceForm } from './MaterialInvoiceForm';
 import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
+import { InvoiceAttachmentButton } from './InvoiceAttachmentButton';
+import { invoiceUsage } from '../../../../utils/invoiceUsage';
 import { brl, STATUS_LABEL, STATUS_STYLE } from './format';
 
 export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolean }> = ({ onBack, embedded = false }) => {
@@ -52,15 +54,19 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
             {isError && <p className="text-sm text-red-500">Erro ao carregar as notas.</p>}
             {!isLoading && !isError && invoices.length === 0 && <p className="text-center py-8 text-sm text-slate-400">Nenhuma nota registrada.</p>}
             {invoices.map(n => (
-                <button key={n.id} type="button" onClick={() => setSelected(n)} className="flex w-full items-center justify-between gap-3 text-left rounded-xl p-3 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark">
+                <div key={n.id} className="flex items-center gap-3 rounded-xl p-3 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark">
+                <button type="button" onClick={() => setSelected(n)} className="flex flex-1 min-w-0 items-center justify-between gap-3 text-left">
                     <span className="block min-w-0">
                         <span className="block text-sm font-bold text-slate-900 dark:text-white">{n.isOpening ? 'Saldo inicial' : `NF ${n.number} · ${n.supplierName}`}</span>
                         <span className="block text-xs text-slate-500">
                             {formatDateInBrazil(n.issuedAt, 'date')} · {n.warehouseName} · {brl(n.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0))}
                         </span>
+                        {invoiceUsage(n.status, n.items) && <span className="block text-xs font-bold text-primary">{invoiceUsage(n.status, n.items)?.label}</span>}
                     </span>
                     <StatusBadge size="sm" status={STATUS_STYLE[n.status]} label={STATUS_LABEL[n.status]} className="shrink-0" />
                 </button>
+                {n.filePath && <InvoiceAttachmentButton iconOnly filePath={n.filePath} invoiceNumber={n.number} />}
+                </div>
             ))}
             <MaterialInvoiceDetailsModal
                 invoice={selected}

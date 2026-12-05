@@ -16,7 +16,7 @@ const nota = (id: string, status: string) => ({
 
 it.each([
     ['draft', 'Rascunho', 'text-amber-500'],
-    ['finalized', 'Finalizada', 'text-[#10b981]'],
+    ['finalized', 'Entrada realizada', 'text-[#10b981]'],
     ['cancelled', 'Cancelada', 'text-red-500'],
 ])('nota %s mostra o selo "%s" à direita do cartão', async (status, texto, cor) => {
     (dataService.getMaterialInvoices as jest.Mock).mockResolvedValue([nota('1', status)]);

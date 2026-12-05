@@ -69,3 +69,21 @@ describe('invoicesService', () => {
         expect(mockFrom).not.toHaveBeenCalled();
     });
 });
+
+describe('invoicesService.getMaterialStatement', () => {
+    it('traz a máscara da visita, o ativo da visita e o código do ativo', async () => {
+        mockFrom.mockReset();
+        const data: Record<string, unknown[]> = {
+            materials_invoices_items: [],
+            orders_visits_assets_materials_lots: [{ quantity: 2, unit_price: 55.9, created_at: '2026-12-04', item: { invoice: { number: '123', warehouse_id: 2 } }, launch: { ov_id: 2950, ova_id: 900 } }],
+            v_orders_visits_assets: [{ id: 900, ov_mask: '2345.1.2026.03', code: 'BB-01', description: 'Bomba' }],
+        };
+        mockFrom.mockImplementation((t: string) => {
+            const q: any = { then: (ok: any) => Promise.resolve({ data: data[t], error: null }).then(ok) };
+            for (const n of ['select', 'eq', 'in']) q[n] = jest.fn(() => q);
+            return q;
+        });
+        const [use] = await invoicesService.getMaterialStatement('8');
+        expect(use).toMatchObject({ ovaId: '900', visitMask: '2345.1.2026.03', assetCode: 'BB-01', assetDescription: 'Bomba', warehouseId: '2' });
+    });
+});

@@ -23,7 +23,7 @@ const day = (date: string) => String(date || '').slice(0, 10);
 export const buildLedger = (movements: StockStatementEntry[]): Ledger => {
     const grouped = new Map<string, StockStatementEntry>();
     for (const m of movements) {
-        const key = [day(m.date), m.kind, m.invoiceNumber, m.unitPrice, m.visitId, m.assetDescription].join('|');
+        const key = [day(m.date), m.kind, m.invoiceNumber, m.unitPrice, m.visitId, m.ovaId, m.assetDescription].join('|');
         const line = grouped.get(key);
         if (line) line.quantity = round(line.quantity + m.quantity);
         else grouped.set(key, { ...m });
