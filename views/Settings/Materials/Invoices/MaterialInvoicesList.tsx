@@ -13,13 +13,13 @@ import { MaterialInvoiceForm } from './MaterialInvoiceForm';
 import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
 import { brl, STATUS_LABEL } from './format';
 
-export const MaterialInvoicesList: React.FC<{ onBack(): void }> = ({ onBack }) => {
+export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolean }> = ({ onBack, embedded = false }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
     const queryClient = useQueryClient();
     const [editing, setEditing] = useState<MaterialInvoice | 'new' | null>(null);
     const [selected, setSelected] = useState<MaterialInvoice | null>(null);
     const [cancelling, setCancelling] = useState<MaterialInvoice | null>(null);
-    useBackToClose(true, () => (editing ? setEditing(null) : onBack()));
+    useBackToClose(!embedded || !!editing, () => (editing ? setEditing(null) : onBack?.()));
     const { data: invoices = [], isLoading, isError } = useQuery({ queryKey: ['materialInvoices'], queryFn: () => dataService.getMaterialInvoices() });
 
     if (editing) {
@@ -42,12 +42,12 @@ export const MaterialInvoicesList: React.FC<{ onBack(): void }> = ({ onBack }) =
 
     return (
         <div className="p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-                <Button size="sm" variant="secondary" onClick={onBack}>Voltar</Button>
-                <h2 className="text-lg font-black text-slate-900 dark:text-white">Notas de entrada</h2>
+            <div className={`flex items-center gap-2 ${embedded ? 'justify-end' : 'justify-between'}`}>
+                {!embedded && <Button size="sm" variant="secondary" onClick={onBack}>Voltar</Button>}
+                {!embedded && <h2 className="text-lg font-black text-slate-900 dark:text-white">Notas de entrada</h2>}
                 {canCreate('materials_invoices') ? <Button size="sm" onClick={() => setEditing('new')}>Nova nota</Button> : <span />}
             </div>
-            {isLoading && <Loading />}
+            {isLoading && <Loading overlay={!embedded} />}
             {isError && <p className="text-sm text-red-500">Erro ao carregar as notas.</p>}
             {!isLoading && !isError && invoices.length === 0 && <p className="text-center py-8 text-sm text-slate-400">Nenhuma nota registrada.</p>}
             {invoices.map(n => (

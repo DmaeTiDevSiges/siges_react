@@ -2,9 +2,10 @@ import React, { useRef } from 'react';
 import { useBottomNavHeight } from './useBottomNavHeight';
 
 import { usePermissions } from '../../contexts/PermissionsContext';
+import { useSuppliersMenu } from './useSuppliersMenu';
 
 interface BottomNavProps {
-  activeTab: 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'tools' | 'materials' | 'manuals' | 'app-notices' | 'extra-workers' | 'grant-dashboard' | 'team-shifts';
+  activeTab: 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'tools' | 'materials' | 'material-suppliers' | 'manuals' | 'app-notices' | 'extra-workers' | 'grant-dashboard' | 'team-shifts';
   setActiveTab: (tab: any) => void;
   isAdminSuper?: boolean;
   isAdmin?: boolean;
@@ -29,6 +30,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
   const showSettings = isAdminSuper || isAdmin;
   const showTools = isAdminSuper || canView('tools_create_edit_delete');
   const showMaterials = isAdminSuper || canSearch('materials_search');
+  const showSuppliers = useSuppliersMenu();
   const showMaintenancePlans = isAdminSuper || canView('maintenance_plans');
   const showManuals = isAdminSuper || canView('technicals_manuals_search');
   const showNotices = isAdminSuper || (canView('app_notices') && canSearch('app_notices'));
@@ -117,6 +119,18 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
             trolley
           </span>
           <span className="text-[10px] font-bold uppercase tracking-widest">Materiais</span>
+        </button>
+      )}
+
+      {showSuppliers && (
+        <button
+          onClick={() => setActiveTab('material-suppliers')}
+          className={`flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-colors ${activeTab === 'material-suppliers' ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true" style={{ fontVariationSettings: activeTab === 'material-suppliers' ? '"FILL" 1' : '' }}>
+            local_shipping
+          </span>
+          <span className="text-[10px] font-bold uppercase tracking-widest">Fornecedores</span>
         </button>
       )}
 

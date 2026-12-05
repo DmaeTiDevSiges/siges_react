@@ -1682,6 +1682,7 @@ export const dataService = {
     getSuppliers: (...args: Parameters<typeof suppliersService.getSuppliers>): ReturnType<typeof suppliersService.getSuppliers> => suppliersService.getSuppliers(...args),
     saveSupplier: (...args: Parameters<typeof suppliersService.saveSupplier>): ReturnType<typeof suppliersService.saveSupplier> => suppliersService.saveSupplier(...args),
     deleteSupplier: (...args: Parameters<typeof suppliersService.deleteSupplier>): ReturnType<typeof suppliersService.deleteSupplier> => suppliersService.deleteSupplier(...args),
+    getPurchaseFlow: (...args: Parameters<typeof invoicesService.getPurchaseFlow>): ReturnType<typeof invoicesService.getPurchaseFlow> => invoicesService.getPurchaseFlow(...args),
     getMyPurchaseFlow: (...args: Parameters<typeof invoicesService.getMyPurchaseFlow>): ReturnType<typeof invoicesService.getMyPurchaseFlow> => invoicesService.getMyPurchaseFlow(...args),
     getMaterialInvoices: (...args: Parameters<typeof invoicesService.getMaterialInvoices>): ReturnType<typeof invoicesService.getMaterialInvoices> => invoicesService.getMaterialInvoices(...args),
     saveMaterialInvoice: (...args: Parameters<typeof invoicesService.saveMaterialInvoice>): ReturnType<typeof invoicesService.saveMaterialInvoice> => invoicesService.saveMaterialInvoice(...args),

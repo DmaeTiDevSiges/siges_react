@@ -20,6 +20,7 @@ jest.mock('../../../services/dataService', () => ({
         addMaterialToAsset: jest.fn(),
         updateMaterialInAsset: jest.fn(),
         getLaunchOrigins: jest.fn(),
+        getPurchaseFlow: jest.fn(),
     },
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail', () => ({ OrderVisitAssetCardDetail: () => null }));
@@ -171,6 +172,26 @@ describe('OrderVisitAssetMaterials - estoque por nota', () => {
         renderScreen();
         expect((await screen.findAllByText('Pendente de nota: 3')).length).toBeGreaterThan(0);
         expect((await screen.findAllByText(/NF 123 · 2 × R\$\s50,00/)).length).toBeGreaterThan(0);
+    });
+
+    it('compra direta: sem o campo de observações e com o fornecedor acima da nota', async () => {
+        svc.getPurchaseFlow.mockResolvedValue('direct');
+        renderScreen();
+        const [nota] = await screen.findAllByText(/NF 123 · 2 × R\$\s50,00/);
+        // mesma linha: fornecedor à esquerda, nota à direita
+        const linha = nota.closest('[data-testid="origin-row"]') as HTMLElement;
+        expect(linha).toHaveClass('justify-between');
+        expect(linha.firstElementChild).toHaveTextContent(/^Sul$/);
+        expect(linha.lastElementChild).toHaveClass('text-right');
+        expect(linha.lastElementChild).toContainElement(nota);
+        await waitFor(() => expect(screen.queryByLabelText('Observações (NF, fornecedor)')).not.toBeInTheDocument());
+        expect(svc.getPurchaseFlow).toHaveBeenCalledWith('2');
+    });
+
+    it('compra com autorização: o campo de observações continua', async () => {
+        svc.getPurchaseFlow.mockResolvedValue('approval');
+        renderScreen();
+        expect((await screen.findAllByLabelText('Observações (NF, fornecedor)')).length).toBeGreaterThan(0);
     });
 
     it('sem acesso às notas só a origem some', async () => {

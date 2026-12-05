@@ -18,7 +18,7 @@ import {
   UnitAssetTagAvailableDetails,
   ActivitiesList, ActivityForm,
   ServicesList, ServiceForm,
-  MaterialsList, MaterialsSearch, MaterialForm, MaterialDetails, MaterialsDashboard,
+  MaterialsList, MaterialsSearch, MaterialForm, MaterialDetails, MaterialsDashboard, SuppliersList,
   EvaluationRequirementsScreen,
   PrioritiesList, PriorityForm,
   OrderTypesList, OrderTypeForm,
@@ -283,7 +283,7 @@ export const SETTINGS_SCREENS = new Set([
   'unit-details', 'unit-structure', 'unit-asset-tag-details',
   'activities', 'activity-form', 'activity-edit',
   'services', 'service-form', 'service-edit',
-  'materials', 'materials-search', 'material-form', 'material-edit', 'material-details', 'materials-dashboard',
+  'materials', 'materials-search', 'material-form', 'material-edit', 'material-details', 'materials-dashboard', 'material-suppliers',
   'evaluation-requirements',
   'priorities', 'priority-form', 'priority-edit',
   'order-types', 'order-type-form', 'order-type-edit',
@@ -477,6 +477,8 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
       return selectedMaterial
         ? <MaterialDetails material={selectedMaterial} onEdit={() => nav('material-edit')} onUpdate={(updated: any) => setSelectedMaterial(updated)} defaultTab={materialDefaultTab} />
         : null;
+    case 'material-suppliers':
+      return <SuppliersList onBack={handleBack} />;
     case 'materials-dashboard':
       return <MaterialsDashboard onBack={handleBack} onSelectMaterial={handleMaterialSelect} />;
 

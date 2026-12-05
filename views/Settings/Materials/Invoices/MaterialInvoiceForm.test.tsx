@@ -6,13 +6,14 @@ import { createQueryClient } from '../../../../services/core/queryClient';
 import { UiVersionProvider } from '../../../../contexts/UiVersionContext';
 import { MaterialInvoiceForm } from './MaterialInvoiceForm';
 import { MaterialsDashboard } from '../MaterialsDashboard';
+import { SuppliersList } from './SuppliersList';
 import { dataService } from '../../../../services/dataService';
 import { toast } from 'sonner';
 import type { MaterialInvoice } from '../../../../types';
 
 jest.mock('../../../../services/dataService', () => ({
     dataService: {
-        getSuppliers: jest.fn(), getWarehouses: jest.fn(), getAvailableMaterials: jest.fn(),
+        getMaterialInvoices: jest.fn(), getStockPendings: jest.fn(), getSuppliers: jest.fn(), saveSupplier: jest.fn(), createMaterial: jest.fn(), checkMaterialCodeExists: jest.fn(), getMaterialsStatuses: jest.fn(), getMaterialsTypes: jest.fn(), getWarehouses: jest.fn(), getAvailableMaterials: jest.fn(),
         saveMaterialInvoice: jest.fn(), finalizeMaterialInvoice: jest.fn(),
         getMyPurchaseFlow: jest.fn(), getMaterialsStockSummary: jest.fn(), getMaterialsBelowMinStock: jest.fn(),
         getMaterialPurchasesAll: jest.fn(), getActivePurchasesMaterialIds: jest.fn(),
@@ -20,6 +21,7 @@ jest.mock('../../../../services/dataService', () => ({
 }));
 jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
 jest.mock('../../../../components/reports/MaterialsPurchasesPDFButton', () => ({ MaterialsPurchasesPDFButton: () => null }));
+jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: '1', companyId: '7' } }), useOptionalAuth: () => undefined }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 jest.setTimeout(20000);
 
@@ -76,13 +78,37 @@ describe('MaterialInvoiceForm', () => {
         expect(svc.saveMaterialInvoice).not.toHaveBeenCalled();
     });
 
-    it('aceita quantidade 2,5', async () => {
+    it('inclui vários materiais na mesma busca, sem repetir, e salva todos', async () => {
+        svc.getAvailableMaterials.mockResolvedValue([
+            { id: '8', code: 'R1', description: 'Rolamento', priceUnit: 50 },
+            { id: '9', code: 'C1', description: 'Correia', priceUnit: 30 },
+        ]);
+        form(draft({ items: [] }));
+        const busca = screen.getByRole('textbox', { name: 'Buscar material por nome ou código' });
+        await userEvent.type(busca, 'ro');
+        await userEvent.click(await screen.findByRole('button', { name: 'Incluir Rolamento' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Incluir Correia' }));
+        expect(busca).toHaveValue('ro');
+        expect(screen.getByRole('button', { name: 'Rolamento já está na nota' })).toBeDisabled();
+        expect(screen.getByTestId('invoice-totals')).toHaveTextContent(/2 itens.*80,00/);
+        await userEvent.click(screen.getByRole('button', { name: /salvar rascunho/i }));
+        await waitFor(() => expect(svc.saveMaterialInvoice.mock.calls[0][1].items.map((i: any) => i.materialId)).toEqual(['8', '9']));
+    });
+
+    it('quantidade e valor unitário usam a máscara brasileira', async () => {
         form(draft());
         const qty = screen.getByLabelText('Quantidade de Rolamento');
+        const price = screen.getByLabelText('Valor unitário de Rolamento');
+        expect(qty).toHaveValue('10,00');
+        expect(price).toHaveValue('50,00');
+        await userEvent.clear(price);
+        await userEvent.type(price, 'ab123456');
+        expect(price).toHaveValue('1.234,56');
         await userEvent.clear(qty);
-        await userEvent.type(qty, '2,5');
+        await userEvent.type(qty, '250');
+        expect(qty).toHaveValue('2,50');
         await userEvent.click(screen.getByRole('button', { name: /salvar rascunho/i }));
-        await waitFor(() => expect(svc.saveMaterialInvoice.mock.calls[0][1].items[0].quantity).toBe(2.5));
+        await waitFor(() => expect(svc.saveMaterialInvoice.mock.calls[0][1].items[0]).toMatchObject({ quantity: 2.5, unitPrice: 1234.56 }));
     });
 
     it('item consumido tem preço e remoção desabilitados', async () => {
@@ -98,14 +124,155 @@ describe('MaterialsDashboard — processo de compra', () => {
         svc.getMyPurchaseFlow.mockResolvedValue('approval');
         wrap(<MaterialsDashboard onBack={jest.fn()} />);
         expect(await screen.findByText('Pendentes')).toBeInTheDocument();
+        expect(screen.getByText('Alertas')).toBeInTheDocument();
+        expect(screen.getByText('Compras')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /notas de entrada/i })).not.toBeInTheDocument();
     });
 
-    it('compra direta não mostra solicitações', async () => {
+    it('compra direta: título Compras e abas Fornecedores, Notas de Entrada e Pendentes de Notas', async () => {
         svc.getMyPurchaseFlow.mockResolvedValue('direct');
         wrap(<MaterialsDashboard onBack={jest.fn()} />);
-        expect(await screen.findByRole('button', { name: /notas de entrada/i })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /fornecedores/i })).toBeInTheDocument();
+        const first = await screen.findByRole('button', { name: 'Fornecedores' });
+        const labels = screen.getAllByRole('button').map(b => b.textContent).filter(t => /Fornecedores|Notas de Entrada|Pendentes de Notas/.test(t || ''));
+        expect(labels).toEqual(['Fornecedores', 'Notas de Entrada', 'Pendentes de Notas']);
+        expect(first).toBeInTheDocument();
+        expect(screen.getByText('Compras')).toBeInTheDocument();
         expect(screen.queryByText('Pendentes')).not.toBeInTheDocument();
+        expect(screen.queryByText('Alertas')).not.toBeInTheDocument();
+    });
+
+    it('compra direta: a aba troca o conteúdo mantendo as abas, sem Voltar', async () => {
+        svc.getMyPurchaseFlow.mockResolvedValue('direct');
+        svc.getSuppliers.mockResolvedValue([{ id: '3', name: 'Sul', isAvailable: true }]);
+        svc.getMaterialInvoices.mockResolvedValue([]);
+        wrap(<MaterialsDashboard onBack={jest.fn()} />);
+        expect(await screen.findByText('Sul')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Novo' })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Notas de Entrada' }));
+        expect(await screen.findByText('Nenhuma nota registrada.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Fornecedores' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeInTheDocument();
+    });
+
+    it('compra direta: carregar uma aba não cobre a tela inteira', async () => {
+        svc.getMyPurchaseFlow.mockResolvedValue('direct');
+        svc.getSuppliers.mockResolvedValue([]);
+        svc.getMaterialInvoices.mockReturnValue(new Promise(() => undefined));
+        wrap(<MaterialsDashboard onBack={jest.fn()} />);
+        await screen.findByText('Nenhum fornecedor cadastrado.');
+        await userEvent.click(screen.getByRole('button', { name: 'Notas de Entrada' }));
+        expect((await screen.findByAltText('Loading...')).closest('.fixed')).toBeNull();
+    });
+});
+
+describe('Fornecedores — pesquisa', () => {
+    const lista = [
+        { id: '3', name: 'Rolamentos Sul', document: '12345678000199', contactName: 'João', phone: '', email: '', isAvailable: true },
+        { id: '4', name: 'Correias Norte', document: '98765432000111', contactName: 'Ana', phone: '', email: 'ana@norte.com', isAvailable: true },
+    ];
+    const abrir = async () => {
+        svc.getSuppliers.mockResolvedValue(lista);
+        wrap(<SuppliersList embedded />);
+        await screen.findByText('Rolamentos Sul');
+        return screen.getByRole('textbox', { name: 'Pesquisar fornecedor' });
+    };
+
+    it.each([
+        ['rolam', 'Rolamentos Sul', 'Correias Norte'],
+        ['joao', 'Rolamentos Sul', 'Correias Norte'],
+        ['98.765.432', 'Correias Norte', 'Rolamentos Sul'],
+        ['NORTE correias', 'Correias Norte', 'Rolamentos Sul'],
+    ])('"%s" mostra só quem combina', async (termo, mostra, esconde) => {
+        await userEvent.type(await abrir(), termo);
+        expect(screen.getByText(mostra)).toBeInTheDocument();
+        expect(screen.queryByText(esconde)).not.toBeInTheDocument();
+    });
+
+    it('pesquisa e botão Novo ficam na mesma linha', async () => {
+        const campo = await abrir();
+        expect(screen.getByTestId('supplier-toolbar')).toContainElement(campo);
+        expect(screen.getByTestId('supplier-toolbar')).toContainElement(screen.getByRole('button', { name: 'Novo' }));
+    });
+
+    it('sem resultado avisa', async () => {
+        await userEvent.type(await abrir(), 'xyz');
+        expect(screen.getByText('Nenhum fornecedor encontrado para "xyz".')).toBeInTheDocument();
+    });
+});
+
+describe('Fornecedor — CNPJ ou CPF', () => {
+    const abrir = async () => {
+        svc.getSuppliers.mockResolvedValue([]);
+        svc.saveSupplier.mockResolvedValue({});
+        wrap(<SuppliersList embedded />);
+        await userEvent.click(await screen.findByRole('button', { name: 'Novo' }));
+        await userEvent.type(screen.getByLabelText('Nome *'), 'Sul');
+        return screen.getByLabelText('CNPJ ou CPF *');
+    };
+    const salvar = () => userEvent.click(screen.getByRole('button', { name: /salvar/i }));
+
+    it('ignora letras e aplica a máscara', async () => {
+        const campo = await abrir();
+        await userEvent.type(campo, 'qw11222333000181');
+        expect(campo).toHaveValue('11.222.333/0001-81');
+        await salvar();
+        await waitFor(() => expect(svc.saveSupplier).toHaveBeenCalled());
+    });
+
+    it.each([['', 'Informe o CNPJ ou CPF.'], ['52998224724', 'CPF inválido.'], ['11222333000180', 'CNPJ inválido.']])('"%s" não salva: %s', async (valor, erro) => {
+        const campo = await abrir();
+        if (valor) await userEvent.type(campo, valor);
+        await salvar();
+        expect(await screen.findByText(erro)).toBeInTheDocument();
+        expect(svc.saveSupplier).not.toHaveBeenCalled();
+    });
+
+    it('telefone recebe máscara; incompleto não salva', async () => {
+        await userEvent.type(await abrir(), '11222333000181');
+        const fone = screen.getByLabelText('Telefone');
+        await userEvent.type(fone, 'ab51999');
+        expect(fone).toHaveValue('(51) 999');
+        await salvar();
+        expect(await screen.findByText('Telefone incompleto.')).toBeInTheDocument();
+        await userEvent.type(fone, '990000');
+        expect(fone).toHaveValue('(51) 99999-0000');
+        await salvar();
+        await waitFor(() => expect(svc.saveSupplier).toHaveBeenCalledWith(expect.objectContaining({ phone: '(51) 99999-0000' })));
+    });
+});
+
+describe('Nota — cadastrar material que não existe', () => {
+    const buscar = async (termo: string) => {
+        svc.getMaterialsStatuses.mockResolvedValue([]);
+        svc.getMaterialsTypes.mockResolvedValue([]);
+        svc.checkMaterialCodeExists.mockResolvedValue(false);
+        svc.createMaterial.mockResolvedValue({ id: '55', code: 'CR-1', description: 'Correia A42', unit: 'UN', priceUnit: 30 });
+        form(draft({ items: [] }));
+        await userEvent.type(screen.getByRole('textbox', { name: 'Buscar material por nome ou código' }), termo);
+    };
+
+    it('sem resultado oferece o cadastro e inclui o novo material na nota', async () => {
+        svc.getAvailableMaterials.mockResolvedValue([]);
+        await buscar('Correia A42');
+        expect(await screen.findByText('Nenhum material encontrado.')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /cadastrar novo material/i }));
+        expect(screen.getByPlaceholderText('Ex: Parafuso M8')).toHaveValue('Correia A42');
+        // mesmos campos da página de material novo, com o almoxarifado da nota
+        ['Descrição', 'Código', 'Unidade', 'Situação', 'Tipo', 'Preço Médio', 'Almoxarifado', 'Quantidade Inicial', 'Estoque Mínimo']
+            .forEach(campo => expect(screen.getAllByText(campo).length).toBeGreaterThan(0));
+        expect(screen.getByText(/deixe a quantidade inicial em 0/i)).toBeInTheDocument();
+        await userEvent.type(screen.getByPlaceholderText('Ex: MAT-001'), 'CR-1');
+        await userEvent.type(screen.getByPlaceholderText('Ex: UNID, KG, M2, LITRO'), 'UN');
+        await userEvent.click(screen.getByRole('button', { name: /^salvar$/i }));
+        expect(await screen.findByLabelText('Quantidade de Correia A42')).toHaveValue('1,00');
+        expect(screen.getByLabelText('Valor unitário de Correia A42')).toHaveValue('30,00');
+        expect(svc.createMaterial.mock.calls[0][0]).toMatchObject({ warehouseId: '2', initialQuantity: 0, minStock: 0 });
+        expect(screen.queryByPlaceholderText('Ex: MAT-001')).not.toBeInTheDocument();
+    });
+
+    it('antes de buscar não mostra o botão', async () => {
+        svc.getAvailableMaterials.mockResolvedValue([]);
+        await buscar('c');
+        expect(screen.queryByRole('button', { name: /cadastrar novo material/i })).not.toBeInTheDocument();
     });
 });

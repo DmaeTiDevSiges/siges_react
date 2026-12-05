@@ -2,6 +2,7 @@ import { supabase } from '../core/supabase';
 import { usersService } from '../users/usersService';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import type { Supplier } from '../../types';
+import { isValidCpfCnpj } from '../../utils/masks';
 
 const mapSupplier = (row: any): Supplier => ({
     id: String(row.id),
@@ -40,6 +41,7 @@ export const suppliersService = {
             is_available: data.isAvailable !== false,
         };
         if (!row.name) throw new Error('Informe o nome do fornecedor.');
+        if (!isValidCpfCnpj(row.document)) throw new Error('Informe um CNPJ ou CPF válido.');
 
         const table = supabase.from('materials_suppliers');
         const query = data.id

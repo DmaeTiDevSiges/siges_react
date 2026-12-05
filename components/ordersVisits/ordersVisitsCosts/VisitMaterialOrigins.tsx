@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { dataService } from '../../../services/dataService';
 import type { LaunchOrigin } from '../../../types';
+import { groupOrigins, invoiceTitle } from '../../../utils/launchOrigins';
 
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -26,10 +27,14 @@ export const VisitMaterialOrigins: React.FC<{ visitId: string }> = ({ visitId })
     return (
         <section className="rounded-2xl p-4 border border-slate-100 dark:border-white/5 bg-white dark:bg-slate-900 space-y-2" aria-label="Notas de origem dos materiais">
             <h3 className="text-xs font-black text-slate-500 uppercase tracking-widest">Notas de origem dos materiais</h3>
-            {lines.map(({ description, origin }, i) => (
-                <div key={i} className="text-xs text-slate-700 dark:text-slate-200">
+            {Array.from(new Set(lines.map(l => l.description))).map(description => (
+                <div key={description} className="text-xs text-slate-700 dark:text-slate-200">
                     <p className="font-bold">{description}</p>
-                    <p>{origin.invoiceNumber === 'Saldo inicial' ? origin.invoiceNumber : `NF ${origin.invoiceNumber}`}{origin.supplierName && ` · ${origin.supplierName}`} · {origin.quantity.toLocaleString('pt-BR')} × {money(origin.unitPrice)}</p>
+                    {groupOrigins(lines.filter(l => l.description === description).map(l => l.origin)).flatMap(group => group.lines.map(l => (
+                        <p key={`${group.supplierName}-${l.invoiceNumber}-${l.unitPrice}`}>
+                            {invoiceTitle(l.invoiceNumber)}{group.supplierName && ` · ${group.supplierName}`} · {l.quantity.toLocaleString('pt-BR')} × {money(l.unitPrice)}
+                        </p>
+                    )))}
                 </div>
             ))}
         </section>

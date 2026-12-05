@@ -8,11 +8,14 @@ import { toast } from 'sonner';
 import { dataService } from '../../../../services/dataService';
 import { Button } from '../../../../components/ui/Button';
 import { Input } from '../../../../components/ui/Input';
+import { SearchInput } from '../../../../components/ui/SearchInput';
 import { Select } from '../../../../components/ui/Select';
 import { Modal } from '../../../../components/ui/Modal';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../../../../utils/formatters';
+import { usePermissions } from '../../../../contexts/PermissionsContext';
+import { MaterialForm } from '../MaterialForm';
 import type { Material, MaterialInvoice, MaterialInvoiceInput } from '../../../../types';
-import { brl, parseDecimal, qty } from './format';
+import { brl, maskedNumber, qty, twoDecimals } from './format';
 
 interface MaterialInvoiceFormProps {
     invoiceId?: string;
@@ -26,13 +29,11 @@ interface Row {
     id?: string;
     materialId: string;
     description: string;
-    quantity: string;
-    unitPrice: string;
+    quantity: number;
+    unitPrice: number;
     /** Já consumido nas visitas (nota finalizada). */
     used: number;
 }
-
-const toText = (value: number) => String(value).replace('.', ',');
 
 export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoiceId, initial, onSaved, onCancel }) => {
     const queryClient = useQueryClient();
@@ -50,13 +51,18 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
         id: item.id,
         materialId: item.materialId,
         description: item.materialDescription || 'Material',
-        quantity: toText(item.quantity),
-        unitPrice: toText(item.unitPrice),
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
         used: isFinalized && item.balance !== undefined ? item.quantity - item.balance : 0,
     })));
     const [search, setSearch] = useState('');
     const [results, setResults] = useState<Material[]>([]);
     const searchSeq = useRef(0);
+    /** Termo cuja busca já terminou: só então se sabe que o material não apareceu. */
+    const [searched, setSearched] = useState('');
+    const [creating, setCreating] = useState(false);
+    const { canCreate, canEdit } = usePermissions();
+    const canNewMaterial = canCreate('materials_create_edit_delete') && canEdit('materials_create_edit_delete');
     const [confirming, setConfirming] = useState(false);
     const [saving, setSaving] = useState(false);
     const hasUse = rows.some(r => r.used > 0);
@@ -67,24 +73,35 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
     const handleSearch = async (term: string) => {
         setSearch(term);
         const seq = ++searchSeq.current;
+        setSearched('');
         if (term.trim().length < 2) { setResults([]); return; }
         try {
             const found = await dataService.getAvailableMaterials(term.trim(), 0, 20);
-            if (seq === searchSeq.current) setResults(found);
+            if (seq === searchSeq.current) { setResults(found); setSearched(term.trim()); }
         } catch {
             if (seq === searchSeq.current) toast.error('Erro ao buscar materiais');
         }
     };
 
     const addMaterial = (material: Material) => {
-        setRows(prev => [...prev, { key: `i${nextKey.current++}`, materialId: material.id, description: material.description, quantity: '1', unitPrice: toText(material.priceUnit || 0), used: 0 }]);
-        setSearch('');
-        setResults([]);
+        setRows(prev => [...prev, { key: `i${nextKey.current++}`, materialId: material.id, description: material.description, quantity: 1, unitPrice: material.priceUnit || 0, used: 0 }]);
+    };
+
+    const createMaterial = async (data: Partial<Material>) => {
+        try {
+            const created = await dataService.createMaterial(data);
+            addMaterial(created);
+            setCreating(false);
+            handleSearch('');
+            toast.success('Material cadastrado e incluído na nota.');
+        } catch (error: any) {
+            toast.error(error?.message || 'Erro ao cadastrar o material');
+        }
     };
 
     const update = (key: string, patch: Partial<Row>) => setRows(prev => prev.map(r => (r.key === key ? { ...r, ...patch } : r)));
 
-    const values = rows.map(r => ({ ...r, q: parseDecimal(r.quantity), p: parseDecimal(r.unitPrice) }));
+    const values = rows.map(r => ({ ...r, q: r.quantity, p: r.unitPrice }));
     const totalQuantity = values.reduce((sum, r) => sum + (r.q || 0), 0);
     const totalValue = values.reduce((sum, r) => sum + (r.q || 0) * (r.p || 0), 0);
 
@@ -150,12 +167,31 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
             {initial?.fileName && !file && <p className="text-xs text-slate-500">Anexo atual: {initial.fileName}</p>}
 
             <section className="space-y-2" aria-label="Itens da nota">
-                <Input label="Adicionar material" placeholder="Buscar por nome ou código" value={search} onChange={(e) => handleSearch(e.target.value)} />
-                {results.map(m => (
-                    <button key={m.id} type="button" onClick={() => addMaterial(m)} className="block w-full text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-200">
-                        {m.code} · {m.description}
-                    </button>
-                ))}
+                <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Materiais da nota</h3>
+                <SearchInput placeholder="Buscar material por nome ou código" value={search} onChange={(e) => handleSearch(e.target.value)} onClear={() => handleSearch('')} />
+                {results.length > 0 && (
+                    <ul className="max-h-72 overflow-y-auto space-y-1" aria-label="Resultados da busca">
+                        {results.map(m => {
+                            const added = rows.some(r => r.materialId === m.id);
+                            return (
+                                <li key={m.id}>
+                                    <button type="button" disabled={added} onClick={() => addMaterial(m)}
+                                        aria-label={added ? `${m.description} já está na nota` : `Incluir ${m.description}`}
+                                        className="flex w-full items-center justify-between gap-2 text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-200 disabled:opacity-60">
+                                        <span>{m.code} · {m.description}</span>
+                                        <span className={`material-symbols-outlined text-[20px] ${added ? 'text-emerald-500' : 'text-primary'}`} aria-hidden="true">{added ? 'check_circle' : 'add_circle'}</span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+                {searched && searched === search.trim() && (
+                    <div className="space-y-2">
+                        {results.length === 0 && <p className="text-sm text-slate-400">Nenhum material encontrado.</p>}
+                        {canNewMaterial && <Button variant="dashed" fullWidth onClick={() => setCreating(true)}>+ Cadastrar novo material</Button>}
+                    </div>
+                )}
                 {values.map(r => (
                     <div key={r.key} className="rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark p-3 space-y-2">
                         <div className="flex items-start justify-between gap-2">
@@ -165,8 +201,8 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                             </button>
                         </div>
                         <div className="grid grid-cols-3 gap-3 items-end">
-                            <Input label="Qtde" aria-label={`Quantidade de ${r.description}`} inputMode="decimal" value={r.quantity} onChange={(e) => update(r.key, { quantity: e.target.value })} />
-                            <Input label="Valor unit." aria-label={`Valor unitário de ${r.description}`} inputMode="decimal" value={r.unitPrice} disabled={r.used > 0} onChange={(e) => update(r.key, { unitPrice: e.target.value })} />
+                            <Input label="Qtde" aria-label={`Quantidade de ${r.description}`} inputMode="numeric" className="text-right" value={twoDecimals(r.quantity)} onChange={(e) => update(r.key, { quantity: maskedNumber(e.target.value) })} />
+                            <Input label="Valor unit." aria-label={`Valor unitário de ${r.description}`} inputMode="numeric" className="text-right" leftIcon={<span className="text-sm font-bold opacity-50" aria-hidden="true">R$</span>} value={twoDecimals(r.unitPrice)} disabled={r.used > 0} onChange={(e) => update(r.key, { unitPrice: maskedNumber(e.target.value) })} />
                             <p className="text-sm font-bold text-primary text-right">{brl((r.q || 0) * (r.p || 0))}</p>
                         </div>
                         {r.used > 0 && <p className="text-xs text-amber-600">Já usados nas visitas: {qty(r.used)}</p>}
@@ -186,6 +222,15 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                 </Button>
                 {!isFinalized && <Button onClick={() => { if (buildInput()) setConfirming(true); }} disabled={saving}>Finalizar e dar entrada</Button>}
             </div>
+
+            <Modal isOpen={creating} onClose={() => setCreating(false)} title="Novo Material" maxWidth="lg" noPadding hideCancelButton>
+                {creating && (
+                    <div className="max-h-[70vh] flex flex-col overflow-y-auto">
+                        <p className="px-4 pt-3 text-xs font-bold text-amber-600">A quantidade desta nota entra no estoque ao finalizar: deixe a Quantidade Inicial em 0 para não contar em dobro.</p>
+                        <MaterialForm initialMaterial={{ description: search.trim(), warehouseId }} onSave={createMaterial} onCancel={() => setCreating(false)} />
+                    </div>
+                )}
+            </Modal>
 
             <Modal isOpen={confirming} onClose={() => setConfirming(false)} onConfirm={() => submit(true)} title="Dar entrada no estoque?"
                 message={`${rows.length} ${rows.length === 1 ? 'item' : 'itens'}, ${brl(totalValue)}. O saldo do almoxarifado será atualizado.`} confirmLabel="Dar entrada" />

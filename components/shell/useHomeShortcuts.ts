@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { usePermissions } from '../../contexts/PermissionsContext';
+import { useSuppliersMenu } from './useSuppliersMenu';
 import type { ShortcutItem } from '../ui/ShortcutRail';
 
 /**
@@ -12,6 +13,7 @@ export const useHomeShortcuts = (
 ): ShortcutItem[] => {
     const { canView, canSearch } = usePermissions();
     const { isAdminSuper, isAdmin } = opts;
+    const showSuppliers = useSuppliersMenu();
 
     return useMemo(() => {
         const items: (ShortcutItem & { show: boolean })[] = [];
@@ -32,6 +34,7 @@ export const useHomeShortcuts = (
             { id: 'units', icon: 'apartment', label: 'Unidades', show: canSearch('units'), onClick: () => navigate('units') },
             { id: 'assets', icon: 'inventory_2', label: 'Ativos', show: canSearch('assets'), onClick: () => navigate('assets') },
             { id: 'materials', icon: 'trolley', label: 'Materiais', show: !!isAdminSuper || canSearch('materials_search'), onClick: () => navigate('materials') },
+            { id: 'material-suppliers', icon: 'local_shipping', label: 'Fornecedores', show: showSuppliers, onClick: () => navigate('material-suppliers') },
             { id: 'maintenance-plans', icon: 'checklist', label: 'PMP', show: !!isAdminSuper || canView('maintenance_plans'), onClick: () => navigate('maintenance-plans') },
             { id: 'manuals', icon: 'menu_book', label: 'Manuais', show: !!isAdminSuper || canView('technicals_manuals_search'), onClick: () => navigate('manuals') },
             { id: 'app-notices', icon: 'campaign', label: 'Avisos', show: !!isAdminSuper || (canView('app_notices') && canSearch('app_notices')), onClick: () => navigate('app-notices') },
@@ -41,5 +44,5 @@ export const useHomeShortcuts = (
         );
 
         return items.filter(i => i.show).map(({ show, ...i }) => i);
-    }, [canView, canSearch, isAdminSuper, isAdmin, navigate]);
+    }, [canView, canSearch, isAdminSuper, isAdmin, navigate, showSuppliers]);
 };

@@ -149,6 +149,18 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ovAssetId]);
 
+    // Prestadora em compra direta: NF e fornecedor vêm das notas, sem anotação à mão.
+    // Na dúvida (sem internet), o campo continua.
+    const [isDirectProvider, setIsDirectProvider] = useState(false);
+    useEffect(() => {
+        if (!providerCompanyId) return;
+        let active = true;
+        Promise.resolve(dataService.getPurchaseFlow?.(providerCompanyId))
+            .then(flow => { if (active) setIsDirectProvider(flow === 'direct'); })
+            .catch(() => undefined);
+        return () => { active = false; };
+    }, [providerCompanyId]);
+
     // De quais notas saiu cada lançamento. Sem internet ou sem permissão, só some.
     const [origins, setOrigins] = useState<LaunchOrigin[]>([]);
     const loadOrigins = useCallback(async (ids: string[], merge = false) => {
@@ -194,7 +206,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         }
     };
 
-    const commentsField = (m: OrderVisitAssetMaterial) => (
+    const commentsField = (m: OrderVisitAssetMaterial) => !isDirectProvider && (
         <CostCommentsField label="Observações (NF, fornecedor)" value={m.comments || ''} disabled={isLocked} onSave={(text) => saveComments(m.id, text)} />
     );
 

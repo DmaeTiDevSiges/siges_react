@@ -1,6 +1,7 @@
 import React from 'react';
 import type { LaunchOrigin, OrderVisitAssetMaterial } from '../../../types';
 import { brl } from './CostFields';
+import { groupOrigins, invoiceTitle } from '../../../utils/launchOrigins';
 
 /** Situação de estoque de um material lançado: notas de origem, pendência e preço. */
 export const MaterialStockInfo: React.FC<{ material: OrderVisitAssetMaterial; origins: LaunchOrigin[] }> = ({ material, origins }) => {
@@ -9,8 +10,15 @@ export const MaterialStockInfo: React.FC<{ material: OrderVisitAssetMaterial; or
     if (!pending && !provisional && !material.isPriceManual && origins.length === 0) return null;
     return (
         <div className="space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-            {origins.map((o, i) => (
-                <p key={i}>{o.invoiceNumber === 'Saldo inicial' ? o.invoiceNumber : `NF ${o.invoiceNumber}`} · {o.quantity.toLocaleString('pt-BR')} × {brl(o.unitPrice)}</p>
+            {groupOrigins(origins).map(group => (
+                <div key={group.supplierName} data-testid="origin-row" className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-bold text-slate-700 dark:text-slate-200">{group.supplierName}</p>
+                    <div className="shrink-0 text-right tabular-nums">
+                        {group.lines.map(l => (
+                            <p key={`${l.invoiceNumber}-${l.unitPrice}`}>{invoiceTitle(l.invoiceNumber)} · {l.quantity.toLocaleString('pt-BR')} × {brl(l.unitPrice)}</p>
+                        ))}
+                    </div>
+                </div>
             ))}
             {pending > 0 && <p className="font-bold text-amber-600">Pendente de nota: {pending.toLocaleString('pt-BR')}</p>}
             {material.isPriceManual && <p>Preço manual</p>}

@@ -8,7 +8,7 @@ import { MaterialPurchaseListItem } from '../../../components/ui/MaterialPurchas
 import { MaterialsPurchasesPDFButton } from '../../../components/reports/MaterialsPurchasesPDFButton';
 import { toast } from 'sonner';
 import { usePermissions } from '../../../contexts/PermissionsContext';
-import { Button } from '../../../components/ui/Button';
+import { TabsBar } from '../../../components/ui/TabsBar';
 import { SuppliersList } from './Invoices/SuppliersList';
 import { MaterialInvoicesList } from './Invoices/MaterialInvoicesList';
 import { MaterialStockPendingList } from './Invoices/MaterialStockPendingList';
@@ -134,7 +134,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
     // Processo de compra da empresa: com autorização (como antes) ou compra direta por nota.
     const { canView } = usePermissions();
     const [purchaseFlow, setPurchaseFlow] = useState<'approval' | 'direct'>('approval');
-    const [directView, setDirectView] = useState<'suppliers' | 'invoices' | 'pendings' | null>(null);
+    const [directTab, setDirectTab] = useState<'suppliers' | 'invoices' | 'pendings'>('suppliers');
     const isDirect = purchaseFlow === 'direct';
 
     useEffect(() => {
@@ -278,10 +278,6 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
     }, [belowMinStock]);
 
     if (loading) return <Loading />;
-    if (directView === 'suppliers') return <SuppliersList onBack={() => setDirectView(null)} />;
-    if (directView === 'pendings') return <MaterialStockPendingList onBack={() => setDirectView(null)} />;
-    if (directView === 'invoices') return <MaterialInvoicesList onBack={() => { setDirectView(null); loadDashboard(); }} />;
-
     return (
         <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
             <div className="px-4 pt-4 pb-2">
@@ -298,11 +294,16 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
             </div>
             <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-4 space-y-4">
                 {isDirect && canView('materials_invoices') && (
-                    <div className="flex flex-wrap gap-2">
-                        <Button size="sm" onClick={() => setDirectView('invoices')}>Notas de entrada</Button>
-                        <Button size="sm" variant="secondary" onClick={() => setDirectView('suppliers')}>Fornecedores</Button>
-                        <Button size="sm" variant="secondary" onClick={() => setDirectView('pendings')}>Pendentes de nota</Button>
-                    </div>
+                    <TabsBar
+                        className="pt-4 border-b border-slate-200 dark:border-slate-800"
+                        tabs={[
+                            { id: 'suppliers', label: 'Fornecedores' },
+                            { id: 'invoices', label: 'Notas de Entrada' },
+                            { id: 'pendings', label: 'Pendentes de Notas' },
+                        ]}
+                        activeTab={directTab}
+                        onTabChange={(id) => setDirectTab(id as typeof directTab)}
+                    />
                 )}
 
                 {!isDirect && (
@@ -326,6 +327,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                 </div>
                 )}
 
+                {!isDirect && (
                 <div className="grid grid-cols-3 gap-3">
                     {!isDirect && (
                     <button
@@ -370,6 +372,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                         </div>
                     </button>
                 </div>
+                )}
 
                 {(selectedStatus !== null || (purchaseCodeFilter || '').trim()) && filteredPurchases.length > 0 && (
                     <div className="space-y-3">
@@ -450,10 +453,17 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                     </div>
                 )}
 
-                {!selectedAlerts && selectedStatus === null && belowMinStock.length === 0 && (
+                {!isDirect && !selectedAlerts && selectedStatus === null && belowMinStock.length === 0 && (
                     <div className="text-center py-12 text-slate-400">
                         <span className="material-symbols-outlined text-5xl mb-2 block">check_circle</span>
                         <p className="text-sm">Tudo em ordem! Nenhuma ação necessária.</p>
+                    </div>
+                )}
+                {isDirect && canView('materials_invoices') && (
+                    <div className="-mx-4">
+                        {directTab === 'suppliers' && <SuppliersList embedded />}
+                        {directTab === 'invoices' && <MaterialInvoicesList embedded />}
+                        {directTab === 'pendings' && <MaterialStockPendingList embedded />}
                     </div>
                 )}
             </div>

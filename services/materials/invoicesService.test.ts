@@ -52,11 +52,16 @@ describe('invoicesService', () => {
         const q: any = {};
         q.insert = jest.fn(() => q);
         q.select = jest.fn(() => q);
-        q.single = jest.fn().mockResolvedValue({ data: { id: 3, provider_company_id: 7, name: 'Sul', document: '12345678000199' }, error: null });
+        q.single = jest.fn().mockResolvedValue({ data: { id: 3, provider_company_id: 7, name: 'Sul', document: '12345678000195' }, error: null });
         mockFrom.mockReturnValue(q);
-        const saved = await suppliersService.saveSupplier({ name: ' Sul ', document: '12.345.678/0001-99' });
-        expect(q.insert.mock.calls[0][0]).toMatchObject({ provider_company_id: 7, name: 'Sul', document: '12345678000199' });
+        const saved = await suppliersService.saveSupplier({ name: ' Sul ', document: '12.345.678/0001-95' });
+        expect(q.insert.mock.calls[0][0]).toMatchObject({ provider_company_id: 7, name: 'Sul', document: '12345678000195' });
         expect(saved).toMatchObject({ id: '3', name: 'Sul' });
+    });
+
+    it('recusa fornecedor sem CNPJ/CPF válido', async () => {
+        await expect(suppliersService.saveSupplier({ name: 'Sul', document: '123' })).rejects.toThrow('Informe um CNPJ ou CPF válido.');
+        expect(mockFrom).not.toHaveBeenCalled();
     });
 
     it('sem lançamentos não consulta as origens', async () => {

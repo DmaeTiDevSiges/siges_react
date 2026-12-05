@@ -31,8 +31,13 @@ export const invoicesService = {
     /** Processo de compra da empresa do usuário. Na dúvida, o processo antigo. */
     async getMyPurchaseFlow(): Promise<'approval' | 'direct'> {
         const user = await usersService.getCurrentUser();
-        if (!user?.companyId) return 'approval';
-        const { data, error } = await supabase.from('v_companies').select('purchase_flow').eq('id', parseInt(user.companyId)).single();
+        return invoicesService.getPurchaseFlow(user?.companyId);
+    },
+
+    /** Processo de compra de uma empresa (ex.: a prestadora da OS). */
+    async getPurchaseFlow(companyId?: string | null): Promise<'approval' | 'direct'> {
+        if (!companyId) return 'approval';
+        const { data, error } = await supabase.from('v_companies').select('purchase_flow').eq('id', parseInt(companyId)).single();
         if (error) return 'approval';
         return data?.purchase_flow === 'direct' ? 'direct' : 'approval';
     },
