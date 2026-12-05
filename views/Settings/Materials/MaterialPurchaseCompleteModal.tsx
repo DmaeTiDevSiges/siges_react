@@ -29,7 +29,9 @@ export const MaterialPurchaseCompleteModal: React.FC<MaterialPurchaseCompleteMod
     purchase,
     onConfirm
 }) => {
-    const [quantity, setQuantity] = useState(1);
+    // Texto: permite digitar fração ("2." não pode virar 0 no meio da digitação).
+    const [quantityText, setQuantityText] = useState('1');
+    const quantity = parseFloat(quantityText) || 0;
     const [unitPrice, setUnitPrice] = useState(0);
     const [warehouseId, setWarehouseId] = useState('');
     const [warehouses, setWarehouses] = useState<{ id: string; code: string; description: string }[]>([]);
@@ -39,7 +41,7 @@ export const MaterialPurchaseCompleteModal: React.FC<MaterialPurchaseCompleteMod
 
     useEffect(() => {
         if (isOpen && purchase) {
-            setQuantity(purchase.quantity);
+            setQuantityText(String(purchase.quantity));
             setUnitPrice(purchase.unit_price);
             setWarehouseId(purchase.warehouse_id);
             loadWarehouses();
@@ -115,8 +117,9 @@ export const MaterialPurchaseCompleteModal: React.FC<MaterialPurchaseCompleteMod
                         label="Quantidade *"
                         type="number"
                         placeholder="0"
-                        value={quantity.toString()}
-                        onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
+                        step="any"
+                        value={quantityText}
+                        onChange={(e) => setQuantityText(e.target.value)}
                     />
                     <div>
                         <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Valor Unitário (R$) *</label>

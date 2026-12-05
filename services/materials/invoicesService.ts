@@ -1,0 +1,209 @@
+/**
+ * Compra direta: notas de entrada e consultas de estoque por nota.
+ * A regra (saldo, PEPS, preço, pendências) vive no banco — migrations
+ * 20261226 e 20261227; aqui só há RPCs e leituras.
+ */
+import { supabase } from '../core/supabase';
+import { usersService } from '../users/usersService';
+import { uploadFile } from '../media/r2Service';
+import type { LaunchOrigin, MaterialInvoice, MaterialInvoiceInput, MaterialInvoiceItem, StockPending, StockStatementEntry } from '../../types';
+
+const OPENING_LABEL = 'Saldo inicial';
+const invoiceLabel = (invoice: any): string => (invoice?.is_opening ? OPENING_LABEL : invoice?.number || '');
+
+const fail = (error: { code?: string; message?: string }): never => {
+    if (error.code === '23505') throw new Error('Esta nota fiscal já foi registrada para o fornecedor.');
+    throw new Error(error.message || 'Falha ao gravar a nota fiscal.');
+};
+
+const mapItem = (row: any): MaterialInvoiceItem => ({
+    id: String(row.id),
+    materialId: String(row.material_id),
+    materialDescription: row.material?.description || '',
+    quantity: Number(row.quantity),
+    unitPrice: Number(row.unit_price),
+    balance: Number(row.balance),
+});
+
+const isSuperAdmin = (user: any): boolean => !!(user?.isAdminSuper ?? user?.is_admin_super);
+
+export const invoicesService = {
+    /** Processo de compra da empresa do usuário. Na dúvida, o processo antigo. */
+    async getMyPurchaseFlow(): Promise<'approval' | 'direct'> {
+        const user = await usersService.getCurrentUser();
+        if (!user?.companyId) return 'approval';
+        const { data, error } = await supabase.from('v_companies').select('purchase_flow').eq('id', parseInt(user.companyId)).single();
+        if (error) return 'approval';
+        return data?.purchase_flow === 'direct' ? 'direct' : 'approval';
+    },
+
+    async getMaterialInvoices(): Promise<MaterialInvoice[]> {
+        const { data, error } = await supabase
+            .from('materials_invoices')
+            .select('*, supplier:materials_suppliers(name), warehouse:warehouses(description), items:materials_invoices_items(*, material:materials(description))')
+            .order('issued_at', { ascending: false })
+            .order('id', { ascending: false });
+        if (error) throw error;
+        return (data || []).map((row: any) => ({
+            id: String(row.id),
+            providerCompanyId: String(row.provider_company_id),
+            supplierId: row.supplier_id != null ? String(row.supplier_id) : '',
+            supplierName: row.supplier?.name || '',
+            number: invoiceLabel(row),
+            series: row.series || '',
+            issuedAt: row.issued_at,
+            warehouseId: String(row.warehouse_id),
+            warehouseName: row.warehouse?.description || '',
+            isOpening: !!row.is_opening,
+            status: row.status,
+            filePath: row.file_path || undefined,
+            fileName: row.file_name || undefined,
+            items: (row.items || []).map(mapItem),
+        }));
+    },
+
+    /** Cria (id null) ou corrige uma nota. Rascunho não mexe no estoque. */
+    async saveMaterialInvoice(id: string | null, input: MaterialInvoiceInput): Promise<string> {
+        let filePath = input.filePath || null;
+        let fileName = input.fileName || null;
+        if (input.file) {
+            const user = await usersService.getCurrentUser();
+            const safeName = input.file.name.replace(/[^\w.-]+/g, '_');
+            filePath = `materials/invoices/${user?.companyId || 'sem-empresa'}/${Date.now()}_${safeName}`;
+            fileName = input.file.name;
+            await uploadFile(input.file, filePath);
+        }
+        const { data, error } = await supabase.rpc('fn_materials_invoice_save', {
+            p_id: id ? parseInt(id) : null,
+            p_invoice: {
+                supplier_id: parseInt(input.supplierId),
+                number: input.number.trim(),
+                series: input.series.trim(),
+                issued_at: input.issuedAt,
+                warehouse_id: parseInt(input.warehouseId),
+                file_path: filePath,
+                file_name: fileName,
+                items: input.items.map(item => ({
+                    id: item.id ? parseInt(item.id) : null,
+                    material_id: parseInt(item.materialId),
+                    quantity: item.quantity,
+                    unit_price: item.unitPrice,
+                })),
+            },
+        });
+        if (error) fail(error);
+        return String(data);
+    },
+
+    async finalizeMaterialInvoice(id: string): Promise<void> {
+        const { error } = await supabase.rpc('fn_materials_invoice_finalize', { p_id: parseInt(id) });
+        if (error) fail(error);
+    },
+
+    async cancelMaterialInvoice(id: string): Promise<void> {
+        const { error } = await supabase.rpc('fn_materials_invoice_cancel', { p_id: parseInt(id) });
+        if (error) fail(error);
+    },
+
+    /** Saldo por nota, na ordem em que será consumido. */
+    async getMaterialLots(materialId: string): Promise<MaterialInvoiceItem[]> {
+        const { data, error } = await supabase
+            .from('materials_invoices_items')
+            .select('*, invoice:materials_invoices!inner(number, issued_at, is_opening, status, supplier:materials_suppliers(name), warehouse:warehouses(description))')
+            .eq('material_id', parseInt(materialId))
+            .eq('invoice.status', 'finalized')
+            .gt('balance', 0);
+        if (error) throw error;
+        const order = (r: any) => `${r.invoice?.is_opening ? 0 : 1}|${r.invoice?.issued_at}|${String(r.id).padStart(12, '0')}`;
+        return [...(data || [])]
+            .sort((a, b) => order(a).localeCompare(order(b)))
+            .map((row: any) => ({
+                ...mapItem(row),
+                invoiceNumber: invoiceLabel(row.invoice),
+                supplierName: row.invoice?.supplier?.name || '',
+                issuedAt: row.invoice?.issued_at,
+                warehouseName: row.invoice?.warehouse?.description || '',
+            }));
+    },
+
+    /** Entradas (notas finalizadas) e usos nas visitas, do mais recente ao mais antigo. */
+    async getMaterialStatement(materialId: string): Promise<StockStatementEntry[]> {
+        const id = parseInt(materialId);
+        const [entries, uses] = await Promise.all([
+            supabase.from('materials_invoices_items')
+                .select('quantity, unit_price, invoice:materials_invoices!inner(number, issued_at, is_opening, status)')
+                .eq('material_id', id).eq('invoice.status', 'finalized'),
+            supabase.from('orders_visits_assets_materials_lots')
+                .select('quantity, unit_price, created_at, item:materials_invoices_items!inner(material_id, invoice:materials_invoices(number, is_opening)), launch:orders_visits_assets_materials(ov_id, asset_id)')
+                .eq('item.material_id', id),
+        ]);
+        if (entries.error) throw entries.error;
+        if (uses.error) throw uses.error;
+
+        const assetIds = Array.from(new Set((uses.data || []).map((u: any) => u.launch?.asset_id).filter(Boolean)));
+        const assets = assetIds.length
+            ? await supabase.from('v_assets').select('id, description').in('id', assetIds)
+            : { data: [] as any[] };
+        const assetName = new Map((assets.data || []).map((a: any) => [String(a.id), a.description]));
+
+        const list: StockStatementEntry[] = [
+            ...(entries.data || []).map((e: any) => ({
+                date: e.invoice?.issued_at,
+                kind: 'entry' as const,
+                quantity: Number(e.quantity),
+                unitPrice: Number(e.unit_price),
+                invoiceNumber: invoiceLabel(e.invoice),
+            })),
+            ...(uses.data || []).map((u: any) => ({
+                date: u.created_at,
+                kind: 'use' as const,
+                quantity: Number(u.quantity),
+                unitPrice: Number(u.unit_price),
+                invoiceNumber: invoiceLabel(u.item?.invoice),
+                visitId: u.launch?.ov_id != null ? String(u.launch.ov_id) : undefined,
+                assetDescription: assetName.get(String(u.launch?.asset_id)),
+            })),
+        ];
+        return list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    },
+
+    /** Lançamentos aguardando nota, na ordem em que serão atendidos. */
+    async getStockPendings(): Promise<StockPending[]> {
+        const user = await usersService.getCurrentUser();
+        let query = supabase
+            .from('orders_visits_assets_materials')
+            .select('id, material_id, ov_id, created_at, stock_pending_qty, material:materials!inner(description, provider_company_id)')
+            .gt('stock_pending_qty', 0)
+            .eq('is_deleted', false)
+            .order('id');
+        if (!isSuperAdmin(user) && user?.companyId) query = query.eq('material.provider_company_id', parseInt(user.companyId));
+        const { data, error } = await query;
+        if (error) throw error;
+        return (data || []).map((row: any) => ({
+            ovamId: String(row.id),
+            materialId: String(row.material_id),
+            materialDescription: row.material?.description || '',
+            quantity: Number(row.stock_pending_qty),
+            visitId: String(row.ov_id),
+            createdAt: row.created_at || '',
+        }));
+    },
+
+    /** De quais notas saiu cada lançamento. Quem não pode ver notas recebe lista vazia (RLS). */
+    async getLaunchOrigins(ovamIds: string[]): Promise<LaunchOrigin[]> {
+        if (ovamIds.length === 0) return [];
+        const { data, error } = await supabase
+            .from('orders_visits_assets_materials_lots')
+            .select('ovam_id, quantity, unit_price, item:materials_invoices_items(invoice:materials_invoices(number, is_opening, supplier:materials_suppliers(name)))')
+            .in('ovam_id', ovamIds.map(Number).filter(Number.isFinite))
+            .order('id');
+        if (error) throw error;
+        return (data || []).map((row: any) => ({
+            ovamId: String(row.ovam_id),
+            invoiceNumber: invoiceLabel(row.item?.invoice),
+            supplierName: row.item?.invoice?.supplier?.name || '',
+            quantity: Number(row.quantity),
+            unitPrice: Number(row.unit_price),
+        }));
+    },
+};

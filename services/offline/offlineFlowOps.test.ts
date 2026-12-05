@@ -71,6 +71,7 @@ describe('incluir/remover material offline', () => {
         expect(isTmpId(item.id)).toBe(true);
         expect(item.id).toBe(`tmp:${args[5].offlineUuid}`);
         expect(item).toMatchObject({ materialDescription: 'Tubo PVC 50mm', materialUnit: 'm', amount: 1, valueTotal: 12.5 });
+        expect(item).toMatchObject({ stockPendingQty: 0, isPriceManual: false });
     });
 
     it('lista nunca baixada: cria a lista com o item novo', async () => {

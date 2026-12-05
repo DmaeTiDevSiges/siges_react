@@ -1,0 +1,194 @@
+/**
+ * Compra direta: nota de entrada com vários itens. "Salvar rascunho" não mexe no
+ * estoque; "Finalizar e dar entrada" atualiza o saldo do almoxarifado.
+ */
+import React, { useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { dataService } from '../../../../services/dataService';
+import { Button } from '../../../../components/ui/Button';
+import { Input } from '../../../../components/ui/Input';
+import { Select } from '../../../../components/ui/Select';
+import { Modal } from '../../../../components/ui/Modal';
+import { formatDateInBrazil, getBrazilDateInputValue } from '../../../../utils/formatters';
+import type { Material, MaterialInvoice, MaterialInvoiceInput } from '../../../../types';
+import { brl, parseDecimal, qty } from './format';
+
+interface MaterialInvoiceFormProps {
+    invoiceId?: string;
+    initial?: MaterialInvoice;
+    onSaved(): void;
+    onCancel(): void;
+}
+
+interface Row {
+    key: string;
+    id?: string;
+    materialId: string;
+    description: string;
+    quantity: string;
+    unitPrice: string;
+    /** Já consumido nas visitas (nota finalizada). */
+    used: number;
+}
+
+const toText = (value: number) => String(value).replace('.', ',');
+
+export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoiceId, initial, onSaved, onCancel }) => {
+    const queryClient = useQueryClient();
+    const isFinalized = initial?.status === 'finalized';
+    const [savedId, setSavedId] = useState<string | null>(invoiceId || initial?.id || null);
+    const [supplierId, setSupplierId] = useState(initial?.supplierId || '');
+    const [number, setNumber] = useState(initial?.number || '');
+    const [series, setSeries] = useState(initial?.series || '');
+    const [issuedAt, setIssuedAt] = useState(initial ? initial.issuedAt : getBrazilDateInputValue());
+    const [warehouseId, setWarehouseId] = useState(initial?.warehouseId || '');
+    const [file, setFile] = useState<File | undefined>();
+    const nextKey = useRef(0);
+    const [rows, setRows] = useState<Row[]>(() => (initial?.items || []).map(item => ({
+        key: item.id || `i${nextKey.current++}`,
+        id: item.id,
+        materialId: item.materialId,
+        description: item.materialDescription || 'Material',
+        quantity: toText(item.quantity),
+        unitPrice: toText(item.unitPrice),
+        used: isFinalized && item.balance !== undefined ? item.quantity - item.balance : 0,
+    })));
+    const [search, setSearch] = useState('');
+    const [results, setResults] = useState<Material[]>([]);
+    const searchSeq = useRef(0);
+    const [confirming, setConfirming] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const hasUse = rows.some(r => r.used > 0);
+
+    const { data: suppliers = [] } = useQuery({ queryKey: ['materialSuppliers'], queryFn: () => dataService.getSuppliers() });
+    const { data: warehouses = [] } = useQuery({ queryKey: ['warehouses', 'invoiceForm'], queryFn: () => dataService.getWarehouses() });
+
+    const handleSearch = async (term: string) => {
+        setSearch(term);
+        const seq = ++searchSeq.current;
+        if (term.trim().length < 2) { setResults([]); return; }
+        try {
+            const found = await dataService.getAvailableMaterials(term.trim(), 0, 20);
+            if (seq === searchSeq.current) setResults(found);
+        } catch {
+            if (seq === searchSeq.current) toast.error('Erro ao buscar materiais');
+        }
+    };
+
+    const addMaterial = (material: Material) => {
+        setRows(prev => [...prev, { key: `i${nextKey.current++}`, materialId: material.id, description: material.description, quantity: '1', unitPrice: toText(material.priceUnit || 0), used: 0 }]);
+        setSearch('');
+        setResults([]);
+    };
+
+    const update = (key: string, patch: Partial<Row>) => setRows(prev => prev.map(r => (r.key === key ? { ...r, ...patch } : r)));
+
+    const values = rows.map(r => ({ ...r, q: parseDecimal(r.quantity), p: parseDecimal(r.unitPrice) }));
+    const totalQuantity = values.reduce((sum, r) => sum + (r.q || 0), 0);
+    const totalValue = values.reduce((sum, r) => sum + (r.q || 0) * (r.p || 0), 0);
+
+    const buildInput = (): MaterialInvoiceInput | null => {
+        if (!supplierId || !number.trim() || !issuedAt || !warehouseId || rows.length === 0) {
+            toast.error('Informe fornecedor, número, data de emissão, almoxarifado e ao menos um item.');
+            return null;
+        }
+        const invalid = values.find(r => !(r.q > 0) || !(r.p >= 0));
+        if (invalid) {
+            toast.error(`Informe quantidade e valor unitário de ${invalid.description}.`);
+            return null;
+        }
+        const below = values.find(r => r.q < r.used);
+        if (below) {
+            toast.error(`${below.description}: já foram usados ${qty(below.used)}.`);
+            return null;
+        }
+        return {
+            supplierId, number, series, issuedAt, warehouseId, file,
+            filePath: initial?.filePath, fileName: initial?.fileName,
+            items: values.map(r => ({ id: r.id, materialId: r.materialId, quantity: r.q, unitPrice: r.p })),
+        };
+    };
+
+    const submit = async (finalize: boolean) => {
+        setConfirming(false);
+        const input = buildInput();
+        if (!input) return;
+        try {
+            setSaving(true);
+            const id = await dataService.saveMaterialInvoice(savedId, input);
+            // Se a finalização falhar, uma nova tentativa corrige o mesmo rascunho.
+            setSavedId(id);
+            if (finalize) await dataService.finalizeMaterialInvoice(id);
+            toast.success(finalize ? 'Entrada no estoque realizada!' : 'Nota salva.');
+            queryClient.invalidateQueries({ queryKey: ['materialInvoices'] });
+            onSaved();
+        } catch (error: any) {
+            toast.error(error?.message || 'Erro ao salvar a nota');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div className="space-y-4 p-4">
+            <h2 className="text-lg font-black text-slate-900 dark:text-white">{savedId ? 'Nota de entrada' : 'Nova nota de entrada'}</h2>
+            <Select label="Fornecedor *" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} placeholder="Selecione o fornecedor">
+                <option value="">Selecione...</option>
+                {suppliers.filter(s => s.isAvailable || s.id === supplierId).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <Input label="Número da NF *" value={number} onChange={(e) => setNumber(e.target.value)} />
+                <Input label="Série" value={series} onChange={(e) => setSeries(e.target.value)} />
+                <Input label="Emissão *" type="date" value={issuedAt} onChange={(e) => setIssuedAt(e.target.value)} />
+            </div>
+            <Select label="Almoxarifado *" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} placeholder="Selecione o almoxarifado" disabled={hasUse}>
+                <option value="">Selecione...</option>
+                {warehouses.map(w => <option key={w.id} value={w.id}>{w.description}</option>)}
+            </Select>
+            <Input label="Anexo (PDF ou imagem)" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0])} />
+            {initial?.fileName && !file && <p className="text-xs text-slate-500">Anexo atual: {initial.fileName}</p>}
+
+            <section className="space-y-2" aria-label="Itens da nota">
+                <Input label="Adicionar material" placeholder="Buscar por nome ou código" value={search} onChange={(e) => handleSearch(e.target.value)} />
+                {results.map(m => (
+                    <button key={m.id} type="button" onClick={() => addMaterial(m)} className="block w-full text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-200">
+                        {m.code} · {m.description}
+                    </button>
+                ))}
+                {values.map(r => (
+                    <div key={r.key} className="rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark p-3 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                            <p className="text-sm font-bold text-slate-900 dark:text-white">{r.description}</p>
+                            <button type="button" aria-label={`Remover ${r.description}`} disabled={r.used > 0} onClick={() => setRows(prev => prev.filter(x => x.key !== r.key))} className="text-slate-400 hover:text-red-500 disabled:opacity-30">
+                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-3 gap-3 items-end">
+                            <Input label="Qtde" aria-label={`Quantidade de ${r.description}`} inputMode="decimal" value={r.quantity} onChange={(e) => update(r.key, { quantity: e.target.value })} />
+                            <Input label="Valor unit." aria-label={`Valor unitário de ${r.description}`} inputMode="decimal" value={r.unitPrice} disabled={r.used > 0} onChange={(e) => update(r.key, { unitPrice: e.target.value })} />
+                            <p className="text-sm font-bold text-primary text-right">{brl((r.q || 0) * (r.p || 0))}</p>
+                        </div>
+                        {r.used > 0 && <p className="text-xs text-amber-600">Já usados nas visitas: {qty(r.used)}</p>}
+                    </div>
+                ))}
+            </section>
+
+            <p data-testid="invoice-totals" className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                {rows.length} {rows.length === 1 ? 'item' : 'itens'} · quantidade {qty(totalQuantity)} · {brl(totalValue)}
+            </p>
+            {isFinalized && initial?.issuedAt && <p className="text-xs text-slate-500">Nota emitida em {formatDateInBrazil(initial.issuedAt, 'date')}, já com entrada no estoque.</p>}
+
+            <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={onCancel} disabled={saving}>Voltar</Button>
+                <Button variant={isFinalized ? 'primary' : 'secondary'} onClick={() => submit(false)} loading={saving}>
+                    {isFinalized ? 'Salvar alterações' : 'Salvar rascunho'}
+                </Button>
+                {!isFinalized && <Button onClick={() => { if (buildInput()) setConfirming(true); }} disabled={saving}>Finalizar e dar entrada</Button>}
+            </div>
+
+            <Modal isOpen={confirming} onClose={() => setConfirming(false)} onConfirm={() => submit(true)} title="Dar entrada no estoque?"
+                message={`${rows.length} ${rows.length === 1 ? 'item' : 'itens'}, ${brl(totalValue)}. O saldo do almoxarifado será atualizado.`} confirmLabel="Dar entrada" />
+        </div>
+    );
+};

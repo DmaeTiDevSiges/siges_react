@@ -4,6 +4,8 @@ import { r2Service } from './media/r2Service';
 import { materialsService } from './materials/materialsService';
 import { warehouseService } from './materials/warehouseService';
 import { purchasesService } from './materials/purchasesService';
+import { invoicesService } from './materials/invoicesService';
+import { suppliersService } from './materials/suppliersService';
 import { materialsImportService } from './materials/materialsImportService';
 import type {
     MaterialsImportProgress,
@@ -1676,6 +1678,20 @@ export const dataService = {
     // -------------------------------------------------------------------------
     // ORDER VISIT ASSET MATERIALS (orders_visits_assets_materials)
     // -------------------------------------------------------------------------
+    // Compra direta: fornecedores e notas fiscais
+    getSuppliers: (...args: Parameters<typeof suppliersService.getSuppliers>): ReturnType<typeof suppliersService.getSuppliers> => suppliersService.getSuppliers(...args),
+    saveSupplier: (...args: Parameters<typeof suppliersService.saveSupplier>): ReturnType<typeof suppliersService.saveSupplier> => suppliersService.saveSupplier(...args),
+    deleteSupplier: (...args: Parameters<typeof suppliersService.deleteSupplier>): ReturnType<typeof suppliersService.deleteSupplier> => suppliersService.deleteSupplier(...args),
+    getMyPurchaseFlow: (...args: Parameters<typeof invoicesService.getMyPurchaseFlow>): ReturnType<typeof invoicesService.getMyPurchaseFlow> => invoicesService.getMyPurchaseFlow(...args),
+    getMaterialInvoices: (...args: Parameters<typeof invoicesService.getMaterialInvoices>): ReturnType<typeof invoicesService.getMaterialInvoices> => invoicesService.getMaterialInvoices(...args),
+    saveMaterialInvoice: (...args: Parameters<typeof invoicesService.saveMaterialInvoice>): ReturnType<typeof invoicesService.saveMaterialInvoice> => invoicesService.saveMaterialInvoice(...args),
+    finalizeMaterialInvoice: (...args: Parameters<typeof invoicesService.finalizeMaterialInvoice>): ReturnType<typeof invoicesService.finalizeMaterialInvoice> => invoicesService.finalizeMaterialInvoice(...args),
+    cancelMaterialInvoice: (...args: Parameters<typeof invoicesService.cancelMaterialInvoice>): ReturnType<typeof invoicesService.cancelMaterialInvoice> => invoicesService.cancelMaterialInvoice(...args),
+    getMaterialLots: (...args: Parameters<typeof invoicesService.getMaterialLots>): ReturnType<typeof invoicesService.getMaterialLots> => invoicesService.getMaterialLots(...args),
+    getMaterialStatement: (...args: Parameters<typeof invoicesService.getMaterialStatement>): ReturnType<typeof invoicesService.getMaterialStatement> => invoicesService.getMaterialStatement(...args),
+    getStockPendings: (...args: Parameters<typeof invoicesService.getStockPendings>): ReturnType<typeof invoicesService.getStockPendings> => invoicesService.getStockPendings(...args),
+    getLaunchOrigins: (...args: Parameters<typeof invoicesService.getLaunchOrigins>): ReturnType<typeof invoicesService.getLaunchOrigins> => invoicesService.getLaunchOrigins(...args),
+
     getAvailableMaterials: (...args: Parameters<typeof materialsService.getAvailableMaterials>): ReturnType<typeof materialsService.getAvailableMaterials> => materialsService.getAvailableMaterials(...args),
 
     getMaterials: (...args: Parameters<typeof materialsService.getMaterials>): ReturnType<typeof materialsService.getMaterials> => materialsService.getMaterials(...args),

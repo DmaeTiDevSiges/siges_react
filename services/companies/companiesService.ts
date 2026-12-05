@@ -76,6 +76,7 @@ export const companiesService = {
                 logoName: item.img_file_name,
                 status: item.is_available ? 'active' : 'inactive',
                 logoUrl: logoUrl || 'https://via.placeholder.com/150',
+                purchaseFlow: item.purchase_flow,
                 category: 'Empresa',
                 cnpj: item.code,
                 phone: '',
@@ -111,6 +112,7 @@ export const companiesService = {
             logoName: item.img_file_name,
             status: item.is_available ? 'active' : 'inactive',
             logoUrl: getPublicImageUrl(item.img_file_path, item.img_file_name, { width: 400, height: 400, resize: 'contain' }) || 'https://via.placeholder.com/150',
+            purchaseFlow: item.purchase_flow,
             category: 'Empresa',
             cnpj: item.code,
             phone: '',
@@ -126,6 +128,7 @@ export const companiesService = {
             email_sufix: company.emailSuffix,
             is_available: company.status === 'active',
             img_file_path: company.logoUrl?.startsWith('data:') ? null : company.logoUrl,
+            ...(company.purchaseFlow && { purchase_flow: company.purchaseFlow })
         };
 
         const { data: newCompany, error: insertError } = await supabase
@@ -190,7 +193,8 @@ export const companiesService = {
             description: company.name,
             code: company.code,
             email_sufix: company.emailSuffix,
-            is_available: company.status === 'active'
+            is_available: company.status === 'active',
+            ...(company.purchaseFlow && { purchase_flow: company.purchaseFlow })
         };
 
         let oldLogoPath = null;

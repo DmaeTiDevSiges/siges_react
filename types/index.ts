@@ -90,6 +90,9 @@ export interface Company {
   cnpj: string;
 
   contractCount: number;
+
+  /** Processo de compra de materiais (cfg_companies.purchase_flow). */
+  purchaseFlow?: 'approval' | 'direct';
 }
 
 export interface Client {
@@ -540,6 +543,8 @@ export interface Material {
   initialQuantity?: number;
   minStock?: number;
   costAvg?: number;
+  /** Saldo somado dos almoxarifados (v_materials.total_stock). */
+  totalStock?: number;
 }
 
 export interface OrderVisitAssetMaterial {
@@ -552,6 +557,10 @@ export interface OrderVisitAssetMaterial {
   valueTotal: number;
   discount: number; // 0 = Addition, 1 = Discount
   comments?: string; // detalhes do lançamento (ex.: NF e fornecedor)
+  /** Quantidade aguardando nota fiscal (compra direta). */
+  stockPendingQty?: number;
+  /** Valor digitado por alguém: a baixa por nota não o sobrescreve. */
+  isPriceManual?: boolean;
   isDeleted: boolean;
   createdUserId?: string;
   createdAt?: string;
@@ -2532,4 +2541,87 @@ export interface OrderVisitAssetsLocks {
   supported: boolean;
   /** chave = id de orders_visits_assets */
   locks: Record<string, OrderVisitAssetLockInfo>;
+}
+
+// ── Estoque por nota fiscal (compra direta) ────────────────────────────────
+
+export interface Supplier {
+  id: string;
+  providerCompanyId?: string;
+  document: string;
+  name: string;
+  contactName: string;
+  phone: string;
+  email: string;
+  isAvailable: boolean;
+}
+
+export interface MaterialInvoiceItem {
+  id?: string;
+  materialId: string;
+  materialDescription?: string;
+  quantity: number;
+  unitPrice: number;
+  /** Saldo ainda não consumido. */
+  balance?: number;
+  invoiceNumber?: string;
+  supplierName?: string;
+  issuedAt?: string;
+  warehouseName?: string;
+}
+
+export interface MaterialInvoice {
+  id: string;
+  providerCompanyId: string;
+  supplierId: string;
+  supplierName: string;
+  number: string;
+  series: string;
+  issuedAt: string;
+  warehouseId: string;
+  warehouseName: string;
+  isOpening: boolean;
+  status: 'draft' | 'finalized' | 'cancelled';
+  filePath?: string;
+  fileName?: string;
+  items: MaterialInvoiceItem[];
+}
+
+export interface MaterialInvoiceInput {
+  supplierId: string;
+  number: string;
+  series: string;
+  issuedAt: string;
+  warehouseId: string;
+  file?: File;
+  filePath?: string;
+  fileName?: string;
+  items: MaterialInvoiceItem[];
+}
+
+export interface StockStatementEntry {
+  date: string;
+  kind: 'entry' | 'use';
+  quantity: number;
+  unitPrice: number;
+  invoiceNumber: string;
+  visitId?: string;
+  assetDescription?: string;
+}
+
+export interface StockPending {
+  ovamId: string;
+  materialId: string;
+  materialDescription: string;
+  quantity: number;
+  visitId: string;
+  createdAt: string;
+}
+
+export interface LaunchOrigin {
+  ovamId: string;
+  invoiceNumber: string;
+  supplierName: string;
+  quantity: number;
+  unitPrice: number;
 }

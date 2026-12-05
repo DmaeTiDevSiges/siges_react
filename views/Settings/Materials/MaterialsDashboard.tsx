@@ -7,6 +7,11 @@ import { MaterialPurchaseCompleteModal } from './MaterialPurchaseCompleteModal';
 import { MaterialPurchaseListItem } from '../../../components/ui/MaterialPurchaseListItem';
 import { MaterialsPurchasesPDFButton } from '../../../components/reports/MaterialsPurchasesPDFButton';
 import { toast } from 'sonner';
+import { usePermissions } from '../../../contexts/PermissionsContext';
+import { Button } from '../../../components/ui/Button';
+import { SuppliersList } from './Invoices/SuppliersList';
+import { MaterialInvoicesList } from './Invoices/MaterialInvoicesList';
+import { MaterialStockPendingList } from './Invoices/MaterialStockPendingList';
 
 interface MaterialsDashboardProps {
     onBack?: () => void;
@@ -126,6 +131,19 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
     const [selectedAlerts, setSelectedAlerts] = useState(false);
     const [activePurchases, setActivePurchases] = useState<Record<number, { hasPending: boolean; hasAuthorized: boolean }>>({});
     const [purchaseCodeFilter, setPurchaseCodeFilter] = useState('');
+    // Processo de compra da empresa: com autorização (como antes) ou compra direta por nota.
+    const { canView } = usePermissions();
+    const [purchaseFlow, setPurchaseFlow] = useState<'approval' | 'direct'>('approval');
+    const [directView, setDirectView] = useState<'suppliers' | 'invoices' | 'pendings' | null>(null);
+    const isDirect = purchaseFlow === 'direct';
+
+    useEffect(() => {
+        let active = true;
+        Promise.resolve(dataService.getMyPurchaseFlow?.())
+            .then(flow => { if (active && flow) setPurchaseFlow(flow); })
+            .catch(() => undefined);
+        return () => { active = false; };
+    }, []);
 
     const loadDashboard = useCallback(async () => {
         try {
@@ -195,13 +213,13 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
     const handleComplete = useCallback(async (data: { warehouseId: string; quantity: number; unitPrice: number }) => {
         if (!completePurchase) return;
         try {
-            await dataService.completeMaterialPurchase(completePurchase.id);
+            await dataService.completeMaterialPurchase(completePurchase.id, data);
             toast.success('Entrada no estoque realizada!');
             setShowCompleteModal(false);
             setCompletePurchase(null);
             await loadDashboard();
-        } catch {
-            toast.error('Erro ao concluir compra');
+        } catch (error: any) {
+            toast.error(error?.message ? `Erro ao concluir compra: ${error.message}` : 'Erro ao concluir compra');
         }
     }, [completePurchase, loadDashboard]);
 
@@ -260,20 +278,34 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
     }, [belowMinStock]);
 
     if (loading) return <Loading />;
+    if (directView === 'suppliers') return <SuppliersList onBack={() => setDirectView(null)} />;
+    if (directView === 'pendings') return <MaterialStockPendingList onBack={() => setDirectView(null)} />;
+    if (directView === 'invoices') return <MaterialInvoicesList onBack={() => { setDirectView(null); loadDashboard(); }} />;
 
     return (
         <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
             <div className="px-4 pt-4 pb-2">
                 <div className="flex items-center justify-between gap-3">
                     <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">Compras</h1>
+                    {!isDirect && (
                     <MaterialsPurchasesPDFButton
                         purchases={filteredByCodePurchases}
                         purchaseCodeFilter={purchaseCodeFilter}
                         className="self-start"
                     />
+                    )}
                 </div>
             </div>
             <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-4 space-y-4">
+                {isDirect && canView('materials_invoices') && (
+                    <div className="flex flex-wrap gap-2">
+                        <Button size="sm" onClick={() => setDirectView('invoices')}>Notas de entrada</Button>
+                        <Button size="sm" variant="secondary" onClick={() => setDirectView('suppliers')}>Fornecedores</Button>
+                        <Button size="sm" variant="secondary" onClick={() => setDirectView('pendings')}>Pendentes de nota</Button>
+                    </div>
+                )}
+
+                {!isDirect && (
                 <div className="relative group">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">search</span>
                     <input aria-label="Pesquisar por código da compra ou material (código/descrição)"
@@ -292,8 +324,10 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                         </button>
                     )}
                 </div>
+                )}
 
                 <div className="grid grid-cols-3 gap-3">
+                    {!isDirect && (
                     <button
                         onClick={() => setSelectedStatus(selectedStatus === 1 ? null : 1)}
                         className={`bg-white dark:bg-card-dark rounded-xl p-4 border transition-all text-left ${
@@ -306,6 +340,8 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                         <p className="text-2xl font-bold text-amber-500">{stats.pending}</p>
                         <p className="text-[10px] text-amber-400 mt-1 font-medium">{formatCurrency(stats.pending_value)}</p>
                     </button>
+                    )}
+                    {!isDirect && (
                     <button
                         onClick={() => setSelectedStatus(selectedStatus === 2 ? null : 2)}
                         className={`bg-white dark:bg-card-dark rounded-xl p-4 border transition-all text-left ${
@@ -318,6 +354,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                         <p className="text-2xl font-bold text-emerald-500">{stats.authorized}</p>
                         <p className="text-[10px] text-emerald-400 mt-1 font-medium">{formatCurrency(stats.authorized_value)}</p>
                     </button>
+                    )}
                     <button
                         onClick={() => setSelectedAlerts(!selectedAlerts)}
                         className={`bg-white dark:bg-card-dark rounded-xl p-4 border transition-all text-left ${

@@ -380,9 +380,14 @@ describe('materialsImportService.validateMaterialsRows', () => {
         expect(result.errors.some(e => e.message.includes('"OUTRO" não encontrado'))).toBe(true);
     });
 
-    it('rejeita preço negativo e quantidade não inteira', () => {
+    it('aceita quantidade inicial com fração', () => {
+        const result = materialsImportService.validateMaterialsRows([validRow({ initialQuantity: 2.5 })], ctx());
+        expect(result.valid).toHaveLength(1);
+    });
+
+    it('rejeita preço e quantidade negativos', () => {
         const result = materialsImportService.validateMaterialsRows(
-            [validRow({ priceUnit: -1, initialQuantity: 2.5 })],
+            [validRow({ priceUnit: -1, initialQuantity: -2 })],
             ctx()
         );
 

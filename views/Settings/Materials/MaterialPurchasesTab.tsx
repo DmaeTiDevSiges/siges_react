@@ -121,13 +121,13 @@ export const MaterialPurchasesTab: React.FC<MaterialPurchasesTabProps> = ({ mate
     const handleComplete = async (data: { warehouseId: string; quantity: number; unitPrice: number }) => {
         if (!completePurchase) return;
         try {
-            await dataService.completeMaterialPurchase(completePurchase.id);
+            await dataService.completeMaterialPurchase(completePurchase.id, data);
             toast.success('Entrada no estoque realizada!');
             setShowCompleteModal(false);
             setCompletePurchase(null);
             await loadPurchases();
-        } catch {
-            toast.error('Erro ao concluir compra');
+        } catch (error: any) {
+            toast.error(error?.message ? `Erro ao concluir compra: ${error.message}` : 'Erro ao concluir compra');
         }
     };
 

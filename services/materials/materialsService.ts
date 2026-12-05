@@ -315,13 +315,13 @@ export const materialsService = {
             return [];
         }
 
-        // A view não traz comments: lê direto da tabela.
+        // A view não traz comments nem os campos de estoque: lê direto da tabela.
         const { data: notes, error: notesError } = await supabase
             .from('orders_visits_assets_materials')
-            .select('id, comments')
+            .select('id, comments, stock_pending_qty, is_price_manual')
             .eq('ova_id', parseInt(ovAssetId));
         if (notesError) console.warn('Error fetching asset materials comments:', notesError);
-        const commentsById = new Map((notes || []).map((n: any) => [String(n.id), n.comments]));
+        const extraById = new Map<string, any>((notes || []).map((n: any) => [String(n.id), n]));
 
         return (data || []).map((item: any) => ({
             id: item.id?.toString(),
@@ -331,7 +331,9 @@ export const materialsService = {
             valueUnit: item.value_unit || 0,
             valueTotal: item.value_total || 0,
             discount: item.discount ?? 1, // banco: COALESCE(discount, 1)
-            comments: commentsById.get(String(item.id)) || '',
+            comments: extraById.get(String(item.id))?.comments || '',
+            stockPendingQty: Number(extraById.get(String(item.id))?.stock_pending_qty || 0),
+            isPriceManual: !!extraById.get(String(item.id))?.is_price_manual,
             isDeleted: !!item.is_deleted || !!item.is_deteted, // Handle both just in case
             createdUserId: item.created_user_id?.toString(),
 
@@ -446,7 +448,8 @@ export const materialsService = {
             unit: item.unit,
             priceUnit: item.price_unit || item.value_unit || 0,
             isAvailable: true,
-            statusDescription: item.status_description || 'Ativo'
+            statusDescription: item.status_description || 'Ativo',
+            totalStock: item.total_stock != null ? Number(item.total_stock) : undefined
         }));
     },
 

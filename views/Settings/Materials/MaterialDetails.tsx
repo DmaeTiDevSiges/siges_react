@@ -10,6 +10,7 @@ import { Modal } from '../../../components/ui/Modal';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { toast } from 'sonner';
 import { MaterialPurchasesTab } from './MaterialPurchasesTab';
+import { MaterialLotsSection } from './Invoices/MaterialLotsSection';
 import { MaterialPurchaseFormModal } from './MaterialPurchaseFormModal';
 
 interface MaterialDetailsProps {
@@ -40,6 +41,15 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
 }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
     const [showMenu, setShowMenu] = useState(false);
+    // Compra direta não tem solicitações: a entrada é pela nota (dashboard de materiais).
+    const [isDirect, setIsDirect] = useState(false);
+    useEffect(() => {
+        let active = true;
+        Promise.resolve(dataService.getMyPurchaseFlow?.())
+            .then(flow => { if (active && flow === 'direct') { setIsDirect(true); setActiveTab('almoxarifados'); } })
+            .catch(() => undefined);
+        return () => { active = false; };
+    }, []);
     const [stocks, setStocks] = useState<WarehouseStock[]>([]);
     const [loadingStocks, setLoadingStocks] = useState(true);
     const [statuses, setStatuses] = useState<{ id: number; code: string; description: string }[]>([]);
@@ -52,8 +62,13 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
     const [editingStock, setEditingStock] = useState<WarehouseStock | null>(null);
     const [warehouses, setWarehouses] = useState<{ id: string; code: string; description: string; address?: string }[]>([]);
     const [warehouseId, setWarehouseId] = useState('');
-    const [quantity, setQuantity] = useState(0);
-    const [minStock, setMinStock] = useState(0);
+    // Texto: aceita fração sem perder o que está sendo digitado.
+    const [quantityText, setQuantityText] = useState('0');
+    const [minStockText, setMinStockText] = useState('0');
+    const quantity = parseFloat(quantityText) || 0;
+    const minStock = parseFloat(minStockText) || 0;
+    // Material com entrada por nota: o saldo só muda por nota ou consumo.
+    const [isControlled, setIsControlled] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
     const canEditDelete = canEdit('materials_create_edit_delete') || canDelete('materials_create_edit_delete');
@@ -90,8 +105,8 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
             setWarehouses([]);
         }
         setWarehouseId('');
-        setQuantity(0);
-        setMinStock(0);
+        setQuantityText('0');
+        setMinStockText('0');
         setShowAddModal(true);
     };
 
@@ -105,7 +120,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
             await dataService.createWarehouseMaterial({
                 warehouseId,
                 materialId: material.id,
-                quantity,
+                quantity: isControlled ? 0 : quantity,
                 minStock
             });
             toast.success('Estoque cadastrado com sucesso!');
@@ -122,8 +137,8 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
 
     const handleOpenEditModal = (stock: WarehouseStock) => {
         setEditingStock(stock);
-        setQuantity(stock.quantity);
-        setMinStock(stock.min_stock);
+        setQuantityText(String(stock.quantity));
+        setMinStockText(String(stock.min_stock));
         setShowEditModal(true);
     };
 
@@ -132,7 +147,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
         try {
             setIsSaving(true);
             await dataService.updateWarehouseMaterial(editingStock.warehouse_id, material.id, {
-                quantity,
+                ...(!isControlled && { quantity }),
                 minStock
             });
             toast.success('Estoque atualizado com sucesso!');
@@ -219,7 +234,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     <TabsBar
                         tabs={[
                             { id: 'almoxarifados', label: 'Almoxarifados' },
-                            { id: 'compras', label: 'Compras' }
+                            ...(isDirect ? [] : [{ id: 'compras', label: 'Compras' }])
                         ]}
                         activeTab={activeTab}
                         onTabChange={(id) => setActiveTab(id as 'almoxarifados' | 'compras')}
@@ -233,7 +248,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                             Almoxarifado
                         </button>
                     )}
-                    {activeTab === 'compras' && canCreate('materials_purchases_create') && (
+                    {activeTab === 'compras' && !isDirect && canCreate('materials_purchases_create') && (
                         <button
                             onClick={() => setShowPurchaseForm(true)}
                             className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-bold shadow-md shadow-primary/20 hover:opacity-90 active:scale-95 transition-all"
@@ -308,7 +323,11 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     </>
                 )}
 
-                {activeTab === 'compras' && (
+                {activeTab === 'almoxarifados' && isDirect && (
+                    <MaterialLotsSection materialId={material.id} onControlledChange={setIsControlled} />
+                )}
+
+                {activeTab === 'compras' && !isDirect && (
                     <MaterialPurchasesTab material={material} onAddPurchase={() => setShowPurchaseForm(true)} refreshKey={purchasesRefreshKey} />
                 )}
             </div>
@@ -347,18 +366,21 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
 
                         <Input
                             label="Quantidade Inicial"
+                            disabled={isControlled}
                             type="number"
+                            step="any"
                             placeholder="0"
-                            value={quantity.toString()}
-                            onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
+                            value={quantityText}
+                            onChange={(e) => setQuantityText(e.target.value)}
                         />
 
                         <Input
                             label="Estoque Mínimo"
                             type="number"
+                            step="any"
                             placeholder="0"
-                            value={minStock.toString()}
-                            onChange={(e) => setMinStock(parseInt(e.target.value) || 0)}
+                            value={minStockText}
+                            onChange={(e) => setMinStockText(e.target.value)}
                         />
                     </div>
                 )}
@@ -384,18 +406,21 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
 
                         <Input
                             label="Quantidade"
+                            disabled={isControlled}
                             type="number"
+                            step="any"
                             placeholder="0"
-                            value={quantity.toString()}
-                            onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
+                            value={quantityText}
+                            onChange={(e) => setQuantityText(e.target.value)}
                         />
 
                         <Input
                             label="Estoque Mínimo"
                             type="number"
+                            step="any"
                             placeholder="0"
-                            value={minStock.toString()}
-                            onChange={(e) => setMinStock(parseInt(e.target.value) || 0)}
+                            value={minStockText}
+                            onChange={(e) => setMinStockText(e.target.value)}
                         />
                     </div>
                 )}
