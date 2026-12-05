@@ -15,6 +15,11 @@ BEGIN
     PERFORM 1 FROM public.v_companies WHERE id = 1 AND purchase_flow = 'approval';
     IF NOT FOUND THEN RAISE EXCEPTION 'TESTE falhou: empresa 1 deveria ser approval'; END IF;
 
+    -- A tela de login lê a view sem sessão.
+    IF NOT has_column_privilege('anon', 'public.cfg_companies', 'purchase_flow', 'SELECT') THEN
+        RAISE EXCEPTION 'TESTE falhou: login não consegue listar empresas';
+    END IF;
+
     -- Cenário: empresa nova (nasce em compra direta).
     INSERT INTO public.cfg_companies (code, description) VALUES ('TST-NF', 'Teste NF') RETURNING id INTO v_emp;
     PERFORM 1 FROM public.cfg_companies WHERE id = v_emp AND purchase_flow = 'direct';
