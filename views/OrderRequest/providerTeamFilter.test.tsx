@@ -13,7 +13,9 @@ jest.mock('../../services/dataService', () => ({
 }));
 jest.mock('../../services/core/supabase', () => ({ supabase: {} }));
 // react-pdf é só ESM: o gerador fica fora destes testes.
-jest.mock('@react-pdf/renderer', () => ({ StyleSheet: { create: (s: unknown) => s }, Font: { register: () => {} }, pdf: () => ({}), Document: () => null, Page: () => null, Text: () => null, View: () => null, Image: () => null, Svg: () => null, Path: () => null, Circle: () => null, Rect: () => null, Line: () => null, G: () => null, Link: () => null }), { virtual: true });
+// Sem `virtual: true` (o pacote existe): o Jest guarda o id do módulo por processo e o virtual
+// vazava para outros testes, que passavam a carregar o react-pdf real.
+jest.mock('@react-pdf/renderer', () => ({ StyleSheet: { create: (s: unknown) => s }, Font: { register: () => {} }, pdf: () => ({}), Document: () => null, Page: () => null, Text: () => null, View: () => null, Image: () => null, Svg: () => null, Path: () => null, Circle: () => null, Rect: () => null, Line: () => null, G: () => null, Link: () => null }));
 jest.mock('../../components/reports/OrdersListPDFButton', () => ({ OrdersListPDFButton: () => null }));
 jest.mock('../../components/reports/ExcelExportButton', () => ({ ExcelExportButton: () => null }));
 jest.mock('../../components/reports/RequestsListPDFButton', () => ({ RequestsListPDFButton: () => null }));
