@@ -2,7 +2,7 @@
  * Compra direta: nota de entrada com vários itens. "Salvar rascunho" não mexe no
  * estoque; "Finalizar e dar entrada" atualiza o saldo do almoxarifado.
  */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../../../services/dataService';
@@ -16,6 +16,9 @@ import { usePermissions } from '../../../../contexts/PermissionsContext';
 import { MaterialForm } from '../MaterialForm';
 import type { Material, MaterialInvoice, MaterialInvoiceInput } from '../../../../types';
 import { brl, maskedNumber, qty, twoDecimals } from './format';
+
+/** Espera a pausa na digitação: uma consulta por termo, não por letra. */
+const SEARCH_DELAY_MS = 400;
 
 interface MaterialInvoiceFormProps {
     invoiceId?: string;
@@ -70,17 +73,25 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
     const { data: suppliers = [] } = useQuery({ queryKey: ['materialSuppliers'], queryFn: () => dataService.getSuppliers() });
     const { data: warehouses = [] } = useQuery({ queryKey: ['warehouses', 'invoiceForm'], queryFn: () => dataService.getWarehouses() });
 
-    const handleSearch = async (term: string) => {
-        setSearch(term);
-        const seq = ++searchSeq.current;
-        setSearched('');
-        if (term.trim().length < 2) { setResults([]); return; }
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(searchTimer.current), []);
+
+    const runSearch = async (term: string, seq: number) => {
         try {
             const found = await dataService.getAvailableMaterials(term.trim(), 0, 20);
             if (seq === searchSeq.current) { setResults(found); setSearched(term.trim()); }
         } catch {
             if (seq === searchSeq.current) toast.error('Erro ao buscar materiais');
         }
+    };
+
+    const handleSearch = (term: string) => {
+        setSearch(term);
+        const seq = ++searchSeq.current;
+        setSearched('');
+        clearTimeout(searchTimer.current);
+        if (term.trim().length < 2) { setResults([]); return; }
+        searchTimer.current = setTimeout(() => runSearch(term, seq), SEARCH_DELAY_MS);
     };
 
     const addMaterial = (material: Material) => {

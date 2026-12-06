@@ -273,6 +273,13 @@ describe('Nota — cadastrar material que não existe', () => {
         expect(screen.queryByPlaceholderText('Ex: MAT-001')).not.toBeInTheDocument();
     });
 
+    it('digitação contínua faz uma só consulta, com o termo completo', async () => {
+        svc.getAvailableMaterials.mockResolvedValue([]);
+        await buscar('correia');
+        await waitFor(() => expect(svc.getAvailableMaterials).toHaveBeenCalled());
+        expect(svc.getAvailableMaterials.mock.calls).toEqual([['correia', 0, 20]]);
+    });
+
     it('antes de buscar não mostra o botão', async () => {
         svc.getAvailableMaterials.mockResolvedValue([]);
         await buscar('c');
