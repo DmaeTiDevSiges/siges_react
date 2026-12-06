@@ -1691,6 +1691,7 @@ export const dataService = {
     saveMaterialInvoice: (...args: Parameters<typeof invoicesService.saveMaterialInvoice>): ReturnType<typeof invoicesService.saveMaterialInvoice> => invoicesService.saveMaterialInvoice(...args),
     finalizeMaterialInvoice: (...args: Parameters<typeof invoicesService.finalizeMaterialInvoice>): ReturnType<typeof invoicesService.finalizeMaterialInvoice> => invoicesService.finalizeMaterialInvoice(...args),
     cancelMaterialInvoice: (...args: Parameters<typeof invoicesService.cancelMaterialInvoice>): ReturnType<typeof invoicesService.cancelMaterialInvoice> => invoicesService.cancelMaterialInvoice(...args),
+    deleteFinalizedInvoice: (...args: Parameters<typeof invoicesService.deleteFinalizedInvoice>): ReturnType<typeof invoicesService.deleteFinalizedInvoice> => invoicesService.deleteFinalizedInvoice(...args),
     getMaterialLots: (...args: Parameters<typeof invoicesService.getMaterialLots>): ReturnType<typeof invoicesService.getMaterialLots> => invoicesService.getMaterialLots(...args),
     getMaterialStatement: (...args: Parameters<typeof invoicesService.getMaterialStatement>): ReturnType<typeof invoicesService.getMaterialStatement> => invoicesService.getMaterialStatement(...args),
     getStockPendings: (...args: Parameters<typeof invoicesService.getStockPendings>): ReturnType<typeof invoicesService.getStockPendings> => invoicesService.getStockPendings(...args),

@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../../../services/dataService';
 import { usePermissions } from '../../../../contexts/PermissionsContext';
+import { useOptionalAuth } from '../../../../contexts/AuthContext';
+import { Textarea } from '../../../../components/ui/Textarea';
 import { useBackToClose } from '../../../../hooks/useBackToClose';
 import { Button } from '../../../../components/ui/Button';
 import { Loading } from '../../../../components/ui/Loading';
@@ -21,6 +23,10 @@ import { brl, STATUS_LABEL, STATUS_STYLE } from './format';
 export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolean }> = ({ onBack, embedded = false }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
     const queryClient = useQueryClient();
+    const currentUser = useOptionalAuth()?.currentUser;
+    const [deleting, setDeleting] = useState<MaterialInvoice | null>(null);
+    const [justification, setJustification] = useState('');
+    const [removing, setRemoving] = useState(false);
     const [editing, setEditing] = useState<MaterialInvoice | 'new' | null>(null);
     const [selected, setSelected] = useState<MaterialInvoice | null>(null);
     const [cancelling, setCancelling] = useState<MaterialInvoice | null>(null);
@@ -45,6 +51,23 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
             toast.error(error?.message || 'Erro ao cancelar a nota');
         } finally {
             setCancelling(null);
+        }
+    };
+
+    const confirmDelete = async () => {
+        if (!deleting) return;
+        if (!justification.trim()) { toast.error('Informe a justificativa.'); return; }
+        try {
+            setRemoving(true);
+            await dataService.deleteFinalizedInvoice(deleting.id, justification.trim());
+            toast.success('Nota excluída.');
+            // Saldos, preços e valores das visitas mudam junto.
+            queryClient.invalidateQueries();
+            setDeleting(null);
+        } catch (error: any) {
+            toast.error(error?.message || 'Erro ao excluir a nota');
+        } finally {
+            setRemoving(false);
         }
     };
 
@@ -97,7 +120,18 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
                 onClose={() => setSelected(null)}
                 onEdit={canEdit('materials_invoices') ? (n) => { setSelected(null); setEditing(n); } : undefined}
                 onCancelInvoice={canDelete('materials_invoices') ? (n) => { setSelected(null); setCancelling(n); } : undefined}
+                onDeleteInvoice={currentUser?.isAdminSuper ? (n) => { setSelected(null); setJustification(''); setDeleting(n); } : undefined}
             />
+            <Modal isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={confirmDelete} confirmLoading={removing}
+                title={`Excluir a NF ${deleting?.number || ''}?`} confirmLabel="Excluir definitivamente" cancelLabel="Voltar">
+                <div className="space-y-3">
+                    <p className="text-sm text-slate-600 dark:text-slate-300">
+                        Não há como desfazer. O material continua nos ativos das visitas e passa a usar o saldo de outra nota, ou fica pendente.
+                        A exclusão é recusada se houver consumo em visita com custos aprovados ou arquivada, ou ajuste de estoque ligado à nota.
+                    </p>
+                    <Textarea label="Justificativa *" value={justification} onChange={(e) => setJustification(e.target.value)} />
+                </div>
+            </Modal>
             <Modal isOpen={!!cancelling} onClose={() => setCancelling(null)} onConfirm={confirmCancel} title="Cancelar rascunho?"
                 message="O rascunho é descartado. Ele ainda não deu entrada no estoque." confirmLabel="Cancelar nota" cancelLabel="Voltar" type="warning" />
         </div>

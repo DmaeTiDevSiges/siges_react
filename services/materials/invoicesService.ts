@@ -136,6 +136,12 @@ export const invoicesService = {
         if (error) fail(error);
     },
 
+    /** Nota finalizada: o banco valida quem pode e o que bloqueia (migration 20261236). */
+    async deleteFinalizedInvoice(id: string, justification: string): Promise<void> {
+        const { error } = await supabase.rpc('fn_materials_invoice_delete', { p_id: parseInt(id), p_justification: justification });
+        if (error) fail(error);
+    },
+
     /** Saldo por nota, na ordem em que será consumido. */
     async getMaterialLots(materialId: string): Promise<MaterialInvoiceItem[]> {
         const { data, error } = await supabase

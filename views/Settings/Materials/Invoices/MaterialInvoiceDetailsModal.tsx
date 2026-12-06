@@ -13,6 +13,7 @@ interface Props {
     onClose(): void;
     onEdit?: (invoice: MaterialInvoice) => void;
     onCancelInvoice?: (invoice: MaterialInvoice) => void;
+    onDeleteInvoice?: (invoice: MaterialInvoice) => void;
 }
 
 const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => (
@@ -22,9 +23,9 @@ const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => 
     </div>
 );
 
-export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onCancelInvoice }) => {
+export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onCancelInvoice, onDeleteInvoice }) => {
     if (!invoice) return null;
-    // Nota finalizada é definitiva (o banco também recusa — migration 20261230).
+    // Nota finalizada não se edita (migration 20261230); só a exclusão pela função da 20261236.
     const editable = !invoice.isOpening && invoice.status === 'draft';
     const total = invoice.items.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0);
     const usage = invoiceUsage(invoice.status, invoice.items);
@@ -71,6 +72,7 @@ export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose,
                 <footer data-testid="invoice-footer" className="flex items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                     {editable && onEdit && <Button size="sm" onClick={() => onEdit(invoice)}>Editar</Button>}
                     {editable && onCancelInvoice && <Button size="sm" variant="secondary" onClick={() => onCancelInvoice(invoice)}>Cancelar nota</Button>}
+                    {invoice.status === 'finalized' && !invoice.isOpening && onDeleteInvoice && <Button size="sm" variant="ghost" className="!text-red-500" onClick={() => onDeleteInvoice(invoice)}>Excluir NF</Button>}
                     <div className="ml-auto text-right">
                         <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Total da NF</p>
                         <p className="text-xl font-black text-primary tabular-nums">{brl(total)}</p>
