@@ -439,7 +439,11 @@ export const dashboardService = {
         if (processing && !processing.isAll) {
             const stageIds = processing.selection.filter(v => /^\d+$/.test(v));
             const parts: string[] = [];
-            if (stageIds.length) parts.push(`ov_processing_id.in.(${stageIds.join(',')})`);
+            // Arquivada é flag (ov_is_filed) sobre processamento 5: etapa 6 = arquivadas; etapa 5 = aprovadas não arquivadas.
+            const plainIds = stageIds.filter(id => id !== '5' && id !== '6');
+            if (plainIds.length) parts.push(`ov_processing_id.in.(${plainIds.join(',')})`);
+            if (stageIds.includes('5')) parts.push('and(ov_processing_id.eq.5,or(ov_is_filed.is.null,ov_is_filed.eq.false))');
+            if (stageIds.includes('6')) parts.push('and(ov_processing_id.eq.5,ov_is_filed.eq.true)');
             if (processing.selection.includes('costs-pending')) {
                 parts.push('and(ov_processing_id.eq.5,or(ov_costs_status.is.null,ov_costs_status.in.(pending,waiting)))');
             }
