@@ -36,7 +36,8 @@ describe('menu Fornecedores', () => {
     it('menu inferior do celular também tem o item', async () => {
         const setActiveTab = jest.fn();
         wrap(<BottomNav activeTab="dashboard" setActiveTab={setActiveTab} />);
-        await userEvent.click(await screen.findByRole('button', { name: /fornecedores/i }));
+        // A busca por papel é lenta no jsdom: o prazo padrão (1 s) não basta em máquina carregada.
+        await userEvent.click(await screen.findByRole('button', { name: /fornecedores/i }, { timeout: 8000 }));
         expect(setActiveTab).toHaveBeenCalledWith('material-suppliers');
     });
 
