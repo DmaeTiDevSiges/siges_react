@@ -16,7 +16,7 @@ interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>
     value?: string | string[];
     onChange?: (e: any) => void;
     onSearchChange?: (val: string) => void;
-    /** Com texto no filtro, a lista oferece cadastrar o que falta. */
+    /** A lista sempre oferece cadastrar o que falta; o texto do filtro vai como sugestão de nome. */
     createAction?: { label: string; onCreate(term: string): void };
     multiple?: boolean;
     clearable?: boolean;
@@ -431,7 +431,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                                     </div>
                                 </div>
 
-                                {createTerm && (
+                                {createAction && (
                                     <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); create(); }}
                                         className="shrink-0 px-4 py-3 text-sm font-bold text-primary text-left border-b border-slate-100 dark:border-slate-800 hover:bg-primary/10">
                                         + {createAction!.label}

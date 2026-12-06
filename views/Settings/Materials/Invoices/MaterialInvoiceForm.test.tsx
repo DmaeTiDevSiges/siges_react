@@ -306,9 +306,11 @@ describe('Nota — cadastrar fornecedor que não existe', () => {
         await waitFor(() => expect(screen.getByRole('combobox', { name: /fornecedor/i })).toHaveTextContent('Norte'));
     };
 
-    it('antes de filtrar não mostra o botão', async () => {
-        await filtrar(' ');
-        expect(botao()).not.toBeInTheDocument();
+    it('mostra o botão mesmo sem filtrar e abre o cadastro vazio', async () => {
+        form(draft({ supplierId: '', items: [] }));
+        await userEvent.click(screen.getByRole('combobox', { name: /fornecedor/i }));
+        await userEvent.click(botao()!);
+        expect(screen.getByLabelText('Nome *')).toHaveValue('');
     });
 
     it('oferece o cadastro com o nome digitado e seleciona o novo fornecedor', async () => {
