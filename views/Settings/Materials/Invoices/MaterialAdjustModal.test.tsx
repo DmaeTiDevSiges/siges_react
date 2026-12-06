@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '../../../../services/core/queryClient';
@@ -51,7 +51,37 @@ describe('ajuste de inventário', () => {
         await userEvent.dblClick(screen.getByRole('button', { name: 'Confirmar ajuste' }));
         await waitFor(() => expect(onSaved).toHaveBeenCalled());
         expect(svc.adjustMaterialStock).toHaveBeenCalledTimes(1);
-        expect(svc.adjustMaterialStock).toHaveBeenCalledWith({ type: 'out', warehouseId: '2', materialId: '8', quantity: 2, unitPrice: undefined, invoiceItemId: undefined, reason: 'breakage', justification: 'caiu no chão' });
+        expect(svc.adjustMaterialStock).toHaveBeenCalledWith({ type: 'out', warehouseId: '2', materialId: '8', quantity: 2, unitPrice: undefined, invoiceItemId: undefined, reason: 'breakage', justification: 'caiu no chão', requestKey: expect.any(String) });
+    });
+
+    it('repetir depois de uma falha usa a mesma chave, para o banco não lançar duas vezes', async () => {
+        svc.adjustMaterialStock.mockRejectedValueOnce(new Error('TypeError: Failed to fetch'));
+        await abrir();
+        await userEvent.type(screen.getByLabelText('Quantidade *'), '200');
+        await preencherMotivo();
+        await ajustar();
+        await confirmar();
+        await waitFor(() => expect(toast.error).toHaveBeenCalled());
+        await ajustar();
+        await confirmar();
+        await waitFor(() => expect(onSaved).toHaveBeenCalled());
+        const [primeira, segunda] = svc.adjustMaterialStock.mock.calls.map(c => c[0].requestKey);
+        expect(primeira).toMatch(/^[0-9a-f-]{36}$/);
+        expect(segunda).toBe(primeira);
+    });
+
+    it('cada abertura da janela é um ajuste novo, com outra chave', async () => {
+        for (let vez = 0; vez < 2; vez++) {
+            await abrir();
+            await userEvent.type(screen.getByLabelText('Quantidade *'), '100');
+            await preencherMotivo();
+            await ajustar();
+            await confirmar();
+            await waitFor(() => expect(svc.adjustMaterialStock).toHaveBeenCalledTimes(vez + 1));
+            cleanup();
+        }
+        const [a, b] = svc.adjustMaterialStock.mock.calls.map(c => c[0].requestKey);
+        expect(a).not.toBe(b);
     });
 
     it('saída maior que o saldo não envia', async () => {

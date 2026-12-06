@@ -2606,6 +2606,8 @@ export interface MaterialInvoiceInput {
 export type AdjustmentReason = 'loss' | 'breakage' | 'count' | 'typo' | 'supplier_return' | 'other';
 
 export interface AdjustmentInput {
+  /** Identifica a tentativa: o banco não grava duas vezes a mesma chave. */
+  requestKey: string;
   type: 'out' | 'in' | 'price';
   warehouseId: string;
   materialId: string;

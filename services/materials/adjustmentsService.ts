@@ -19,6 +19,7 @@ export const adjustmentsService = {
                 invoice_item_id: input.invoiceItemId ? parseInt(input.invoiceItemId) : null,
                 reason: input.reason,
                 justification: input.justification.trim(),
+                request_key: input.requestKey,
             },
         });
         if (error) throw new Error(error.message || 'Falha ao ajustar o estoque.');

@@ -6,6 +6,7 @@ import React, { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../../../services/dataService';
+import { newOfflineUuid } from '../../../../services/offline/offlineUuid';
 import { Modal } from '../../../../components/ui/Modal';
 import { Input } from '../../../../components/ui/Input';
 import { Select } from '../../../../components/ui/Select';
@@ -42,6 +43,8 @@ export const MaterialAdjustModal: React.FC<Props> = ({ material, warehouse, onCl
     const [confirming, setConfirming] = useState(false);
     const [saving, setSaving] = useState(false);
     const sendingRef = useRef(false);
+    // A mesma chave em todas as tentativas desta janela: se a resposta se perder, repetir não duplica.
+    const [requestKey] = useState(newOfflineUuid);
 
     const lot = warehouseLots.find(l => l.id === itemId);
     const after = type === 'out' ? warehouse.quantity - quantity : type === 'in' ? warehouse.quantity + quantity : warehouse.quantity;
@@ -77,6 +80,7 @@ export const MaterialAdjustModal: React.FC<Props> = ({ material, warehouse, onCl
         setSaving(true);
         try {
             await dataService.adjustMaterialStock({
+                requestKey,
                 type,
                 warehouseId: warehouse.id,
                 materialId: material.id,

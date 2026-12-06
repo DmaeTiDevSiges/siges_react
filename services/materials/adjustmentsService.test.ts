@@ -9,13 +9,13 @@ describe('adjustmentsService', () => {
 
     it('envia em snake_case e com a justificativa sem espaços nas pontas', async () => {
         mockRpc.mockResolvedValue({ data: 12, error: null });
-        await expect(adjustmentsService.adjustMaterialStock({ type: 'out', warehouseId: '2', materialId: '8', quantity: 1.5, reason: 'loss', justification: '  quebrou ' })).resolves.toBe('12');
-        expect(mockRpc).toHaveBeenCalledWith('fn_material_adjust', { p: { type: 'out', warehouse_id: 2, material_id: 8, quantity: 1.5, unit_price: null, invoice_item_id: null, reason: 'loss', justification: 'quebrou' } });
+        await expect(adjustmentsService.adjustMaterialStock({ type: 'out', warehouseId: '2', materialId: '8', quantity: 1.5, reason: 'loss', justification: '  quebrou ', requestKey: 'k-1' })).resolves.toBe('12');
+        expect(mockRpc).toHaveBeenCalledWith('fn_material_adjust', { p: { type: 'out', warehouse_id: 2, material_id: 8, quantity: 1.5, unit_price: null, invoice_item_id: null, reason: 'loss', justification: 'quebrou', request_key: 'k-1' } });
     });
 
     it('o erro do banco chega com a mensagem', async () => {
         mockRpc.mockResolvedValue({ data: null, error: { message: 'Saldo insuficiente no almoxarifado.' } });
-        await expect(adjustmentsService.adjustMaterialStock({ type: 'out', warehouseId: '2', materialId: '8', quantity: 99, reason: 'loss', justification: 'x' }))
+        await expect(adjustmentsService.adjustMaterialStock({ type: 'out', warehouseId: '2', materialId: '8', quantity: 99, reason: 'loss', justification: 'x', requestKey: 'k-2' }))
             .rejects.toThrow('Saldo insuficiente no almoxarifado.');
     });
 
