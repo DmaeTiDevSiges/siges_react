@@ -65,6 +65,7 @@ describe('r2-files — documentos de unidade', () => {
         env.BUCKET.head.mockResolvedValue({});
         expect((await call('DELETE', 'companies/1/assets/2/f.jpg')).status).toBe(200);
         expect((await call('PUT', 'companies/1/assets/2/f.jpg')).status).toBe(200);
+        expect((await call('PUT', 'companies/7/materials/invoices/1_nota.pdf')).status).toBe(200);
     });
 });
 
