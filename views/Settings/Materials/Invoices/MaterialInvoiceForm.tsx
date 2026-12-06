@@ -14,7 +14,8 @@ import { Modal } from '../../../../components/ui/Modal';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../../../../utils/formatters';
 import { usePermissions } from '../../../../contexts/PermissionsContext';
 import { MaterialForm } from '../MaterialForm';
-import type { Material, MaterialInvoice, MaterialInvoiceInput } from '../../../../types';
+import { SupplierFormModal } from './SupplierFormModal';
+import type { Material, MaterialInvoice, MaterialInvoiceInput, Supplier } from '../../../../types';
 import { brl, maskedNumber, qty, twoDecimals } from './format';
 
 /** Espera a pausa na digitação: uma consulta por termo, não por letra. */
@@ -66,6 +67,8 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
     const [creating, setCreating] = useState(false);
     const { canCreate, canEdit } = usePermissions();
     const canNewMaterial = canCreate('materials_create_edit_delete') && canEdit('materials_create_edit_delete');
+    /** Nome digitado no filtro quando se vai cadastrar um fornecedor. */
+    const [newSupplier, setNewSupplier] = useState<string | null>(null);
     const [confirming, setConfirming] = useState(false);
     const [saving, setSaving] = useState(false);
     const hasUse = rows.some(r => r.used > 0);
@@ -108,6 +111,14 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
         } catch (error: any) {
             toast.error(error?.message || 'Erro ao cadastrar o material');
         }
+    };
+
+    const selectNewSupplier = (saved: Supplier) => {
+        // Entra na lista já, sem esperar a releitura, para aparecer selecionado.
+        queryClient.setQueryData<Supplier[]>(['materialSuppliers'], (list = []) => [...list.filter(s => s.id !== saved.id), saved]);
+        queryClient.invalidateQueries({ queryKey: ['materialSuppliers'] });
+        setSupplierId(saved.id);
+        setNewSupplier(null);
     };
 
     const update = (key: string, patch: Partial<Row>) => setRows(prev => prev.map(r => (r.key === key ? { ...r, ...patch } : r)));
@@ -161,7 +172,8 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
     return (
         <div className="space-y-4 p-4">
             <h2 className="text-lg font-black text-slate-900 dark:text-white">{savedId ? 'NF de entrada' : 'Nova NF de entrada'}</h2>
-            <Select label="Fornecedor *" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} placeholder="Selecione o fornecedor">
+            <Select createAction={canCreate('materials_invoices') ? { label: 'Cadastrar novo fornecedor', onCreate: setNewSupplier } : undefined}
+                label="Fornecedor *" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} placeholder="Selecione o fornecedor">
                 <option value="">Selecione...</option>
                 {suppliers.filter(s => s.isAvailable || s.id === supplierId).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>
@@ -233,6 +245,8 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                 </Button>
                 {!isFinalized && <Button onClick={() => { if (buildInput()) setConfirming(true); }} disabled={saving}>Finalizar e dar entrada</Button>}
             </div>
+
+            {newSupplier !== null && <SupplierFormModal supplier={{ name: newSupplier }} onClose={() => setNewSupplier(null)} onSaved={selectNewSupplier} />}
 
             <Modal isOpen={creating} onClose={() => setCreating(false)} title="Novo Material" maxWidth="lg" noPadding hideCancelButton>
                 {creating && (

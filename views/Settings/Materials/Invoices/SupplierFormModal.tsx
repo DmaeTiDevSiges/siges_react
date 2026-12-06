@@ -10,7 +10,7 @@ import { isValidPhone } from '../../../../utils/validators';
 interface Props {
     supplier: Partial<Supplier>;
     onClose(): void;
-    onSaved(): void;
+    onSaved(saved: Supplier): void;
 }
 
 export const SupplierFormModal: React.FC<Props> = ({ supplier, onClose, onSaved }) => {
@@ -42,9 +42,9 @@ export const SupplierFormModal: React.FC<Props> = ({ supplier, onClose, onSaved 
         if (!valid) return;
         try {
             setSaving(true);
-            await dataService.saveSupplier(form);
+            const saved = await dataService.saveSupplier(form);
             toast.success('Fornecedor salvo.');
-            onSaved();
+            onSaved(saved);
         } catch (error: any) {
             toast.error(error?.message || 'Erro ao salvar o fornecedor');
         } finally {

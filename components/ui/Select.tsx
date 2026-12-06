@@ -16,12 +16,14 @@ interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>
     value?: string | string[];
     onChange?: (e: any) => void;
     onSearchChange?: (val: string) => void;
+    /** Com texto no filtro, a lista oferece cadastrar o que falta. */
+    createAction?: { label: string; onCreate(term: string): void };
     multiple?: boolean;
     clearable?: boolean;
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-    ({ label, error, className = '', leftIcon, children, options: optionsProp, value, onChange, onSearchChange, placeholder, disabled, multiple, id, clearable, ...props }, ref) => {
+    ({ label, error, className = '', leftIcon, children, options: optionsProp, value, onChange, onSearchChange, createAction, placeholder, disabled, multiple, id, clearable, ...props }, ref) => {
         const generatedId = React.useId();
         const selectId = id || generatedId;
         const [isOpen, setIsOpen] = useState(false);
@@ -235,6 +237,12 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             // Esc com a lista fechada não é tratado aqui: segue para quem está por cima (ex.: o modal)
         };
 
+        const createTerm = createAction ? search.trim() : '';
+        const create = () => {
+            closeList(false);
+            createAction?.onCreate(createTerm);
+        };
+
         const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
             if (e.nativeEvent.isComposing) return;
             const last = filteredOptions.length - 1;
@@ -246,7 +254,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                 case 'Enter': {
                     e.preventDefault();
                     const opt = filteredOptions[activeIdx];
-                    if (opt) selectValue(opt.value);
+                    if (createTerm && !filteredOptions.some(o => o.value !== '')) create();
+                    else if (opt) selectValue(opt.value);
                     break;
                 }
                 case 'Escape':
@@ -421,6 +430,13 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                                         />
                                     </div>
                                 </div>
+
+                                {createTerm && (
+                                    <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); create(); }}
+                                        className="shrink-0 px-4 py-3 text-sm font-bold text-primary text-left border-b border-slate-100 dark:border-slate-800 hover:bg-primary/10">
+                                        + {createAction!.label}
+                                    </button>
+                                )}
 
                                 {/* Options List */}
                                 <div

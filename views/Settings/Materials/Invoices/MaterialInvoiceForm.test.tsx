@@ -286,3 +286,39 @@ describe('Nota — cadastrar material que não existe', () => {
         expect(screen.queryByRole('button', { name: /cadastrar novo material/i })).not.toBeInTheDocument();
     });
 });
+
+describe('Nota — cadastrar fornecedor que não existe', () => {
+    const filtrar = async (termo: string) => {
+        form(draft({ supplierId: '', items: [] }));
+        await userEvent.click(screen.getByRole('combobox', { name: /fornecedor/i }));
+        await userEvent.type(screen.getByRole('textbox', { name: 'Filtrar opções...' }), termo);
+    };
+    const botao = () => screen.queryByRole('button', { name: /cadastrar novo fornecedor/i });
+    const preencher = async () => {
+        const novo = { id: '12', name: 'Norte', isAvailable: true };
+        svc.saveSupplier.mockImplementation(async () => {
+            svc.getSuppliers.mockResolvedValue([novo]);
+            return novo;
+        });
+        expect(screen.getByLabelText('Nome *')).toHaveValue('Norte');
+        await userEvent.type(screen.getByLabelText('CNPJ ou CPF *'), '11222333000181');
+        await userEvent.click(screen.getByRole('button', { name: /^salvar$/i }));
+        await waitFor(() => expect(screen.getByRole('combobox', { name: /fornecedor/i })).toHaveTextContent('Norte'));
+    };
+
+    it('antes de filtrar não mostra o botão', async () => {
+        await filtrar(' ');
+        expect(botao()).not.toBeInTheDocument();
+    });
+
+    it('oferece o cadastro com o nome digitado e seleciona o novo fornecedor', async () => {
+        await filtrar('Norte');
+        await userEvent.click(botao()!);
+        await preencher();
+    });
+
+    it('sem resultado, Enter abre o cadastro', async () => {
+        await filtrar('Norte{Enter}');
+        await preencher();
+    });
+});
