@@ -30,7 +30,7 @@ jest.setTimeout(20000);
 const svc = dataService as unknown as Record<string, jest.Mock>;
 const draft = (over: Partial<MaterialInvoice> = {}): MaterialInvoice => ({
     id: '', providerCompanyId: '7', supplierId: '3', supplierName: 'Sul', number: '123', series: '1', issuedAt: '2026-12-01',
-    warehouseId: '2', warehouseName: 'Central', isOpening: false, status: 'draft',
+    warehouseId: '2', warehouseName: 'Central', isOpening: false, status: 'draft', filePath: 'materials/invoices/7/nf.pdf',
     items: [
         { materialId: '8', materialDescription: 'Rolamento', quantity: 10, unitPrice: 50 },
         { materialId: '9', materialDescription: 'Correia', quantity: 4, unitPrice: 30 },
@@ -72,6 +72,25 @@ describe('MaterialInvoiceForm', () => {
         expect(screen.getByText(/não poderá ser editada nem cancelada/i)).toBeInTheDocument();
         await userEvent.click(await screen.findByRole('button', { name: /^dar entrada$/i }));
         await waitFor(() => expect(svc.finalizeMaterialInvoice).toHaveBeenCalledWith('41'));
+    });
+
+    it('não finaliza sem o PDF, mas salva o rascunho', async () => {
+        form(draft({ filePath: undefined }));
+        await userEvent.click(screen.getByRole('button', { name: /finalizar e dar entrada/i }));
+        expect(toast.error).toHaveBeenCalledWith('Anexe o PDF da NF para dar entrada.');
+        expect(screen.queryByRole('button', { name: /^dar entrada$/i })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /salvar rascunho/i }));
+        await waitFor(() => expect(svc.saveMaterialInvoice).toHaveBeenCalled());
+    });
+
+    it('com o PDF escolhido, dá entrada', async () => {
+        form(draft({ filePath: undefined }));
+        const pdf = new File(['x'], 'nf.pdf', { type: 'application/pdf' });
+        await userEvent.upload(screen.getByLabelText('PDF da NF *'), pdf);
+        await userEvent.click(screen.getByRole('button', { name: /finalizar e dar entrada/i }));
+        await userEvent.click(await screen.findByRole('button', { name: /^dar entrada$/i }));
+        await waitFor(() => expect(svc.finalizeMaterialInvoice).toHaveBeenCalledWith('41'));
+        expect(svc.saveMaterialInvoice.mock.calls[0][1].file).toBe(pdf);
     });
 
     it('exige fornecedor, número, data, almoxarifado e um item', async () => {

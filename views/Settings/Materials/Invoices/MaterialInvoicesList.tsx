@@ -62,6 +62,18 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
         }
     };
 
+    const attachFile = async (n: MaterialInvoice, file: File) => {
+        if (!file.name.toLowerCase().endsWith('.pdf')) { toast.error('Escolha um arquivo PDF.'); return; }
+        try {
+            const filePath = await dataService.attachInvoiceFile(n.id, file);
+            toast.success('PDF anexado.');
+            setSelected(current => (current?.id === n.id ? { ...current, filePath, fileName: file.name } : current));
+            queryClient.invalidateQueries({ queryKey: ['materialInvoices'] });
+        } catch (error: any) {
+            toast.error(error?.message || 'Erro ao anexar o PDF');
+        }
+    };
+
     const confirmDelete = async () => {
         if (!deleting) return;
         if (!justification.trim()) { toast.error('Informe a justificativa.'); return; }
@@ -128,6 +140,7 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
                 onClose={() => setSelected(null)}
                 onEdit={canEdit('materials_invoices') ? (n) => { setSelected(null); setEditing(n); } : undefined}
                 onCancelInvoice={canDelete('materials_invoices') ? (n) => { setSelected(null); setCancelling(n); } : undefined}
+                onAttachFile={canCreate('materials_invoices') || canEdit('materials_invoices') ? attachFile : undefined}
                 onDeleteInvoice={selected && mayDelete(selected) ? (n) => { setSelected(null); setJustification(''); setDeleting(n); } : undefined}
             />
             <ConfirmDeleteModal isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={confirmDelete} isLoading={removing}

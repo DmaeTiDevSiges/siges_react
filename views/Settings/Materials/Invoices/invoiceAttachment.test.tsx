@@ -10,8 +10,8 @@ import { dataService } from '../../../../services/dataService';
 
 // react-pdf é só ESM: o botão de relatório fica fora destes testes.
 jest.mock('../../../../components/reports/MaterialInvoicesPDFButton', () => ({ MaterialInvoicesPDFButton: () => null }));
-jest.mock('../../../../services/dataService', () => ({ dataService: { getMaterialInvoices: jest.fn() } }));
-jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
+jest.mock('../../../../services/dataService', () => ({ dataService: { getMaterialInvoices: jest.fn(), attachInvoiceFile: jest.fn() } }));
+jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
 jest.mock('../../../../services/media/r2PublicUrl', () => ({ r2PublicUrl: (p: string, f: string) => `https://arquivos/${p}/${f}` }));
 
 const nota = (over: object = {}) => ({
@@ -48,4 +48,21 @@ it('detalhes: botão PDF padrão e uso no cabeçalho', async () => {
     expect(screen.getByTestId('invoice-header')).toHaveTextContent('Parcialmente usada · 20%');
     await userEvent.click(screen.getByRole('button', { name: /pdf/i }));
     expect(open).toHaveBeenCalledTimes(1);
+});
+
+it('nota finalizada sem anexo recebe o PDF e passa a mostrar o botão', async () => {
+    (dataService.attachInvoiceFile as jest.Mock).mockResolvedValue('materials/invoices/7/2_nf.pdf');
+    await lista(nota({ filePath: undefined }));
+    await userEvent.click(screen.getByText(/NF 123456/));
+    const pdf = new File(['x'], 'nf.pdf', { type: 'application/pdf' });
+    await userEvent.upload(screen.getByLabelText('Anexar PDF'), pdf);
+    expect(dataService.attachInvoiceFile).toHaveBeenCalledWith('1', pdf);
+    expect(await screen.findByRole('button', { name: /pdf/i, hidden: false })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Anexar PDF')).not.toBeInTheDocument();
+});
+
+it('nota com anexo não oferece anexar de novo', async () => {
+    await lista(nota());
+    await userEvent.click(screen.getByText(/NF 123456/));
+    expect(screen.queryByLabelText('Anexar PDF')).not.toBeInTheDocument();
 });

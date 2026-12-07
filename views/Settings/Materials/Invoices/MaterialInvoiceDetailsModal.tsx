@@ -14,6 +14,7 @@ interface Props {
     onEdit?: (invoice: MaterialInvoice) => void;
     onCancelInvoice?: (invoice: MaterialInvoice) => void;
     onDeleteInvoice?: (invoice: MaterialInvoice) => void;
+    onAttachFile?: (invoice: MaterialInvoice, file: File) => void;
 }
 
 const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => (
@@ -23,12 +24,13 @@ const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => 
     </div>
 );
 
-export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onCancelInvoice, onDeleteInvoice }) => {
+export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onCancelInvoice, onDeleteInvoice, onAttachFile }) => {
     if (!invoice) return null;
     // Nota finalizada não se edita (migration 20261230); só a exclusão pela função das migrations 20261236/20261239.
     const editable = !invoice.isOpening && invoice.status === 'draft';
     const total = invoice.items.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0);
     const usage = invoiceUsage(invoice.status, invoice.items);
+    const canAttach = !!onAttachFile && invoice.status === 'finalized' && !invoice.isOpening && !invoice.filePath;
     const series = /[0-9a-z]/i.test(invoice.series) ? invoice.series : '';
 
     return (
@@ -44,10 +46,18 @@ export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose,
                         <Field label="Almoxarifado" value={invoice.warehouseName} />
                         {series && <Field label="Série" value={series} />}
                     </div>
-                    {(usage || invoice.filePath) && (
+                    {(usage || invoice.filePath || canAttach) && (
                         <div className="flex items-center justify-between gap-3">
                             <p className="text-sm font-bold text-primary">{usage?.label}</p>
                             {invoice.filePath && <InvoiceAttachmentButton filePath={invoice.filePath} invoiceNumber={invoice.number} />}
+                            {canAttach && (
+                                <label className="flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-tight rounded-[8px] bg-red-500/10 border border-red-500/30 text-red-500 hover:bg-red-500/20 cursor-pointer">
+                                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                                    Anexar PDF
+                                    <input type="file" accept="application/pdf" aria-label="Anexar PDF" className="sr-only"
+                                        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onAttachFile!(invoice, f); }} />
+                                </label>
+                            )}
                         </div>
                     )}
                 </header>

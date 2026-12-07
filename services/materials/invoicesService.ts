@@ -31,6 +31,14 @@ const mapItem = (row: any): MaterialInvoiceItem => ({
 
 const isSuperAdmin = (user: any): boolean => !!(user?.isAdminSuper ?? user?.is_admin_super);
 
+const uploadInvoiceFile = async (file: File): Promise<string> => {
+    const user = await usersService.getCurrentUser();
+    const safeName = file.name.replace(/[^\w.-]+/g, '_');
+    const filePath = `materials/invoices/${user?.companyId || 'sem-empresa'}/${Date.now()}_${safeName}`;
+    await uploadFile(file, filePath);
+    return filePath;
+};
+
 export const invoicesService = {
     /** Processo de compra da empresa do usuário. Na dúvida, o processo antigo. */
     async getMyPurchaseFlow(): Promise<'approval' | 'direct'> {
@@ -99,11 +107,8 @@ export const invoicesService = {
         let filePath = input.filePath || null;
         let fileName = input.fileName || null;
         if (input.file) {
-            const user = await usersService.getCurrentUser();
-            const safeName = input.file.name.replace(/[^\w.-]+/g, '_');
-            filePath = `materials/invoices/${user?.companyId || 'sem-empresa'}/${Date.now()}_${safeName}`;
+            filePath = await uploadInvoiceFile(input.file);
             fileName = input.file.name;
-            await uploadFile(input.file, filePath);
         }
         const { data, error } = await supabase.rpc('fn_materials_invoice_save', {
             p_id: id ? parseInt(id) : null,
@@ -141,6 +146,14 @@ export const invoicesService = {
     async deleteFinalizedInvoice(id: string, justification: string): Promise<void> {
         const { error } = await supabase.rpc('fn_materials_invoice_delete', { p_id: parseInt(id), p_justification: justification });
         if (error) fail(error);
+    },
+
+    /** PDF de nota já finalizada que ficou sem anexo (migration 20261241). */
+    async attachInvoiceFile(id: string, file: File): Promise<string> {
+        const filePath = await uploadInvoiceFile(file);
+        const { error } = await supabase.rpc('fn_materials_invoice_attach', { p_id: parseInt(id), p_file_path: filePath, p_file_name: file.name });
+        if (error) fail(error);
+        return filePath;
     },
 
     /** Saldo por nota, na ordem em que será consumido. */

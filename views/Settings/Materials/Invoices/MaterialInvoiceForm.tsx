@@ -149,6 +149,14 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
         };
     };
 
+    // Só dá entrada com o PDF da nota (migration 20261241).
+    const hasPdf = () => {
+        const name = file ? file.name : initial?.filePath;
+        if (name?.toLowerCase().endsWith('.pdf')) return true;
+        toast.error('Anexe o PDF da NF para dar entrada.');
+        return false;
+    };
+
     const submit = async (finalize: boolean) => {
         setConfirming(false);
         const input = buildInput();
@@ -186,7 +194,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                 <option value="">Selecione...</option>
                 {warehouses.map(w => <option key={w.id} value={w.id}>{w.description}</option>)}
             </Select>
-            <Input label="Anexo (PDF ou imagem)" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0])} />
+            <Input label="PDF da NF *" type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0])} />
             {initial?.fileName && !file && <p className="text-xs text-slate-500">Anexo atual: {initial.fileName}</p>}
 
             <section className="space-y-2" aria-label="Itens da nota">
@@ -243,7 +251,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                 <Button variant={isFinalized ? 'primary' : 'secondary'} onClick={() => submit(false)} loading={saving}>
                     {isFinalized ? 'Salvar alterações' : 'Salvar rascunho'}
                 </Button>
-                {!isFinalized && <Button onClick={() => { if (buildInput()) setConfirming(true); }} disabled={saving}>Finalizar e dar entrada</Button>}
+                {!isFinalized && <Button onClick={() => { if (buildInput() && hasPdf()) setConfirming(true); }} disabled={saving}>Finalizar e dar entrada</Button>}
             </div>
 
             {newSupplier !== null && <SupplierFormModal supplier={{ name: newSupplier }} onClose={() => setNewSupplier(null)} onSaved={selectNewSupplier} />}
