@@ -11,18 +11,19 @@ import { Loading } from '../../../../components/ui/Loading';
 import { Modal } from '../../../../components/ui/Modal';
 import { ConfirmDeleteModal } from '../../../../components/ui/ConfirmDeleteModal';
 import { StatusBadge } from '../../../../components/ui/StatusBadge';
-import { formatDateInBrazil } from '../../../../utils/formatters';
+import { formatDateInBrazil, getBrazilDateInputValue } from '../../../../utils/formatters';
 import type { Material, MaterialInvoice } from '../../../../types';
 import { MaterialInvoiceForm } from './MaterialInvoiceForm';
 import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
 import { InvoiceAttachmentButton } from './InvoiceAttachmentButton';
 import { clearInvoiceReturn, invoiceToReopen, rememberInvoice } from '../../../../utils/invoiceReturn';
 import { invoiceUsage } from '../../../../utils/invoiceUsage';
-import { entryTotal, filterByMonth, invoiceValue } from '../../../../utils/invoiceReport';
+import { entryTotal, filterByMonth, invoiceValue, monthLabel, shiftMonth } from '../../../../utils/invoiceReport';
 import { MaterialInvoicesPDFButton } from '../../../../components/reports/MaterialInvoicesPDFButton';
 import { brl, STATUS_LABEL, STATUS_STYLE } from './format';
 
 const NO_INVOICES: MaterialInvoice[] = [];
+const MONTH_KEY = 'siges.nfs.month';
 
 export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolean; onSelectMaterial?(material: Material): void }> = ({ onBack, embedded = false, onSelectMaterial }) => {
     const { canCreate, canEdit, canDelete, canView } = usePermissions();
@@ -34,7 +35,8 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
     const [editing, setEditing] = useState<MaterialInvoice | 'new' | null>(null);
     const [selected, setSelected] = useState<MaterialInvoice | null>(null);
     const [cancelling, setCancelling] = useState<MaterialInvoice | null>(null);
-    const [month, setMonth] = useState('');
+    // Abre no último mês escolhido neste aparelho; sem registro, no atual.
+    const [month, setMonth] = useState(() => localStorage.getItem(MONTH_KEY) || getBrazilDateInputValue().slice(0, 7));
     useBackToClose(!embedded || !!editing, () => (editing ? setEditing(null) : onBack?.()));
     const { data: allInvoices = NO_INVOICES, isLoading, isError } = useQuery({ queryKey: ['materialInvoices'], queryFn: () => dataService.getMaterialInvoices() });
 
@@ -47,6 +49,12 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
         clearInvoiceReturn();
         setSelected(allInvoices.find(n => n.id === id) ?? null);
     }, [allInvoices]);
+
+    const stepMonth = (step: number) => {
+        const next = shiftMonth(month, step);
+        localStorage.setItem(MONTH_KEY, next);
+        setMonth(next);
+    };
 
     const filtered = filterByMonth(invoices, month);
 
@@ -115,21 +123,27 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
 
     return (
         <div className="p-4 space-y-3">
-            <div className={`flex items-center gap-2 ${embedded ? 'justify-end' : 'justify-between'}`}>
-                {!embedded && <Button size="sm" variant="secondary" onClick={onBack}>Voltar</Button>}
+            <div className="flex flex-wrap items-end justify-between gap-2">
+                <div className="flex items-end gap-2">
+                    {!embedded && <Button size="sm" variant="secondary" onClick={onBack}>Voltar</Button>}
+                    <div>
+                        <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Mês de emissão</p>
+                        <div className="mt-1 flex items-center h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                            <button type="button" aria-label="Mês anterior" onClick={() => stepMonth(-1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
+                                <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                            </button>
+                            <span data-testid="invoices-month" className="min-w-[8.5rem] text-center text-sm font-bold text-slate-900 dark:text-white">{monthLabel(month)}</span>
+                            <button type="button" aria-label="Próximo mês" onClick={() => stepMonth(1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
+                                <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
                 {!embedded && <h2 className="text-lg font-black text-slate-900 dark:text-white">NFs de entrada</h2>}
                 {canCreate('materials_invoices') ? <Button size="sm" onClick={() => setEditing('new')}>Nova NF</Button> : <span />}
             </div>
             {invoices.length > 0 && (
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div className="flex items-end gap-2">
-                        <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                            Mês de emissão
-                            <input type="month" aria-label="Mês de emissão" value={month} onChange={(e) => setMonth(e.target.value)}
-                                className="mt-1 block h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-medium text-slate-900 dark:text-white" />
-                        </label>
-                        {month && <Button size="sm" variant="ghost" onClick={() => setMonth('')}>Todas</Button>}
-                    </div>
+                <div className="flex flex-wrap items-center justify-end gap-3">
                     <div className="flex items-center gap-3">
                         <p data-testid="invoices-summary" className="text-sm font-bold text-slate-700 dark:text-slate-200">
                             {filtered.length} {filtered.length === 1 ? 'NF' : 'NFs'} · <span className="text-primary">{brl(entryTotal(filtered))}</span>

@@ -15,6 +15,7 @@ jest.mock('../../../../services/dataService', () => ({ dataService: { getMateria
 jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
 jest.mock('../../../../services/media/r2PublicUrl', () => ({ r2PublicUrl: (p: string, f: string) => `https://arquivos/${p}/${f}` }));
 
+beforeEach(() => localStorage.setItem('siges.nfs.month', '2026-12'));
 const nota = (over: object = {}) => ({
     id: '1', providerCompanyId: '7', supplierId: '3', supplierName: 'Ferramentas', number: '123456', series: '', issuedAt: '2026-12-04',
     warehouseId: '2', warehouseName: 'Almoxarifado 01', isOpening: false, status: 'finalized' as const,

@@ -13,4 +13,10 @@ export const invoiceValue = (invoice: Pick<MaterialInvoice, 'items'>): number =>
 export const entryTotal = (invoices: Invoice[]): number =>
     invoices.filter(n => n.status === 'finalized' && !n.isOpening).reduce((sum, n) => sum + invoiceValue(n), 0);
 
+/** Mês vizinho ("2026-12", +1 → "2027-01"). */
+export const shiftMonth = (month: string, step: number): string => {
+    const total = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + step;
+    return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+};
+
 export const monthLabel = (month: string): string => (month ? `${month.slice(5, 7)}/${month.slice(0, 4)}` : 'Todos os meses');

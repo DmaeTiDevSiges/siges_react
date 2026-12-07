@@ -14,6 +14,7 @@ let mockCanView = true;
 let mockSuper = true;
 jest.mock('../../../../contexts/AuthContext', () => ({ useOptionalAuth: () => ({ currentUser: { isAdminSuper: mockSuper } }) }));
 
+beforeEach(() => localStorage.setItem('siges.nfs.month', '2026-12'));
 const item = (balance: number) => ({ id: '1', materialId: '2', materialDescription: 'Cabo', quantity: 5, unitPrice: 10, balance });
 const abrir = async (status = 'finalized', isOpening = false, items = [item(5)]) => {
     (dataService.getMaterialInvoices as jest.Mock).mockResolvedValue([{

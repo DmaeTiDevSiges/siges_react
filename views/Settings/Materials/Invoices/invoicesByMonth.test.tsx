@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '../../../../services/core/queryClient';
@@ -23,27 +23,46 @@ const nf = (id: string, issuedAt: string, quantity: number) => ({
 });
 const dez = nf('100', '2026-12-04', 3);
 const nov = nf('200', '2026-11-10', 5);
+// "Hoje" fixo: a primeira seta parte do mês atual.
+jest.mock('../../../../utils/formatters', () => ({ ...jest.requireActual('../../../../utils/formatters'), getBrazilDateInputValue: () => '2026-12-07' }));
+const anterior = () => userEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+const proximo = () => userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+const mes = () => screen.getByTestId('invoices-month');
 const lista = async () => {
     (dataService.getMaterialInvoices as jest.Mock).mockResolvedValue([dez, nov]);
     render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider><MaterialInvoicesList embedded /></UiVersionProvider></QueryClientProvider>);
     await screen.findByText(/NF 100/);
 };
 
-it('busca por mês mostra só as NFs do mês, com o total', async () => {
+beforeEach(() => localStorage.clear());
+
+it('abre no mês atual e navega pelas setas, com o total do mês', async () => {
     await lista();
-    expect(screen.getByTestId('invoices-summary')).toHaveTextContent(/2 NFs.*R\$\s80,00/);
-    fireEvent.change(screen.getByLabelText('Mês de emissão'), { target: { value: '2026-11' } });
+    expect(mes()).toHaveTextContent('12/2026');
+    expect(screen.queryByText(/NF 200/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Todas' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('invoices-summary')).toHaveTextContent(/1 NF ·.*R\$\s30,00/);
+    await anterior();
     expect(screen.queryByText(/NF 100/)).not.toBeInTheDocument();
     expect(screen.getByText(/NF 200/)).toBeInTheDocument();
-    expect(screen.getByTestId('invoices-summary')).toHaveTextContent(/1 NF ·.*R\$\s50,00/);
-    fireEvent.change(screen.getByLabelText('Mês de emissão'), { target: { value: '2026-01' } });
+    await proximo();
+    await proximo();
+    expect(mes()).toHaveTextContent('01/2027');
     expect(screen.getByText('Nenhuma NF emitida no mês.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /pdf/i })).toBeDisabled();
 });
 
+it('reabre no último mês escolhido', async () => {
+    await lista();
+    await anterior();
+    cleanup();
+    render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider><MaterialInvoicesList embedded /></UiVersionProvider></QueryClientProvider>);
+    expect(await screen.findByText(/NF 200/)).toBeInTheDocument();
+    expect(mes()).toHaveTextContent('11/2026');
+});
+
 it('botão PDF exporta as NFs do mês escolhido', async () => {
     await lista();
-    fireEvent.change(screen.getByLabelText('Mês de emissão'), { target: { value: '2026-12' } });
     await userEvent.click(screen.getByRole('button', { name: /pdf/i }));
     await waitFor(() => expect(FileUtils.downloadFile).toHaveBeenCalledWith(expect.anything(), expect.stringMatching(/^nfs-entrada_2026-12.*\.pdf$/)));
 });

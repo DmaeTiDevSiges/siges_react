@@ -11,6 +11,7 @@ jest.mock('../../../../components/reports/MaterialInvoicesPDFButton', () => ({ M
 jest.mock('../../../../services/dataService', () => ({ dataService: { getMaterialInvoices: jest.fn() } }));
 jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
 
+beforeEach(() => localStorage.setItem('siges.nfs.month', '2026-12'));
 const nota = (id: string, status: string) => ({
     id, number: id, supplierName: 'Ferramentas', issuedAt: '2026-12-04', warehouseName: 'Almoxarifado 01',
     isOpening: false, status, items: [{ quantity: 1, unitPrice: 10 }],
