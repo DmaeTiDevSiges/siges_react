@@ -10,7 +10,7 @@ import { ButtonNew } from '../../../components/ui/ButtonNew';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { AlertModal } from '../../../components/ui/AlertModal';
 import { OdometerPhotoField } from '../../../components/vehicles/OdometerPhotoField';
-import { needsKmConfirmation } from '../../../utils/vehicleKm';
+import { isKmJump, needsKmConfirmation } from '../../../utils/vehicleKm';
 import { toast } from 'sonner';
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
@@ -108,8 +108,8 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
             );
             setVisitVehicles(data);
             // Contratos vigentes (um por veículo) para o botão de ociosidade
-            // e Km final do último lançamento anterior (por registro, excluindo
-            // o registro atual) para validar/informativo do Km inicial
+            // e maior Km final do veículo (excluindo o registro atual) para o
+            // informativo e a confirmação de salto do Km inicial
             const ids = Array.from(new Set(data.map(v => v.vehicleId)));
             if (ids.length > 0) {
                 const [contractEntries, odometerEntries] = await Promise.all([
@@ -122,7 +122,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                             return [vehicleId, null] as const;
                         }
                     })),
-                    // Referência por REGISTRO: último lançamento do mesmo
+                    // Referência por REGISTRO: maior Km final do mesmo
                     // veículo, excluindo o registro atual (v_..._vehicles.id).
                     Promise.all(data.map(async (v) => {
                         try {
@@ -270,7 +270,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     };
 
     // Percurso alto: pede confirmação antes de gravar (alteração do início ou do fim).
-    const [kmConfirm, setKmConfirm] = useState<{ id: string; type: KmType; plates: string; initial: number; final: number } | null>(null);
+    const [kmConfirm, setKmConfirm] = useState<{ id: string; type: KmType; plates: string; initial?: number; final?: number; jumpFrom?: number } | null>(null);
     /** Último Km gravado por registro: é o valor devolvido ao campo quando a alteração não é salva. */
     const savedKmRef = useRef<Record<string, Partial<Record<KmType, number>>>>({});
 
@@ -303,17 +303,6 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         if (numValue === (saved ?? null)) return;
 
         if (numValue !== null) {
-            // Bloqueia Km inicial inferior ao Km final do ÚLTIMO LANÇAMENTO
-            // anterior do veículo (registro atual excluído) — odômetro
-            // progressivo
-            if (type === 'initial') {
-                const lastKm = lastOdometers[visitVehicleId];
-                if (lastKm != null && numValue < lastKm) {
-                    toast.error(`Km inicial inválido: o Km final do lançamento anterior deste veículo é ${lastKm.toLocaleString('pt-BR')}. Informe um valor igual ou maior.`);
-                    restoreKm(visitVehicleId, type);
-                    return;
-                }
-            }
             // 0 no fim continua aceito (campo ainda não apurado)
             if (type === 'final' && numValue !== 0 && targetVehicle.recorderStart != null && numValue < targetVehicle.recorderStart) {
                 toast.warning('Valor final menor que o inicial — mantido o valor anterior.');
@@ -328,20 +317,41 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         const newStart = type === 'initial' ? (numValue ?? undefined) : targetVehicle.recorderStart;
         const newEnd = type === 'final' ? (numValue ?? undefined) : targetVehicle.recorderEnd;
 
-        if (!confirmed && needsKmConfirmation(newStart, newEnd)) {
-            setKmConfirm({ id: visitVehicleId, type, plates: targetVehicle.plates || '', initial: newStart!, final: newEnd! });
-            return;
+        if (!confirmed) {
+            // Faixa livre? Sem internet (ou se a consulta falhar) quem decide é o banco, ao gravar.
+            if (numValue !== null && navigator.onLine) {
+                try {
+                    const conflict = await dataService.findVehicleKmConflict(
+                        targetVehicle.vehicleId, visitVehicleId, newStart ?? null, newEnd ?? null
+                    );
+                    if (conflict) {
+                        toast.error(`Faixa ocupada: ${conflict.start.toLocaleString('pt-BR')}–${conflict.end.toLocaleString('pt-BR')} (visita ${conflict.visitMask})`);
+                        restoreKm(visitVehicleId, type);
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Error checking KM range:', error);
+                }
+            }
+
+            const lastKm = lastOdometers[visitVehicleId];
+            const jumpFrom = type === 'initial' && isKmJump(newStart, lastKm) ? lastKm! : undefined;
+            if (jumpFrom !== undefined || needsKmConfirmation(newStart, newEnd)) {
+                setKmConfirm({ id: visitVehicleId, type, plates: targetVehicle.plates || '', initial: newStart, final: newEnd, jumpFrom });
+                return;
+            }
         }
 
         // Optimistic update for UI responsiveness
         savedKmRef.current[visitVehicleId] = { ...savedKmRef.current[visitVehicleId], [type]: numValue ?? undefined };
         setVisitVehicles(prev => prev.map(v => {
             if (v.id !== visitVehicleId) return v;
-            // Recalculate total optimistically
-            const valueTotal = newStart != null && newEnd != null
-                ? Math.max(0, newEnd - newStart) * (v.valueUnit || 0) * (v.discount ?? 1)
+            // Recalculate total optimistically (só o campo alterado: o outro pode ter mudado durante a consulta)
+            const next = { ...v, [type === 'initial' ? 'recorderStart' : 'recorderEnd']: numValue ?? undefined };
+            const valueTotal = next.recorderStart != null && next.recorderEnd != null
+                ? Math.max(0, next.recorderEnd - next.recorderStart) * (v.valueUnit || 0) * (v.discount ?? 1)
                 : v.valueTotal;
-            return { ...v, recorderStart: newStart, recorderEnd: newEnd, valueTotal };
+            return { ...next, valueTotal };
         }));
 
         try {
@@ -629,7 +639,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                 </div>
                                 {lastOdometers[vv.id] != null && (
                                     <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1.5 leading-snug">
-                                        Último Km final registrado (lançamento anterior): <span className="font-bold">{lastOdometers[vv.id]!.toLocaleString('pt-BR')}</span> — informe um valor igual ou maior.
+                                        Maior Km final registrado: <span className="font-bold">{lastOdometers[vv.id]!.toLocaleString('pt-BR')}</span>
                                     </p>
                                 )}
                                 <div className="mt-auto">
@@ -805,7 +815,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                     </Card>
                 ))}
             </div>
-            {/* Confirmação do percurso alto */}
+            {/* Confirmação do percurso alto ou do salto de odômetro */}
             <AlertModal
                 isOpen={!!kmConfirm}
                 onClose={cancelKmConfirm}
@@ -817,9 +827,12 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                 description={kmConfirm ? (
                     <>
                         Confira os valores{kmConfirm.plates ? <> do veículo <strong>{kmConfirm.plates}</strong></> : null}:
-                        <br />Início: <strong>{kmConfirm.initial.toLocaleString('pt-BR')} km</strong>
-                        <br />Fim: <strong>{kmConfirm.final.toLocaleString('pt-BR')} km</strong>
-                        <br />Diferença: <strong>{(kmConfirm.final - kmConfirm.initial).toLocaleString('pt-BR')} km</strong>
+                        {kmConfirm.initial != null && <><br />Início: <strong>{kmConfirm.initial.toLocaleString('pt-BR')} km</strong></>}
+                        {!!kmConfirm.final && <><br />Fim: <strong>{kmConfirm.final.toLocaleString('pt-BR')} km</strong></>}
+                        {kmConfirm.initial != null && !!kmConfirm.final && <><br />Diferença: <strong>{(kmConfirm.final - kmConfirm.initial).toLocaleString('pt-BR')} km</strong></>}
+                        {kmConfirm.jumpFrom !== undefined && (
+                            <><br />Início {kmConfirm.initial!.toLocaleString('pt-BR')} está {(kmConfirm.initial! - kmConfirm.jumpFrom).toLocaleString('pt-BR')} km acima do maior registrado ({kmConfirm.jumpFrom.toLocaleString('pt-BR')}). Confirmar?</>
+                        )}
                     </>
                 ) : undefined}
                 primaryAction={{
@@ -829,7 +842,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         if (!kmConfirm) return;
                         const { id, type, initial, final } = kmConfirm;
                         setKmConfirm(null);
-                        void handleUpdateKm(id, type, String(type === 'initial' ? initial : final), true);
+                        void handleUpdateKm(id, type, String((type === 'initial' ? initial : final) ?? ''), true);
                     },
                 }}
                 secondaryAction={{ label: 'Corrigir', onClick: cancelKmConfirm }}

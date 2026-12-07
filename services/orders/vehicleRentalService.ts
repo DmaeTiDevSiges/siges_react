@@ -545,16 +545,41 @@ export const vehicleRentalService = {
     },
 
     /**
-     * Km final (recorder_end) do ÚLTIMO LANÇAMENTO anterior do mesmo veículo.
-     *
-     * Fonte: view `v_orders_visits_vehicles` (o `id` da view é o
-     * `orders_visits_vehicles.id`; a view já exclui `is_deleted = true`).
-     * `excludeRowId` = id do REGISTRO ATUAL — o próprio lançamento é ignorado,
-     * de modo que a referência é o lançamento imediatamente anterior do mesmo
-     * veículo (não o maior número já registrado).
-     *
-     * Diferente de `getMaxVehicleOdometer` (maior VALOR registrado, usado como
-     * base de odômetro em abastecimentos): aqui vale o último lançamento.
+     * Lançamento do mesmo veículo que cruza a faixa (ou o Km único) informada.
+     * Encostar no limite não é conflito. Mesma regra do trigger 20261237.
+     */
+    async findVehicleKmConflict(
+        vehicleId: string,
+        excludeRowId: string,
+        start: number | null,
+        end: number | null,
+    ): Promise<{ start: number; end: number; visitMask: string } | null> {
+        const values = [start, end].filter((v): v is number => v != null && v > 0);
+        if (values.length === 0) return null;
+
+        const { data, error } = await supabase
+            .from('orders_visits_vehicles')
+            .select('id, recorder_start, recorder_end, orders_visits!inner(ov_mask, is_deleted)')
+            .eq('vehicle_id', parseInt(vehicleId, 10))
+            .eq('is_deleted', false)
+            .eq('orders_visits.is_deleted', false)
+            .neq('id', parseInt(excludeRowId, 10))
+            .gt('recorder_start', 0)
+            .lt('recorder_start', Math.max(...values))
+            .gt('recorder_end', Math.min(...values))
+            .limit(20);
+        if (error) throw error;
+
+        // Coluna contra coluna não é filtrável no PostgREST: faixas invertidas saem aqui.
+        const row = ((data as any[]) || []).find(r => num(r.recorder_end) > num(r.recorder_start));
+        return row
+            ? { start: num(row.recorder_start), end: num(row.recorder_end), visitMask: row.orders_visits?.ov_mask || '-' }
+            : null;
+    },
+
+    /**
+     * Maior Km final do veículo, ignorando o próprio lançamento (`excludeRowId`).
+     * Referência informativa e da confirmação de salto na tela da visita.
      */
     async getPreviousVehicleOdometer(vehicleId: string, excludeRowId?: string): Promise<number | null> {
         let query = supabase
@@ -563,8 +588,7 @@ export const vehicleRentalService = {
             .eq('vehicle_id', parseInt(vehicleId, 10))
             .not('recorder_end', 'is', null)
             .gt('recorder_end', 0)
-            // Último lançamento do veículo (id = orders_visits_vehicles.id)
-            .order('id', { ascending: false })
+            .order('recorder_end', { ascending: false })
             .limit(1);
         if (excludeRowId) {
             query = query.neq('id', parseInt(excludeRowId, 10));

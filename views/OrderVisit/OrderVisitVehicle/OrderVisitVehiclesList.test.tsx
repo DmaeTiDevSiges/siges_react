@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { UiVersionProvider } from '../../../contexts/UiVersionContext';
 import { OrderVisitVehiclesList } from './OrderVisitVehiclesList';
 import { dataService } from '../../../services/dataService';
+import { toast } from 'sonner';
 
 jest.mock('../../../services/dataService', () => ({
     dataService: {
@@ -11,6 +12,7 @@ jest.mock('../../../services/dataService', () => ({
         getPreviousVehicleOdometer: jest.fn(),
         getCurrentUser: jest.fn(),
         updateVehicleKm: jest.fn(),
+        findVehicleKmConflict: jest.fn(),
         updateVehicleDiscount: jest.fn(),
         searchVehicles: jest.fn(),
         addVehicleToOrderVisit: jest.fn(),
@@ -52,6 +54,7 @@ describe('OrderVisitVehiclesList - quilometragem', () => {
         svc.getPreviousVehicleOdometer.mockResolvedValue(990);
         svc.getCurrentUser.mockResolvedValue({ id: '1' });
         svc.updateVehicleKm.mockResolvedValue(undefined);
+        svc.findVehicleKmConflict.mockResolvedValue(null);
     });
 
     it.each([
@@ -65,7 +68,7 @@ describe('OrderVisitVehiclesList - quilometragem', () => {
         const { inicio, fim } = await renderList();
         digitar(campo === 'FIM' ? fim : inicio, valor);
 
-        expect(screen.getByText('Confirmar quilometragem')).toBeTruthy();
+        expect(await screen.findByText('Confirmar quilometragem')).toBeTruthy();
         expect(svc.updateVehicleKm).not.toHaveBeenCalled();
 
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
@@ -75,18 +78,50 @@ describe('OrderVisitVehiclesList - quilometragem', () => {
     it('"Corrigir" volta ao valor original sem gravar', async () => {
         const { fim } = await renderList();
         digitar(fim, '1100');
-        fireEvent.click(screen.getByRole('button', { name: 'Corrigir' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Corrigir' }));
 
         expect(fim.value).toBe('1020');
         expect(svc.updateVehicleKm).not.toHaveBeenCalled();
     });
 
-    it('Início abaixo do lançamento anterior mantém o valor original', async () => {
+    it('Início abaixo do último registrado grava quando a faixa está livre', async () => {
+        const { inicio } = await renderList();
+        digitar(inicio, '980');
+
+        await waitFor(() => expect(svc.updateVehicleKm).toHaveBeenCalledWith('10', 980, undefined));
+        expect(svc.findVehicleKmConflict).toHaveBeenCalledWith('5', '10', 980, 1020);
+    });
+
+    it('faixa ocupada restaura o valor e avisa', async () => {
+        svc.findVehicleKmConflict.mockResolvedValue({ start: 880, end: 950, visitMask: 'V-1' });
         const { inicio } = await renderList();
         digitar(inicio, '900');
 
-        expect(inicio.value).toBe('1000');
+        await waitFor(() => expect(inicio.value).toBe('1000'));
+        expect(toast.error).toHaveBeenCalledWith('Faixa ocupada: 880–950 (visita V-1)');
         expect(svc.updateVehicleKm).not.toHaveBeenCalled();
+    });
+
+    it('falha na consulta de faixa não impede gravar', async () => {
+        svc.findVehicleKmConflict.mockRejectedValue(new Error('rede'));
+        jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        const { fim } = await renderList();
+        digitar(fim, '1030');
+
+        await waitFor(() => expect(svc.updateVehicleKm).toHaveBeenCalledWith('10', undefined, 1030));
+    });
+
+    it('salto acima de 500 km pede confirmação', async () => {
+        svc.getOrderVisitVehicles.mockResolvedValue([
+            { id: '10', vehicleId: '5', plates: 'ABC1D23', recorderStart: 1000, recorderEnd: 0, valueUnit: 1, valueTotal: 0 },
+        ]);
+        const { inicio } = await renderList();
+        digitar(inicio, '1491');
+
+        expect(await screen.findByText(/acima do maior registrado/)).toBeTruthy();
+        expect(svc.updateVehicleKm).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        await waitFor(() => expect(svc.updateVehicleKm).toHaveBeenCalledWith('10', 1491, undefined));
     });
 
     it('Fim menor que o Início mantém o valor original', async () => {
@@ -201,7 +236,7 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         render(<OrderVisitVehiclesList visitId="1" />);
         await ad();
         digitar(screen.getByLabelText('FIM') as HTMLInputElement, '1030');
-        expect(screen.getAllByText('R$ 27.00').length).toBeGreaterThan(0);
+        await waitFor(() => expect(screen.getAllByText('R$ 27.00').length).toBeGreaterThan(0));
     });
 
     it('somente leitura quando não editável', async () => {

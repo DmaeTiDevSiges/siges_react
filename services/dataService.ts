@@ -1544,6 +1544,7 @@ export const dataService = {
      * Km final do ÚLTIMO LANÇAMENTO anterior do mesmo veículo, excluindo o
      * registro atual (`v_orders_visits_vehicles.id`).
      */
+    findVehicleKmConflict: (...args: Parameters<typeof vehicleRentalService.findVehicleKmConflict>): ReturnType<typeof vehicleRentalService.findVehicleKmConflict> => vehicleRentalService.findVehicleKmConflict(...args),
     getPreviousVehicleOdometer: (...args: Parameters<typeof vehicleRentalService.getPreviousVehicleOdometer>): ReturnType<typeof vehicleRentalService.getPreviousVehicleOdometer> => vehicleRentalService.getPreviousVehicleOdometer(...args),
 
     uploadFuelExpenseImages: (...args: Parameters<typeof vehicleRentalService.uploadFuelExpenseImages>): ReturnType<typeof vehicleRentalService.uploadFuelExpenseImages> => vehicleRentalService.uploadFuelExpenseImages(...args),
