@@ -9,8 +9,8 @@ import { dataService } from '../../../../services/dataService';
 
 jest.mock('../../../../components/reports/MaterialInvoicesPDFButton', () => ({ MaterialInvoicesPDFButton: () => null }));
 jest.mock('../../../../services/dataService', () => ({ dataService: { getMaterialInvoices: jest.fn(), deleteFinalizedInvoice: jest.fn() } }));
-jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canCreate: () => true, canEdit: () => true, canDelete: () => mockCanDelete }) }));
-let mockCanDelete = true;
+jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canCreate: () => true, canEdit: () => true, canDelete: () => false, canView: () => mockCanView }) }));
+let mockCanView = true;
 let mockSuper = true;
 jest.mock('../../../../contexts/AuthContext', () => ({ useOptionalAuth: () => ({ currentUser: { isAdminSuper: mockSuper } }) }));
 
@@ -21,11 +21,11 @@ const abrir = async (status = 'finalized', isOpening = false, items = [item(5)])
         warehouseName: 'Central', isOpening, status, items,
     }]);
     render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider><MaterialInvoicesList embedded /></UiVersionProvider></QueryClientProvider>);
-    await userEvent.click(await screen.findByText(isOpening ? 'Saldo inicial' : /NF 123/));
+    if (!isOpening) await userEvent.click(await screen.findByText(/NF 123/));
 };
 const excluir = () => screen.queryByRole('button', { name: 'Excluir NF' });
 
-beforeEach(() => { mockSuper = true; mockCanDelete = true; (dataService.deleteFinalizedInvoice as jest.Mock).mockReset().mockResolvedValue(undefined); });
+beforeEach(() => { mockSuper = true; mockCanView = true; (dataService.deleteFinalizedInvoice as jest.Mock).mockReset().mockResolvedValue(undefined); });
 
 it('super admin exclui nota finalizada informando a justificativa', async () => {
     await abrir();
@@ -40,14 +40,13 @@ it('super admin exclui nota finalizada informando a justificativa', async () => 
 
 it.each([
     ['rascunho', true, 'draft', false],
-    ['saldo inicial', true, 'finalized', true],
 ])('não oferece a exclusão para %s', async (_, isSuper, status, isOpening) => {
     mockSuper = isSuper as boolean;
     await abrir(status as string, isOpening as boolean);
     expect(excluir()).not.toBeInTheDocument();
 });
 
-it('quem tem permissão de excluir notas exclui a nota sem uso', async () => {
+it('quem acessa a página das notas exclui a nota sem uso', async () => {
     mockSuper = false;
     await abrir();
     await userEvent.click(excluir()!);
@@ -58,12 +57,12 @@ it('quem tem permissão de excluir notas exclui a nota sem uso', async () => {
 });
 
 it.each([
-    ['sem a permissão', false, [item(5)]],
+    ['sem acesso à página', false, [item(5)]],
     ['com a nota já usada', true, [item(4)]],
     ['com item ajustado', true, [{ ...item(5), isAdjusted: true }]],
 ])('não oferece a exclusão a quem não é super admin %s', async (_, allowed, items) => {
     mockSuper = false;
-    mockCanDelete = allowed as boolean;
+    mockCanView = allowed as boolean;
     await abrir('finalized', false, items as ReturnType<typeof item>[]);
     expect(excluir()).not.toBeInTheDocument();
 });
@@ -71,4 +70,10 @@ it.each([
 it('super admin continua excluindo nota já usada', async () => {
     await abrir('finalized', false, [item(4)]);
     expect(excluir()).toBeInTheDocument();
+});
+
+it('não lista o saldo inicial entre as NFs de entrada', async () => {
+    await abrir('finalized', true);
+    expect(await screen.findByText('Nenhuma nota registrada.')).toBeInTheDocument();
+    expect(screen.queryByText('Saldo inicial')).not.toBeInTheDocument();
 });

@@ -21,7 +21,7 @@ import { MaterialInvoicesPDFButton } from '../../../../components/reports/Materi
 import { brl, STATUS_LABEL, STATUS_STYLE } from './format';
 
 export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolean }> = ({ onBack, embedded = false }) => {
-    const { canCreate, canEdit, canDelete } = usePermissions();
+    const { canCreate, canEdit, canDelete, canView } = usePermissions();
     const queryClient = useQueryClient();
     const currentUser = useOptionalAuth()?.currentUser;
     const [deleting, setDeleting] = useState<MaterialInvoice | null>(null);
@@ -32,13 +32,15 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
     const [cancelling, setCancelling] = useState<MaterialInvoice | null>(null);
     const [month, setMonth] = useState('');
     useBackToClose(!embedded || !!editing, () => (editing ? setEditing(null) : onBack?.()));
-    const { data: invoices = [], isLoading, isError } = useQuery({ queryKey: ['materialInvoices'], queryFn: () => dataService.getMaterialInvoices() });
+    const { data: allInvoices = [], isLoading, isError } = useQuery({ queryKey: ['materialInvoices'], queryFn: () => dataService.getMaterialInvoices() });
 
+    // Saldo inicial vale no estoque, mas não é uma NF de entrada.
+    const invoices = allInvoices.filter(n => !n.isOpening);
     const filtered = filterByMonth(invoices, month);
 
     const isSuper = !!currentUser?.isAdminSuper;
-    // Super admin exclui com consumo ainda não aprovado; os demais, só nota sem uso (migration 20261239).
-    const mayDelete = (n: MaterialInvoice) => isSuper || (canDelete('materials_invoices')
+    // Super admin exclui com consumo ainda não aprovado; os demais, quem acessa a página, só nota sem uso (migration 20261240).
+    const mayDelete = (n: MaterialInvoice) => isSuper || (canView('materials_invoices')
         && invoiceUsage(n.status, n.items)?.state === 'unused' && !n.items.some(i => i.isAdjusted));
 
     if (editing) {
@@ -109,7 +111,7 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
                 <div key={n.id} className="flex items-center gap-3 rounded-xl p-3 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark">
                 <button type="button" onClick={() => setSelected(n)} className="flex flex-1 min-w-0 items-center justify-between gap-3 text-left">
                     <span className="block min-w-0">
-                        <span className="block text-sm font-bold text-slate-900 dark:text-white">{n.isOpening ? 'Saldo inicial' : `NF ${n.number} · ${n.supplierName}`}</span>
+                        <span className="block text-sm font-bold text-slate-900 dark:text-white">NF {n.number} · {n.supplierName}</span>
                         <span className="block text-xs text-slate-500">
                             {formatDateInBrazil(n.issuedAt, 'date')} · {n.warehouseName} · {brl(invoiceValue(n))}
                         </span>
