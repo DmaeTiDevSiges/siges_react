@@ -98,7 +98,7 @@ describe('OrderVisitVehiclesList - quilometragem', () => {
         digitar(inicio, '900');
 
         await waitFor(() => expect(inicio.value).toBe('1000'));
-        expect(toast.error).toHaveBeenCalledWith('Faixa ocupada: 880–950 (visita V-1)');
+        expect(toast.error).toHaveBeenCalledWith('Faixa ocupada: 880–950 (visita V-1). Para mover o lançamento para outro trecho, apague o Fim antes.');
         expect(svc.updateVehicleKm).not.toHaveBeenCalled();
     });
 
@@ -109,6 +109,18 @@ describe('OrderVisitVehiclesList - quilometragem', () => {
         digitar(fim, '1030');
 
         await waitFor(() => expect(svc.updateVehicleKm).toHaveBeenCalledWith('10', undefined, 1030));
+    });
+
+    it('durante a consulta de faixa os campos de Km ficam somente leitura', async () => {
+        let liberar!: (v: null) => void;
+        svc.findVehicleKmConflict.mockReturnValue(new Promise(resolve => { liberar = resolve; }));
+        const { inicio, fim } = await renderList();
+        digitar(fim, '1030');
+
+        await waitFor(() => expect(inicio.readOnly).toBe(true));
+        expect(fim.readOnly).toBe(true);
+        liberar(null);
+        await waitFor(() => expect(inicio.readOnly).toBe(false));
     });
 
     it('salto acima de 500 km pede confirmação', async () => {

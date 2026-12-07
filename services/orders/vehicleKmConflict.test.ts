@@ -4,13 +4,15 @@ import { supabase } from '../core/supabase';
 jest.mock('../core/supabase', () => ({ supabase: { from: jest.fn() } }));
 jest.mock('../media/r2Service', () => ({ r2Service: {} }));
 
-type Row = { id: number; recorder_start: number; recorder_end: number; orders_visits: { ov_mask: string } };
+type Row = { id: number; ov_id: number; recorder_start: number; recorder_end: number };
 
 /** Simula só os filtros que a consulta usa. */
 const fakeQuery = (rows: Row[]) => {
     let result: any[] = rows;
     const q: any = {
-        select: () => q,
+        // Não há FK ov_id -> orders_visits: um embed falha no PostgREST.
+        select: (cols: string) => { if (cols.includes('orders_visits')) throw new Error('PGRST200'); return q; },
+        in: (col: string, v: number[]) => { result = result.filter(r => v.includes(r[col])); return q; },
         eq: () => q,
         neq: (col: string, v: number) => { result = result.filter(r => r[col] !== v); return q; },
         gt: (col: string, v: number) => { result = result.filter(r => r[col] > v); return q; },
@@ -23,8 +25,9 @@ const fakeQuery = (rows: Row[]) => {
 
 describe('findVehicleKmConflict', () => {
     beforeEach(() => {
-        (supabase.from as jest.Mock).mockImplementation(() =>
-            fakeQuery([{ id: 1, recorder_start: 1000, recorder_end: 1020, orders_visits: { ov_mask: 'V-1' } }]));
+        (supabase.from as jest.Mock).mockImplementation((table: string) => fakeQuery((table === 'orders_visits'
+            ? [{ id: 7, ov_mask: 'V-1' }]
+            : [{ id: 1, ov_id: 7, recorder_start: 1000, recorder_end: 1020 }]) as any));
     });
     const find = (start: number | null, end: number | null) => vehicleRentalService.findVehicleKmConflict('5', '10', start, end);
 

@@ -29,6 +29,14 @@ BEGIN
        AND NEW.is_deleted     IS NOT DISTINCT FROM OLD.is_deleted THEN
         RETURN NEW;
     END IF;
+    -- Apagar Km é sempre aceito, mesmo havendo sobreposição antiga.
+    IF TG_OP = 'UPDATE'
+       AND NEW.vehicle_id IS NOT DISTINCT FROM OLD.vehicle_id
+       AND NEW.is_deleted IS NOT DISTINCT FROM OLD.is_deleted
+       AND (v_start IS NULL OR NEW.recorder_start IS NOT DISTINCT FROM OLD.recorder_start)
+       AND (v_end   IS NULL OR NEW.recorder_end   IS NOT DISTINCT FROM OLD.recorder_end) THEN
+        RETURN NEW;
+    END IF;
     IF v_start IS NULL AND v_end IS NULL THEN
         RETURN NEW;
     END IF;

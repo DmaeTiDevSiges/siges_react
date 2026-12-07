@@ -274,6 +274,9 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     /** Último Km gravado por registro: é o valor devolvido ao campo quando a alteração não é salva. */
     const savedKmRef = useRef<Record<string, Partial<Record<KmType, number>>>>({});
 
+    /** Registros com consulta de faixa em andamento: Km somente leitura para não haver gravações cruzadas. */
+    const [checkingKm, setCheckingKm] = useState<Record<string, boolean>>({});
+
     const setKmField = (id: string, type: KmType, value: number | undefined) => {
         const field = type === 'initial' ? 'recorderStart' : 'recorderEnd';
         setVisitVehicles(prev => prev.map(v => v.id === id ? { ...v, [field]: value } : v));
@@ -320,17 +323,20 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         if (!confirmed) {
             // Faixa livre? Sem internet (ou se a consulta falhar) quem decide é o banco, ao gravar.
             if (numValue !== null && navigator.onLine) {
+                setCheckingKm(prev => ({ ...prev, [visitVehicleId]: true }));
                 try {
                     const conflict = await dataService.findVehicleKmConflict(
                         targetVehicle.vehicleId, visitVehicleId, newStart ?? null, newEnd ?? null
                     );
                     if (conflict) {
-                        toast.error(`Faixa ocupada: ${conflict.start.toLocaleString('pt-BR')}–${conflict.end.toLocaleString('pt-BR')} (visita ${conflict.visitMask})`);
+                        toast.error(`Faixa ocupada: ${conflict.start.toLocaleString('pt-BR')}–${conflict.end.toLocaleString('pt-BR')} (visita ${conflict.visitMask}). Para mover o lançamento para outro trecho, apague o Fim antes.`);
                         restoreKm(visitVehicleId, type);
                         return;
                     }
                 } catch (error) {
                     console.error('Error checking KM range:', error);
+                } finally {
+                    setCheckingKm(prev => ({ ...prev, [visitVehicleId]: false }));
                 }
             }
 
@@ -616,6 +622,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                         inputMode="numeric"
                                         placeholder="0"
                                         disabled={!isEditable}
+                                        readOnly={!!checkingKm[vv.id]}
                                         value={vv.recorderStart ?? ''}
                                         onBlur={(e) => handleUpdateKm(vv.id, 'initial', e.target.value)}
                                         onChange={(e) => {
@@ -666,6 +673,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                         inputMode="numeric"
                                         placeholder="0"
                                         disabled={!isEditable}
+                                        readOnly={!!checkingKm[vv.id]}
                                         value={vv.recorderEnd ?? ''}
                                         onBlur={(e) => handleUpdateKm(vv.id, 'final', e.target.value)}
                                         onChange={(e) => {

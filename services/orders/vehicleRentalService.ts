@@ -559,10 +559,9 @@ export const vehicleRentalService = {
 
         const { data, error } = await supabase
             .from('orders_visits_vehicles')
-            .select('id, recorder_start, recorder_end, orders_visits!inner(ov_mask, is_deleted)')
+            .select('id, ov_id, recorder_start, recorder_end')
             .eq('vehicle_id', parseInt(vehicleId, 10))
             .eq('is_deleted', false)
-            .eq('orders_visits.is_deleted', false)
             .neq('id', parseInt(excludeRowId, 10))
             .gt('recorder_start', 0)
             .lt('recorder_start', Math.max(...values))
@@ -571,10 +570,22 @@ export const vehicleRentalService = {
         if (error) throw error;
 
         // Coluna contra coluna não é filtrável no PostgREST: faixas invertidas saem aqui.
-        const row = ((data as any[]) || []).find(r => num(r.recorder_end) > num(r.recorder_start));
-        return row
-            ? { start: num(row.recorder_start), end: num(row.recorder_end), visitMask: row.orders_visits?.ov_mask || '-' }
-            : null;
+        const rows = ((data as any[]) || []).filter(r => num(r.recorder_end) > num(r.recorder_start));
+        if (rows.length === 0) return null;
+
+        // Segunda consulta: não há FK ov_id -> orders_visits para embutir a visita.
+        const { data: visits, error: visitsError } = await supabase
+            .from('orders_visits')
+            .select('id, ov_mask')
+            .in('id', rows.map(r => r.ov_id))
+            .eq('is_deleted', false);
+        if (visitsError) throw visitsError;
+
+        for (const row of rows) {
+            const visit = ((visits as any[]) || []).find(v => v.id === row.ov_id);
+            if (visit) return { start: num(row.recorder_start), end: num(row.recorder_end), visitMask: visit.ov_mask || '-' };
+        }
+        return null;
     },
 
     /**
