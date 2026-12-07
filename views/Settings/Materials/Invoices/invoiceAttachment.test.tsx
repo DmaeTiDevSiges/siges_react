@@ -1,11 +1,12 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '../../../../services/core/queryClient';
 import { UiVersionProvider } from '../../../../contexts/UiVersionContext';
 import { MaterialInvoicesList } from './MaterialInvoicesList';
 import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
+import { armInvoiceReturn } from '../../../../utils/invoiceReturn';
 import { dataService } from '../../../../services/dataService';
 
 // react-pdf é só ESM: o botão de relatório fica fora destes testes.
@@ -77,4 +78,13 @@ it('clicar no material da nota abre o detalhe do material', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Abrir Rolamento' }));
     expect(dataService.getMaterialById).toHaveBeenCalledWith('8');
     expect(onSelect).toHaveBeenCalledWith(material);
+
+    // Voltar do material: a lista monta de novo com a mesma nota aberta.
+    cleanup();
+    armInvoiceReturn();
+    await lista(nota());
+    expect(await screen.findByTestId('invoice-header')).toBeInTheDocument();
+    cleanup();
+    await lista(nota());
+    expect(screen.queryByTestId('invoice-header')).not.toBeInTheDocument();
 });

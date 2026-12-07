@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { usePermissions } from '../../../contexts/PermissionsContext';
 import { TabsBar } from '../../../components/ui/TabsBar';
 import { SuppliersList } from './Invoices/SuppliersList';
+import { invoiceToReopen } from '../../../utils/invoiceReturn';
 import { MaterialInvoicesList } from './Invoices/MaterialInvoicesList';
 import { MaterialStockPendingList } from './Invoices/MaterialStockPendingList';
 
@@ -134,7 +135,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
     // Processo de compra da empresa: com autorização (como antes) ou compra direta por nota.
     const { canView } = usePermissions();
     const [purchaseFlow, setPurchaseFlow] = useState<'approval' | 'direct'>('approval');
-    const [directTab, setDirectTab] = useState<'suppliers' | 'invoices' | 'pendings'>('suppliers');
+    const [directTab, setDirectTab] = useState<'suppliers' | 'invoices' | 'pendings'>(() => (invoiceToReopen() ? 'invoices' : 'suppliers'));
     const isDirect = purchaseFlow === 'direct';
 
     useEffect(() => {

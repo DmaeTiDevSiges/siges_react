@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../../../services/dataService';
@@ -16,10 +16,13 @@ import type { Material, MaterialInvoice } from '../../../../types';
 import { MaterialInvoiceForm } from './MaterialInvoiceForm';
 import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
 import { InvoiceAttachmentButton } from './InvoiceAttachmentButton';
+import { clearInvoiceReturn, invoiceToReopen, rememberInvoice } from '../../../../utils/invoiceReturn';
 import { invoiceUsage } from '../../../../utils/invoiceUsage';
 import { entryTotal, filterByMonth, invoiceValue } from '../../../../utils/invoiceReport';
 import { MaterialInvoicesPDFButton } from '../../../../components/reports/MaterialInvoicesPDFButton';
 import { brl, STATUS_LABEL, STATUS_STYLE } from './format';
+
+const NO_INVOICES: MaterialInvoice[] = [];
 
 export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolean; onSelectMaterial?(material: Material): void }> = ({ onBack, embedded = false, onSelectMaterial }) => {
     const { canCreate, canEdit, canDelete, canView } = usePermissions();
@@ -33,10 +36,18 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
     const [cancelling, setCancelling] = useState<MaterialInvoice | null>(null);
     const [month, setMonth] = useState('');
     useBackToClose(!embedded || !!editing, () => (editing ? setEditing(null) : onBack?.()));
-    const { data: allInvoices = [], isLoading, isError } = useQuery({ queryKey: ['materialInvoices'], queryFn: () => dataService.getMaterialInvoices() });
+    const { data: allInvoices = NO_INVOICES, isLoading, isError } = useQuery({ queryKey: ['materialInvoices'], queryFn: () => dataService.getMaterialInvoices() });
 
     // Saldo inicial vale no estoque, mas não é uma NF de entrada.
     const invoices = allInvoices.filter(n => !n.isOpening);
+    // Voltando do material: reabre a nota de onde ele foi aberto.
+    useEffect(() => {
+        const id = invoiceToReopen();
+        if (!id || allInvoices.length === 0) return;
+        clearInvoiceReturn();
+        setSelected(allInvoices.find(n => n.id === id) ?? null);
+    }, [allInvoices]);
+
     const filtered = filterByMonth(invoices, month);
 
     const isSuper = !!currentUser?.isAdminSuper;
@@ -78,6 +89,7 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
         try {
             const material = await dataService.getMaterialById(materialId);
             if (!material) { toast.error('Material não encontrado.'); return; }
+            rememberInvoice(selected?.id ?? null);
             onSelectMaterial?.(material);
         } catch (error: any) {
             toast.error(error?.message || 'Erro ao abrir o material');

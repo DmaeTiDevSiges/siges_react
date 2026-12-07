@@ -18,6 +18,7 @@ import { LocationDisclosureModal } from './components/permissions/LocationDisclo
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
+import { armInvoiceReturn, rememberInvoice } from './utils/invoiceReturn';
 import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
 import { fromLocation, showIdsInUrl, toPath, toUrl, type Selection } from './app/screenRoutes';
 import { useRouteEntity } from './hooks/useRouteEntity';
@@ -500,6 +501,8 @@ const AppContent: React.FC = () => {
   const [selectedOrderObject, setSelectedOrderObject] = useState<OrderObject | null>(null);
   const [selectedService, setSelectedService] = useState<import('./types').Service | null>(null);
   const [selectedMaterial, setSelectedMaterial] = useState<import('./types').Material | null>(null);
+  // Material aberto pelas Compras volta para lá; nos demais casos, para a busca.
+  const [materialBackScreen, setMaterialBackScreen] = useState<'materials-search' | 'materials-dashboard'>('materials-search');
   const [materialDefaultTab, setMaterialDefaultTab] = useState<'almoxarifados' | 'compras'>('almoxarifados');
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
   const [selectedAssetType, setSelectedAssetType] = useState<AssetType | null>(null);
@@ -1050,6 +1053,8 @@ const AppContent: React.FC = () => {
         if (material) {
           setSelectedMaterial(material);
           setMaterialDefaultTab('compras');
+          setMaterialBackScreen('materials-search');
+          rememberInvoice(null);
           setCurrentScreen('material-details');
         }
       } catch (error) {
@@ -1562,7 +1567,8 @@ const AppContent: React.FC = () => {
     } else if (currentScreen === 'material-form' || currentScreen === 'material-edit') {
       setCurrentScreen('materials-search');
     } else if (currentScreen === 'material-details') {
-      setCurrentScreen('materials-search');
+      if (materialBackScreen === 'materials-dashboard') armInvoiceReturn();
+      setCurrentScreen(materialBackScreen);
     } else if (currentScreen === 'evaluation-requirements') {
       setCurrentScreen('settings');
     } else if (currentScreen === 'priorities') {
@@ -2109,6 +2115,7 @@ const AppContent: React.FC = () => {
   const handleMaterialSelect = (material: import('./types').Material) => {
     routeMaterial.cancel();
     setSelectedMaterial(material);
+    setMaterialBackScreen(currentScreen === 'materials-dashboard' ? 'materials-dashboard' : 'materials-search');
     setCurrentScreen('material-details');
   };
 
