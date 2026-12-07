@@ -136,7 +136,7 @@ export const invoicesService = {
         if (error) fail(error);
     },
 
-    /** Nota finalizada: o banco valida quem pode e o que bloqueia (migration 20261236). */
+    /** Nota finalizada: o banco valida quem pode e o que bloqueia (migrations 20261236 e 20261239). */
     async deleteFinalizedInvoice(id: string, justification: string): Promise<void> {
         const { error } = await supabase.rpc('fn_materials_invoice_delete', { p_id: parseInt(id), p_justification: justification });
         if (error) fail(error);

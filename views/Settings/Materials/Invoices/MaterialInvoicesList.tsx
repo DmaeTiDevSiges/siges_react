@@ -36,6 +36,11 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
 
     const filtered = filterByMonth(invoices, month);
 
+    const isSuper = !!currentUser?.isAdminSuper;
+    // Super admin exclui com consumo ainda não aprovado; os demais, só nota sem uso (migration 20261239).
+    const mayDelete = (n: MaterialInvoice) => isSuper || (canDelete('materials_invoices')
+        && invoiceUsage(n.status, n.items)?.state === 'unused' && !n.items.some(i => i.isAdjusted));
+
     if (editing) {
         const initial = editing === 'new' ? undefined : editing;
         return <MaterialInvoiceForm invoiceId={initial?.id} initial={initial} onSaved={() => setEditing(null)} onCancel={() => setEditing(null)} />;
@@ -120,14 +125,15 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
                 onClose={() => setSelected(null)}
                 onEdit={canEdit('materials_invoices') ? (n) => { setSelected(null); setEditing(n); } : undefined}
                 onCancelInvoice={canDelete('materials_invoices') ? (n) => { setSelected(null); setCancelling(n); } : undefined}
-                onDeleteInvoice={currentUser?.isAdminSuper ? (n) => { setSelected(null); setJustification(''); setDeleting(n); } : undefined}
+                onDeleteInvoice={selected && mayDelete(selected) ? (n) => { setSelected(null); setJustification(''); setDeleting(n); } : undefined}
             />
             <Modal isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={confirmDelete} confirmLoading={removing}
                 title={`Excluir a NF ${deleting?.number || ''}?`} confirmLabel="Excluir definitivamente" cancelLabel="Voltar">
                 <div className="space-y-3">
                     <p className="text-sm text-slate-600 dark:text-slate-300">
-                        Não há como desfazer. O material continua nos ativos das visitas e passa a usar o saldo de outra nota, ou fica pendente.
-                        A exclusão é recusada se houver consumo em visita com custos aprovados ou arquivada, ou ajuste de estoque ligado à nota.
+                        {isSuper
+                            ? 'Não há como desfazer. O material continua nos ativos das visitas e passa a usar o saldo de outra nota, ou fica pendente. A exclusão é recusada se houver consumo em visita com custos aprovados ou arquivada, ou ajuste de estoque ligado à nota.'
+                            : 'Não há como desfazer. A entrada sai do estoque. A exclusão só é aceita se nada dela foi usado.'}
                     </p>
                     <Textarea label="Justificativa *" value={justification} onChange={(e) => setJustification(e.target.value)} />
                 </div>

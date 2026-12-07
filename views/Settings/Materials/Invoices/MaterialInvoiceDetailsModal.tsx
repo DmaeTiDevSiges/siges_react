@@ -25,7 +25,7 @@ const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => 
 
 export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onCancelInvoice, onDeleteInvoice }) => {
     if (!invoice) return null;
-    // Nota finalizada não se edita (migration 20261230); só a exclusão pela função da 20261236.
+    // Nota finalizada não se edita (migration 20261230); só a exclusão pela função das migrations 20261236/20261239.
     const editable = !invoice.isOpening && invoice.status === 'draft';
     const total = invoice.items.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0);
     const usage = invoiceUsage(invoice.status, invoice.items);

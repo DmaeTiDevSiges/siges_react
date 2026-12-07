@@ -9,21 +9,23 @@ import { dataService } from '../../../../services/dataService';
 
 jest.mock('../../../../components/reports/MaterialInvoicesPDFButton', () => ({ MaterialInvoicesPDFButton: () => null }));
 jest.mock('../../../../services/dataService', () => ({ dataService: { getMaterialInvoices: jest.fn(), deleteFinalizedInvoice: jest.fn() } }));
-jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
+jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canCreate: () => true, canEdit: () => true, canDelete: () => mockCanDelete }) }));
+let mockCanDelete = true;
 let mockSuper = true;
 jest.mock('../../../../contexts/AuthContext', () => ({ useOptionalAuth: () => ({ currentUser: { isAdminSuper: mockSuper } }) }));
 
-const abrir = async (status = 'finalized', isOpening = false) => {
+const item = (balance: number) => ({ id: '1', materialId: '2', materialDescription: 'Cabo', quantity: 5, unitPrice: 10, balance });
+const abrir = async (status = 'finalized', isOpening = false, items = [item(5)]) => {
     (dataService.getMaterialInvoices as jest.Mock).mockResolvedValue([{
         id: '7', number: '123', series: '', supplierName: 'Ferramentas', issuedAt: '2026-12-04',
-        warehouseName: 'Central', isOpening, status, items: [],
+        warehouseName: 'Central', isOpening, status, items,
     }]);
     render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider><MaterialInvoicesList embedded /></UiVersionProvider></QueryClientProvider>);
     await userEvent.click(await screen.findByText(isOpening ? 'Saldo inicial' : /NF 123/));
 };
 const excluir = () => screen.queryByRole('button', { name: 'Excluir NF' });
 
-beforeEach(() => { mockSuper = true; (dataService.deleteFinalizedInvoice as jest.Mock).mockReset().mockResolvedValue(undefined); });
+beforeEach(() => { mockSuper = true; mockCanDelete = true; (dataService.deleteFinalizedInvoice as jest.Mock).mockReset().mockResolvedValue(undefined); });
 
 it('super admin exclui nota finalizada informando a justificativa', async () => {
     await abrir();
@@ -37,11 +39,36 @@ it('super admin exclui nota finalizada informando a justificativa', async () => 
 });
 
 it.each([
-    ['quem não é super admin', false, 'finalized', false],
     ['rascunho', true, 'draft', false],
     ['saldo inicial', true, 'finalized', true],
 ])('não oferece a exclusão para %s', async (_, isSuper, status, isOpening) => {
     mockSuper = isSuper as boolean;
     await abrir(status as string, isOpening as boolean);
     expect(excluir()).not.toBeInTheDocument();
+});
+
+it('quem tem permissão de excluir notas exclui a nota sem uso', async () => {
+    mockSuper = false;
+    await abrir();
+    await userEvent.click(excluir()!);
+    expect(screen.getByText(/nada dela foi usado/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Justificativa *'), 'Duplicada');
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir definitivamente' }));
+    await waitFor(() => expect(dataService.deleteFinalizedInvoice).toHaveBeenCalledWith('7', 'Duplicada'));
+});
+
+it.each([
+    ['sem a permissão', false, [item(5)]],
+    ['com a nota já usada', true, [item(4)]],
+    ['com item ajustado', true, [{ ...item(5), isAdjusted: true }]],
+])('não oferece a exclusão a quem não é super admin %s', async (_, allowed, items) => {
+    mockSuper = false;
+    mockCanDelete = allowed as boolean;
+    await abrir('finalized', false, items as ReturnType<typeof item>[]);
+    expect(excluir()).not.toBeInTheDocument();
+});
+
+it('super admin continua excluindo nota já usada', async () => {
+    await abrir('finalized', false, [item(4)]);
+    expect(excluir()).toBeInTheDocument();
 });
