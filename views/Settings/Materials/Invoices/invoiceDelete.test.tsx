@@ -29,6 +29,7 @@ beforeEach(() => { mockSuper = true; mockCanView = true; (dataService.deleteFina
 
 it('super admin exclui nota finalizada informando a justificativa', async () => {
     await abrir();
+    expect(excluir()).toHaveClass('bg-red-600', 'text-white');
     await userEvent.click(excluir()!);
     const confirmar = () => userEvent.click(screen.getByRole('button', { name: 'Excluir definitivamente' }));
     await confirmar();

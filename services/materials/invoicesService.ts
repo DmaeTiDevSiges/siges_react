@@ -22,6 +22,7 @@ const mapItem = (row: any): MaterialInvoiceItem => ({
     id: String(row.id),
     materialId: String(row.material_id),
     materialDescription: row.material?.description || '',
+    unit: row.material?.unit || '',
     quantity: Number(row.quantity),
     unitPrice: Number(row.unit_price),
     balance: Number(row.balance),
@@ -48,7 +49,7 @@ export const invoicesService = {
     async getMaterialInvoices(): Promise<MaterialInvoice[]> {
         const { data, error } = await supabase
             .from('materials_invoices')
-            .select('*, supplier:materials_suppliers(name), warehouse:warehouses(description), items:materials_invoices_items(*, material:materials(description), adjustments:materials_adjustments_lots(adjustment_id))')
+            .select('*, supplier:materials_suppliers(name), warehouse:warehouses(description), items:materials_invoices_items(*, material:materials(description, unit), adjustments:materials_adjustments_lots(adjustment_id))')
             .eq('is_adjustment', false)
             .order('issued_at', { ascending: false })
             .order('id', { ascending: false });

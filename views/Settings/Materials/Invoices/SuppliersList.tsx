@@ -67,7 +67,7 @@ export const SuppliersList: React.FC<{ onBack?(): void; embedded?: boolean }> = 
                     </div>
                     <div className="flex gap-2 shrink-0">
                         {canEdit('materials_invoices') && <Button size="xs" variant="secondary" onClick={() => setEditing(s)}>Editar</Button>}
-                        {canDelete('materials_invoices') && <Button size="xs" variant="ghost" onClick={() => setDeleting(s)}>Excluir</Button>}
+                        {canDelete('materials_invoices') && <Button size="xs" variant="danger" onClick={() => setDeleting(s)}>Excluir</Button>}
                     </div>
                 </div>
             ))}

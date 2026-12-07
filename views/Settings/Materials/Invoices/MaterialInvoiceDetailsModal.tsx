@@ -60,8 +60,8 @@ export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose,
                                 <p className="text-sm font-bold text-slate-900 dark:text-white">{i.materialDescription}</p>
                                 {i.isAdjusted && <p className="text-[11px] font-bold uppercase text-amber-600">Ajustado</p>}
                                 <p className="text-xs text-slate-500">
-                                    {qty(i.quantity)} × {brl(i.unitPrice)}
-                                    {invoice.status === 'finalized' && i.balance !== undefined && ` · saldo ${qty(i.balance)}`}
+                                    {qty(i.quantity)}{i.unit && ` ${i.unit}`} × {brl(i.unitPrice)}
+                                    {invoice.status === 'finalized' && i.balance !== undefined && ` · saldo ${qty(i.balance)}${i.unit ? ` ${i.unit}` : ''}`}
                                 </p>
                             </div>
                             <p className="shrink-0 text-sm font-black text-primary tabular-nums">{brl(i.quantity * i.unitPrice)}</p>
@@ -72,7 +72,7 @@ export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose,
                 <footer data-testid="invoice-footer" className="flex items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                     {editable && onEdit && <Button size="sm" onClick={() => onEdit(invoice)}>Editar</Button>}
                     {editable && onCancelInvoice && <Button size="sm" variant="secondary" onClick={() => onCancelInvoice(invoice)}>Cancelar nota</Button>}
-                    {invoice.status === 'finalized' && !invoice.isOpening && onDeleteInvoice && <Button size="sm" variant="ghost" className="!text-red-500" onClick={() => onDeleteInvoice(invoice)}>Excluir NF</Button>}
+                    {invoice.status === 'finalized' && !invoice.isOpening && onDeleteInvoice && <Button size="sm" variant="danger" onClick={() => onDeleteInvoice(invoice)}>Excluir NF</Button>}
                     <div className="ml-auto text-right">
                         <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Total da NF</p>
                         <p className="text-xl font-black text-primary tabular-nums">{brl(total)}</p>

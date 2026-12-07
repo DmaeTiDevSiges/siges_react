@@ -219,7 +219,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                     <div key={r.key} className="rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark p-3 space-y-2">
                         <div className="flex items-start justify-between gap-2">
                             <p className="text-sm font-bold text-slate-900 dark:text-white">{r.description}</p>
-                            <button type="button" aria-label={`Remover ${r.description}`} disabled={r.used > 0} onClick={() => setRows(prev => prev.filter(x => x.key !== r.key))} className="text-slate-400 hover:text-red-500 disabled:opacity-30">
+                            <button type="button" aria-label={`Remover ${r.description}`} disabled={r.used > 0} onClick={() => setRows(prev => prev.filter(x => x.key !== r.key))} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-30">
                                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                             </button>
                         </div>

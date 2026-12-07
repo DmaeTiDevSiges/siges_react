@@ -51,6 +51,7 @@ Verificação padrão antes de commitar: `npx tsc --noEmit && npm test && npm ru
 - Componente novo em `components/<domínio>/`, tela em `views/<Domínio>/`, serviço em `services/<domínio>/<nome>Service.ts`. Nada solto na raiz.
 - Datas: formatar com `formatDateInBrazil` (`utils/formatters.ts`), nunca `toLocale*String`. Timestamp sem offset do banco = horário de São Paulo; em SQL use `timezone('America/Sao_Paulo', now())`.
 - Todo botão de PDF usa `components/ui/PDFButton` (vermelho).
+- Todo botão de exclusão tem fundo vermelho e texto branco (`Button variant="danger"`), e a exclusão sempre confirma em `components/ui/ConfirmDeleteModal`.
 - Testes: `*.test.ts` rodam em node; `*.test.tsx` em jsdom com Testing Library (`tests/setupUi.ts`).
 - Visual novo (redesign estilo Nubank) só para `isAdminSuper`; planos em `docs/PLANO_DESIGN_ESTILO_NUBANK.md` e `design-system/MASTER.md`.
 - Planos de trabalho em andamento ficam em `docs/PLANO_*.md` (melhorias do frontend, programação diária, etc.) — consulte o plano do tema antes de continuar uma frente.

@@ -9,6 +9,7 @@ import { useBackToClose } from '../../../../hooks/useBackToClose';
 import { Button } from '../../../../components/ui/Button';
 import { Loading } from '../../../../components/ui/Loading';
 import { Modal } from '../../../../components/ui/Modal';
+import { ConfirmDeleteModal } from '../../../../components/ui/ConfirmDeleteModal';
 import { StatusBadge } from '../../../../components/ui/StatusBadge';
 import { formatDateInBrazil } from '../../../../utils/formatters';
 import type { MaterialInvoice } from '../../../../types';
@@ -129,17 +130,16 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
                 onCancelInvoice={canDelete('materials_invoices') ? (n) => { setSelected(null); setCancelling(n); } : undefined}
                 onDeleteInvoice={selected && mayDelete(selected) ? (n) => { setSelected(null); setJustification(''); setDeleting(n); } : undefined}
             />
-            <Modal isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={confirmDelete} confirmLoading={removing}
-                title={`Excluir a NF ${deleting?.number || ''}?`} confirmLabel="Excluir definitivamente" cancelLabel="Voltar">
-                <div className="space-y-3">
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
+            <ConfirmDeleteModal isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={confirmDelete} isLoading={removing}
+                title={`Excluir a NF ${deleting?.number || ''}?`} confirmText="Excluir definitivamente" cancelText="Voltar"
+                description={<div className="space-y-3">
+                    <p>
                         {isSuper
                             ? 'Não há como desfazer. O material continua nos ativos das visitas e passa a usar o saldo de outra nota, ou fica pendente. A exclusão é recusada se houver consumo em visita com custos aprovados ou arquivada, ou ajuste de estoque ligado à nota.'
                             : 'Não há como desfazer. A entrada sai do estoque. A exclusão só é aceita se nada dela foi usado.'}
                     </p>
-                    <Textarea label="Justificativa *" value={justification} onChange={(e) => setJustification(e.target.value)} />
-                </div>
-            </Modal>
+                    <div className="text-left"><Textarea label="Justificativa *" value={justification} onChange={(e) => setJustification(e.target.value)} /></div>
+                </div>} />
             <Modal isOpen={!!cancelling} onClose={() => setCancelling(null)} onConfirm={confirmCancel} title="Cancelar rascunho?"
                 message="O rascunho é descartado. Ele ainda não deu entrada no estoque." confirmLabel="Cancelar nota" cancelLabel="Voltar" type="warning" />
         </div>

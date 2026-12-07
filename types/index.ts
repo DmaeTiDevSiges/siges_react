@@ -2560,6 +2560,8 @@ export interface MaterialInvoiceItem {
   id?: string;
   materialId: string;
   materialDescription?: string;
+  /** Unidade de medida do material. */
+  unit?: string;
   quantity: number;
   unitPrice: number;
   /** Saldo ainda não consumido. */

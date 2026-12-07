@@ -4,7 +4,7 @@ import { useUiVersion } from '../../contexts/UiVersionContext';
 
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'primary' | 'secondary' | 'dashed' | 'ghost';
+    variant?: 'primary' | 'secondary' | 'dashed' | 'ghost' | 'danger';
     size?: 'xs' | 'sm' | 'md' | 'lg';
     fullWidth?: boolean;
     withIcon?: boolean;
@@ -24,12 +24,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             primary: "bg-brand hover:bg-brand-strong text-on-brand",
             secondary: "bg-surface-2 text-fg hover:brightness-95",
             dashed: "border border-dashed border-line text-fg-muted hover:text-brand bg-transparent",
-            ghost: "bg-transparent text-brand hover:bg-brand-soft"
+            ghost: "bg-transparent text-brand hover:bg-brand-soft",
+            danger: "bg-red-600 hover:bg-red-700 text-white"
         } : {
             primary: "bg-primary hover:bg-blue-600 text-white shadow-lg shadow-primary/20",
             secondary: "bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white hover:bg-slate-300 dark:hover:bg-slate-600",
             dashed: "border border-dashed border-slate-300 dark:border-slate-600 text-slate-500 hover:text-primary bg-transparent",
-            ghost: "bg-transparent text-slate-500 hover:text-primary dark:text-slate-400"
+            ghost: "bg-transparent text-slate-500 hover:text-primary dark:text-slate-400",
+            danger: "bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/20"
         };
 
         const sizeStyles = {
