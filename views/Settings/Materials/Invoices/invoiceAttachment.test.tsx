@@ -10,7 +10,7 @@ import { dataService } from '../../../../services/dataService';
 
 // react-pdf é só ESM: o botão de relatório fica fora destes testes.
 jest.mock('../../../../components/reports/MaterialInvoicesPDFButton', () => ({ MaterialInvoicesPDFButton: () => null }));
-jest.mock('../../../../services/dataService', () => ({ dataService: { getMaterialInvoices: jest.fn(), attachInvoiceFile: jest.fn() } }));
+jest.mock('../../../../services/dataService', () => ({ dataService: { getMaterialInvoices: jest.fn(), attachInvoiceFile: jest.fn(), getMaterialById: jest.fn() } }));
 jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
 jest.mock('../../../../services/media/r2PublicUrl', () => ({ r2PublicUrl: (p: string, f: string) => `https://arquivos/${p}/${f}` }));
 
@@ -65,4 +65,16 @@ it('nota com anexo não oferece anexar de novo', async () => {
     await lista(nota());
     await userEvent.click(screen.getByText(/NF 123456/));
     expect(screen.queryByLabelText('Anexar PDF')).not.toBeInTheDocument();
+});
+
+it('clicar no material da nota abre o detalhe do material', async () => {
+    const material = { id: '8', description: 'Rolamento' };
+    (dataService.getMaterialById as jest.Mock).mockResolvedValue(material);
+    (dataService.getMaterialInvoices as jest.Mock).mockResolvedValue([nota()]);
+    const onSelect = jest.fn();
+    render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider><MaterialInvoicesList embedded onSelectMaterial={onSelect} /></UiVersionProvider></QueryClientProvider>);
+    await userEvent.click(await screen.findByText(/NF 123456/));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Rolamento' }));
+    expect(dataService.getMaterialById).toHaveBeenCalledWith('8');
+    expect(onSelect).toHaveBeenCalledWith(material);
 });

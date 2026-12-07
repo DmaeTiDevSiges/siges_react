@@ -14,6 +14,7 @@ interface Props {
     onEdit?: (invoice: MaterialInvoice) => void;
     onCancelInvoice?: (invoice: MaterialInvoice) => void;
     onDeleteInvoice?: (invoice: MaterialInvoice) => void;
+    onOpenMaterial?: (materialId: string) => void;
     onAttachFile?: (invoice: MaterialInvoice, file: File) => void;
 }
 
@@ -24,7 +25,7 @@ const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => 
     </div>
 );
 
-export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onCancelInvoice, onDeleteInvoice, onAttachFile }) => {
+export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onCancelInvoice, onDeleteInvoice, onAttachFile, onOpenMaterial }) => {
     if (!invoice) return null;
     // Nota finalizada não se edita (migration 20261230); só a exclusão pela função das migrations 20261236/20261239.
     const editable = !invoice.isOpening && invoice.status === 'draft';
@@ -65,7 +66,13 @@ export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose,
                 <section className="space-y-2 max-h-[45vh] overflow-y-auto" aria-label="Materiais da nota">
                     <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Materiais ({invoice.items.length})</h3>
                     {invoice.items.map(i => (
-                        <div key={i.id || i.materialId} data-testid="invoice-item" className="flex items-center justify-between gap-3 rounded-xl p-3 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark">
+                        <div key={i.id || i.materialId} data-testid="invoice-item"
+                            {...(onOpenMaterial && {
+                                role: 'button', tabIndex: 0, 'aria-label': `Abrir ${i.materialDescription}`,
+                                onClick: () => onOpenMaterial(i.materialId),
+                                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenMaterial(i.materialId); } },
+                            })}
+                            className={`${onOpenMaterial ? 'cursor-pointer hover:border-primary ' : ''}flex items-center justify-between gap-3 rounded-xl p-3 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark`}>
                             <div className="min-w-0">
                                 <p className="text-sm font-bold text-slate-900 dark:text-white">{i.materialDescription}</p>
                                 {i.isAdjusted && <p className="text-[11px] font-bold uppercase text-amber-600">Ajustado</p>}

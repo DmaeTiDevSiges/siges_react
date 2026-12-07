@@ -462,7 +462,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                 {isDirect && canView('materials_invoices') && (
                     <div className="-mx-4">
                         {directTab === 'suppliers' && <SuppliersList embedded />}
-                        {directTab === 'invoices' && <MaterialInvoicesList embedded />}
+                        {directTab === 'invoices' && <MaterialInvoicesList embedded onSelectMaterial={onSelectMaterial} />}
                         {directTab === 'pendings' && <MaterialStockPendingList embedded />}
                     </div>
                 )}

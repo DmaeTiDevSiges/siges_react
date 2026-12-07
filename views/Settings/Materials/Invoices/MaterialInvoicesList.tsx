@@ -12,7 +12,7 @@ import { Modal } from '../../../../components/ui/Modal';
 import { ConfirmDeleteModal } from '../../../../components/ui/ConfirmDeleteModal';
 import { StatusBadge } from '../../../../components/ui/StatusBadge';
 import { formatDateInBrazil } from '../../../../utils/formatters';
-import type { MaterialInvoice } from '../../../../types';
+import type { Material, MaterialInvoice } from '../../../../types';
 import { MaterialInvoiceForm } from './MaterialInvoiceForm';
 import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
 import { InvoiceAttachmentButton } from './InvoiceAttachmentButton';
@@ -21,7 +21,7 @@ import { entryTotal, filterByMonth, invoiceValue } from '../../../../utils/invoi
 import { MaterialInvoicesPDFButton } from '../../../../components/reports/MaterialInvoicesPDFButton';
 import { brl, STATUS_LABEL, STATUS_STYLE } from './format';
 
-export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolean }> = ({ onBack, embedded = false }) => {
+export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolean; onSelectMaterial?(material: Material): void }> = ({ onBack, embedded = false, onSelectMaterial }) => {
     const { canCreate, canEdit, canDelete, canView } = usePermissions();
     const queryClient = useQueryClient();
     const currentUser = useOptionalAuth()?.currentUser;
@@ -71,6 +71,16 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
             queryClient.invalidateQueries({ queryKey: ['materialInvoices'] });
         } catch (error: any) {
             toast.error(error?.message || 'Erro ao anexar o PDF');
+        }
+    };
+
+    const openMaterial = async (materialId: string) => {
+        try {
+            const material = await dataService.getMaterialById(materialId);
+            if (!material) { toast.error('Material não encontrado.'); return; }
+            onSelectMaterial?.(material);
+        } catch (error: any) {
+            toast.error(error?.message || 'Erro ao abrir o material');
         }
     };
 
@@ -140,6 +150,7 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
                 onClose={() => setSelected(null)}
                 onEdit={canEdit('materials_invoices') ? (n) => { setSelected(null); setEditing(n); } : undefined}
                 onCancelInvoice={canDelete('materials_invoices') ? (n) => { setSelected(null); setCancelling(n); } : undefined}
+                onOpenMaterial={onSelectMaterial ? openMaterial : undefined}
                 onAttachFile={canCreate('materials_invoices') || canEdit('materials_invoices') ? attachFile : undefined}
                 onDeleteInvoice={selected && mayDelete(selected) ? (n) => { setSelected(null); setJustification(''); setDeleting(n); } : undefined}
             />
