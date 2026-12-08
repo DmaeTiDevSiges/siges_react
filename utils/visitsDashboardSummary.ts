@@ -12,6 +12,7 @@ export interface VisitsSummaryRow {
     id: string;
     ovProcessingId?: number | null;
     ovCostsStatus?: string | null;
+    isFiled?: boolean | null;
     totalValue?: number | null;
     planLabel?: string | null;
     unitLabel?: string | null;
@@ -56,6 +57,16 @@ export const EMPTY_VISITS_SUMMARY: VisitsDashboardSummary = {
 
 const isCostsPending = (costs?: string | null) => !costs || costs === 'pending' || costs === 'waiting';
 
+/** Arquivada (etapa 6) = processamento 5 com is_filed; deixa de contar como Aprovada. */
+const effectiveStage = (row: Pick<VisitsSummaryRow, 'ovProcessingId' | 'isFiled'>) =>
+    row.ovProcessingId === 5 && row.isFiled ? 6 : row.ovProcessingId;
+
+/** O card Arquivada não depende de existir a linha 6 em cfg_orders_visits_processing. */
+export function withArchivedStage<T extends { id: number }>(stages: T[]): (T | { id: number; description: string; icon: string; icon_color: string; bg_color: string })[] {
+    if (stages.length === 0 || stages.some(s => s.id === 6)) return stages;
+    return [...stages, { id: 6, description: 'Arquivada', icon: 'inventory_2', icon_color: '', bg_color: '' }];
+}
+
 /**
  * Converte o estado da tela (['all'] ou lista de valores; allStageIds = todos os
  * valores possíveis, incluindo 'all') no par isAll/selection do RPC.
@@ -67,11 +78,11 @@ export function toProcessingSelection(selected: string[], allStageIds: string[])
 
 /** A visita entra na lista com as etapas selecionadas? */
 export function matchesProcessingSelection(
-    row: Pick<VisitsSummaryRow, 'ovProcessingId' | 'ovCostsStatus'>,
+    row: Pick<VisitsSummaryRow, 'ovProcessingId' | 'ovCostsStatus' | 'isFiled'>,
     { isAll, selection }: ProcessingSelection
 ): boolean {
     if (isAll) return true;
-    const proc = row.ovProcessingId;
+    const proc = effectiveStage(row);
     if (proc != null && selection.includes(String(proc))) return true;
     if (selection.includes('costs-pending') && proc === 5 && isCostsPending(row.ovCostsStatus)) return true;
     if (selection.includes('costs-rejected') && proc === 5 && row.ovCostsStatus === 'rejected') return true;
@@ -103,15 +114,16 @@ const groupSum = (rows: VisitsSummaryRow[], label: (r: VisitsSummaryRow) => stri
 export function computeVisitsSummary(base: VisitsSummaryRow[], sel: ProcessingSelection): VisitsDashboardSummary {
     const stages: Record<string, CountTotal> = {};
     base.forEach(r => {
-        if (r.ovProcessingId == null) return;
-        const key = String(r.ovProcessingId);
+        const proc = effectiveStage(r);
+        if (proc == null) return;
+        const key = String(proc);
         const entry = stages[key] || (stages[key] = { count: 0, total: 0 });
         entry.count += 1;
-        if (r.ovProcessingId !== 5 || r.ovCostsStatus === 'approved') entry.total += Number(r.totalValue) || 0;
+        if (proc !== 5 || r.ovCostsStatus === 'approved') entry.total += Number(r.totalValue) || 0;
     });
 
-    const rejected = base.filter(r => r.ovProcessingId === 5 && r.ovCostsStatus === 'rejected');
-    const pending = base.filter(r => r.ovProcessingId === 5 && isCostsPending(r.ovCostsStatus));
+    const rejected = base.filter(r => effectiveStage(r) === 5 && r.ovCostsStatus === 'rejected');
+    const pending = base.filter(r => effectiveStage(r) === 5 && isCostsPending(r.ovCostsStatus));
     const selected = base.filter(r => matchesProcessingSelection(r, sel));
 
     const daily = new Map<string, number>();

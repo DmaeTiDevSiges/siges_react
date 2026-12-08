@@ -27,7 +27,7 @@ import { useMovedAssetsExport } from '../../hooks/useMovedAssetsExport';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
 import { useClientScope } from '../../hooks/useClientScope';
 import { systemsScopeOption } from '../../utils/clientScope';
-import { computeFinancialTotals, computeVisitsInsights, computeVisitsSummary, EMPTY_VISITS_SUMMARY, matchesProcessingSelection, toProcessingSelection, VisitsDashboardSummary } from '../../utils/visitsDashboardSummary';
+import { withArchivedStage, computeFinancialTotals, computeVisitsInsights, computeVisitsSummary, EMPTY_VISITS_SUMMARY, matchesProcessingSelection, toProcessingSelection, VisitsDashboardSummary } from '../../utils/visitsDashboardSummary';
 import { OrderVisitExtended } from '../../components/dashboards/ordersVisitsAdmin/visitTypes';
 import { VisitsDashboardSkeleton } from '../../components/dashboards/ordersVisitsAdmin/VisitsDashboardSkeleton';
 import { mapVisitRow } from '../../components/dashboards/ordersVisitsAdmin/mapVisitRow';
@@ -512,7 +512,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 setLoading(true);
             }
 
-            const stages = await dataService.getProcessingConfigurations();
+            const stages = withArchivedStage(await dataService.getProcessingConfigurations());
             if (currentFetchId !== fetchIdRef.current) return;
             setProcessingStages(stages);
 
@@ -552,6 +552,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                         id: v.id,
                         ovProcessingId: v.ovProcessingId,
                         ovCostsStatus: v.ovCostsStatus,
+                        isFiled: v.isFiled,
                         totalValue: v.totalValue,
                         planLabel: v.o_plan_description,
                         unitLabel: v.unitDescription,

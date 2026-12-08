@@ -445,10 +445,10 @@ export const dashboardService = {
             if (stageIds.includes('5')) parts.push('and(ov_processing_id.eq.5,or(ov_is_filed.is.null,ov_is_filed.eq.false))');
             if (stageIds.includes('6')) parts.push('and(ov_processing_id.eq.5,ov_is_filed.eq.true)');
             if (processing.selection.includes('costs-pending')) {
-                parts.push('and(ov_processing_id.eq.5,or(ov_costs_status.is.null,ov_costs_status.in.(pending,waiting)))');
+                parts.push('and(ov_processing_id.eq.5,or(ov_is_filed.is.null,ov_is_filed.eq.false),or(ov_costs_status.is.null,ov_costs_status.in.(pending,waiting)))');
             }
             if (processing.selection.includes('costs-rejected')) {
-                parts.push('and(ov_processing_id.eq.5,ov_costs_status.eq.rejected)');
+                parts.push('and(ov_processing_id.eq.5,or(ov_is_filed.is.null,ov_is_filed.eq.false),ov_costs_status.eq.rejected)');
             }
             // Nenhuma etapa marcada: nenhuma visita.
             if (parts.length === 0) return { data: [], count: 0 };

@@ -1,4 +1,4 @@
-import { computeVisitsSummary, matchesProcessingSelection, toProcessingSelection, normalizeVisitsSummary, VisitsSummaryRow } from './visitsDashboardSummary';
+import { withArchivedStage, computeVisitsSummary, matchesProcessingSelection, toProcessingSelection, normalizeVisitsSummary, VisitsSummaryRow } from './visitsDashboardSummary';
 
 const rows: VisitsSummaryRow[] = [
     { id: '1', ovProcessingId: 1, ovCostsStatus: null, totalValue: 100, planLabel: 'Preventiva', unitLabel: 'EBAP 01', ovStartedAt: '2026-11-02T08:00:00' },
@@ -99,5 +99,35 @@ describe('computeFinancialTotals', () => {
             materials: [{ value_total: 5.5 }],
             vehicles: [],
         })).toEqual({ services: 10, materials: 5.5, vehicles: 0 });
+    });
+});
+
+describe('Arquivada = processamento 5 + is_filed', () => {
+    const rows = [
+        { id: '1', ovProcessingId: 5, isFiled: true, ovCostsStatus: 'pending', totalValue: 10 },
+        { id: '2', ovProcessingId: 5, isFiled: false, ovCostsStatus: 'approved', totalValue: 20 },
+        { id: '3', ovProcessingId: 2, isFiled: true, ovCostsStatus: null, totalValue: 30 },
+    ];
+
+    it('conta a arquivada na etapa 6 e fora de Aprovada e dos cards de custos', () => {
+        const s = computeVisitsSummary(rows, { isAll: true, selection: [] });
+        expect(s.stages['6'].count).toBe(1);
+        expect(s.stages['5'].count).toBe(1);
+        expect(s.stages['2'].count).toBe(1);
+        expect(s.costsPending.count).toBe(0);
+    });
+
+    it('filtra a lista pela mesma regra', () => {
+        const pick = (v: string) => rows.filter(r => matchesProcessingSelection(r, { isAll: false, selection: [v] })).map(r => r.id);
+        expect(pick('6')).toEqual(['1']);
+        expect(pick('5')).toEqual(['2']);
+        expect(pick('costs-pending')).toEqual([]);
+    });
+
+    it('garante o card Arquivada mesmo sem a linha 6 na configuração', () => {
+        expect(withArchivedStage([{ id: 5 }]).map(s => s.id)).toEqual([5, 6]);
+        const configured = [{ id: 5 }, { id: 6 }];
+        expect(withArchivedStage(configured)).toBe(configured);
+        expect(withArchivedStage([])).toEqual([]);
     });
 });
