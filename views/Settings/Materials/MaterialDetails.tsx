@@ -225,11 +225,13 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     {material.description}
                 </h1>
 
-                {material.code && (
-                    <span className={`text-slate-500 dark:text-slate-400 text-[22px] font-bold tracking-tight shrink-0 ${isOwn && canEditDelete ? 'mr-2' : ''}`}>
-                        {material.code}
-                    </span>
-                )}
+                <span className={`shrink-0 ${isOwn && canEditDelete ? 'mr-2' : ''}`}>
+                    <StatusBadge
+                        status={statusLabel.toLowerCase().includes('ativo') && !statusLabel.toLowerCase().includes('inativo') ? 'active' : 'inactive'}
+                        label={statusLabel}
+                        size="sm"
+                    />
+                </span>
 
                 {isOwn && canEditDelete && (
                     <div className="relative shrink-0">
@@ -260,16 +262,9 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                 )}
             </div>
 
-                <div className="flex items-start justify-between -mt-1">
-                    {material.unit ? <span className="text-slate-500 dark:text-slate-400 text-sm font-bold tracking-wider uppercase">
-                        {material.unit}
-                    </span> : <span />}
-                    <StatusBadge
-                        status={statusLabel.toLowerCase().includes('ativo') && !statusLabel.toLowerCase().includes('inativo') ? 'active' : 'inactive'}
-                        label={statusLabel}
-                        size="sm"
-                    />
-                </div>
+                <p className="-mt-1 text-slate-500 dark:text-slate-400 text-sm font-bold tracking-wider uppercase">
+                    {[material.code, material.unit].filter(Boolean).join(' - ')}
+                </p>
                 </div>
             </div>
 
