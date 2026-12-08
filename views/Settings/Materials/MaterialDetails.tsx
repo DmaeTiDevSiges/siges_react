@@ -8,6 +8,7 @@ import { Select } from '../../../components/ui/Select';
 import { Input } from '../../../components/ui/Input';
 import { Modal } from '../../../components/ui/Modal';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { CompanyAvatar } from '../../../components/ui/CompanyAvatar';
 import { toast } from 'sonner';
 import { MaterialPurchasesTab } from './MaterialPurchasesTab';
 import { MaterialStockControl } from './Invoices/MaterialStockControl';
@@ -75,14 +76,22 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
     const [isDirect, setIsDirect] = useState(false);
     // Material de outra empresa é só consulta. Começa fechado até confirmar.
     const [isOwn, setIsOwn] = useState(false);
+    const [company, setCompany] = useState<{ name: string; logoUrl?: string } | null>(null);
     useEffect(() => {
         let active = true;
+        setCompany(null);
         setIsOwn(false);
         setIsDirect(false);
         const load = async () => {
             const { isOwn: own, providerCompanyId } = await dataService.getMaterialOwnership(material.id);
             if (!active) return;
             setIsOwn(own);
+            // Logo em paralelo: não pode atrasar nem impedir o processo de compra.
+            if (providerCompanyId) {
+                Promise.resolve(dataService.getCompanyById?.(providerCompanyId))
+                    .then(c => { if (active && c) setCompany({ name: c.name, logoUrl: c.logoName ? c.logoUrl : undefined }); })
+                    .catch(() => undefined);
+            }
             const flow = await dataService.getPurchaseFlow(providerCompanyId);
             if (active && flow === 'direct') { setIsDirect(true); setActiveTab('almoxarifados'); }
         };
@@ -208,14 +217,17 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
 
     return (
         <div className="flex flex-col">
-            <div className="flex items-center justify-between px-4 pt-6 pb-0">
+            <div className="flex items-start gap-3 px-4 pt-6">
+                {company && <CompanyAvatar src={company.logoUrl} name={company.name} size="md" />}
+                <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between">
                 <h1 className="text-slate-900 dark:text-white text-[22px] font-bold tracking-tight truncate pr-4 flex-1 min-w-0">
                     {material.description}
                 </h1>
 
-                {material.unit && (
-                    <span className="text-slate-500 dark:text-slate-400 text-[22px] font-bold tracking-tight shrink-0 mr-2">
-                        {material.unit}
+                {material.code && (
+                    <span className={`text-slate-500 dark:text-slate-400 text-[22px] font-bold tracking-tight shrink-0 ${isOwn && canEditDelete ? 'mr-2' : ''}`}>
+                        {material.code}
                     </span>
                 )}
 
@@ -248,18 +260,20 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                 )}
             </div>
 
-            <div className="px-4 pt-2 pb-4">
-                <div className="flex items-center justify-between mb-3">
-                    <span className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-sm font-bold tracking-wider uppercase border border-slate-200 dark:border-slate-700">
-                        {material.code}
-                    </span>
+                <div className="flex items-start justify-between -mt-1">
+                    {material.unit ? <span className="text-slate-500 dark:text-slate-400 text-sm font-bold tracking-wider uppercase">
+                        {material.unit}
+                    </span> : <span />}
                     <StatusBadge
                         status={statusLabel.toLowerCase().includes('ativo') && !statusLabel.toLowerCase().includes('inativo') ? 'active' : 'inactive'}
                         label={statusLabel}
                         size="sm"
                     />
                 </div>
+                </div>
+            </div>
 
+            <div className="px-4 pb-4">
                 <div className="mt-4">
                     <div className="bg-white dark:bg-card-dark rounded-xl p-3 border border-slate-100 dark:border-slate-800">
                         <p className="text-[11px] text-slate-400 dark:text-slate-500 uppercase font-bold mb-1">Preço Unitário</p>
@@ -336,7 +350,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                                     </p>
                                     
                                     {/* Ícones (ocupam as duas linhas verticalmente) */}
-                                    <div className="row-span-2 pl-3 ml-2 border-l border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1 h-full">
+                                    <div className={`row-span-2 flex items-center justify-center gap-1 h-full ${isControlled || (isOwn && canEdit('materials_create_edit_delete')) ? 'pl-3 ml-2 border-l border-slate-100 dark:border-slate-800' : '-ml-4'}`}>
                                         {isControlled && isOwn && canCreate('materials_adjustments') && (
                                             <AdjustButton warehouse={s.warehouse_description} onClick={() => setAdjustStock(s)} />
                                         )}
@@ -351,7 +365,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                                                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
                                             </button>
                                         )}
-                                        {isOwn && canEdit('materials_create_edit_delete') ? (
+                                        {isOwn && canEdit('materials_create_edit_delete') && (
                                             <button
                                                 onClick={() => handleOpenEditModal(s)}
                                                 className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500 hover:text-primary transition-colors"
@@ -359,8 +373,6 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                                             >
                                                 <span className="material-symbols-outlined text-[18px]">edit</span>
                                             </button>
-                                        ) : (
-                                            <div className="w-[30px]" />
                                         )}
                                     </div>
 

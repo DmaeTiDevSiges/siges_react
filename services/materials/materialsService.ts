@@ -111,24 +111,35 @@ export const materialsService = {
         };
     },
 
-    /** Empresas com catálogo de materiais (materials.provider_company_id), mais a do usuário. */
+    /** Opções do filtro: empresas dos contratos em que o usuário é manager ou viewer, mais a dele. */
     async getMaterialProviderCompanies(): Promise<{ id: string; name: string }[]> {
         const currentUser = await usersService.getCurrentUser();
-        const { data, error } = await supabase.from('v_companies').select('id, description').order('description');
+        if (!currentUser) return [];
+
+        const { data: managed, error: managedError } = await supabase
+            .from('contracts_managers')
+            .select('contract:contracts!inner(provider_company_id, is_deleted)')
+            .eq('manager_id', parseInt(currentUser.id))
+            .eq('is_deleted', false)
+            .in('role', ['manager', 'viewer']);
+        if (managedError) throw managedError;
+
+        const ids = new Set<string>(currentUser.companyId ? [currentUser.companyId] : []);
+        for (const row of (managed || []) as any[]) {
+            if (!row.contract?.is_deleted && row.contract?.provider_company_id != null) {
+                ids.add(String(row.contract.provider_company_id));
+            }
+        }
+        if (ids.size === 0) return [];
+
+        const { data, error } = await supabase
+            .from('v_companies')
+            .select('id, description')
+            .in('id', [...ids].map(Number))
+            .order('description');
         if (error) throw error;
 
-        const withMaterials = await Promise.all((data || []).map(async (company: any) => {
-            const { data: rows, error: materialsError } = await supabase
-                .from('materials')
-                .select('id')
-                .eq('provider_company_id', company.id)
-                .eq('is_deleted', false)
-                .limit(1);
-            if (materialsError) throw materialsError;
-            return rows?.length || String(company.id) === currentUser?.companyId ? { id: String(company.id), name: company.description as string } : null;
-        }));
-
-        return withMaterials.filter((c): c is { id: string; name: string } => c !== null);
+        return (data || []).map((c: any) => ({ id: String(c.id), name: c.description as string }));
     },
 
     /** Empresa do material e se é a do usuário (só esses podem ser alterados na tela). */

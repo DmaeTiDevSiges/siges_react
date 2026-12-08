@@ -33,3 +33,29 @@ describe('getMaterials: filtro por empresa (provider_company_id)', () => {
         expect(await search(false, '20')).toEqual([7]);
     });
 });
+
+describe('getMaterialProviderCompanies: manager ou viewer', () => {
+    it('lista as prestadoras dos contratos do usuário e a empresa dele', async () => {
+        (usersService.getCurrentUser as jest.Mock).mockResolvedValue({ id: '1', companyId: '7' });
+        const managed: any = {};
+        managed.select = jest.fn(() => managed);
+        managed.eq = jest.fn(() => managed);
+        managed.in = jest.fn().mockResolvedValue({
+            data: [
+                { contract: { provider_company_id: 20, is_deleted: false } },
+                { contract: { provider_company_id: 20, is_deleted: false } },
+                { contract: { provider_company_id: 30, is_deleted: true } },
+            ],
+            error: null,
+        });
+        const companies: any = {};
+        companies.select = jest.fn(() => companies);
+        companies.in = jest.fn(() => companies);
+        companies.order = jest.fn().mockResolvedValue({ data: [{ id: 20, description: 'Sul' }], error: null });
+        (supabase.from as jest.Mock).mockImplementation((table: string) => (table === 'contracts_managers' ? managed : companies));
+
+        expect(await materialsService.getMaterialProviderCompanies()).toEqual([{ id: '20', name: 'Sul' }]);
+        expect(managed.in).toHaveBeenCalledWith('role', ['manager', 'viewer']);
+        expect(companies.in).toHaveBeenCalledWith('id', [7, 20]);
+    });
+});
