@@ -1,9 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Material, User } from '../../../types';
 import { dataService } from '../../../services/dataService';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { LoadMore } from '../../../components/ui/LoadMore';
+import { Select } from '../../../components/ui/Select';
 import { usePermissions } from '../../../contexts/PermissionsContext';
 import { MaterialImportModal } from './MaterialImportModal';
 
@@ -30,6 +32,7 @@ let materialsSearchCache: {
     total: number;
     search: string;
     statusFilter: number | 'all';
+    companyFilter: string;
     hasSearched: boolean;
     warehouseStocks?: Record<string, WarehouseStock[]>;
 } | null = null;
@@ -41,6 +44,13 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
 
     const [search, setSearch] = useState(materialsSearchCache?.search || '');
     const [statusFilter, setStatusFilter] = useState<number | 'all'>(materialsSearchCache?.statusFilter ?? 'all');
+    const isSuper = !!currentUser?.isAdminSuper;
+    const [companyFilter, setCompanyFilter] = useState(materialsSearchCache?.companyFilter || currentUser?.companyId || '');
+    const { data: companies = [] } = useQuery({
+        queryKey: ['materialProviderCompanies'],
+        queryFn: () => dataService.getMaterialProviderCompanies(),
+        enabled: isSuper,
+    });
     const [materials, setMaterials] = useState<Material[]>(materialsSearchCache?.materials || []);
     const [total, setTotal] = useState(materialsSearchCache?.total || 0);
     const [loading, setLoading] = useState(false);
@@ -74,10 +84,10 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
         }
     }, []);
 
-    const stateRef = useRef({ materials, total, search, statusFilter, hasSearched });
+    const stateRef = useRef({ materials, total, search, statusFilter, companyFilter, hasSearched });
     React.useEffect(() => {
-        stateRef.current = { materials, total, search, statusFilter, hasSearched };
-    }, [materials, total, search, statusFilter, hasSearched]);
+        stateRef.current = { materials, total, search, statusFilter, companyFilter, hasSearched };
+    }, [materials, total, search, statusFilter, companyFilter, hasSearched]);
 
     React.useEffect(() => {
         return () => {
@@ -87,6 +97,7 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
                     total: stateRef.current.total,
                     search: stateRef.current.search,
                     statusFilter: stateRef.current.statusFilter,
+                    companyFilter: stateRef.current.companyFilter,
                     hasSearched: stateRef.current.hasSearched
                 };
             }
@@ -97,7 +108,7 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
         if (hasSearched && search.trim()) {
             const refresh = async () => {
                 try {
-                    const result = await dataService.getMaterials(statusFilter, search.trim(), undefined, 1, PAGE_SIZE);
+                    const result = await dataService.getMaterials(statusFilter, search.trim(), undefined, 1, PAGE_SIZE, companyFilter);
                     setMaterials(result.materials);
                     setTotal(result.total);
                     loadWarehouseStocks(result.materials.map(m => m.id));
@@ -109,11 +120,11 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
         }
     }, []);
 
-    const doSearch = useCallback(async (filter: number | 'all', term: string) => {
+    const doSearch = useCallback(async (filter: number | 'all', term: string, company: string) => {
         try {
             setLoading(true);
             setError(null);
-            const result = await dataService.getMaterials(filter, term, undefined, 1, PAGE_SIZE);
+            const result = await dataService.getMaterials(filter, term, undefined, 1, PAGE_SIZE, company);
             setMaterials(result.materials);
             setTotal(result.total);
             setHasSearched(true);
@@ -128,8 +139,8 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
 
     const handleSearch = useCallback(() => {
         if (!search.trim()) return;
-        doSearch(statusFilter, search.trim());
-    }, [search, statusFilter, doSearch]);
+        doSearch(statusFilter, search.trim(), companyFilter);
+    }, [search, statusFilter, companyFilter, doSearch]);
 
     const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
@@ -140,15 +151,22 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
     const handleFilterChange = useCallback((filter: number | 'all') => {
         setStatusFilter(filter);
         if (hasSearched) {
-            doSearch(filter, search.trim());
+            doSearch(filter, search.trim(), companyFilter);
         }
-    }, [hasSearched, search, doSearch]);
+    }, [hasSearched, search, companyFilter, doSearch]);
+
+    const handleCompanyChange = useCallback((company: string) => {
+        setCompanyFilter(company);
+        if (hasSearched) {
+            doSearch(statusFilter, search.trim(), company);
+        }
+    }, [hasSearched, statusFilter, search, doSearch]);
 
     const handleLoadMore = useCallback(async () => {
         const nextPage = Math.floor(materials.length / PAGE_SIZE) + 1;
         try {
             setLoadingMore(true);
-            const result = await dataService.getMaterials(statusFilter, search.trim(), undefined, nextPage, PAGE_SIZE);
+            const result = await dataService.getMaterials(statusFilter, search.trim(), undefined, nextPage, PAGE_SIZE, companyFilter);
             setMaterials(prev => [...prev, ...result.materials]);
             setTotal(result.total);
             loadWarehouseStocks(result.materials.map(m => m.id));
@@ -157,11 +175,11 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
         } finally {
             setLoadingMore(false);
         }
-    }, [materials.length, statusFilter, search, currentUser?.companyId, loadWarehouseStocks]);
+    }, [materials.length, statusFilter, companyFilter, search, currentUser?.companyId, loadWarehouseStocks]);
 
     const handleImported = useCallback(() => {
-        doSearch(statusFilter, search.trim());
-    }, [doSearch, statusFilter, search]);
+        doSearch(statusFilter, search.trim(), companyFilter);
+    }, [doSearch, statusFilter, search, companyFilter]);
 
     if (!hasSearchPermission) {
         return (
@@ -176,6 +194,14 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
     return (
         <div className="flex flex-col h-full">
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-4">
+                {isSuper && (
+                    <Select
+                        label="Empresa"
+                        value={companyFilter}
+                        onChange={(e) => handleCompanyChange(e.target.value)}
+                        options={companies.map(c => ({ value: c.id, label: c.name }))}
+                    />
+                )}
                 <div className="flex gap-3">
                     <div className="flex-1">
                         <SearchInput
@@ -196,24 +222,8 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
                     >
                         Buscar
                     </button>
-                    {onAdd && canCreateMaterial && (
-                        <button
-                            onClick={onAdd}
-                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-medium shadow-lg shadow-primary/20 hover:opacity-90 transition-opacity"
-                        >
-                            Novo
-                        </button>
-                    )}
-                    {canCreateMaterial && (
-                        <button
-                            onClick={() => setImportOpen(true)}
-                            className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium hover:border-primary transition-colors whitespace-nowrap"
-                        >
-                            <span className="material-symbols-outlined text-[18px]">upload_file</span>
-                            Importar
-                        </button>
-                    )}
                 </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex gap-2 overflow-x-auto no-scrollbar">
                     <button
                         onClick={() => handleFilterChange('all')}
@@ -238,6 +248,26 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
                             {status.description}
                         </button>
                     ))}
+                </div>
+                <div className="flex gap-3 ml-auto">
+                    {onAdd && canCreateMaterial && (
+                        <button
+                            onClick={onAdd}
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-medium shadow-lg shadow-primary/20 hover:opacity-90 transition-opacity"
+                        >
+                            Novo
+                        </button>
+                    )}
+                    {canCreateMaterial && (
+                        <button
+                            onClick={() => setImportOpen(true)}
+                            className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium hover:border-primary transition-colors whitespace-nowrap"
+                        >
+                            <span className="material-symbols-outlined text-[18px]">upload_file</span>
+                            Importar
+                        </button>
+                    )}
+                </div>
                 </div>
             </div>
 

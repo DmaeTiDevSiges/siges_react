@@ -15,11 +15,13 @@ const quotePostgrestValue = (value: string): string =>
     `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
 export const materialsService = {
-    async getMaterials(filter: number | 'all' = 'all', search: string = '', companyId?: string, page: number = 1, pageSize: number = 50): Promise<{ materials: Material[]; total: number }> {
+    async getMaterials(filter: number | 'all' = 'all', search: string = '', companyId?: string, page: number = 1, pageSize: number = 50, providerFilter?: string): Promise<{ materials: Material[]; total: number }> {
         const currentUser = await usersService.getCurrentUser();
         const from = (page - 1) * pageSize;
         const to = from + pageSize - 1;
-        const providerCompanyId = currentUser?.companyId ? parseInt(currentUser.companyId) : null;
+        // Só o super admin escolhe outra empresa; os demais ficam na própria.
+        const chosen = currentUser?.isAdminSuper && providerFilter ? providerFilter : currentUser?.companyId;
+        const providerCompanyId = chosen ? parseInt(chosen) : null;
 
         let query = supabase
             .from('v_materials')
@@ -107,6 +109,39 @@ export const materialsService = {
             materials,
             total: count || 0
         };
+    },
+
+    /** Empresas com catálogo de materiais (materials.provider_company_id), mais a do usuário. */
+    async getMaterialProviderCompanies(): Promise<{ id: string; name: string }[]> {
+        const currentUser = await usersService.getCurrentUser();
+        const { data, error } = await supabase.from('v_companies').select('id, description').order('description');
+        if (error) throw error;
+
+        const withMaterials = await Promise.all((data || []).map(async (company: any) => {
+            const { data: rows, error: materialsError } = await supabase
+                .from('materials')
+                .select('id')
+                .eq('provider_company_id', company.id)
+                .eq('is_deleted', false)
+                .limit(1);
+            if (materialsError) throw materialsError;
+            return rows?.length || String(company.id) === currentUser?.companyId ? { id: String(company.id), name: company.description as string } : null;
+        }));
+
+        return withMaterials.filter((c): c is { id: string; name: string } => c !== null);
+    },
+
+    /** Empresa do material e se é a do usuário (só esses podem ser alterados na tela). */
+    async getMaterialOwnership(materialId: string): Promise<{ isOwn: boolean; providerCompanyId: string | null }> {
+        const currentUser = await usersService.getCurrentUser();
+        const { data, error } = await supabase
+            .from('materials')
+            .select('provider_company_id')
+            .eq('id', parseInt(materialId))
+            .single();
+        if (error) throw error;
+        const providerCompanyId = data?.provider_company_id != null ? String(data.provider_company_id) : null;
+        return { isOwn: !!providerCompanyId && providerCompanyId === currentUser?.companyId, providerCompanyId };
     },
 
     async checkMaterialCodeExists(code: string, excludeId?: string): Promise<boolean> {

@@ -1702,6 +1702,8 @@ export const dataService = {
     getAvailableMaterials: (...args: Parameters<typeof materialsService.getAvailableMaterials>): ReturnType<typeof materialsService.getAvailableMaterials> => materialsService.getAvailableMaterials(...args),
 
     getMaterials: (...args: Parameters<typeof materialsService.getMaterials>): ReturnType<typeof materialsService.getMaterials> => materialsService.getMaterials(...args),
+    getMaterialOwnership: (...args: Parameters<typeof materialsService.getMaterialOwnership>): ReturnType<typeof materialsService.getMaterialOwnership> => materialsService.getMaterialOwnership(...args),
+    getMaterialProviderCompanies: (...args: Parameters<typeof materialsService.getMaterialProviderCompanies>): ReturnType<typeof materialsService.getMaterialProviderCompanies> => materialsService.getMaterialProviderCompanies(...args),
 
     checkMaterialCodeExists: (...args: Parameters<typeof materialsService.checkMaterialCodeExists>): ReturnType<typeof materialsService.checkMaterialCodeExists> => materialsService.checkMaterialCodeExists(...args),
 

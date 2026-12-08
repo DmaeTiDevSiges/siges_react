@@ -71,14 +71,24 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
     const { canCreate, canEdit, canDelete } = usePermissions();
     const [showMenu, setShowMenu] = useState(false);
     // Compra direta não tem solicitações: a entrada é pela nota (dashboard de materiais).
+    // Vale o processo da empresa do material, como no banco, e não o de quem está vendo.
     const [isDirect, setIsDirect] = useState(false);
+    // Material de outra empresa é só consulta. Começa fechado até confirmar.
+    const [isOwn, setIsOwn] = useState(false);
     useEffect(() => {
         let active = true;
-        Promise.resolve(dataService.getMyPurchaseFlow?.())
-            .then(flow => { if (active && flow === 'direct') { setIsDirect(true); setActiveTab('almoxarifados'); } })
-            .catch(() => undefined);
+        setIsOwn(false);
+        setIsDirect(false);
+        const load = async () => {
+            const { isOwn: own, providerCompanyId } = await dataService.getMaterialOwnership(material.id);
+            if (!active) return;
+            setIsOwn(own);
+            const flow = await dataService.getPurchaseFlow(providerCompanyId);
+            if (active && flow === 'direct') { setIsDirect(true); setActiveTab('almoxarifados'); }
+        };
+        load().catch(() => undefined);
         return () => { active = false; };
-    }, []);
+    }, [material.id]);
     const [stocks, setStocks] = useState<WarehouseStock[]>([]);
     const [loadingStocks, setLoadingStocks] = useState(true);
     const [statuses, setStatuses] = useState<{ id: number; code: string; description: string }[]>([]);
@@ -209,7 +219,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     </span>
                 )}
 
-                {canEditDelete && (
+                {isOwn && canEditDelete && (
                     <div className="relative shrink-0">
                         <button aria-label="Mais opções"
                             onClick={() => setShowMenu(!showMenu)}
@@ -270,7 +280,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                         activeTab={activeTab}
                         onTabChange={(id) => setActiveTab(id as 'almoxarifados' | 'compras')}
                     />
-                    {activeTab === 'almoxarifados' && canCreate('warehouses_create_edit_delete') && (
+                    {activeTab === 'almoxarifados' && isOwn && canCreate('warehouses_create_edit_delete') && (
                         <button
                             onClick={handleOpenAddModal}
                             className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-bold shadow-md shadow-primary/20 hover:opacity-90 active:scale-95 transition-all"
@@ -279,7 +289,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                             Almoxarifado
                         </button>
                     )}
-                    {activeTab === 'compras' && !isDirect && canCreate('materials_purchases_create') && (
+                    {activeTab === 'compras' && !isDirect && isOwn && canCreate('materials_purchases_create') && (
                         <button
                             onClick={() => setShowPurchaseForm(true)}
                             className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-bold shadow-md shadow-primary/20 hover:opacity-90 active:scale-95 transition-all"
@@ -298,7 +308,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                             <div className="text-center py-8 text-slate-400">
                                 <span className="material-symbols-outlined text-4xl mb-2 block">inventory_2</span>
                                 <p className="text-sm mb-3">Nenhum estoque registrado</p>
-                                {canCreate('warehouses_create_edit_delete') && (
+                                {isOwn && canCreate('warehouses_create_edit_delete') && (
                                     <button
                                         onClick={handleOpenAddModal}
                                         className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold shadow-md shadow-primary/20 hover:opacity-90 active:scale-95 transition-all"
@@ -327,7 +337,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                                     
                                     {/* Ícones (ocupam as duas linhas verticalmente) */}
                                     <div className="row-span-2 pl-3 ml-2 border-l border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1 h-full">
-                                        {isControlled && canCreate('materials_adjustments') && (
+                                        {isControlled && isOwn && canCreate('materials_adjustments') && (
                                             <AdjustButton warehouse={s.warehouse_description} onClick={() => setAdjustStock(s)} />
                                         )}
                                         {isControlled && (
@@ -341,7 +351,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                                                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
                                             </button>
                                         )}
-                                        {canEdit('materials_create_edit_delete') ? (
+                                        {isOwn && canEdit('materials_create_edit_delete') ? (
                                             <button
                                                 onClick={() => handleOpenEditModal(s)}
                                                 className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500 hover:text-primary transition-colors"
@@ -373,7 +383,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                 )}
 
                 {activeTab === 'compras' && !isDirect && (
-                    <MaterialPurchasesTab material={material} onAddPurchase={() => setShowPurchaseForm(true)} refreshKey={purchasesRefreshKey} />
+                    <MaterialPurchasesTab material={material} onAddPurchase={isOwn ? () => setShowPurchaseForm(true) : undefined} refreshKey={purchasesRefreshKey} />
                 )}
             </div>
 

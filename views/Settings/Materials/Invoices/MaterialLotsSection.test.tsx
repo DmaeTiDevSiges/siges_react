@@ -11,7 +11,7 @@ import { dataService } from '../../../../services/dataService';
 
 jest.mock('../../../../services/dataService', () => ({
     dataService: {
-        getMyPurchaseFlow: jest.fn(), getMaterialLots: jest.fn(), getMaterialStatement: jest.fn(),
+        getPurchaseFlow: jest.fn(), getMaterialOwnership: jest.fn(), getMaterialLots: jest.fn(), getMaterialStatement: jest.fn(),
         getWarehouseMaterials: jest.fn(), getMaterialsStatuses: jest.fn(), getWarehouses: jest.fn(),
         updateWarehouseMaterial: jest.fn(), createWarehouseMaterial: jest.fn(), getStockPendings: jest.fn(),
         getOrderVisitAssetsMaterialsByVisit: jest.fn(), getLaunchOrigins: jest.fn(), getMaterialInvoices: jest.fn(), getMaterialAdjustments: jest.fn(), adjustMaterialStock: jest.fn(),
@@ -33,7 +33,8 @@ const abrirExtrato = async () => {
 
 beforeEach(() => {
     jest.clearAllMocks();
-    svc.getMyPurchaseFlow.mockResolvedValue('direct');
+    svc.getPurchaseFlow.mockResolvedValue('direct');
+    svc.getMaterialOwnership.mockResolvedValue({ isOwn: true, providerCompanyId: '7' });
     svc.getMaterialsStatuses.mockResolvedValue([]);
     svc.getWarehouseMaterials.mockResolvedValue([{ warehouse_id: '2', warehouse_code: 'C', warehouse_description: 'Central', quantity: 11, min_stock: 1, cost_avg: 55 }]);
     svc.getMaterialLots.mockResolvedValue([
@@ -54,6 +55,18 @@ describe('estoque por nota no material', () => {
         details();
         await userEvent.click(await screen.findByRole('button', { name: 'Ajustar estoque de Central' }, { timeout: 8000 }));
         expect(await screen.findByTestId('adjust-preview')).toBeInTheDocument();
+    });
+
+    it('material de outra empresa é só consulta, com extrato', async () => {
+        svc.getMaterialOwnership.mockResolvedValue({ isOwn: false, providerCompanyId: '20' });
+        details();
+        await screen.findByRole('button', { name: 'Ver extrato de Central' }, { timeout: 8000 });
+        // O processo de compra consultado é o da empresa do material.
+        expect(svc.getPurchaseFlow).toHaveBeenCalledWith('20');
+        expect(screen.queryByRole('button', { name: 'Ajustar estoque de Central' })).not.toBeInTheDocument();
+        expect(screen.queryByTitle('Editar estoque')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Mais opções' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Almoxarifado$/ })).not.toBeInTheDocument();
     });
 
     it('o extrato só aparece pelo botão do almoxarifado', async () => {

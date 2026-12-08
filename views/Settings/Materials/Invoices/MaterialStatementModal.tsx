@@ -25,9 +25,9 @@ const caption = 'text-[11px] font-black uppercase tracking-widest text-slate-400
 const columns = 'grid grid-cols-[5.5rem_minmax(0,1fr)_3rem_3rem] items-start gap-2 px-3';
 
 const Tile: React.FC<{ label: string; value: string; tone?: string }> = ({ label, value, tone = 'text-slate-900 dark:text-white' }) => (
-    <div className={`${box} p-3`}>
+    <div className={`${box} p-3 flex flex-col justify-between gap-1`}>
         <p className={caption}>{label}</p>
-        <p className={`text-lg font-black tabular-nums ${tone}`}>{value}</p>
+        <p className={`self-end text-right text-lg font-black tabular-nums ${tone}`}>{value}</p>
     </div>
 );
 
