@@ -18,6 +18,8 @@ jest.mock('../../../../services/dataService', () => ({
     },
 }));
 jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
+let mockCompanyId = '1';
+jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { companyId: mockCompanyId } }), useOptionalAuth: () => null }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 jest.setTimeout(20000);
 
@@ -33,6 +35,7 @@ const abrirExtrato = async () => {
 
 beforeEach(() => {
     jest.clearAllMocks();
+    mockCompanyId = '1';
     svc.getPurchaseFlow.mockResolvedValue('direct');
     svc.getMaterialOwnership.mockResolvedValue({ isOwn: true, providerCompanyId: '7' });
     svc.getMaterialsStatuses.mockResolvedValue([]);
@@ -134,6 +137,14 @@ describe('estoque por nota no material', () => {
         await userEvent.click(await screen.findByRole('option', { name: /Filial/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         await waitFor(() => expect(svc.createWarehouseMaterial).toHaveBeenCalledWith({ warehouseId: '3', materialId: '8', quantity: 0, minStock: 0 }));
+    });
+
+    it('usuário de outra empresa que não a 1 não edita o estoque', async () => {
+        mockCompanyId = '7';
+        details();
+        await screen.findByRole('button', { name: 'Ver extrato de Central' }, { timeout: 8000 });
+        expect(screen.queryByTitle('Editar estoque')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Ajustar estoque de Central' })).toBeInTheDocument();
     });
 
     it('saldo de material controlado não é editável; estoque mínimo continua', async () => {

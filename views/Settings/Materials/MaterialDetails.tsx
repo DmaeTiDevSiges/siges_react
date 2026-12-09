@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Material } from '../../../types';
 import { dataService } from '../../../services/dataService';
 import { usePermissions } from '../../../contexts/PermissionsContext';
+import { useAuth } from '../../../contexts/AuthContext';
 import { Loading } from '../../../components/ui/Loading';
 import { TabsBar } from '../../../components/ui/TabsBar';
 import { Select } from '../../../components/ui/Select';
@@ -71,6 +72,9 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
 }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
     const [showMenu, setShowMenu] = useState(false);
+    // Editar o estoque direto é só para usuários da empresa 1.
+    const { currentUser } = useAuth();
+    const canEditStock = String(currentUser?.companyId) === '1';
     // Compra direta não tem solicitações: a entrada é pela nota (dashboard de materiais).
     // Vale o processo da empresa do material, como no banco, e não o de quem está vendo.
     const [isDirect, setIsDirect] = useState(false);
@@ -345,7 +349,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                                     </p>
                                     
                                     {/* Ícones (ocupam as duas linhas verticalmente) */}
-                                    <div className={`row-span-2 flex items-center justify-center gap-1 h-full ${isControlled || (isOwn && canEdit('materials_create_edit_delete')) ? 'pl-3 ml-2 border-l border-slate-100 dark:border-slate-800' : '-ml-4'}`}>
+                                    <div className={`row-span-2 flex items-center justify-center gap-1 h-full ${isControlled || (canEditStock && isOwn && canEdit('materials_create_edit_delete')) ? 'pl-3 ml-2 border-l border-slate-100 dark:border-slate-800' : '-ml-4'}`}>
                                         {isControlled && isOwn && canCreate('materials_adjustments') && (
                                             <AdjustButton warehouse={s.warehouse_description} onClick={() => setAdjustStock(s)} />
                                         )}
@@ -360,7 +364,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                                                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
                                             </button>
                                         )}
-                                        {isOwn && canEdit('materials_create_edit_delete') && (
+                                        {canEditStock && isOwn && canEdit('materials_create_edit_delete') && (
                                             <button
                                                 onClick={() => handleOpenEditModal(s)}
                                                 className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500 hover:text-primary transition-colors"
