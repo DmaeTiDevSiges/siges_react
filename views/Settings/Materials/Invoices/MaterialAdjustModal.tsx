@@ -15,7 +15,7 @@ import { Loading } from '../../../../components/ui/Loading';
 import { ADJUSTMENT_REASONS } from '../../../../utils/adjustmentLabels';
 import { invoiceTitle } from '../../../../utils/launchOrigins';
 import type { AdjustmentInput, AdjustmentReason, Material } from '../../../../types';
-import { brl, maskedNumber, qty, twoDecimals } from './format';
+import { brl, caretAtEnd, maskedNumber, qty, twoDecimals } from './format';
 
 interface Props {
     material: Material;
@@ -128,8 +128,8 @@ export const MaterialAdjustModal: React.FC<Props> = ({ material, warehouse, onCl
                         </Select>
 
                         <div className="grid grid-cols-2 gap-3">
-                            {type !== 'price' && <Input label="Quantidade *" inputMode="numeric" className="text-right" value={twoDecimals(quantity)} onChange={(e) => setQuantity(maskedNumber(e.target.value))} />}
-                            {type !== 'out' && <Input label="Valor unitário *" inputMode="numeric" className="text-right" value={twoDecimals(price)} onChange={(e) => setPrice(maskedNumber(e.target.value))} />}
+                            {type !== 'price' && <Input label="Quantidade *" inputMode="numeric" className="text-right" onFocus={caretAtEnd} onClick={caretAtEnd} value={twoDecimals(quantity)} onChange={(e) => setQuantity(maskedNumber(e.target.value))} />}
+                            {type !== 'out' && <Input label="Valor unitário *" inputMode="numeric" className="text-right" onFocus={caretAtEnd} onClick={caretAtEnd} value={twoDecimals(price)} onChange={(e) => setPrice(maskedNumber(e.target.value))} />}
                         </div>
 
                         <Select label="Motivo *" value={reason} onChange={(e) => setReason(e.target.value)}>

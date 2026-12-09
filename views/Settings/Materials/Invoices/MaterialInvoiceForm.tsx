@@ -17,7 +17,7 @@ import { usePermissions } from '../../../../contexts/PermissionsContext';
 import { MaterialForm } from '../MaterialForm';
 import { SupplierFormModal } from './SupplierFormModal';
 import type { Material, MaterialInvoice, MaterialInvoiceInput, Supplier } from '../../../../types';
-import { brl, maskedNumber, qty, twoDecimals } from './format';
+import { brl, caretAtEnd, maskedNumber, qty, twoDecimals } from './format';
 
 /** Espera a pausa na digitação: uma consulta por termo, não por letra. */
 const SEARCH_DELAY_MS = 400;
@@ -50,6 +50,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
     const [issuedAt, setIssuedAt] = useState(initial ? initial.issuedAt : getBrazilDateInputValue());
     const [warehouseId, setWarehouseId] = useState(initial?.warehouseId || '');
     const [file, setFile] = useState<File | undefined>();
+    const fileInput = useRef<HTMLInputElement>(null);
     const nextKey = useRef(0);
     const [rows, setRows] = useState<Row[]>(() => (initial?.items || []).map(item => ({
         key: item.id || `i${nextKey.current++}`,
@@ -195,13 +196,20 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                 <option value="">Selecione...</option>
                 {warehouses.map(w => <option key={w.id} value={w.id}>{w.description}</option>)}
             </Select>
-            <Input label={initial?.filePath ? 'Substituir PDF da NF (opcional)' : 'PDF da NF *'} type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0])} />
-            {initial?.filePath && !file && (
-                <div className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700">
-                    <InvoiceAttachmentButton iconOnly filePath={initial.filePath} invoiceNumber={initial.number} />
-                    <span className="truncate">PDF anexado: {initial.fileName || 'nota.pdf'}</span>
+            <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase text-slate-500">PDF da NF *</span>
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700">
+                    {initial?.filePath && !file && <InvoiceAttachmentButton iconOnly filePath={initial.filePath} invoiceNumber={initial.number} />}
+                    <span className="min-w-0 flex-1 truncate">
+                        {file ? file.name : initial?.filePath ? (initial.fileName || 'nota.pdf') : 'Nenhum PDF anexado'}
+                    </span>
+                    <input ref={fileInput} type="file" accept="application/pdf" aria-label="PDF da NF *" className="hidden"
+                        onChange={(e) => { setFile(e.target.files?.[0] || file); e.target.value = ''; }} />
+                    <Button size="sm" variant="secondary" onClick={() => fileInput.current?.click()}>
+                        {file || initial?.filePath ? 'Trocar PDF' : 'Escolher PDF'}
+                    </Button>
                 </div>
-            )}
+            </div>
 
             <section className="space-y-2" aria-label="Itens da nota">
                 <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Materiais da nota</h3>
@@ -238,8 +246,8 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                             </button>
                         </div>
                         <div className="grid grid-cols-3 gap-3 items-end">
-                            <Input label="Qtde" aria-label={`Quantidade de ${r.description}`} inputMode="numeric" className="text-right" value={twoDecimals(r.quantity)} onChange={(e) => update(r.key, { quantity: maskedNumber(e.target.value) })} />
-                            <Input label="Valor unit." aria-label={`Valor unitário de ${r.description}`} inputMode="numeric" className="text-right" leftIcon={<span className="text-sm font-bold opacity-50" aria-hidden="true">R$</span>} value={twoDecimals(r.unitPrice)} disabled={r.used > 0} onChange={(e) => update(r.key, { unitPrice: maskedNumber(e.target.value) })} />
+                            <Input label="Qtde" aria-label={`Quantidade de ${r.description}`} inputMode="numeric" className="text-right" onFocus={caretAtEnd} onClick={caretAtEnd} value={twoDecimals(r.quantity)} onChange={(e) => update(r.key, { quantity: maskedNumber(e.target.value) })} />
+                            <Input label="Valor unit." aria-label={`Valor unitário de ${r.description}`} inputMode="numeric" className="text-right" onFocus={caretAtEnd} onClick={caretAtEnd} leftIcon={<span className="text-sm font-bold opacity-50" aria-hidden="true">R$</span>} value={twoDecimals(r.unitPrice)} disabled={r.used > 0} onChange={(e) => update(r.key, { unitPrice: maskedNumber(e.target.value) })} />
                             <p className="text-sm font-bold text-primary text-right">{brl((r.q || 0) * (r.p || 0))}</p>
                         </div>
                         {r.used > 0 && <p className="text-xs text-amber-600">Já usados nas visitas: {qty(r.used)}</p>}
