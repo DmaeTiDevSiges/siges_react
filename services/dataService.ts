@@ -1683,6 +1683,7 @@ export const dataService = {
     // Compra direta: fornecedores e notas fiscais
     getSuppliers: (...args: Parameters<typeof suppliersService.getSuppliers>): ReturnType<typeof suppliersService.getSuppliers> => suppliersService.getSuppliers(...args),
     saveSupplier: (...args: Parameters<typeof suppliersService.saveSupplier>): ReturnType<typeof suppliersService.saveSupplier> => suppliersService.saveSupplier(...args),
+    countSupplierInvoices: (...args: Parameters<typeof suppliersService.countSupplierInvoices>): ReturnType<typeof suppliersService.countSupplierInvoices> => suppliersService.countSupplierInvoices(...args),
     deleteSupplier: (...args: Parameters<typeof suppliersService.deleteSupplier>): ReturnType<typeof suppliersService.deleteSupplier> => suppliersService.deleteSupplier(...args),
     getPurchaseFlow: (...args: Parameters<typeof invoicesService.getPurchaseFlow>): ReturnType<typeof invoicesService.getPurchaseFlow> => invoicesService.getPurchaseFlow(...args),
     adjustMaterialStock: (...args: Parameters<typeof adjustmentsService.adjustMaterialStock>): ReturnType<typeof adjustmentsService.adjustMaterialStock> => adjustmentsService.adjustMaterialStock(...args),

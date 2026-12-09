@@ -53,6 +53,17 @@ export const suppliersService = {
     },
 
     /** Exclusão lógica: notas antigas continuam apontando para o fornecedor. */
+    /** Quantidade de NFs (não canceladas) do fornecedor; > 0 impede a exclusão. */
+    async countSupplierInvoices(id: string): Promise<number> {
+        const { count, error } = await supabase
+            .from('materials_invoices')
+            .select('id', { count: 'exact', head: true })
+            .eq('supplier_id', parseInt(id))
+            .neq('status', 'cancelled');
+        if (error) throw error;
+        return count ?? 0;
+    },
+
     async deleteSupplier(id: string): Promise<void> {
         const user = await usersService.getCurrentUser();
         const { error } = await supabase
