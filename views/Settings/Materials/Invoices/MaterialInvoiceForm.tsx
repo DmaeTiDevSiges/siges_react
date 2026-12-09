@@ -2,6 +2,7 @@
  * Compra direta: nota de entrada com vários itens. "Salvar rascunho" não mexe no
  * estoque; "Finalizar e dar entrada" atualiza o saldo do almoxarifado.
  */
+import { InvoiceAttachmentButton } from './InvoiceAttachmentButton';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -194,8 +195,13 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                 <option value="">Selecione...</option>
                 {warehouses.map(w => <option key={w.id} value={w.id}>{w.description}</option>)}
             </Select>
-            <Input label="PDF da NF *" type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0])} />
-            {initial?.fileName && !file && <p className="text-xs text-slate-500">Anexo atual: {initial.fileName}</p>}
+            <Input label={initial?.filePath ? 'Substituir PDF da NF (opcional)' : 'PDF da NF *'} type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0])} />
+            {initial?.filePath && !file && (
+                <div className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700">
+                    <InvoiceAttachmentButton iconOnly filePath={initial.filePath} invoiceNumber={initial.number} />
+                    <span className="truncate">PDF anexado: {initial.fileName || 'nota.pdf'}</span>
+                </div>
+            )}
 
             <section className="space-y-2" aria-label="Itens da nota">
                 <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Materiais da nota</h3>
