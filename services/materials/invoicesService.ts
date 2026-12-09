@@ -34,7 +34,7 @@ const isSuperAdmin = (user: any): boolean => !!(user?.isAdminSuper ?? user?.is_a
 const uploadInvoiceFile = async (file: File): Promise<string> => {
     const user = await usersService.getCurrentUser();
     const safeName = file.name.replace(/[^\w.-]+/g, '_');
-    const filePath = `materials/invoices/${user?.companyId || 'sem-empresa'}/${Date.now()}_${safeName}`;
+    const filePath = `materials/invoices/${user?.companyId || '0'}/${Date.now()}_${safeName}`;
     await uploadFile(file, filePath);
     return filePath;
 };

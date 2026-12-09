@@ -96,3 +96,10 @@ describe('r2-files — clientes, etiquetas de ativo e checklist', () => {
         expect(env.BUCKET.put).not.toHaveBeenCalled();
     });
 });
+
+describe('r2-files — notas fiscais de materiais', () => {
+    it('grava o PDF da nota em materials/invoices/<empresa>/', async () => {
+        expect((await call('PUT', 'materials/invoices/1/1700_nf.pdf')).status).toBe(200);
+        expect(env.BUCKET.put).toHaveBeenCalled();
+    });
+});
