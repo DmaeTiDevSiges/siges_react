@@ -648,6 +648,13 @@ const fmtDuration = (hours: any): string => {
     return res.trim();
 };
 
+/** Duração seguida do equivalente em horas decimais, ex.: "2h 30min (2,50h)". */
+const fmtDurationWithDecimal = (hours: any): string => {
+    const n = parseFloat(hours);
+    if (isNaN(n)) return '—';
+    return `${fmtDuration(n)} (${n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}h)`;
+};
+
 const fmtCurrency = (val: any) => {
     const n = parseFloat(val);
     if (isNaN(n)) return 'R$ 0,00';
@@ -759,7 +766,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                             <MetaRow label="VISITA" value={visit.ovMask || visit.id} />
                             <MetaRow label="INÍCIO" value={`${fmtDate(visit.ovStartedAt)} ${fmtTime(visit.ovStartedAt)}h`} />
                             <MetaRow label="FIM" value={`${fmtDate(visit.ovEndedAt)} ${fmtTime(visit.ovEndedAt)}h`} />
-                            <MetaRow label="DURAÇÃO" value={fmtDuration(visit.ovDurationHours)} />
+                            <MetaRow label="DURAÇÃO" value={fmtDurationWithDecimal(visit.ovDurationHours)} />
                         </View>
                         <View style={styles.metaCol}>
                             <MetaRow label="SITUAÇÃO" value={visit.statusDescription} />
@@ -838,6 +845,9 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                             : v.costType === 'variable'
                                                 ? `Rateio Despesas · ${fmt(v.plates || v.description)}`
                                                 : fmt(v.plates || v.description)}
+                                        {v.costType !== 'rental' && v.costType !== 'variable' && v.costType !== 'idle' && (v.recorderStart != null || v.recorderEnd != null)
+                                            ? ` (Km ${fmtReading(v.recorderStart)} a ${fmtReading(v.recorderEnd)})`
+                                            : ''}
                                     </Text>
                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{v.amount?.toFixed(2)} {v.unit || 'Km'}</Text>
                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{fmtCurrency(v.valueTotal ? (v.valueTotal / (v.amount || 1)) : 0)}</Text>
