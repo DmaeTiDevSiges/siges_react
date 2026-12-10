@@ -231,6 +231,8 @@ export const VisitReportPDFButton = ({
                     approvedUserNameShort: visit.approvedUserNameShort,
                     approvedFiledAt: visit.approvedFiledAt,
                     approvedFiledUserNameShort: visit.approvedFiledUserNameShort,
+                    costsApprovedAt: visit.ovCostsStatus === 'approved' ? visit.ovCostsApprovedAt ?? undefined : undefined,
+                    costsApprovedUserNameShort: visit.ovCostsStatus === 'approved' ? visit.ovCostsApprovedUserNameShort ?? undefined : undefined,
                     ...jobs.approvals,
                     leaderName: jobs.leader.signerName,
                     leaderJobCode: jobs.leader.signerJobCode,

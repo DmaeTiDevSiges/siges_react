@@ -216,6 +216,8 @@ export const BatchVisitReportPDFButton = ({
                         signatureLeaderName: visit.ovSignatureLeaderName,
                         signatureRequesterUrl: visit.ovSignatureRequesterPath,
                         signatureRequesterName: visit.ovSignatureRequesterName,
+                        costsApprovedAt: visit.ovCostsStatus === 'approved' ? visit.ovCostsApprovedAt ?? undefined : undefined,
+                        costsApprovedUserNameShort: visit.ovCostsStatus === 'approved' ? visit.ovCostsApprovedUserNameShort ?? undefined : undefined,
                         ...jobs.approvals,
                         leaderName: jobs.leader.signerName,
                         leaderJobCode: jobs.leader.signerJobCode,

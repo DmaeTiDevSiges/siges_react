@@ -487,6 +487,9 @@ export interface VisitReportData {
         approvedUserNameShort?: string;
         approvedFiledAt?: string;
         approvedFiledUserNameShort?: string;
+        // Aprovação financeira (custos)
+        costsApprovedAt?: string;
+        costsApprovedUserNameShort?: string;
         // Descrição do cargo registrado em cada etapa
         reportedUserJob?: string;
         revisedUserJob?: string;
@@ -1151,6 +1154,11 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                         <Text style={styles.approvalValue}>{fmtFullDate(visit.approvedAt)}</Text>
                         <Text style={styles.approvalValue}>{fmt(visit.approvedUserNameShort, '')}</Text>
                         {visit.approvedUserJob ? <Text style={styles.approvalValue}>{visit.approvedUserJob}</Text> : null}
+                    </View>
+                    <View style={styles.approvalCol}>
+                        <Text style={styles.approvalLabel}>Aprov. Financeira</Text>
+                        <Text style={styles.approvalValue}>{fmtFullDate(visit.costsApprovedAt)}</Text>
+                        <Text style={styles.approvalValue}>{fmt(visit.costsApprovedUserNameShort, '')}</Text>
                     </View>
                     <View style={styles.approvalCol}>
                         <Text style={styles.approvalLabel}>Arquivado</Text>
