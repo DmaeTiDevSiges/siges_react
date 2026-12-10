@@ -120,7 +120,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
     ];
 
     // Quem envia custos (contratada): visita aprovada tecnicamente e custos ainda não enviados ou rejeitados
-    // Botão "Enviar/Reenviar para Aprovação" aparece quando costsStatus é null, pending ou rejected
+    // Botão "Enviar/Reenviar para Análise" aparece quando costsStatus é null, pending ou rejected
     const canSubmitCosts = isFinancialApprovalEnabled() && 
                             canView('orders_visits_costs') &&
                             visit.ovProcessingId === 5 && 
@@ -234,7 +234,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                                     : 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white'
                             }`}
                         >
-                            {isLoading ? 'Enviando...' : (costsStatus === 'rejected' ? 'Reenviar para Aprovação' : 'Enviar para Aprovação')}
+                            {isLoading ? 'Enviando...' : (costsStatus === 'rejected' ? 'Reenviar para Análise' : 'Enviar para Análise')}
                         </button>
                     )}
 
@@ -422,7 +422,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
             <Modal
                 isOpen={showZeroCostModal}
                 onClose={() => setShowZeroCostModal(false)}
-                title={costsStatus === 'rejected' ? 'Reenviar para Aprovação' : 'Enviar para Aprovação'}
+                title={costsStatus === 'rejected' ? 'Reenviar para Análise' : 'Enviar para Análise'}
                 maxWidth="sm"
                 draggable
             >
@@ -433,8 +433,8 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                         </div>
                         <p className="text-slate-600 dark:text-slate-400 text-sm">
                             {costsStatus === 'rejected'
-                                ? 'Confirma o reenvio dos custos corrigidos desta visita para aprovação financeira?'
-                                : 'Confirma o envio dos custos desta visita para aprovação financeira?'}
+                                ? 'Confirma o reenvio dos custos corrigidos desta visita para análise financeira?'
+                                : 'Confirma o envio dos custos desta visita para análise financeira?'}
                         </p>
                     </div>
                     <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800">

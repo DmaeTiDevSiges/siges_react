@@ -17,6 +17,6 @@ describe('OrderVisitFinancialDetail - permissão de custos', () => {
     it.each([[true, 1], [false, 0]])('com permissão %s: botões de envio = %s', (can, count) => {
         mockCanCosts = can;
         render(<OrderVisitFinancialDetail visit={visit} />);
-        expect(screen.queryAllByRole('button', { name: /enviar para aprovação/i })).toHaveLength(count);
+        expect(screen.queryAllByRole('button', { name: /enviar para análise/i })).toHaveLength(count);
     });
 });
