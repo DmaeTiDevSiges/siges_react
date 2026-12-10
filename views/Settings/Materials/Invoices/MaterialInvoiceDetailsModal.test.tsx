@@ -10,19 +10,21 @@ const nota = (status: MaterialInvoice['status']): MaterialInvoice => ({
     items: [{ id: '1', materialId: '8', materialDescription: 'Rolamento', quantity: 10, unitPrice: 55.9, balance: 10 }],
 });
 const abrir = (status: MaterialInvoice['status']) => render(
-    <UiVersionProvider><MaterialInvoiceDetailsModal invoice={nota(status)} onClose={jest.fn()} onEdit={jest.fn()} onCancelInvoice={jest.fn()} /></UiVersionProvider>);
+    <UiVersionProvider><MaterialInvoiceDetailsModal invoice={nota(status)} onClose={jest.fn()} onEdit={jest.fn()} onCancelInvoice={jest.fn()} onFinalize={jest.fn()} /></UiVersionProvider>);
 
 describe('detalhes da nota', () => {
     it('finalizada não pode ser editada nem cancelada, mesmo sem consumo', () => {
         abrir('finalized');
         expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Cancelar nota' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Dar entrada' })).not.toBeInTheDocument();
     });
 
     it('rascunho continua editável e cancelável', () => {
         abrir('draft');
         expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Cancelar nota' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Dar entrada' })).toBeInTheDocument();
     });
 });
 

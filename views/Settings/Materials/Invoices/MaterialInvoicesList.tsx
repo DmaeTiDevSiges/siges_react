@@ -35,6 +35,7 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
     const [editing, setEditing] = useState<MaterialInvoice | 'new' | null>(null);
     const [selected, setSelected] = useState<MaterialInvoice | null>(null);
     const [cancelling, setCancelling] = useState<MaterialInvoice | null>(null);
+    const [finalizing, setFinalizing] = useState<MaterialInvoice | null>(null);
     // Abre no último mês escolhido neste aparelho; sem registro, no atual.
     const [month, setMonth] = useState(() => localStorage.getItem(MONTH_KEY) || getBrazilDateInputValue().slice(0, 7));
     useBackToClose(!embedded || !!editing, () => (editing ? setEditing(null) : onBack?.()));
@@ -78,6 +79,26 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
             toast.error(error?.message || 'Erro ao cancelar a nota');
         } finally {
             setCancelling(null);
+        }
+    };
+
+    // Só dá entrada com o PDF da nota (migration 20261241).
+    const askFinalize = (n: MaterialInvoice) => {
+        if (!n.filePath?.toLowerCase().endsWith('.pdf')) { toast.error('Anexe o PDF da NF para dar entrada (botão Editar).'); return; }
+        setSelected(null);
+        setFinalizing(n);
+    };
+
+    const confirmFinalize = async () => {
+        if (!finalizing) return;
+        const { id } = finalizing;
+        setFinalizing(null);
+        try {
+            await dataService.finalizeMaterialInvoice(id);
+            toast.success('Entrada no estoque realizada!');
+            queryClient.invalidateQueries({ queryKey: ['materialInvoices'] });
+        } catch (error: any) {
+            toast.error(error?.message || 'Erro ao dar entrada na nota');
         }
     };
 
@@ -175,6 +196,7 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
                 invoice={selected}
                 onClose={() => setSelected(null)}
                 onEdit={canEdit('materials_invoices') ? (n) => { setSelected(null); setEditing(n); } : undefined}
+                onFinalize={canEdit('materials_invoices') ? askFinalize : undefined}
                 onCancelInvoice={canDelete('materials_invoices') ? (n) => { setSelected(null); setCancelling(n); } : undefined}
                 onOpenMaterial={onSelectMaterial ? openMaterial : undefined}
                 onAttachFile={canCreate('materials_invoices') || canEdit('materials_invoices') ? attachFile : undefined}
@@ -190,6 +212,8 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
                     </p>
                     <div className="text-left"><Textarea label="Justificativa *" value={justification} onChange={(e) => setJustification(e.target.value)} /></div>
                 </div>} />
+            <Modal isOpen={!!finalizing} onClose={() => setFinalizing(null)} onConfirm={confirmFinalize} title="Dar entrada no estoque?"
+                message={`${finalizing?.items.length} ${finalizing?.items.length === 1 ? 'item' : 'itens'}, ${brl(finalizing ? invoiceValue(finalizing) : 0)}. O saldo do almoxarifado será atualizado. Depois de finalizada, a nota não poderá ser editada nem cancelada.`} confirmLabel="Dar entrada" cancelLabel="Voltar" />
             <Modal isOpen={!!cancelling} onClose={() => setCancelling(null)} onConfirm={confirmCancel} title="Cancelar rascunho?"
                 message="O rascunho é descartado. Ele ainda não deu entrada no estoque." confirmLabel="Cancelar nota" cancelLabel="Voltar" type="warning" />
         </div>

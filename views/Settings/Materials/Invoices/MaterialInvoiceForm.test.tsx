@@ -67,18 +67,18 @@ describe('MaterialInvoiceForm', () => {
 
     it('finalizar pede confirmação, salva e depois finaliza', async () => {
         form(draft());
-        await userEvent.click(screen.getByRole('button', { name: /finalizar e dar entrada/i }));
+        await userEvent.click(screen.getByRole('button', { name: 'Dar Entrada' }));
         expect(svc.saveMaterialInvoice).not.toHaveBeenCalled();
         expect(screen.getByText(/não poderá ser editada nem cancelada/i)).toBeInTheDocument();
-        await userEvent.click(await screen.findByRole('button', { name: /^dar entrada$/i }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Dar entrada' }));
         await waitFor(() => expect(svc.finalizeMaterialInvoice).toHaveBeenCalledWith('41'));
     });
 
     it('não finaliza sem o PDF, mas salva o rascunho', async () => {
         form(draft({ filePath: undefined }));
-        await userEvent.click(screen.getByRole('button', { name: /finalizar e dar entrada/i }));
+        await userEvent.click(screen.getByRole('button', { name: 'Dar Entrada' }));
         expect(toast.error).toHaveBeenCalledWith('Anexe o PDF da NF para dar entrada.');
-        expect(screen.queryByRole('button', { name: /^dar entrada$/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Dar entrada' })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: /salvar rascunho/i }));
         await waitFor(() => expect(svc.saveMaterialInvoice).toHaveBeenCalled());
     });
@@ -87,8 +87,8 @@ describe('MaterialInvoiceForm', () => {
         form(draft({ filePath: undefined }));
         const pdf = new File(['x'], 'nf.pdf', { type: 'application/pdf' });
         await userEvent.upload(screen.getByLabelText('PDF da NF *'), pdf);
-        await userEvent.click(screen.getByRole('button', { name: /finalizar e dar entrada/i }));
-        await userEvent.click(await screen.findByRole('button', { name: /^dar entrada$/i }));
+        await userEvent.click(screen.getByRole('button', { name: 'Dar Entrada' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Dar entrada' }));
         await waitFor(() => expect(svc.finalizeMaterialInvoice).toHaveBeenCalledWith('41'));
         expect(svc.saveMaterialInvoice.mock.calls[0][1].file).toBe(pdf);
     });

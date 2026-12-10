@@ -12,6 +12,7 @@ interface Props {
     invoice: MaterialInvoice | null;
     onClose(): void;
     onEdit?: (invoice: MaterialInvoice) => void;
+    onFinalize?: (invoice: MaterialInvoice) => void;
     onCancelInvoice?: (invoice: MaterialInvoice) => void;
     onDeleteInvoice?: (invoice: MaterialInvoice) => void;
     onOpenMaterial?: (materialId: string) => void;
@@ -25,7 +26,7 @@ const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => 
     </div>
 );
 
-export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onCancelInvoice, onDeleteInvoice, onAttachFile, onOpenMaterial }) => {
+export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onFinalize, onCancelInvoice, onDeleteInvoice, onAttachFile, onOpenMaterial }) => {
     if (!invoice) return null;
     // Nota finalizada não se edita (migration 20261230); só a exclusão pela função das migrations 20261236/20261239.
     const editable = !invoice.isOpening && invoice.status === 'draft';
@@ -86,8 +87,9 @@ export const MaterialInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose,
                     ))}
                 </section>
 
-                <footer data-testid="invoice-footer" className="flex items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                    {editable && onEdit && <Button size="sm" onClick={() => onEdit(invoice)}>Editar</Button>}
+                <footer data-testid="invoice-footer" className="flex flex-wrap items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    {editable && onFinalize && <Button size="sm" onClick={() => onFinalize(invoice)}>Dar entrada</Button>}
+                    {editable && onEdit && <Button size="sm" variant={onFinalize ? 'secondary' : 'primary'} onClick={() => onEdit(invoice)}>Editar</Button>}
                     {editable && onCancelInvoice && <Button size="sm" variant="secondary" onClick={() => onCancelInvoice(invoice)}>Cancelar nota</Button>}
                     {invoice.status === 'finalized' && !invoice.isOpening && onDeleteInvoice && <Button size="sm" variant="danger" onClick={() => onDeleteInvoice(invoice)}>Excluir NF</Button>}
                     <div className="ml-auto text-right">

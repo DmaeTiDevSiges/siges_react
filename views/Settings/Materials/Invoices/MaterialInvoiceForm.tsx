@@ -1,6 +1,6 @@
 /**
  * Compra direta: nota de entrada com vários itens. "Salvar rascunho" não mexe no
- * estoque; "Finalizar e dar entrada" atualiza o saldo do almoxarifado.
+ * estoque; "Dar Entrada" atualiza o saldo do almoxarifado.
  */
 import { InvoiceAttachmentButton } from './InvoiceAttachmentButton';
 import React, { useEffect, useRef, useState } from 'react';
@@ -265,7 +265,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                 <Button variant={isFinalized ? 'primary' : 'secondary'} onClick={() => submit(false)} loading={saving}>
                     {isFinalized ? 'Salvar alterações' : 'Salvar rascunho'}
                 </Button>
-                {!isFinalized && <Button onClick={() => { if (buildInput() && hasPdf()) setConfirming(true); }} disabled={saving}>Finalizar e dar entrada</Button>}
+                {!isFinalized && <Button onClick={() => { if (buildInput() && hasPdf()) setConfirming(true); }} disabled={saving}>Dar Entrada</Button>}
             </div>
 
             {newSupplier !== null && <SupplierFormModal supplier={{ name: newSupplier }} onClose={() => setNewSupplier(null)} onSaved={selectNewSupplier} />}
