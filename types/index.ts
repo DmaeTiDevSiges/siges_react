@@ -1441,6 +1441,8 @@ export interface OrderVisitAssetView extends OrderVisitAsset {
 }
 
 export interface AssetHistoryItem {
+  processingId?: number; // etapa do ativo na visita (5 = aprovado)
+  processingDescription?: string;
   id: string; // From v_orders_visits_assets.id (or ov_id if grouping)
   type: string; // o_type_description
   title: string; // o_type_sub_description || o_type_description

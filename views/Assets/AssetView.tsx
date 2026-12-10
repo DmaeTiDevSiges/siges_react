@@ -1012,9 +1012,12 @@ const AssetDetailsContent: React.FC<AssetDetailsProps> = ({ asset, onBack, onEdi
                                                             <div className="flex items-center gap-3">
                                                                 <span className="text-[11px] font-black text-slate-500 uppercase tracking-wide">{item.date}</span>
                                                             </div>
-                                                            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20">
-                                                                <span className="material-symbols-outlined text-[13px] font-black text-emerald-600 dark:text-emerald-400">check_circle</span>
-                                                                <span className="text-[9px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Aprovado</span>
+                                                            <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border ${item.processingId === 5
+                                                                ? 'bg-emerald-500/10 dark:bg-emerald-500/20 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                                                                : 'bg-slate-500/10 dark:bg-slate-500/20 border-slate-500/20 text-slate-500 dark:text-slate-400'
+                                                                }`}>
+                                                                <span className="material-symbols-outlined text-[13px] font-black">{item.processingId === 5 ? 'check_circle' : 'pending'}</span>
+                                                                <span className="text-[9px] font-black uppercase tracking-widest">{item.processingDescription || 'Sem avaliação'}</span>
                                                             </div>
                                                         </div>
 

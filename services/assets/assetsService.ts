@@ -566,7 +566,6 @@ export const assetsService = {
             .from('v_orders_visits_assets')
             .select('*', { count: 'exact' })
             .eq('asset_id', assetId)
-            .eq('processing_id', 5)
             .order('ov_ended_at', { ascending: true })
             .range(from, to);
 
@@ -652,6 +651,8 @@ export const assetsService = {
                 title: h.o_type_description || 'Ordem de Visita',
                 description: h.activities_description || h.moved_comments || h.description || 'Sem observações',
                 date: dateFormatted,
+                processingId: h.processing_id ?? undefined,
+                processingDescription: h.processing_description ?? undefined,
                 user: h.o_team_leader_name_short || '',
                 team: h.o_team_code || '',
                 color: getColorForType(h.o_type_description || ''),
