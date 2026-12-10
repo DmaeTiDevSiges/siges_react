@@ -261,7 +261,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     });
 
     const allStageIds = React.useMemo(() => {
-        return ['all', ...processingStages.map(s => String(s.id)), 'costs-rejected', 'costs-pending'];
+        return ['all', ...processingStages.map(s => String(s.id)), 'costs-rejected', 'costs-pending', 'costs-waiting'];
     }, [processingStages]);
 
     const toggleProcessingSelection = (value: string) => {
@@ -457,7 +457,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
     /** Seleção de etapas atual no formato do RPC/consulta. */
     const getSelection = React.useCallback((stages: any[]) => {
-        const allIds = ['all', ...stages.map((st: any) => String(st.id)), 'costs-rejected', 'costs-pending'];
+        const allIds = ['all', ...stages.map((st: any) => String(st.id)), 'costs-rejected', 'costs-pending', 'costs-waiting'];
         return toProcessingSelection(activeOrderVisitProcessingIdSelected, allIds);
     }, [activeOrderVisitProcessingIdSelected]);
 
@@ -606,7 +606,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
      * só no clique, em páginas de 500.
      */
     const loadAllVisitsFor = React.useCallback(async (selected: string[]): Promise<OrderVisitExtended[]> => {
-        const allIds = ['all', ...processingStages.map((st: any) => String(st.id)), 'costs-rejected', 'costs-pending'];
+        const allIds = ['all', ...processingStages.map((st: any) => String(st.id)), 'costs-rejected', 'costs-pending', 'costs-waiting'];
         const selection = toProcessingSelection(selected, allIds);
         if (fallbackRowsRef.current) {
             const all = await fetchAllVisitsUnfiltered();
@@ -1146,7 +1146,36 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <React.Fragment key={stage.id}>
                                     {stage.id === 5 && (
                                         <>
-                                            {/* Card especial: Custos Rejeitados (antes de Custos Pendentes e Aprovada) */}
+                                            {/* Card especial: Custos a Enviar */}
+                                            {(() => {
+
+                                                return (
+                                                    <StatCard
+                                                        key="costs-pending"
+                                                        icon="receipt_long"
+                                                        label="Custos a Enviar"
+                                                        count={summary.costsPending.count}
+                                                        totalValue={summary.costsPending.total}
+                                                        color="text-slate-500"
+                                                        active={activeOrderVisitProcessingIdSelected.includes('costs-pending')}
+                                                        onClick={() => toggleProcessingSelection('costs-pending')}
+                                                        loadVisits={() => loadAllVisitsFor(['costs-pending'])}
+                                                    />
+                                                );
+                                            })()}
+                                            {/* Card especial: Custos em Análise (enviados, aguardando o cliente) */}
+                                            <StatCard
+                                                key="costs-waiting"
+                                                icon="hourglass_top"
+                                                label="Custos em Análise"
+                                                count={summary.costsWaiting.count}
+                                                totalValue={summary.costsWaiting.total}
+                                                color="text-amber-500"
+                                                active={activeOrderVisitProcessingIdSelected.includes('costs-waiting')}
+                                                onClick={() => toggleProcessingSelection('costs-waiting')}
+                                                loadVisits={() => loadAllVisitsFor(['costs-waiting'])}
+                                            />
+                                            {/* Card especial: Custos Rejeitados (antes de Aprovada) */}
                                             {(() => {
 
                                                 return (
@@ -1160,23 +1189,6 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                                         active={activeOrderVisitProcessingIdSelected.includes('costs-rejected')}
                                                         onClick={() => toggleProcessingSelection('costs-rejected')}
                                                         loadVisits={() => loadAllVisitsFor(['costs-rejected'])}
-                                                    />
-                                                );
-                                            })()}
-                                            {/* Card especial: Custos Pendentes (antes de Aprovada) */}
-                                            {(() => {
-
-                                                return (
-                                                    <StatCard
-                                                        key="costs-pending"
-                                                        icon="receipt_long"
-                                                        label="Custos Pendentes"
-                                                        count={summary.costsPending.count}
-                                                        totalValue={summary.costsPending.total}
-                                                        color="text-slate-500"
-                                                        active={activeOrderVisitProcessingIdSelected.includes('costs-pending')}
-                                                        onClick={() => toggleProcessingSelection('costs-pending')}
-                                                        loadVisits={() => loadAllVisitsFor(['costs-pending'])}
                                                     />
                                                 );
                                             })()}

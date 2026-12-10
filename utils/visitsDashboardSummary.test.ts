@@ -19,7 +19,7 @@ describe('visitsDashboardSummary', () => {
     it('seleção: custos pendentes/rejeitados valem só para a etapa 5', () => {
         const sel = { isAll: false, selection: ['costs-pending'] };
         expect(matchesProcessingSelection({ ovProcessingId: 5, ovCostsStatus: null }, sel)).toBe(true);
-        expect(matchesProcessingSelection({ ovProcessingId: 5, ovCostsStatus: 'waiting' }, sel)).toBe(true);
+        expect(matchesProcessingSelection({ ovProcessingId: 5, ovCostsStatus: 'waiting' }, sel)).toBe(false);
         expect(matchesProcessingSelection({ ovProcessingId: 5, ovCostsStatus: 'approved' }, sel)).toBe(false);
         expect(matchesProcessingSelection({ ovProcessingId: 1, ovCostsStatus: null }, sel)).toBe(false);
     });
@@ -37,6 +37,24 @@ describe('visitsDashboardSummary', () => {
         expect(computeVisitsSummary(rows, { isAll: false, selection: ['5'] }).appropriationIds).toEqual(['2']);
         expect(computeVisitsSummary(rows, { isAll: false, selection: ['costs-pending'] }).appropriationIds).toEqual(['3', '5']);
         expect(computeVisitsSummary(rows, { isAll: true, selection: [] }).appropriationIds).toEqual(['1', '2', '3', '4', '5']);
+    });
+
+    it('custos em análise: só waiting, separado de pendentes', () => {
+        const r = [...rows,
+            { id: '6', ovProcessingId: 5, ovCostsStatus: 'waiting', totalValue: 70 },
+            { id: '7', ovProcessingId: 5, ovCostsStatus: 'waiting', isFiled: true, totalValue: 5 },
+        ];
+        const only = computeVisitsSummary(r, { isAll: false, selection: ['costs-waiting'] });
+        expect(only.costsWaiting).toEqual({ count: 1, total: 70 });
+        expect(only.costsPending).toEqual({ count: 2, total: 50 });
+        expect(only.appropriationIds).toEqual(['6']);
+        expect(only.selection.count).toBe(1);
+        const both = computeVisitsSummary(r, { isAll: false, selection: ['costs-pending', 'costs-waiting'] });
+        expect(both.appropriationIds).toEqual(['3', '5', '6']);
+    });
+
+    it('RPC antigo sem costsWaiting vira zero', () => {
+        expect(normalizeVisitsSummary({}).costsWaiting).toEqual({ count: 0, total: 0 });
     });
 
     it('gráficos: plano vazio = "Sem Plano", unidade nula = "Sem Unidade", tendência por dia', () => {

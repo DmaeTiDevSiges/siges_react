@@ -29,6 +29,7 @@ export interface VisitsDashboardSummary {
     stages: Record<string, CountTotal>;
     costsRejected: CountTotal;
     costsPending: CountTotal;
+    costsWaiting: CountTotal;
     selection: { count: number };
     composition: { label: string; value: number }[];
     trend: { day: string; count: number }[];
@@ -39,7 +40,7 @@ export interface VisitsDashboardSummary {
 export interface ProcessingSelection {
     /** true = todas as etapas (sem filtro). */
     isAll: boolean;
-    /** Valores marcados: ids de etapa ('1'..'n'), 'costs-pending', 'costs-rejected'. */
+    /** Valores marcados: ids de etapa ('1'..'n'), 'costs-pending', 'costs-waiting', 'costs-rejected'. */
     selection: string[];
 }
 
@@ -48,6 +49,7 @@ export const EMPTY_VISITS_SUMMARY: VisitsDashboardSummary = {
     stages: {},
     costsRejected: { count: 0, total: 0 },
     costsPending: { count: 0, total: 0 },
+    costsWaiting: { count: 0, total: 0 },
     selection: { count: 0 },
     composition: [],
     trend: [],
@@ -55,7 +57,9 @@ export const EMPTY_VISITS_SUMMARY: VisitsDashboardSummary = {
     appropriationIds: [],
 };
 
-const isCostsPending = (costs?: string | null) => !costs || costs === 'pending' || costs === 'waiting';
+/** A enviar (pendentes) x enviados, aguardando o cliente (em análise). */
+const isCostsPending = (costs?: string | null) => !costs || costs === 'pending';
+const isCostsWaiting = (costs?: string | null) => costs === 'waiting';
 
 /** Arquivada (etapa 6) = processamento 5 com is_filed; deixa de contar como Aprovada. */
 const effectiveStage = (row: Pick<VisitsSummaryRow, 'ovProcessingId' | 'isFiled'>) =>
@@ -85,6 +89,7 @@ export function matchesProcessingSelection(
     const proc = effectiveStage(row);
     if (proc != null && selection.includes(String(proc))) return true;
     if (selection.includes('costs-pending') && proc === 5 && isCostsPending(row.ovCostsStatus)) return true;
+    if (selection.includes('costs-waiting') && proc === 5 && isCostsWaiting(row.ovCostsStatus)) return true;
     if (selection.includes('costs-rejected') && proc === 5 && row.ovCostsStatus === 'rejected') return true;
     return false;
 }
@@ -92,7 +97,11 @@ export function matchesProcessingSelection(
 /** Visitas usadas nas apropriações (serviços/materiais/veículos/movimentações). */
 function matchesAppropriation(row: VisitsSummaryRow, selection: string[]): boolean {
     if (selection.includes('5')) return row.ovCostsStatus === 'approved';
-    if (selection.includes('costs-pending')) return isCostsPending(row.ovCostsStatus);
+    const pending = selection.includes('costs-pending');
+    const waiting = selection.includes('costs-waiting');
+    if (pending || waiting) {
+        return (pending && isCostsPending(row.ovCostsStatus)) || (waiting && isCostsWaiting(row.ovCostsStatus));
+    }
     if (selection.includes('costs-rejected')) return row.ovCostsStatus === 'rejected';
     return true;
 }
@@ -124,6 +133,7 @@ export function computeVisitsSummary(base: VisitsSummaryRow[], sel: ProcessingSe
 
     const rejected = base.filter(r => effectiveStage(r) === 5 && r.ovCostsStatus === 'rejected');
     const pending = base.filter(r => effectiveStage(r) === 5 && isCostsPending(r.ovCostsStatus));
+    const waiting = base.filter(r => effectiveStage(r) === 5 && isCostsWaiting(r.ovCostsStatus));
     const selected = base.filter(r => matchesProcessingSelection(r, sel));
 
     const daily = new Map<string, number>();
@@ -142,6 +152,7 @@ export function computeVisitsSummary(base: VisitsSummaryRow[], sel: ProcessingSe
         stages,
         costsRejected: { count: rejected.length, total: sumTotals(rejected) },
         costsPending: { count: pending.length, total: sumTotals(pending) },
+        costsWaiting: { count: waiting.length, total: sumTotals(waiting) },
         selection: { count: selected.length },
         composition: groupSum(selected, r => r.planLabel || 'Sem Plano'),
         trend,
@@ -163,6 +174,7 @@ export function normalizeVisitsSummary(raw: any): VisitsDashboardSummary {
         stages,
         costsRejected: ct(raw?.costsRejected),
         costsPending: ct(raw?.costsPending),
+        costsWaiting: ct(raw?.costsWaiting),
         selection: { count: Number(raw?.selection?.count) || 0 },
         composition: (raw?.composition || []).map((c: any) => ({ label: String(c.label), value: Number(c.value) || 0 })),
         trend: (raw?.trend || []).map((t: any) => ({ day: String(t.day).slice(0, 10), count: Number(t.count) || 0 })),

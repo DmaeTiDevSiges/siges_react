@@ -345,7 +345,7 @@ export const dashboardService = {
         withCount?: boolean;
         /**
          * Filtro de etapas da Gestão > Visitas, aplicado no servidor (paginação real).
-         * isAll = sem filtro; selection = ids de etapa e/ou 'costs-pending' / 'costs-rejected'.
+         * isAll = sem filtro; selection = ids de etapa e/ou 'costs-pending' / 'costs-waiting' / 'costs-rejected'.
          * Mesmas regras de utils/visitsDashboardSummary.matchesProcessingSelection.
          */
         processingSelection?: { isAll: boolean; selection: string[] };
@@ -445,7 +445,10 @@ export const dashboardService = {
             if (stageIds.includes('5')) parts.push('and(ov_processing_id.eq.5,or(ov_is_filed.is.null,ov_is_filed.eq.false))');
             if (stageIds.includes('6')) parts.push('and(ov_processing_id.eq.5,ov_is_filed.eq.true)');
             if (processing.selection.includes('costs-pending')) {
-                parts.push('and(ov_processing_id.eq.5,or(ov_is_filed.is.null,ov_is_filed.eq.false),or(ov_costs_status.is.null,ov_costs_status.in.(pending,waiting)))');
+                parts.push('and(ov_processing_id.eq.5,or(ov_is_filed.is.null,ov_is_filed.eq.false),or(ov_costs_status.is.null,ov_costs_status.eq.pending))');
+            }
+            if (processing.selection.includes('costs-waiting')) {
+                parts.push('and(ov_processing_id.eq.5,or(ov_is_filed.is.null,ov_is_filed.eq.false),ov_costs_status.eq.waiting)');
             }
             if (processing.selection.includes('costs-rejected')) {
                 parts.push('and(ov_processing_id.eq.5,or(ov_is_filed.is.null,ov_is_filed.eq.false),ov_costs_status.eq.rejected)');
