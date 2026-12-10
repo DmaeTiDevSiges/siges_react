@@ -100,7 +100,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
     };
 
     const addMaterial = (material: Material) => {
-        setRows(prev => [...prev, { key: `i${nextKey.current++}`, materialId: material.id, description: material.description, quantity: 1, unitPrice: material.priceUnit || 0, used: 0 }]);
+        setRows(prev => [...prev, { key: `i${nextKey.current++}`, materialId: material.id, description: material.description, quantity: 0, unitPrice: material.priceUnit || 0, used: 0 }]);
     };
 
     const createMaterial = async (data: Partial<Material>) => {

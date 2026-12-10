@@ -112,7 +112,13 @@ describe('MaterialInvoiceForm', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Incluir Correia' }));
         expect(busca).toHaveValue('ro');
         expect(screen.getByRole('button', { name: 'Rolamento já está na nota' })).toBeDisabled();
-        expect(screen.getByTestId('invoice-totals')).toHaveTextContent(/2 itens.*80,00/);
+        expect(screen.getByLabelText('Quantidade de Rolamento')).toHaveValue('0,00');
+        await userEvent.click(screen.getByRole('button', { name: /salvar rascunho/i }));
+        expect(toast.error).toHaveBeenCalledWith('Informe quantidade e valor unitário de Rolamento.');
+        expect(svc.saveMaterialInvoice).not.toHaveBeenCalled();
+        await userEvent.type(screen.getByLabelText('Quantidade de Rolamento'), '100');
+        await userEvent.type(screen.getByLabelText('Quantidade de Correia'), '200');
+        expect(screen.getByTestId('invoice-totals')).toHaveTextContent(/2 itens.*110,00/);
         await userEvent.click(screen.getByRole('button', { name: /salvar rascunho/i }));
         await waitFor(() => expect(svc.saveMaterialInvoice.mock.calls[0][1].items.map((i: any) => i.materialId)).toEqual(['8', '9']));
     });
@@ -286,7 +292,7 @@ describe('Nota — cadastrar material que não existe', () => {
         await userEvent.type(screen.getByPlaceholderText('Ex: MAT-001'), 'CR-1');
         await userEvent.type(screen.getByPlaceholderText('Ex: UNID, KG, M2, LITRO'), 'UN');
         await userEvent.click(screen.getByRole('button', { name: /^salvar$/i }));
-        expect(await screen.findByLabelText('Quantidade de Correia A42')).toHaveValue('1,00');
+        expect(await screen.findByLabelText('Quantidade de Correia A42')).toHaveValue('0,00');
         expect(screen.getByLabelText('Valor unitário de Correia A42')).toHaveValue('30,00');
         expect(svc.createMaterial.mock.calls[0][0]).toMatchObject({ warehouseId: '2', initialQuantity: 0, minStock: 0 });
         expect(screen.queryByPlaceholderText('Ex: MAT-001')).not.toBeInTheDocument();
