@@ -1563,10 +1563,12 @@ export const usersService = {
 
     async updateLastOnline(userId: string): Promise<void> {
         try {
-            await supabase
-                .from('users')
-                .update({ last_online: new Date().toISOString() })
-                .eq('id', userId);
+            // Grava em users_tracker (fora do Realtime) via RPC; antes era UPDATE em
+            // users, que disparava evento para todos os inscritos (migration 20261240).
+            // A função identifica o usuário pela sessão; userId fica por compatibilidade.
+            void userId;
+            const { error } = await supabase.rpc('fn_users_report_online');
+            if (error) console.warn('Error updating last_online:', error.message);
         } catch (error) {
             console.error('Error updating last_online:', error);
         }
