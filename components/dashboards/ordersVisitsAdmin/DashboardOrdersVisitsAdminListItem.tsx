@@ -74,6 +74,11 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     onClick
 }) => {
     const conflictOf = useTeamConflicts(visit, teamMembers);
+    // Situação financeira ao lado do TOTAL (só na etapa financeira, processamento 5)
+    const costsSuffix = visit.ovProcessingId === 5
+        ? ({ pending: 'A ENVIAR', waiting: 'EM ANALISE', approved: 'APROVADO', rejected: 'REJEITADO' } as Record<string, string>)[visit.ovCostsStatus || 'pending']
+        : undefined;
+
     return (
         <Card
             id={`visit-admin-item-${visit.id}`}
@@ -253,8 +258,8 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                             <span className="text-[8px] font-black text-purple-500 dark:text-purple-400/70 uppercase leading-none">Transp.</span>
                             <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 leading-none">{formatCurrency(visit.vehiclesValue || 0)}</span>
                         </div>
-                        <div className="flex flex-col gap-0.5 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl ml-auto">
-                            <span className="text-[8px] font-black text-emerald-600 dark:text-emerald-500/70 uppercase leading-none">TOTAL</span>
+                        <div className="flex flex-col items-end gap-0.5 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl ml-auto">
+                            <span className="text-[8px] font-black text-emerald-600 dark:text-emerald-500/70 uppercase leading-none">TOTAL{costsSuffix ? ` ${costsSuffix}` : ''}</span>
                             <span className="text-[13px] font-black text-emerald-600 dark:text-emerald-500 leading-none tracking-tight">
                                 {formatCurrency(visit.totalValue || 0)}
                             </span>
