@@ -373,6 +373,7 @@ export const dataService = {
 
     getContracts: (...args: Parameters<typeof companiesService.getContracts>): ReturnType<typeof companiesService.getContracts> => companiesService.getContracts(...args),
 
+    getContractsManagement: (...args: Parameters<typeof companiesService.getContractsManagement>): ReturnType<typeof companiesService.getContractsManagement> => companiesService.getContractsManagement(...args),
     getContractById: (...args: Parameters<typeof companiesService.getContractById>): ReturnType<typeof companiesService.getContractById> => companiesService.getContractById(...args),
 
     getContractAdFactors: (...args: Parameters<typeof companiesService.getContractAdFactors>): ReturnType<typeof companiesService.getContractAdFactors> => companiesService.getContractAdFactors(...args),

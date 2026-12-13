@@ -85,3 +85,32 @@ export const summarize = (rows: ContractManagementRow[], now: Date) => {
         expiring90: in90,
     };
 };
+
+const toNumber = (value: unknown): number => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+};
+
+const toNullableNumber = (value: unknown): number | null =>
+    value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
+
+/**
+ * Normaliza o objeto bruto (contrato + linha da view `v_contracts_management` +
+ * nomes dos gestores, montado pelo serviço) para `ContractManagementRow`.
+ * Contrato sem linha na view chega sem `executed_value`: executado 0.
+ */
+export const mapContractManagementRow = (raw: any): ContractManagementRow => ({
+    contractId: String(raw.id),
+    code: raw.code ?? null,
+    clientName: raw.client_company_name ?? null,
+    managerNames: Array.isArray(raw.manager_names) ? raw.manager_names : [],
+    isAvailable: raw.is_available ?? true,
+    dateStart: raw.date_start ?? null,
+    dateEnd: raw.date_end ?? null,
+    totalValue: toNullableNumber(raw.total_value),
+    executedValue: toNumber(raw.executed_value),
+    visitsCount: toNumber(raw.visits_count),
+    monthly: Array.isArray(raw.monthly)
+        ? raw.monthly.map((m: any) => ({ month: String(m.month), value: toNumber(m.value) }))
+        : [],
+});

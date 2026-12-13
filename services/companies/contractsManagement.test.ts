@@ -5,6 +5,7 @@ import {
     getBalance,
     getDeadlineStatus,
     getExecutedRatio,
+    mapContractManagementRow,
     summarize,
 } from './contractsManagement';
 
@@ -99,5 +100,50 @@ describe('contractsManagement', () => {
         expect(s.totalValue).toBe(100);
         expect(s.executedValue).toBe(50);
         expect(s.balance).toBe(50);
+    });
+});
+
+describe('mapContractManagementRow', () => {
+    test('converte snake_case, números em string, monthly nulo e total nulo', () => {
+        const mapped = mapContractManagementRow({
+            id: 7,
+            code: 'C-7',
+            client_company_name: 'ACME',
+            manager_names: ['Ana'],
+            is_available: true,
+            date_start: '2026-01-01T00:00:00',
+            date_end: null,
+            total_value: null,
+            executed_value: '123.45',
+            visits_count: '4',
+            monthly: null,
+        });
+        expect(mapped).toEqual({
+            contractId: '7',
+            code: 'C-7',
+            clientName: 'ACME',
+            managerNames: ['Ana'],
+            isAvailable: true,
+            dateStart: '2026-01-01T00:00:00',
+            dateEnd: null,
+            totalValue: null,
+            executedValue: 123.45,
+            visitsCount: 4,
+            monthly: [],
+        });
+    });
+
+    test('contrato sem linha na view tem executado 0 e converte valores do monthly', () => {
+        const mapped = mapContractManagementRow({
+            id: 8,
+            total_value: '1000',
+            monthly: [{ month: '2026-11', value: '10.5' }],
+        });
+        expect(mapped.executedValue).toBe(0);
+        expect(mapped.visitsCount).toBe(0);
+        expect(mapped.totalValue).toBe(1000);
+        expect(mapped.isAvailable).toBe(true);
+        expect(mapped.managerNames).toEqual([]);
+        expect(mapped.monthly).toEqual([{ month: '2026-11', value: 10.5 }]);
     });
 });

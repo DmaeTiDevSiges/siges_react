@@ -5,6 +5,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { getBrazilDateInputValue } from '../../utils/formatters';
 import { loadContractsForVisitsDashboard } from './contractsForVisitsDashboard';
+import { ContractManagementRow, mapContractManagementRow } from './contractsManagement';
 import { usersService } from '../users/usersService';
 import { applyTrackerPositions } from '../users/userTrackerService';
 
@@ -319,6 +320,62 @@ export const companiesService = {
                 logoUrl
             };
         }) as Contract[];
+    },
+
+    /**
+     * Gestão de Contratos: contratos (no escopo do usuário) + executado da view
+     * `v_contracts_management` + nomes dos gestores (role 'manager'), em 3 consultas.
+     */
+    async getContractsManagement(): Promise<ContractManagementRow[]> {
+        const contracts = (await companiesService.getContracts()).filter(c => !c.isDeleted);
+        if (contracts.length === 0) return [];
+        const ids = contracts.map(c => c.id);
+
+        const [metricsRes, managersRes] = await Promise.all([
+            supabase.from('v_contracts_management').select('*').in('contract_id', ids),
+            supabase
+                .from('contracts_managers')
+                .select('contract_id, manager_id')
+                .in('contract_id', ids)
+                .eq('role', 'manager')
+                .eq('is_deleted', false),
+        ]);
+        if (metricsRes.error) throw metricsRes.error;
+        if (managersRes.error) throw managersRes.error;
+
+        const managerIds = [...new Set((managersRes.data ?? []).map(m => m.manager_id))];
+        const usersRes = managerIds.length
+            ? await supabase.from('users').select('id, name_short, name_full').in('id', managerIds)
+            : { data: [] as any[], error: null };
+        if (usersRes.error) throw usersRes.error;
+
+        const userName = new Map<string, string>(
+            (usersRes.data ?? []).map((u: any) => [String(u.id), u.name_short || u.name_full || '']),
+        );
+        const managersByContract = new Map<string, string[]>();
+        for (const m of managersRes.data ?? []) {
+            const key = String(m.contract_id);
+            const name = userName.get(String(m.manager_id));
+            if (!name) continue;
+            managersByContract.set(key, [...(managersByContract.get(key) ?? []), name]);
+        }
+        const metricsByContract = new Map<string, any>(
+            (metricsRes.data ?? []).map((r: any) => [String(r.contract_id), r]),
+        );
+
+        return contracts.map(c =>
+            mapContractManagementRow({
+                id: c.id,
+                code: c.code,
+                client_company_name: c.clientCompanyName,
+                manager_names: managersByContract.get(c.id) ?? [],
+                is_available: c.isAvailable,
+                date_start: c.dateStart,
+                date_end: c.dateEnd,
+                total_value: c.totalValue,
+                ...(metricsByContract.get(c.id) ?? {}),
+            }),
+        );
     },
 
     async getContractById(id: string): Promise<Contract | null> {
