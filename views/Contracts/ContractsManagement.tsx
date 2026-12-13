@@ -66,17 +66,49 @@ const matchesDeadlineFilter = (filter: string, status: DeadlineStatus): boolean 
     }
 };
 
-const Kpi: React.FC<{ testId: string; label: string; value: string }> = ({ testId, label, value }) => (
-    <div className="p-3 rounded-xl bg-white dark:bg-card-dark border border-slate-100 dark:border-slate-800 shadow-sm">
-        <p className="text-xs text-slate-500">{label}</p>
-        <p data-testid={testId} className="text-base font-bold text-slate-900 dark:text-white">{value}</p>
-    </div>
-);
+const Kpi: React.FC<{
+    testId: string;
+    label: string;
+    value: string;
+    /** Com onClick o cartão vira um botão que liga/desliga um filtro. */
+    onClick?: () => void;
+    active?: boolean;
+}> = ({ testId, label, value, onClick, active = false }) => {
+    const base = 'p-3 rounded-xl bg-white dark:bg-card-dark border shadow-sm text-left';
+    const content = (
+        <>
+            <p className="text-xs text-slate-500">{label}</p>
+            <p data-testid={testId} className="text-base font-bold text-slate-900 dark:text-white">{value}</p>
+        </>
+    );
+    if (!onClick) return <div className={`${base} border-slate-100 dark:border-slate-800`}>{content}</div>;
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={active}
+            className={`${base} transition-all hover:border-primary/50 active:scale-[0.98] ${active ? 'border-primary ring-2 ring-primary/30' : 'border-slate-100 dark:border-slate-800'}`}
+        >
+            {content}
+        </button>
+    );
+};
 
 export const ContractsManagement: React.FC<ContractsManagementProps> = ({ onSelect }) => {
     const [statusFilter, setStatusFilter] = useState('Ativos');
     const [deadlineFilter, setDeadlineFilter] = useState('Todos');
     const [openFilter, setOpenFilter] = useState<FilterKey | null>(null);
+
+    // Card de vencimento: liga/desliga o filtro de prazo. A contagem do card só considera
+    // contratos ativos, então o clique também volta a situação para "Ativos".
+    const toggleDeadline = (value: string) => {
+        if (deadlineFilter === value) {
+            setDeadlineFilter('Todos');
+            return;
+        }
+        setDeadlineFilter(value);
+        setStatusFilter('Ativos');
+    };
 
     const { data: rows = [], isPending: loading, isError } = useQuery({
         queryKey: ['contracts-management'],
@@ -136,9 +168,9 @@ export const ContractsManagement: React.FC<ContractsManagementProps> = ({ onSele
                 <Kpi testId="kpi-total" label="Contratado" value={formatCurrency(summary.totalValue)} />
                 <Kpi testId="kpi-executed" label="Aprovado" value={formatCurrency(summary.executedValue)} />
                 <Kpi testId="kpi-balance" label="Saldo" value={formatCurrency(summary.balance)} />
-                <Kpi testId="kpi-exp30" label="Vencendo em 30 dias" value={String(summary.expiring30)} />
-                <Kpi testId="kpi-exp60" label="Vencendo em 60 dias" value={String(summary.expiring60)} />
-                <Kpi testId="kpi-exp90" label="Vencendo em 90 dias" value={String(summary.expiring90)} />
+                <Kpi testId="kpi-exp30" label="Vencendo em 30 dias" value={String(summary.expiring30)} onClick={() => toggleDeadline('Até 30 dias')} active={deadlineFilter === 'Até 30 dias'} />
+                <Kpi testId="kpi-exp60" label="Vencendo em 60 dias" value={String(summary.expiring60)} onClick={() => toggleDeadline('Até 60 dias')} active={deadlineFilter === 'Até 60 dias'} />
+                <Kpi testId="kpi-exp90" label="Vencendo em 90 dias" value={String(summary.expiring90)} onClick={() => toggleDeadline('Até 90 dias')} active={deadlineFilter === 'Até 90 dias'} />
             </div>
 
             {summary.noValueCount > 0 && summary.noValueExecuted > 0 && (

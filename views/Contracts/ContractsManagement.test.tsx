@@ -188,4 +188,60 @@ describe('ContractsManagement', () => {
         expect(within(r1).getByTestId('row-balance')).toHaveTextContent(/Saldo.*600,00/);
         expect((r1.firstElementChild as HTMLElement).className).toMatch(/rounded-\[24px\]/);
     });
+
+    describe('cards de vencimento filtram a lista', () => {
+        const three = () => [
+            row('far'),
+            row('d10', { dateEnd: inDays(10) }),
+            row('d45', { dateEnd: inDays(45) }),
+        ];
+        const card = (days: number) => screen.getByRole('button', { name: new RegExp(`Vencendo em ${days} dias`) });
+
+        it('clicar em "Vencendo em 30 dias" mostra só quem vence até 30 dias e marca o filtro PRAZO', async () => {
+            getContractsManagement.mockResolvedValue(three());
+            renderScreen();
+            await screen.findByTestId('contract-row-far');
+            await userEvent.click(card(30));
+            expect(screen.queryByTestId('contract-row-far')).toBeNull();
+            expect(screen.queryByTestId('contract-row-d45')).toBeNull();
+            expect(screen.getByTestId('contract-row-d10')).toBeInTheDocument();
+            expect(within(screen.getByTestId('contracts-filters')).getByText('Até 30 dias')).toBeInTheDocument();
+            expect(card(30)).toHaveAttribute('aria-pressed', 'true');
+        });
+
+        it('60 e 90 dias são acumulados: incluem os que vencem em 30', async () => {
+            getContractsManagement.mockResolvedValue(three());
+            renderScreen();
+            await screen.findByTestId('contract-row-far');
+            await userEvent.click(card(60));
+            expect(screen.getByTestId('contract-row-d10')).toBeInTheDocument();
+            expect(screen.getByTestId('contract-row-d45')).toBeInTheDocument();
+            expect(screen.queryByTestId('contract-row-far')).toBeNull();
+        });
+
+        it('clicar de novo no mesmo card limpa o filtro', async () => {
+            getContractsManagement.mockResolvedValue(three());
+            renderScreen();
+            await screen.findByTestId('contract-row-far');
+            await userEvent.click(card(30));
+            await userEvent.click(card(30));
+            expect(screen.getByTestId('contract-row-far')).toBeInTheDocument();
+            expect(card(30)).toHaveAttribute('aria-pressed', 'false');
+        });
+
+        it('o clique volta a situação para Ativos, que é o que o card conta', async () => {
+            getContractsManagement.mockResolvedValue([
+                row('d10', { dateEnd: inDays(10) }),
+                row('off', { dateEnd: inDays(10), isAvailable: false }),
+            ]);
+            renderScreen();
+            await screen.findByTestId('contract-row-d10');
+            await userEvent.click(screen.getByText('SITUAÇÃO'));
+            await userEvent.click(within(await screen.findByRole('dialog')).getByText('Todos'));
+            expect(screen.getByTestId('contract-row-off')).toBeInTheDocument();
+            await userEvent.click(card(30));
+            expect(screen.queryByTestId('contract-row-off')).toBeNull();
+            expect(screen.getByTestId('contract-row-d10')).toBeInTheDocument();
+        });
+    });
 });
