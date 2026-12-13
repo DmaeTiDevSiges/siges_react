@@ -1,0 +1,103 @@
+import {
+    ContractManagementRow,
+    LOW_BALANCE_RATIO,
+    getAlerts,
+    getBalance,
+    getDeadlineStatus,
+    getExecutedRatio,
+    summarize,
+} from './contractsManagement';
+
+const NOW = new Date('2026-12-13T15:00:00-03:00');
+
+const row = (over: Partial<ContractManagementRow> = {}): ContractManagementRow => ({
+    contractId: '1',
+    code: 'C-1',
+    clientName: 'Cliente',
+    managerNames: ['Gestor'],
+    isAvailable: true,
+    dateStart: '2026-01-01T00:00:00',
+    dateEnd: '2027-12-31T00:00:00',
+    totalValue: 100,
+    executedValue: 50,
+    visitsCount: 3,
+    monthly: [],
+    ...over,
+});
+
+describe('contractsManagement', () => {
+    test('LOW_BALANCE_RATIO é 20%', () => {
+        expect(LOW_BALANCE_RATIO).toBe(0.2);
+    });
+
+    test('getExecutedRatio devolve null com totalValue 0 ou nulo', () => {
+        expect(getExecutedRatio(row({ totalValue: 0 }))).toBeNull();
+        expect(getExecutedRatio(row({ totalValue: null }))).toBeNull();
+    });
+
+    test('getExecutedRatio não limita acima de 1 e getAlerts marca estourado sem saldo-baixo', () => {
+        const r = row({ totalValue: 100, executedValue: 120 });
+        expect(getExecutedRatio(r)).toBe(1.2);
+        expect(getBalance(r)).toBe(-20);
+        const alerts = getAlerts(r, NOW);
+        expect(alerts).toContain('estourado');
+        expect(alerts).not.toContain('saldo-baixo');
+    });
+
+    test('getBalance devolve null sem totalValue', () => {
+        expect(getBalance(row({ totalValue: null }))).toBeNull();
+    });
+
+    test('sem dateEnd: sem-prazo e sem alerta vencendo', () => {
+        const r = row({ dateEnd: null });
+        expect(getDeadlineStatus(r, NOW)).toBe('sem-prazo');
+        expect(getAlerts(r, NOW)).not.toContain('vencendo');
+    });
+
+    test('dateEnd ontem: vencido e fora de expiring30', () => {
+        const r = row({ dateEnd: '2026-12-12T00:00:00' });
+        expect(getDeadlineStatus(r, NOW)).toBe('vencido');
+        expect(summarize([r], NOW).expiring30).toBe(0);
+    });
+
+    test('dateEnd hoje ainda não venceu (vence ao fim do dia)', () => {
+        expect(getDeadlineStatus(row({ dateEnd: '2026-12-13T00:00:00' }), NOW)).toBe('ate-30');
+    });
+
+    test('faixas de vencimento 30/60/90 e ok; summarize acumula 30 ⊂ 60 ⊂ 90', () => {
+        const r29 = row({ dateEnd: '2027-01-11T00:00:00' });
+        const r45 = row({ dateEnd: '2027-01-27T00:00:00' });
+        const r80 = row({ dateEnd: '2027-03-03T00:00:00' });
+        const r200 = row({ dateEnd: '2027-07-01T00:00:00' });
+        expect(getDeadlineStatus(r29, NOW)).toBe('ate-30');
+        expect(getDeadlineStatus(r45, NOW)).toBe('ate-60');
+        expect(getDeadlineStatus(r80, NOW)).toBe('ate-90');
+        expect(getDeadlineStatus(r200, NOW)).toBe('ok');
+        const s = summarize([r29, r45, r80, r200], NOW);
+        expect([s.expiring30, s.expiring60, s.expiring90]).toEqual([1, 2, 3]);
+    });
+
+    test('saldo 19% gera saldo-baixo; 21% não', () => {
+        expect(getAlerts(row({ totalValue: 100, executedValue: 81 }), NOW)).toContain('saldo-baixo');
+        expect(getAlerts(row({ totalValue: 100, executedValue: 79 }), NOW)).not.toContain('saldo-baixo');
+    });
+
+    test('sem gestor gera alerta sem-gestor', () => {
+        expect(getAlerts(row({ managerNames: [] }), NOW)).toContain('sem-gestor');
+    });
+
+    test('summarize soma apenas contratos disponíveis', () => {
+        const s = summarize(
+            [
+                row({ totalValue: 100, executedValue: 40 }),
+                row({ contractId: '2', totalValue: 200, executedValue: 50, isAvailable: false }),
+                row({ contractId: '3', totalValue: null, executedValue: 10 }),
+            ],
+            NOW,
+        );
+        expect(s.activeCount).toBe(2);
+        expect(s.totalValue).toBe(100);
+        expect(s.executedValue).toBe(50);
+        expect(s.balance).toBe(50);
+    });
+});
