@@ -299,7 +299,7 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
 
             {/* Action Buttons Section */}
             <div className="mt-4">
-                <TabsBar tabs={['Execução', 'Gestores', 'Serviços', 'Avaliações']} activeTab={
+                <TabsBar tabs={['Gestores', 'Serviços', 'Avaliações', 'Execução']} activeTab={
                     activeTab === 'execucao' ? 'Execução' :
                     activeTab === 'gestores' ? 'Gestores' : 
                     activeTab === 'avaliacoes' ? 'Avaliações' : 'Serviços'
