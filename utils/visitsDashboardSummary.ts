@@ -95,7 +95,8 @@ export function matchesProcessingSelection(
 }
 
 /** Visitas usadas nas apropriações (serviços/materiais/veículos/movimentações). */
-function matchesAppropriation(row: VisitsSummaryRow, selection: string[]): boolean {
+function matchesAppropriation(row: VisitsSummaryRow, selection: string[], isAll = false): boolean {
+    if (isAll) return true;
     if (selection.includes('5')) return row.ovCostsStatus === 'approved';
     const pending = selection.includes('costs-pending');
     const waiting = selection.includes('costs-waiting');
@@ -158,7 +159,7 @@ export function computeVisitsSummary(base: VisitsSummaryRow[], sel: ProcessingSe
         trend,
         units: groupSum(selected, r => r.unitLabel || 'Sem Unidade'),
         appropriationIds: selected
-            .filter(r => matchesAppropriation(r, sel.selection))
+            .filter(r => matchesAppropriation(r, sel.selection, sel.isAll))
             .map(r => String(r.id))
             .sort((a, b) => Number(a) - Number(b)),
     };
