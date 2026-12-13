@@ -211,7 +211,7 @@ export const ContractForm: React.FC<ContractFormProps> = ({
                         options={[
                             { value: '', label: 'Selecione uma empresa' },
                             ...companies
-                                .filter(c => c.status === 'active' && c.id !== formData.providerCompanyId)
+                                .filter(c => c.status === 'active')
                                 .map(c => ({ value: c.id, label: c.name }))
                         ]}
                         required
