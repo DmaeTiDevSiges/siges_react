@@ -111,6 +111,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => { onNavigate('assets'); }}
                     />
                 )}
+                {isAdminSuper && (
+                    <SidebarItem
+                        icon="description"
+                        label="Contratos"
+                        isActive={activeTab === 'contracts'}
+                        isCollapsed={isCollapsed}
+                        onClick={() => { onNavigate('contracts'); }}
+                    />
+                )}
                 {(isAdminSuper || canSearch('materials_search')) && (
                     <SidebarItem
                         icon="trolley"
