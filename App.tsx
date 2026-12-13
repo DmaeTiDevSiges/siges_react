@@ -283,7 +283,7 @@ const AppContent: React.FC = () => {
 
 
 
-  const [activeTab, setActiveTab] = useState<'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'materials' | 'material-suppliers' | 'manuals' | 'app-notices' | 'extra-workers' | 'team-shifts'>(() => {
+  const [activeTab, setActiveTab] = useState<'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'contracts-management' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'materials' | 'material-suppliers' | 'manuals' | 'app-notices' | 'extra-workers' | 'team-shifts'>(() => {
     const saved = localStorage.getItem('app_active_tab');
     // Aba removida de Gestão (a tela foi para Ajustes > APIs externas).
     if (saved === 'dashboard-assets-available-integrations') return 'dashboard';
@@ -378,6 +378,7 @@ const AppContent: React.FC = () => {
     if (savedTab === 'dashboard-units-assets-tags') return 'dashboard-units-assets-tags';
     if (savedTab === 'dashboard-units-power-electric') return 'dashboard-units-power-electric';
     if (savedTab === 'dashboard-contracts-evaluations') return 'dashboard-contracts-evaluations';
+    if (savedTab === 'contracts-management') return 'contracts-management';
     if (savedTab === 'app-notices') return 'app-notices';
     if (savedTab === 'extra-workers') return 'extra-workers';
     return 'dashboard';
@@ -506,6 +507,8 @@ const AppContent: React.FC = () => {
   const [materialBackScreen, setMaterialBackScreen] = useState<'materials-search' | 'materials-dashboard'>('materials-search');
   const [materialDefaultTab, setMaterialDefaultTab] = useState<'almoxarifados' | 'compras'>('almoxarifados');
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
+  // Detalhe aberto pela aba Contratos da Gestão: o voltar retorna para ela.
+  const [contractOpenedFromManagement, setContractOpenedFromManagement] = useState(false);
   const [selectedAssetType, setSelectedAssetType] = useState<AssetType | null>(null);
   const [selectedAssetStatus, setSelectedAssetStatus] = useState<AssetStatus | null>(null);
   const [selectedAssetPriority, setSelectedAssetPriority] = useState<AssetPriority | null>(null);
@@ -698,6 +701,7 @@ const AppContent: React.FC = () => {
       currentScreen === 'dashboard-units-power-electric' ||
       currentScreen === 'dashboard-units-assets-tags' ||
       currentScreen ===    'dashboard-contracts-evaluations' ||
+      currentScreen === 'contracts-management' ||
       currentScreen === 'dashboard-orders-admin-calendar' ||
       currentScreen === 'materials-dashboard' ||
       currentScreen === 'services-history' ||
@@ -1580,10 +1584,12 @@ const AppContent: React.FC = () => {
       setCurrentScreen('settings');
     } else if (currentScreen === 'order-type-form' || currentScreen === 'order-type-edit') {
       setCurrentScreen('order-types');
-    } else if (currentScreen === 'contracts-management') {
-      setCurrentScreen('contracts');
     } else if (currentScreen === 'contract-details') {
-      if (selectedCompany) setCurrentScreen('company-details');
+      if (contractOpenedFromManagement) {
+        setContractOpenedFromManagement(false);
+        setCurrentScreen('contracts-management');
+        setActiveTab('contracts-management');
+      } else if (selectedCompany) setCurrentScreen('company-details');
       else {
         setCurrentScreen('contracts');
         handleMainTabChange('contracts');
@@ -2244,6 +2250,7 @@ const AppContent: React.FC = () => {
   };
 
   const handleContractSelect = (contract: Contract) => {
+    setContractOpenedFromManagement(false);
     routeContract.cancel();
     setSelectedContract(contract);
     setCurrentScreen('contract-details');
@@ -2251,7 +2258,10 @@ const AppContent: React.FC = () => {
 
   const handleContractManagementSelect = async (contractId: string) => {
     const contract = await dataService.getContractById(contractId);
-    if (contract) handleContractSelect(contract);
+    if (contract) {
+      handleContractSelect(contract);
+      setContractOpenedFromManagement(true);
+    }
   };
 
   const handleDeleteContract = async () => {
@@ -2733,7 +2743,7 @@ const AppContent: React.FC = () => {
       case 'tools':
         return <ToolsMainView companyId={currentUser?.companyId || ''} />;
       case 'contracts':
-        return <ContractsList onSelect={handleContractSelect} onAdd={handleAddClick} onManagement={() => setCurrentScreen('contracts-management')} />;
+        return <ContractsList onSelect={handleContractSelect} onAdd={handleAddClick} onManagement={() => { setCurrentScreen('contracts-management'); setActiveTab('contracts-management'); }} />;
       case 'contracts-management':
         return <ContractsManagement onSelect={handleContractManagementSelect} />;
       case 'contract-form':
@@ -3295,7 +3305,7 @@ const AppContent: React.FC = () => {
       case 'activity-form': return 'Nova Atividade';
       case 'activity-edit': return 'Editar Atividade';
       case 'contracts': return 'Contratos';
-      case 'contracts-management': return 'Gestão de Contratos';
+      case 'contracts-management': return '';
       case 'contract-form': return 'Novo Contrato';
       case 'contract-details': return 'Contrato';
       case 'contract-edit': return 'Editar Contrato';

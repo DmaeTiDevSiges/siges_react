@@ -63,6 +63,8 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   const hasUnits = canView('dashboard_units_assets_tags');
   const hasPower = canView('dashboard_units_power_electric');
   const hasEvaluations = canView('dashboard_contracts_evaluations');
+  // Gestão de Contratos: mesma permissão das avaliações de contratos (e admin super sempre vê).
+  const hasContractsManagement = isAdminSuper || hasEvaluations;
   const hasVehicle = canView('dashboard_vehicles');
   const hasGrant = canView('orders_timeline');
   const hasTeamShifts = canView('dashboard_teams_shifts');
@@ -77,6 +79,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
     currentScreen === 'dashboard-units-power-electric' ||
     currentScreen === 'dashboard-units-assets-tags' ||
     currentScreen === 'dashboard-contracts-evaluations' ||
+    currentScreen === 'contracts-management' ||
     currentScreen === 'dashboard-orders-admin-calendar' ||
     currentScreen === 'materials-dashboard' ||
     currentScreen === 'services-history' ||
@@ -214,6 +217,17 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
           >
             Transportes
             {isVehicleActive && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
+            )}
+          </button>
+        )}
+        {hasContractsManagement && (
+          <button
+            onClick={() => { setCurrentScreen('contracts-management'); setActiveTab('contracts-management'); }}
+            className={`pb-4 px-2 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${currentScreen === 'contracts-management' ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}
+          >
+            Contratos
+            {currentScreen === 'contracts-management' && (
               <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
             )}
           </button>
