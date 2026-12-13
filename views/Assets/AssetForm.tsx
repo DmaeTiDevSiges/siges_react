@@ -250,7 +250,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
             setFormData(prev => ({
                 ...prev,
                 unitAssetTagId: unitTagId,
-                tagSubLocationId: '',
+                // A localização não depende do Setor / Posição: trocar o setor não a apaga.
                 tagId: (selectedTag as any).asset_tag_id?.toString() || '',
                 tagSubId: (selectedTag as any).asset_tag_sub_id?.toString() || ''
             }));
