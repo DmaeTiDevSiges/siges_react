@@ -11,14 +11,16 @@ import { LoadMore } from '../../components/ui/LoadMore';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Avatar } from '../../components/ui/Avatar';
+import { IconButton } from '../../components/ui/IconButton';
 
 interface ContractsListProps {
     companyId?: string;
     onSelect?: (contract: Contract) => void;
     onAdd?: () => void;
+    onManagement?: () => void;
 }
 
-export const ContractsList: React.FC<ContractsListProps> = ({ companyId, onSelect, onAdd }) => {
+export const ContractsList: React.FC<ContractsListProps> = ({ companyId, onSelect, onAdd, onManagement }) => {
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('Todos');
     const { data: allContracts = [], isPending: loading } = useQuery({
@@ -61,7 +63,17 @@ export const ContractsList: React.FC<ContractsListProps> = ({ companyId, onSelec
                     icon: 'add',
                     title: 'Novo Contrato'
                 } : undefined}
-            />
+            >
+                {onManagement && (
+                    <IconButton
+                        icon="monitoring"
+                        variant="soft"
+                        size="lg"
+                        onClick={onManagement}
+                        title="Gestão de Contratos"
+                    />
+                )}
+            </PageHeader>
 
             <div className="px-4 pb-4">
                 <FilterList

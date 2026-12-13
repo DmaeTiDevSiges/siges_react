@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 const getContracts = jest.fn();
@@ -13,9 +13,9 @@ const contract = (id: string, over: Record<string, unknown> = {}) => ({
     id, code: `CT-${id}`, providerCompanyName: `Prestadora ${id}`, clientCompanyId: 'A', isAvailable: true, totalValue: 10, ...over,
 });
 
-const renderList = (companyId?: string) => render(
+const renderList = (companyId?: string, onManagement?: () => void) => render(
     <QueryClientProvider client={createQueryClient()}>
-        <ContractsList companyId={companyId} onSelect={jest.fn()} onAdd={jest.fn()} />
+        <ContractsList companyId={companyId} onSelect={jest.fn()} onAdd={jest.fn()} onManagement={onManagement} />
     </QueryClientProvider>,
 );
 
@@ -41,5 +41,21 @@ describe('ContractsList (TanStack Query)', () => {
         renderList();
         await waitFor(() => expect(screen.queryByText(/Carregando contratos/)).not.toBeInTheDocument(), { timeout: 4000 });
         expect(screen.getByText('Nenhum contrato encontrado.')).toBeInTheDocument();
+    });
+
+    it('botão "Gestão de Contratos" abre o acompanhamento quando onManagement é informado', async () => {
+        getContracts.mockResolvedValue([contract('1')]);
+        const onManagement = jest.fn();
+        renderList(undefined, onManagement);
+        await screen.findByText('Prestadora 1');
+        fireEvent.click(screen.getByTitle('Gestão de Contratos'));
+        expect(onManagement).toHaveBeenCalledTimes(1);
+    });
+
+    it('sem onManagement não mostra o botão de acompanhamento', async () => {
+        getContracts.mockResolvedValue([contract('1')]);
+        renderList();
+        await screen.findByText('Prestadora 1');
+        expect(screen.queryByTitle('Gestão de Contratos')).toBeNull();
     });
 });

@@ -121,6 +121,7 @@ export const UnitStructure = lazyWithRetry(() => import('../views/Settings/Clien
 export const ActivitiesList = lazyWithRetry(() => import('../views/Settings/Activities/ActivitiesList').then(m => ({ default: m.ActivitiesList })));
 export const ActivityForm = lazyWithRetry(() => import('../views/Settings/Activities/ActivityForm').then(m => ({ default: m.ActivityForm })));
 export const ContractsList = lazyWithRetry(() => import('../views/Contracts/ContractsList').then(m => ({ default: m.ContractsList })));
+export const ContractsManagement = lazyWithRetry(() => import('../views/Contracts/ContractsManagement').then(m => ({ default: m.ContractsManagement })));
 export const ContractForm = lazyWithRetry(() => import('../views/Contracts/ContractForm').then(m => ({ default: m.ContractForm })));
 export const ContractDetails = lazyWithRetry(() => import('../views/Contracts/ContractDetails').then(m => ({ default: m.ContractDetails })));
 export const ServicesList = lazyWithRetry(() => import('../views/Settings/Services/ServicesList').then(m => ({ default: m.ServicesList })));
