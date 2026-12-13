@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { Contract, User, ContractManager } from '../../types';
@@ -8,6 +9,7 @@ import { dataService } from '../../services/dataService';
 import { toast } from 'sonner';
 import { ContractServicesList } from './Services/ContractServicesList';
 import { ContractEvaluationsTab } from './Evaluations/ContractEvaluationsTab';
+import { ContractExecutionTab } from './ContractExecutionTab';
 import { Loading } from '../../components/ui/Loading';
 import { TabsBar } from '../../components/ui/TabsBar';
 import { AIContextualBar } from '../../components/ai/AIContextualBar';
@@ -70,7 +72,13 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
     onDelete
 }) => {
     const [showMenu, setShowMenu] = useState(false);
-    const [activeTab, setActiveTab] = useState<'gestores' | 'servicos' | 'avaliacoes' | null>(null);
+    const [activeTab, setActiveTab] = useState<'execucao' | 'gestores' | 'servicos' | 'avaliacoes' | null>(null);
+    const { data: managementRows = [], isPending: executionLoading } = useQuery({
+        queryKey: ['contracts-management'],
+        queryFn: () => dataService.getContractsManagement(),
+        enabled: activeTab === 'execucao',
+    });
+    const executionRow = managementRows.find(r => r.contractId === contract.id);
     const [managers, setManagers] = useState<ContractManager[]>([]);
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -291,14 +299,25 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
 
             {/* Action Buttons Section */}
             <div className="mt-4">
-                <TabsBar tabs={['Gestores', 'Serviços', 'Avaliações']} activeTab={
+                <TabsBar tabs={['Execução', 'Gestores', 'Serviços', 'Avaliações']} activeTab={
+                    activeTab === 'execucao' ? 'Execução' :
                     activeTab === 'gestores' ? 'Gestores' : 
                     activeTab === 'avaliacoes' ? 'Avaliações' : 'Serviços'
                 } onTabChange={(tab) => setActiveTab(
+                    tab === 'Execução' ? 'execucao' :
                     tab === 'Gestores' ? 'gestores' : 
                     tab === 'Avaliações' ? 'avaliacoes' : 'servicos'
                 )} />
             </div>
+
+            {/* Execution Tab Content */}
+            {activeTab === 'execucao' && (
+                executionRow
+                    ? <ContractExecutionTab row={executionRow} />
+                    : executionLoading
+                        ? <Loading overlay={false} />
+                        : <p className="mt-4 text-sm text-slate-500">Sem dados de execução para este contrato.</p>
+            )}
 
             {/* Services Tab Content */}
             {activeTab === 'servicos' && (
