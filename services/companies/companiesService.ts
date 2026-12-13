@@ -6,6 +6,7 @@ import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { getBrazilDateInputValue } from '../../utils/formatters';
 import { loadContractsForVisitsDashboard } from './contractsForVisitsDashboard';
 import { ContractManagementRow, mapContractManagementRow } from './contractsManagement';
+import { buildClientNameMap, buildDepartmentNameMap, departmentNameOf } from './contractDepartments';
 import { usersService } from '../users/usersService';
 import { applyTrackerPositions } from '../users/userTrackerService';
 
@@ -273,6 +274,20 @@ export const companiesService = {
         const companiesData = await companiesService.getCompanies();
         const companyMap = new Map<string, Company>(companiesData.map(c => [c.id, c]));
 
+        // Departamento não é empresa: o nome vem de cfg_departments (uma consulta, falha não derruba a lista).
+        const { data: departmentsData, error: departmentsError } = await supabase
+            .from('cfg_departments')
+            .select('id, description');
+        if (departmentsError) console.error('Error fetching departments for contracts:', departmentsError);
+        const departmentNames = buildDepartmentNameMap(departmentsError ? null : departmentsData);
+
+        // Cliente do contrato = tabela `clients` (contracts.client_id), não a empresa-cliente.
+        const { data: clientsData, error: clientsError } = await supabase
+            .from('clients')
+            .select('id, name');
+        if (clientsError) console.error('Error fetching clients for contracts:', clientsError);
+        const clientNames = buildClientNameMap(clientsError ? null : clientsData);
+
         return data.map((item: any) => {
             const providerCompany = companyMap.get(item.provider_company_id?.toString());
             const providerCode = providerCompany?.providerCompanyCode || providerCompany?.code || '';
@@ -292,6 +307,7 @@ export const companiesService = {
                 providerCompanyId: item.provider_company_id?.toString(),
                 providerDepartmentId: item.provider_department_id?.toString(),
                 clientId: item.client_id?.toString(),
+                clientName: departmentNameOf(clientNames, item.client_id),
                 description,
                 object: item.object,
                 isAvailable: item.is_available ?? true,
@@ -315,8 +331,8 @@ export const companiesService = {
                 clientCompanyName: companyMap.get(item.client_company_id?.toString())?.name || 'N/A',
                 providerCompanyName: providerCompany?.name || 'N/A',
                 providerCompanyCode: providerCode,
-                clientDepartmentName: companyMap.get(item.client_department_id?.toString())?.name,
-                providerDepartmentName: companyMap.get(item.provider_department_id?.toString())?.name,
+                clientDepartmentName: departmentNameOf(departmentNames, item.client_department_id),
+                providerDepartmentName: departmentNameOf(departmentNames, item.provider_department_id),
                 logoUrl
             };
         }) as Contract[];
@@ -367,7 +383,7 @@ export const companiesService = {
             mapContractManagementRow({
                 id: c.id,
                 code: c.code,
-                client_company_name: c.clientCompanyName,
+                client_company_name: c.clientName,
                 manager_names: managersByContract.get(c.id) ?? [],
                 is_available: c.isAvailable,
                 date_start: c.dateStart,
