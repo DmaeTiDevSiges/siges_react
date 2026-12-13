@@ -16,6 +16,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { FilterList } from '../../components/ui/FilterList';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge, StatusType } from '../../components/ui/StatusBadge';
+import { Avatar } from '../../components/ui/Avatar';
 
 interface ContractsManagementProps {
     onSelect: (contractId: string) => void;
@@ -156,9 +157,12 @@ export const ContractsManagement: React.FC<ContractsManagementProps> = ({ onSele
                                 className="flex flex-col gap-2 p-4 bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm hover:border-primary/50 transition-all cursor-pointer"
                             >
                                 <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <p className="font-bold text-slate-900 dark:text-white truncate">{r.code || 'S/N'}</p>
-                                        <p className="text-sm text-slate-500 truncate">{r.clientName || '—'}</p>
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <Avatar src={r.logoUrl ?? undefined} alt={r.clientName || r.code || ''} size="sm" shape="rounded" />
+                                        <div className="min-w-0">
+                                            <p className="font-bold text-slate-900 dark:text-white truncate">{r.code || 'S/N'}</p>
+                                            <p className="text-sm text-slate-500 truncate">{r.clientName || '—'}</p>
+                                        </div>
                                     </div>
                                     <StatusBadge status={badge.status} label={badge.label} size="sm" />
                                 </div>

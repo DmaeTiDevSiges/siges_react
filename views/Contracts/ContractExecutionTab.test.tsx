@@ -8,6 +8,7 @@ const row = (over: Partial<ContractManagementRow> = {}): ContractManagementRow =
     code: 'C-1',
     clientName: 'Cliente',
     managerNames: ['Gestor'],
+    logoUrl: null,
     isAvailable: true,
     dateStart: '2026-01-01T00:00:00',
     dateEnd: '2027-12-31T00:00:00',

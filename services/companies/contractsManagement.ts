@@ -8,6 +8,8 @@ export type ContractManagementRow = {
     code: string | null;
     clientName: string | null;
     managerNames: string[];
+    /** Logo da empresa parceira do contrato (mesmo avatar da lista de contratos). */
+    logoUrl: string | null;
     isAvailable: boolean;
     dateStart: string | null;
     dateEnd: string | null;
@@ -104,6 +106,7 @@ export const mapContractManagementRow = (raw: any): ContractManagementRow => ({
     code: raw.code ?? null,
     clientName: raw.client_company_name ?? null,
     managerNames: Array.isArray(raw.manager_names) ? raw.manager_names : [],
+    logoUrl: raw.logo_url ?? null,
     isAvailable: raw.is_available ?? true,
     dateStart: raw.date_start ?? null,
     dateEnd: raw.date_end ?? null,

@@ -18,6 +18,7 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
     code: `CT-${id}`,
     clientName: `Cliente ${id}`,
     managerNames: ['Gestor'],
+    logoUrl: null,
     isAvailable: true,
     dateStart: '2026-01-01T00:00:00',
     dateEnd: inDays(400),
@@ -96,5 +97,18 @@ describe('ContractsManagement', () => {
         expect(await screen.findByText(/Não foi possível carregar a gestão de contratos/, undefined, { timeout: 5000 })).toBeInTheDocument();
         expect(screen.queryByText('Nenhum contrato encontrado.')).toBeNull();
         expect(screen.queryByTestId('kpi-active')).toBeNull();
+    });
+
+    it('card mostra o logo da empresa; sem logo cai nas iniciais', async () => {
+        getContractsManagement.mockResolvedValue([
+            row('1', { clientName: 'DMAE Agua', logoUrl: 'https://x/logo.png' }),
+            row('2', { clientName: 'DMAE Pluvial', logoUrl: null }),
+        ]);
+        renderScreen();
+        const r1 = await screen.findByTestId('contract-row-1');
+        expect(within(r1).getByAltText('DMAE Agua')).toBeInTheDocument();
+        const r2 = screen.getByTestId('contract-row-2');
+        expect(within(r2).queryByRole('img')).toBeNull();
+        expect(within(r2).getByText('DP')).toBeInTheDocument();
     });
 });

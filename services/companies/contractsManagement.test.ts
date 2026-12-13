@@ -16,6 +16,7 @@ const row = (over: Partial<ContractManagementRow> = {}): ContractManagementRow =
     code: 'C-1',
     clientName: 'Cliente',
     managerNames: ['Gestor'],
+    logoUrl: null,
     isAvailable: true,
     dateStart: '2026-01-01T00:00:00',
     dateEnd: '2027-12-31T00:00:00',
@@ -123,6 +124,7 @@ describe('mapContractManagementRow', () => {
             code: 'C-7',
             clientName: 'ACME',
             managerNames: ['Ana'],
+            logoUrl: null,
             isAvailable: true,
             dateStart: '2026-01-01T00:00:00',
             dateEnd: null,
@@ -145,5 +147,10 @@ describe('mapContractManagementRow', () => {
         expect(mapped.isAvailable).toBe(true);
         expect(mapped.managerNames).toEqual([]);
         expect(mapped.monthly).toEqual([{ month: '2026-11', value: 10.5 }]);
+    });
+
+    test('repassa o logo da empresa em logoUrl', () => {
+        expect(mapContractManagementRow({ id: 9, logo_url: 'https://x/logo.png' }).logoUrl).toBe('https://x/logo.png');
+        expect(mapContractManagementRow({ id: 9 }).logoUrl).toBeNull();
     });
 });

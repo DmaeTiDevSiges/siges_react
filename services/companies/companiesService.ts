@@ -385,6 +385,7 @@ export const companiesService = {
                 code: c.code,
                 client_company_name: c.clientName,
                 manager_names: managersByContract.get(c.id) ?? [],
+                logo_url: c.logoUrl,
                 is_available: c.isAvailable,
                 date_start: c.dateStart,
                 date_end: c.dateEnd,
