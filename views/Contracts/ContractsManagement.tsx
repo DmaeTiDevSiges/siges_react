@@ -70,7 +70,7 @@ export const ContractsManagement: React.FC<ContractsManagementProps> = ({ onSele
     const [statusFilter, setStatusFilter] = useState('Ativos');
     const [deadlineFilter, setDeadlineFilter] = useState('Qualquer prazo');
 
-    const { data: rows = [], isPending: loading } = useQuery({
+    const { data: rows = [], isPending: loading, isError } = useQuery({
         queryKey: ['contracts-management'],
         queryFn: () => dataService.getContractsManagement(),
     });
@@ -96,6 +96,14 @@ export const ContractsManagement: React.FC<ContractsManagementProps> = ({ onSele
     }, [rows, search, statusFilter, deadlineFilter, now]);
 
     if (loading) return <div className="p-8 text-center text-slate-500">Carregando contratos...</div>;
+    if (isError) {
+        return (
+            <EmptyState
+                message="Não foi possível carregar a gestão de contratos. Tente novamente em instantes."
+                icon="error"
+            />
+        );
+    }
 
     const alertsToShow = (Object.keys(alertCounts) as ContractAlert[]).filter(a => alertCounts[a] > 0);
 

@@ -73,7 +73,7 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
 }) => {
     const [showMenu, setShowMenu] = useState(false);
     const [activeTab, setActiveTab] = useState<'execucao' | 'gestores' | 'servicos' | 'avaliacoes' | null>(null);
-    const { data: managementRows = [], isPending: executionLoading } = useQuery({
+    const { data: managementRows = [], isPending: executionLoading, isError: executionError } = useQuery({
         queryKey: ['contracts-management'],
         queryFn: () => dataService.getContractsManagement(),
         enabled: activeTab === 'execucao',
@@ -316,7 +316,7 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
                     ? <ContractExecutionTab row={executionRow} />
                     : executionLoading
                         ? <Loading overlay={false} />
-                        : <p className="mt-4 text-sm text-slate-500">Sem dados de execução para este contrato.</p>
+                        : <p className="mt-4 text-sm text-slate-500">{executionError ? 'Não foi possível carregar a execução do contrato.' : 'Sem dados de execução para este contrato.'}</p>
             )}
 
             {/* Services Tab Content */}

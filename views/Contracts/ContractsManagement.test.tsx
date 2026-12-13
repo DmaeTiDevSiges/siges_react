@@ -89,4 +89,12 @@ describe('ContractsManagement', () => {
         renderScreen();
         expect(await screen.findByText('Nenhum contrato encontrado.')).toBeInTheDocument();
     });
+
+    it('erro na consulta mostra mensagem de erro, não lista vazia nem KPIs zerados', async () => {
+        getContractsManagement.mockRejectedValue(new Error('relation "v_contracts_management" does not exist'));
+        renderScreen();
+        expect(await screen.findByText(/Não foi possível carregar a gestão de contratos/, undefined, { timeout: 5000 })).toBeInTheDocument();
+        expect(screen.queryByText('Nenhum contrato encontrado.')).toBeNull();
+        expect(screen.queryByTestId('kpi-active')).toBeNull();
+    });
 });
