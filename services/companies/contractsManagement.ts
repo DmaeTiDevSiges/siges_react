@@ -20,7 +20,7 @@ export type ContractManagementRow = {
 };
 
 export type DeadlineStatus = 'sem-prazo' | 'vencido' | 'ate-30' | 'ate-60' | 'ate-90' | 'ok';
-export type ContractAlert = 'vencendo' | 'saldo-baixo' | 'sem-gestor' | 'estourado';
+export type ContractAlert = 'vencendo' | 'saldo-baixo' | 'sem-gestor' | 'estourado' | 'sem-valor';
 
 /** Saldo restante abaixo desta fração do contratado gera alerta. */
 export const LOW_BALANCE_RATIO = 0.2;
@@ -37,8 +37,12 @@ const brazilToday = (now: Date): number => {
 /** Timestamp do banco sem offset já é horário de São Paulo: o dia civil são os 10 primeiros caracteres. */
 const civilDay = (value: string): number => Date.parse(`${value.slice(0, 10)}T00:00:00Z`);
 
+/** Contrato com valor contratado cadastrado (nulo ou 0 = sem valor). */
+export const hasValue = (row: ContractManagementRow): boolean => !!row.totalValue && row.totalValue > 0;
+
+/** Saldo só existe para contrato com valor: sem valor não há contra o que subtrair. */
 export const getBalance = (row: ContractManagementRow): number | null =>
-    row.totalValue == null ? null : row.totalValue - row.executedValue;
+    hasValue(row) ? (row.totalValue as number) - row.executedValue : null;
 
 export const getExecutedRatio = (row: ContractManagementRow): number | null =>
     !row.totalValue ? null : row.executedValue / row.totalValue;
@@ -61,6 +65,7 @@ export const getAlerts = (row: ContractManagementRow, now: Date): ContractAlert[
     if (deadline === 'ate-30' || deadline === 'ate-60' || deadline === 'ate-90') alerts.push('vencendo');
 
     const balance = getBalance(row);
+    if (!hasValue(row) && row.executedValue > 0) alerts.push('sem-valor');
     if (row.totalValue && balance != null) {
         if (balance < 0) alerts.push('estourado');
         else if (balance / row.totalValue < LOW_BALANCE_RATIO) alerts.push('saldo-baixo');
@@ -71,8 +76,12 @@ export const getAlerts = (row: ContractManagementRow, now: Date): ContractAlert[
 
 export const summarize = (rows: ContractManagementRow[], now: Date) => {
     const active = rows.filter(r => r.isAvailable);
-    const totalValue = active.reduce((sum, r) => sum + (r.totalValue ?? 0), 0);
+    const valued = active.filter(hasValue);
+    const noValue = active.filter(r => !hasValue(r));
+    const totalValue = valued.reduce((sum, r) => sum + (r.totalValue as number), 0);
     const executedValue = active.reduce((sum, r) => sum + r.executedValue, 0);
+    // O saldo só desconta o executado dos contratos que têm valor contratado.
+    const executedWithValue = valued.reduce((sum, r) => sum + r.executedValue, 0);
     const statuses = active.map(r => getDeadlineStatus(r, now));
     const in30 = statuses.filter(s => s === 'ate-30').length;
     const in60 = in30 + statuses.filter(s => s === 'ate-60').length;
@@ -81,7 +90,9 @@ export const summarize = (rows: ContractManagementRow[], now: Date) => {
         activeCount: active.length,
         totalValue,
         executedValue,
-        balance: totalValue - executedValue,
+        balance: totalValue - executedWithValue,
+        noValueCount: noValue.length,
+        noValueExecuted: noValue.reduce((sum, r) => sum + r.executedValue, 0),
         expiring30: in30,
         expiring60: in60,
         expiring90: in90,

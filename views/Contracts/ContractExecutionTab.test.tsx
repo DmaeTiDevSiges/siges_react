@@ -23,6 +23,7 @@ describe('ContractExecutionTab', () => {
     it('mostra contratado, executado, saldo e percentual', () => {
         render(<ContractExecutionTab row={row()} />);
         expect(screen.getByTestId('exec-total')).toHaveTextContent('1.000,00');
+        expect(screen.getByText('Aprovado')).toBeInTheDocument();
         expect(screen.getByTestId('exec-executed')).toHaveTextContent('400,00');
         expect(screen.getByTestId('exec-balance')).toHaveTextContent('600,00');
         expect(screen.getByTestId('exec-ratio')).toHaveTextContent('40%');

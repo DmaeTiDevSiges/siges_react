@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 const getContractsManagement = jest.fn();
@@ -47,6 +48,8 @@ describe('ContractsManagement', () => {
         await screen.findByTestId('contract-row-1');
         expect(screen.getByTestId('kpi-active')).toHaveTextContent('2');
         expect(screen.getByTestId('kpi-total')).toHaveTextContent('2.000,00');
+        expect(screen.getByTestId('kpi-executed').previousElementSibling).toHaveTextContent('Aprovado');
+        expect(screen.queryByText('Executado')).toBeNull();
         expect(screen.getByTestId('kpi-executed')).toHaveTextContent('600,00');
         expect(screen.getByTestId('kpi-balance')).toHaveTextContent('1.400,00');
     });
@@ -62,12 +65,34 @@ describe('ContractsManagement', () => {
         expect(within(r2).getAllByText('—').length).toBeGreaterThan(0);
     });
 
-    it('filtro "Até 30 dias" mantém só o contrato que vence nesse prazo', async () => {
+    it('filtro de prazo: chip PRAZO abre a seleção e "Até 30 dias" mantém só o contrato que vence nesse prazo', async () => {
         getContractsManagement.mockResolvedValue([row('1'), row('2', { dateEnd: inDays(10) })]);
         renderScreen();
         await screen.findByTestId('contract-row-1');
-        fireEvent.click(screen.getByRole('button', { name: 'Até 30 dias' }));
+        await userEvent.click(screen.getByText('PRAZO'));
+        await userEvent.click(within(await screen.findByRole('dialog')).getByText('Até 30 dias'));
         expect(screen.queryByTestId('contract-row-1')).toBeNull();
+        expect(screen.getByTestId('contract-row-2')).toBeInTheDocument();
+    });
+
+    it('filtros ficam no cabeçalho, no estilo padrão (chips), sem os botões de pílula antigos', async () => {
+        getContractsManagement.mockResolvedValue([row('1')]);
+        renderScreen();
+        await screen.findByTestId('contract-row-1');
+        const filters = screen.getByTestId('contracts-filters');
+        expect(within(filters).getByText('SITUAÇÃO')).toBeInTheDocument();
+        expect(within(filters).getByText('PRAZO')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Qualquer prazo' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Vencidos' })).toBeNull();
+    });
+
+    it('filtro de situação: padrão é Ativos; escolher Todos mostra também os inativos', async () => {
+        getContractsManagement.mockResolvedValue([row('1'), row('2', { isAvailable: false })]);
+        renderScreen();
+        await screen.findByTestId('contract-row-1');
+        expect(screen.queryByTestId('contract-row-2')).toBeNull();
+        await userEvent.click(screen.getByText('SITUAÇÃO'));
+        await userEvent.click(within(await screen.findByRole('dialog')).getByText('Todos'));
         expect(screen.getByTestId('contract-row-2')).toBeInTheDocument();
     });
 
@@ -110,5 +135,57 @@ describe('ContractsManagement', () => {
         const r2 = screen.getByTestId('contract-row-2');
         expect(within(r2).queryByRole('img')).toBeNull();
         expect(within(r2).getByText('DP')).toBeInTheDocument();
+    });
+
+    it('saldo ignora contratos sem valor e o painel avisa quanto foi executado neles', async () => {
+        getContractsManagement.mockResolvedValue([
+            row('1', { totalValue: 1000, executedValue: 400 }),
+            row('2', { totalValue: null, executedValue: 250 }),
+        ]);
+        renderScreen();
+        await screen.findByTestId('contract-row-1');
+        expect(screen.getByTestId('kpi-executed')).toHaveTextContent('650,00');
+        expect(screen.getByTestId('kpi-balance')).toHaveTextContent('600,00');
+        expect(screen.getByTestId('no-value-note')).toHaveTextContent(/1 contrato sem valor/i);
+        expect(screen.getByTestId('no-value-note')).toHaveTextContent('250,00');
+        expect(screen.getByTestId('no-value-note')).toHaveTextContent(/aprovados/i);
+    });
+
+    it('sem contratos sem valor o aviso não aparece', async () => {
+        getContractsManagement.mockResolvedValue([row('1')]);
+        renderScreen();
+        await screen.findByTestId('contract-row-1');
+        expect(screen.queryByTestId('no-value-note')).toBeNull();
+    });
+
+    it('card informa o valor executado, inclusive em contrato sem valor contratado', async () => {
+        getContractsManagement.mockResolvedValue([
+            row('1', { totalValue: 1000, executedValue: 400 }),
+            row('2', { totalValue: null, executedValue: 250 }),
+            row('3', { totalValue: 500, executedValue: 0 }),
+        ]);
+        renderScreen();
+        const r1 = await screen.findByTestId('contract-row-1');
+        expect(within(r1).getByTestId('row-executed')).toHaveTextContent(/Aprovado.*400,00/);
+        expect(within(screen.getByTestId('contract-row-2')).getByTestId('row-executed')).toHaveTextContent(/Aprovado.*250,00/);
+        expect(within(screen.getByTestId('contract-row-3')).getByTestId('row-executed')).toHaveTextContent(/Aprovado.*0,00/);
+    });
+
+    it('não tem campo de pesquisa', async () => {
+        getContractsManagement.mockResolvedValue([row('1')]);
+        renderScreen();
+        await screen.findByTestId('contract-row-1');
+        expect(screen.queryByPlaceholderText(/Contrato ou cliente/)).toBeNull();
+        expect(screen.queryByRole('textbox')).toBeNull();
+    });
+
+    it('card no estilo dos cards de Gestão Visitas: chips financeiros Contratado, Aprovado e Saldo', async () => {
+        getContractsManagement.mockResolvedValue([row('1', { totalValue: 1000, executedValue: 400 })]);
+        renderScreen();
+        const r1 = await screen.findByTestId('contract-row-1');
+        expect(within(r1).getByTestId('row-contracted')).toHaveTextContent(/Contratado.*1\.000,00/);
+        expect(within(r1).getByTestId('row-executed')).toHaveTextContent(/Aprovado.*400,00/);
+        expect(within(r1).getByTestId('row-balance')).toHaveTextContent(/Saldo.*600,00/);
+        expect((r1.firstElementChild as HTMLElement).className).toMatch(/rounded-\[24px\]/);
     });
 });

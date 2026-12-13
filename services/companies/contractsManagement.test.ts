@@ -88,7 +88,7 @@ describe('contractsManagement', () => {
         expect(getAlerts(row({ managerNames: [] }), NOW)).toContain('sem-gestor');
     });
 
-    test('summarize soma apenas contratos disponíveis', () => {
+    test('summarize soma apenas contratos disponíveis; o saldo só considera contratos com valor', () => {
         const s = summarize(
             [
                 row({ totalValue: 100, executedValue: 40 }),
@@ -100,7 +100,40 @@ describe('contractsManagement', () => {
         expect(s.activeCount).toBe(2);
         expect(s.totalValue).toBe(100);
         expect(s.executedValue).toBe(50);
-        expect(s.balance).toBe(50);
+        expect(s.balance).toBe(60);
+    });
+
+    test('summarize separa os contratos sem valor (nulo ou 0) e o executado deles', () => {
+        const s = summarize(
+            [
+                row({ totalValue: 1000, executedValue: 400 }),
+                row({ contractId: '2', totalValue: null, executedValue: 250 }),
+                row({ contractId: '3', totalValue: 0, executedValue: 100 }),
+                row({ contractId: '4', totalValue: 0, executedValue: 0 }),
+            ],
+            NOW,
+        );
+        expect(s.executedValue).toBe(750);
+        expect(s.balance).toBe(600);
+        expect(s.noValueCount).toBe(3);
+        expect(s.noValueExecuted).toBe(350);
+    });
+
+    test('getBalance devolve null com totalValue 0 (sem valor cadastrado)', () => {
+        expect(getBalance(row({ totalValue: 0, executedValue: 500 }))).toBeNull();
+    });
+
+    test('execução sem valor contratado (nulo ou 0) gera alerta sem-valor, sem estourado nem saldo-baixo', () => {
+        for (const totalValue of [0, null]) {
+            const alerts = getAlerts(row({ totalValue, executedValue: 500 }), NOW);
+            expect(alerts).toContain('sem-valor');
+            expect(alerts).not.toContain('estourado');
+            expect(alerts).not.toContain('saldo-baixo');
+        }
+    });
+
+    test('sem valor e sem execução não gera alerta sem-valor', () => {
+        expect(getAlerts(row({ totalValue: 0, executedValue: 0 }), NOW)).not.toContain('sem-valor');
     });
 });
 

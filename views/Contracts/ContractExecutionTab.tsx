@@ -27,7 +27,7 @@ export const ContractExecutionTab: React.FC<ContractExecutionTabProps> = ({ row 
         <div className="flex flex-col gap-4 mt-4">
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 <Stat testId="exec-total" label="Contratado" value={row.totalValue == null ? '—' : formatCurrency(row.totalValue)} />
-                <Stat testId="exec-executed" label="Executado" value={formatCurrency(row.executedValue)} />
+                <Stat testId="exec-executed" label="Aprovado" value={formatCurrency(row.executedValue)} />
                 <Stat testId="exec-balance" label="Saldo" value={balance == null ? '—' : formatCurrency(balance)} />
                 <Stat testId="exec-ratio" label="% executado" value={ratio == null ? '—' : `${Math.round(ratio * 100)}%`} />
                 <Stat testId="exec-visits" label="Visitas" value={String(row.visitsCount)} />
