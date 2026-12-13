@@ -1,10 +1,11 @@
 -- ==============================================================================
 -- Migration: 20261248_v_contracts_management.sql
 -- Gestão de Contratos (acompanhamento): executado por contrato.
--- REGRA DE "EXECUTADO": soma de ov_total_value de TODAS as visitas não excluídas
--- do contrato (v_orders_visits já filtra is_deleted = false), a mesma base do card
--- "Todos" do dashboard de visitas (20261247). Para contar só as aprovadas, acrescente
--- o filtro de ov_processing_id no ponto marcado "FILTRO DE STATUS" abaixo.
+-- REGRA DE "EXECUTADO": soma de ov_total_value das visitas APROVADAS do contrato
+-- (ov_processing_id = 5; as arquivadas continuam em 5 com ov_is_filed = true, pois
+-- arquivar exige aprovar antes). Visitas excluídas ficam de fora porque
+-- v_orders_visits já filtra is_deleted = false. Canceladas, reprovadas, em andamento
+-- ou em análise não contam.
 -- Mês de referência: ov_started_at (ou data da solicitação), timestamp sem offset =
 -- horário de São Paulo, então não há conversão de fuso.
 -- Aplicar manualmente no SQL Editor. Idempotente.
@@ -20,7 +21,7 @@ WITH visits AS (
            COALESCE(o.ov_started_at, o.o_requested_at)  AS ref_date
       FROM public.v_orders_visits o
      WHERE o.o_contract_id IS NOT NULL
-       -- FILTRO DE STATUS: (nenhum — todas as visitas não excluídas)
+       AND o.ov_processing_id = 5  -- aprovadas (inclui as arquivadas)
 ),
 by_month AS (
     SELECT contract_id,
@@ -54,6 +55,6 @@ SELECT t.contract_id,
 
 GRANT SELECT ON public.v_contracts_management TO authenticated;
 
-COMMENT ON VIEW public.v_contracts_management IS 'Gestão de Contratos: valor executado (soma do total das visitas não excluídas), contagem, última visita e série mensal por contrato.';
+COMMENT ON VIEW public.v_contracts_management IS 'Gestão de Contratos: valor executado (soma do total das visitas aprovadas), contagem, última visita e série mensal por contrato.';
 
 COMMIT;
