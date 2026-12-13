@@ -5,6 +5,7 @@ import { PDFButton } from '../ui/PDFButton';
 import { FileUtils } from '../../utils/FileUtils';
 import { AssetsListDocument, AssetListRow } from './AssetsListDocument';
 import { dataService } from '../../services/dataService';
+import { serverData } from '../../services/offline/serverData';
 import { sortAssetsBySectorPosition } from '../../utils/assetReportSort';
 import { getLogoBase64 } from '../../utils/PdfImageUtils';
 
@@ -35,7 +36,8 @@ export const AssetsListPDFButton: React.FC<AssetsListPDFButtonProps> = ({
         const toastId = toast.loading('Gerando PDF de Ativos...');
 
         try {
-            const assetsRaw = await dataService.getAssets('all', '', unitId);
+            // Relatório lê o servidor: o catálogo de campo é cópia antiga (descrições velhas, ativos que saíram, sem localização).
+            const assetsRaw = await serverData(dataService).getAssets('all', '', unitId);
             const assets = assetTagId
                 ? assetsRaw.filter(asset => String(asset.tagId || '') === String(assetTagId))
                 : assetsRaw;
@@ -56,6 +58,7 @@ export const AssetsListPDFButton: React.FC<AssetsListPDFButtonProps> = ({
                 unitDescriptionFull: a.unitDescriptionFull || unitName,
                 tagName: a.tagName,
                 tagSubName: a.tagSubName || '',
+                tagSubLocationCode: a.tagSubLocationCode || '',
                 code: a.code,
                 description: a.description,
                 statusDescription: a.statusDescription || a.statusCode || '',

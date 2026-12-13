@@ -40,6 +40,7 @@ export const AssetsSearchPDFButton: React.FC<AssetsSearchPDFButtonProps> = ({
                 unitDescriptionFull: a.unitDescriptionFull || a.unitDescription || '',
                 tagName: a.tagName || a.assetTagDescription || '',
                 tagSubName: a.tagSubName || '',
+                tagSubLocationCode: a.tagSubLocationCode || '',
                 code: a.code,
                 description: a.description,
                 statusDescription: a.statusDescription || a.statusCode || a.statusId || '',

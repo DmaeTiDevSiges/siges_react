@@ -94,6 +94,7 @@ export interface AssetListRow {
     unitDescriptionFull?: string;
     tagName?: string;
     tagSubName?: string;
+    tagSubLocationCode?: string;
     typeDescription?: string;
     code?: string;
     description?: string;
@@ -120,11 +121,12 @@ const fmtDate = (val?: string) => {
 
 // Column widths — must sum to 100%
 const COL = {
-    unidade: '14%',
-    setor: '14%',
+    unidade: '12%',
+    setor: '12%',
     posicao: '14%',
+    localizacao: '8%',
     codigo: '6%',
-    descricao: '22%',
+    descricao: '18%',
     situacao: '10%',
     data: '10%',
     tipo: '10%',
@@ -161,6 +163,7 @@ export const AssetsListDocument = ({ assets, generatedAt, logoBase64 }: { assets
                         <Text style={[styles.th, { width: COL.unidade }]}>UNIDADES</Text>
                         <Text style={[styles.th, { width: COL.setor }]}>SETORES</Text>
                         <Text style={[styles.th, { width: COL.posicao }]}>POSIÇÕES</Text>
+                        <Text style={[styles.th, { width: COL.localizacao }]}>LOCALIZAÇÕES</Text>
                         <Text style={[styles.th, { width: COL.codigo }]}>CÓDIGOS</Text>
                         <Text style={[styles.th, { width: COL.descricao }]}>DESCRIÇÕES</Text>
                         <Text style={[styles.th, { width: COL.situacao }]}>SITUAÇÕES</Text>
@@ -178,6 +181,7 @@ export const AssetsListDocument = ({ assets, generatedAt, logoBase64 }: { assets
                             <Text style={[styles.td, { width: COL.unidade }]}>{fmt(a.unitDescriptionFull)}</Text>
                             <Text style={[styles.td, { width: COL.setor }]}>{fmt(a.tagName)}</Text>
                             <Text style={[styles.td, { width: COL.posicao }]}>{fmt(a.tagSubName)}</Text>
+                            <Text style={[styles.td, { width: COL.localizacao }]}>{fmt(a.tagSubLocationCode)}</Text>
                             <Text style={[styles.td, { width: COL.codigo }]}>{fmt(a.code)}</Text>
                             <Text style={[styles.td, { width: COL.descricao }]}>{fmt(a.description)}</Text>
                             <Text style={[styles.td, { width: COL.situacao }]}>{fmt(a.statusDescription)}</Text>
