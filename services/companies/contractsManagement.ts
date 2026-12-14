@@ -40,9 +40,13 @@ const civilDay = (value: string): number => Date.parse(`${value.slice(0, 10)}T00
 /** Contrato com valor contratado cadastrado (nulo ou 0 = sem valor). */
 export const hasValue = (row: ContractManagementRow): boolean => !!row.totalValue && row.totalValue > 0;
 
-/** Saldo só existe para contrato com valor: sem valor não há contra o que subtrair. */
-export const getBalance = (row: ContractManagementRow): number | null =>
-    hasValue(row) ? (row.totalValue as number) - row.executedValue : null;
+/**
+ * Saldo do contrato: contratado (nulo = 0) menos aprovado. Sem valor contratado fica negativo,
+ * o que mostra o aprovado sem cobertura. O saldo TOTAL do painel (`summarize`) é outra conta e
+ * continua ignorando contratos sem valor.
+ */
+export const getBalance = (row: ContractManagementRow): number =>
+    (row.totalValue ?? 0) - row.executedValue;
 
 export const getExecutedRatio = (row: ContractManagementRow): number | null =>
     !row.totalValue ? null : row.executedValue / row.totalValue;

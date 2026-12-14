@@ -163,14 +163,17 @@ export const ContractsManagement: React.FC<ContractsManagementProps> = ({ onSele
                 </div>
             </PageHeader>
 
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-4 pt-3">
+                <Kpi testId="kpi-exp30" label="Vencendo em 30 dias" value={String(summary.expiring30)} onClick={() => toggleDeadline('Até 30 dias')} active={deadlineFilter === 'Até 30 dias'} />
+                <Kpi testId="kpi-exp60" label="Vencendo em 60 dias" value={String(summary.expiring60)} onClick={() => toggleDeadline('Até 60 dias')} active={deadlineFilter === 'Até 60 dias'} />
+                <Kpi testId="kpi-exp90" label="Vencendo em 90 dias" value={String(summary.expiring90)} onClick={() => toggleDeadline('Até 90 dias')} active={deadlineFilter === 'Até 90 dias'} />
+            </div>
+
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-4 pt-3 pb-3">
                 <Kpi testId="kpi-active" label="Contratos ativos" value={String(summary.activeCount)} />
                 <Kpi testId="kpi-total" label="Contratado" value={formatCurrency(summary.totalValue)} />
                 <Kpi testId="kpi-executed" label="Aprovado" value={formatCurrency(summary.executedValue)} />
                 <Kpi testId="kpi-balance" label="Saldo" value={formatCurrency(summary.balance)} />
-                <Kpi testId="kpi-exp30" label="Vencendo em 30 dias" value={String(summary.expiring30)} onClick={() => toggleDeadline('Até 30 dias')} active={deadlineFilter === 'Até 30 dias'} />
-                <Kpi testId="kpi-exp60" label="Vencendo em 60 dias" value={String(summary.expiring60)} onClick={() => toggleDeadline('Até 60 dias')} active={deadlineFilter === 'Até 60 dias'} />
-                <Kpi testId="kpi-exp90" label="Vencendo em 90 dias" value={String(summary.expiring90)} onClick={() => toggleDeadline('Até 90 dias')} active={deadlineFilter === 'Até 90 dias'} />
             </div>
 
             {summary.noValueCount > 0 && summary.noValueExecuted > 0 && (

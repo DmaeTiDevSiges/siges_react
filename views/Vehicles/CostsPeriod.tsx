@@ -24,6 +24,8 @@ import { toast } from 'sonner';
 import { VehiclesCostsPDFButton } from '../../components/reports/VehiclesCostsPDFButton';
 import type { VehicleCostRow } from '../../components/reports/VehiclesCostsDocument';
 import { VehicleRentalSectionPDFButton } from '../../components/reports/VehicleRentalSectionPDFButton';
+import { UtilizationMismatchAlert } from '../../components/vehicles/UtilizationMismatchAlert';
+import { getUtilizationMismatch } from '../../components/vehicles/utilizationMismatch';
 
 interface CostsPeriodProps {
     onNavigate?: (screen: string) => void;
@@ -1266,6 +1268,16 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                                 disabled={utilizationLoading}
                                             />
                                         </div>
+                                        {!utilizationLoading && (() => {
+                                            const mismatch = getUtilizationMismatch(utilizationRows, row.totalKm);
+                                            return mismatch ? (
+                                                <UtilizationMismatchAlert
+                                                    listedKm={mismatch.listedKm}
+                                                    apportionedKm={mismatch.apportionedKm}
+                                                    perKm={appropriatePerKm}
+                                                />
+                                            ) : null;
+                                        })()}
                                         {utilizationLoading ? (
                                             <div className="p-4"><Loading /></div>
                                         ) : utilizationRows.length === 0 ? (

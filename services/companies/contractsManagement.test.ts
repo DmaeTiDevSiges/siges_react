@@ -46,8 +46,10 @@ describe('contractsManagement', () => {
         expect(alerts).not.toContain('saldo-baixo');
     });
 
-    test('getBalance devolve null sem totalValue', () => {
-        expect(getBalance(row({ totalValue: null }))).toBeNull();
+    test('getBalance sem valor contratado é 0 menos o aprovado (nulo ou 0)', () => {
+        expect(getBalance(row({ totalValue: null, executedValue: 50 }))).toBe(-50);
+        expect(getBalance(row({ totalValue: 0, executedValue: 500 }))).toBe(-500);
+        expect(getBalance(row({ totalValue: 0, executedValue: 0 }))).toBe(0);
     });
 
     test('sem dateEnd: sem-prazo e sem alerta vencendo', () => {
@@ -117,10 +119,6 @@ describe('contractsManagement', () => {
         expect(s.balance).toBe(600);
         expect(s.noValueCount).toBe(3);
         expect(s.noValueExecuted).toBe(350);
-    });
-
-    test('getBalance devolve null com totalValue 0 (sem valor cadastrado)', () => {
-        expect(getBalance(row({ totalValue: 0, executedValue: 500 }))).toBeNull();
     });
 
     test('execução sem valor contratado (nulo ou 0) gera alerta sem-valor, sem estourado nem saldo-baixo', () => {

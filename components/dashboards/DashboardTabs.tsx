@@ -79,7 +79,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
     currentScreen === 'dashboard-units-power-electric' ||
     currentScreen === 'dashboard-units-assets-tags' ||
     currentScreen === 'dashboard-contracts-evaluations' ||
-    currentScreen === 'contracts-management' ||
+    currentScreen === 'contracts-dashboard' ||
     currentScreen === 'dashboard-orders-admin-calendar' ||
     currentScreen === 'materials-dashboard' ||
     currentScreen === 'services-history' ||
@@ -223,11 +223,11 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         )}
         {hasContractsManagement && (
           <button
-            onClick={() => { setCurrentScreen('contracts-management'); setActiveTab('contracts-management'); }}
-            className={`pb-4 px-2 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${currentScreen === 'contracts-management' ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}
+            onClick={() => { setCurrentScreen('contracts-dashboard'); setActiveTab('contracts-dashboard'); }}
+            className={`pb-4 px-2 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${currentScreen === 'contracts-dashboard' ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}
           >
             Contratos
-            {currentScreen === 'contracts-management' && (
+            {currentScreen === 'contracts-dashboard' && (
               <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
             )}
           </button>

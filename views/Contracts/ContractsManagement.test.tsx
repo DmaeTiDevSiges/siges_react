@@ -244,4 +244,29 @@ describe('ContractsManagement', () => {
             expect(screen.getByTestId('contract-row-d10')).toBeInTheDocument();
         });
     });
+
+    it('contrato sem valor contratado mostra o saldo (0 menos o aprovado), não traço', async () => {
+        getContractsManagement.mockResolvedValue([
+            row('2', { totalValue: null, executedValue: 250 }),
+            row('3', { totalValue: 0, executedValue: 0 }),
+        ]);
+        renderScreen();
+        const r2 = await screen.findByTestId('contract-row-2');
+        expect(within(r2).getByTestId('row-balance')).toHaveTextContent(/Saldo.*250,00/);
+        expect(within(r2).getByTestId('row-balance')).not.toHaveTextContent('—');
+        expect(within(screen.getByTestId('contract-row-3')).getByTestId('row-balance')).toHaveTextContent(/Saldo.*0,00/);
+        // o saldo total do painel continua fora dessa conta
+        expect(screen.getByTestId('kpi-balance')).toHaveTextContent('0,00');
+    });
+
+    it('a linha dos vencimentos vem antes da linha de contratos, contratado, aprovado e saldo', async () => {
+        getContractsManagement.mockResolvedValue([row('1')]);
+        renderScreen();
+        await screen.findByTestId('contract-row-1');
+        const order = ['kpi-exp30', 'kpi-exp60', 'kpi-exp90', 'kpi-active', 'kpi-total', 'kpi-executed', 'kpi-balance']
+            .map(id => screen.getByTestId(id));
+        for (let i = 0; i < order.length - 1; i += 1) {
+            expect(order[i].compareDocumentPosition(order[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        }
+    });
 });

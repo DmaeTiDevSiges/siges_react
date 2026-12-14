@@ -32,8 +32,8 @@ describe('DashboardTabs: aba Contratos', () => {
         mockAllowed = ['dashboard_contracts_evaluations'];
         const { setCurrentScreen, setActiveTab } = renderTabs();
         fireEvent.click(screen.getByRole('button', { name: 'Contratos' }));
-        expect(setCurrentScreen).toHaveBeenCalledWith('contracts-management');
-        expect(setActiveTab).toHaveBeenCalledWith('contracts-management');
+        expect(setCurrentScreen).toHaveBeenCalledWith('contracts-dashboard');
+        expect(setActiveTab).toHaveBeenCalledWith('contracts-dashboard');
     });
 
     it('admin super vê a aba mesmo sem a permissão', () => {
@@ -48,7 +48,7 @@ describe('DashboardTabs: aba Contratos', () => {
 
     it('na tela de gestão de contratos a barra de abas continua visível, com Contratos ativa', () => {
         mockAllowed = ['dashboard_contracts_evaluations'];
-        renderTabs({ currentScreen: 'contracts-management' });
+        renderTabs({ currentScreen: 'contracts-dashboard' });
         expect(screen.getByRole('button', { name: 'Contratos' })).toHaveClass('text-primary');
     });
 });

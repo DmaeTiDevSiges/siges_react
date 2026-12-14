@@ -113,7 +113,7 @@ import { GamificationBadge } from './components/ui/GamificationBadge';
 import { GamificationHistoryModal } from './components/ui/GamificationHistoryModal';
 
 
-type Screen = 'ss-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contracts-management' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-details' | 'activities'
+type Screen = 'ss-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contracts-dashboard' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-details' | 'activities'
   | 'asset-loan-checklist-types' | 'asset-loan-checklist-type-form' | 'asset-loan-checklist-type-edit'
   | 'loans-checklists' | 'loans-checklist-form' | 'loans-checklist-edit'
   | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'material-suppliers' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-locations' | 'asset-tag-sub-location-form' | 'asset-tag-sub-location-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'company-jobs' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
@@ -283,7 +283,7 @@ const AppContent: React.FC = () => {
 
 
 
-  const [activeTab, setActiveTab] = useState<'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'contracts-management' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'materials' | 'material-suppliers' | 'manuals' | 'app-notices' | 'extra-workers' | 'team-shifts'>(() => {
+  const [activeTab, setActiveTab] = useState<'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'contracts-dashboard' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'materials' | 'material-suppliers' | 'manuals' | 'app-notices' | 'extra-workers' | 'team-shifts'>(() => {
     const saved = localStorage.getItem('app_active_tab');
     // Aba removida de Gestão (a tela foi para Ajustes > APIs externas).
     if (saved === 'dashboard-assets-available-integrations') return 'dashboard';
@@ -378,7 +378,7 @@ const AppContent: React.FC = () => {
     if (savedTab === 'dashboard-units-assets-tags') return 'dashboard-units-assets-tags';
     if (savedTab === 'dashboard-units-power-electric') return 'dashboard-units-power-electric';
     if (savedTab === 'dashboard-contracts-evaluations') return 'dashboard-contracts-evaluations';
-    if (savedTab === 'contracts-management') return 'contracts-management';
+    if (savedTab === 'contracts-dashboard') return 'contracts-dashboard';
     if (savedTab === 'app-notices') return 'app-notices';
     if (savedTab === 'extra-workers') return 'extra-workers';
     return 'dashboard';
@@ -701,7 +701,7 @@ const AppContent: React.FC = () => {
       currentScreen === 'dashboard-units-power-electric' ||
       currentScreen === 'dashboard-units-assets-tags' ||
       currentScreen ===    'dashboard-contracts-evaluations' ||
-      currentScreen === 'contracts-management' ||
+      currentScreen === 'contracts-dashboard' ||
       currentScreen === 'dashboard-orders-admin-calendar' ||
       currentScreen === 'materials-dashboard' ||
       currentScreen === 'services-history' ||
@@ -1587,8 +1587,8 @@ const AppContent: React.FC = () => {
     } else if (currentScreen === 'contract-details') {
       if (contractOpenedFromManagement) {
         setContractOpenedFromManagement(false);
-        setCurrentScreen('contracts-management');
-        setActiveTab('contracts-management');
+        setCurrentScreen('contracts-dashboard');
+        setActiveTab('contracts-dashboard');
       } else if (selectedCompany) setCurrentScreen('company-details');
       else {
         setCurrentScreen('contracts');
@@ -2743,8 +2743,8 @@ const AppContent: React.FC = () => {
       case 'tools':
         return <ToolsMainView companyId={currentUser?.companyId || ''} />;
       case 'contracts':
-        return <ContractsList onSelect={handleContractSelect} onAdd={handleAddClick} onManagement={() => { setCurrentScreen('contracts-management'); setActiveTab('contracts-management'); }} />;
-      case 'contracts-management':
+        return <ContractsList onSelect={handleContractSelect} onAdd={handleAddClick} onManagement={() => { setCurrentScreen('contracts-dashboard'); setActiveTab('contracts-dashboard'); }} />;
+      case 'contracts-dashboard':
         return <ContractsManagement onSelect={handleContractManagementSelect} />;
       case 'contract-form':
         return (
@@ -3305,7 +3305,7 @@ const AppContent: React.FC = () => {
       case 'activity-form': return 'Nova Atividade';
       case 'activity-edit': return 'Editar Atividade';
       case 'contracts': return 'Contratos';
-      case 'contracts-management': return '';
+      case 'contracts-dashboard': return '';
       case 'contract-form': return 'Novo Contrato';
       case 'contract-details': return 'Contrato';
       case 'contract-edit': return 'Editar Contrato';

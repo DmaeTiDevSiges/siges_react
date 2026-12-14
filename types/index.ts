@@ -2507,7 +2507,7 @@ export type ActiveTab =
   | 'dashboard-units-assets-tags'
   | 'dashboard-units-power-electric'
   | 'dashboard-contracts-evaluations'
-  | 'contracts-management'
+  | 'contracts-dashboard'
   | 'leader-ranking'
   | 'tools'
   | 'materials'

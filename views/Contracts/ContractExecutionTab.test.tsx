@@ -46,7 +46,7 @@ describe('ContractExecutionTab', () => {
     it('sem valor contratado mostra traço e não NaN', () => {
         render(<ContractExecutionTab row={row({ totalValue: null })} />);
         expect(screen.getByTestId('exec-ratio')).toHaveTextContent('—');
-        expect(screen.getByTestId('exec-balance')).toHaveTextContent('—');
+        expect(screen.getByTestId('exec-balance')).toHaveTextContent('400,00');
         expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
     });
 });
