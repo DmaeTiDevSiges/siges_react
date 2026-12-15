@@ -124,11 +124,3 @@ export const VISIT_COSTS_STATUS_CONFIG: Record<VisitCostsStatus, {
 export const isUiV2Available = (): boolean => {
   return import.meta.env.VITE_FEATURE_UI_V2 === 'true';
 };
-
-/**
- * Piloto do visual Astryx (design system da Meta). Só abre para super admin, pelo Perfil.
- * Plano: docs/PLANO_ASTRYX_ESTILO.md. Para ativar: VITE_FEATURE_UI_ASTRYX=true
- */
-export const isUiAstryxAvailable = (): boolean => {
-  return import.meta.env.VITE_FEATURE_UI_ASTRYX === 'true';
-};

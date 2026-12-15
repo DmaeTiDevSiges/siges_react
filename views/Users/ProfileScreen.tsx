@@ -31,9 +31,7 @@ import { ProfileToolsTab } from './components/ProfileToolsTab';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProfileJobField } from './ProfileJobField';
 import { jobIdToSave } from '../../utils/companyJobs';
-import { isUiAstryxAvailable } from '../../features';
 
-const AstryxPilotScreen = React.lazy(() => import('../Dev/AstryxPilotScreen').then(m => ({ default: m.AstryxPilotScreen })));
 const DesignKitScreen = React.lazy(() => import('../Dev/DesignKitScreen').then(m => ({ default: m.DesignKitScreen })));
 
 
@@ -76,7 +74,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
     const { refreshPermissions } = usePermissions();
     const { available: uiV2Available, isV2, setUiVersion } = useUiVersion();
     const [showDesignKit, setShowDesignKit] = useState(false);
-    const [showAstryx, setShowAstryx] = useState(false);
     const [user, setUser] = useState<User | null>(initialUser || null);
     const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading] = useState(!initialUser);
@@ -792,16 +789,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                             Visual novo (beta)
                         </button>
                     )}
-                    {isUiAstryxAvailable() && user?.isAdminSuper && (
-                        <button
-                            onClick={() => setShowAstryx(true)}
-                            className="h-[34px] px-3 flex items-center gap-1.5 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800"
-                            title="Abrir o piloto do visual Astryx"
-                        >
-                            <span className="material-symbols-outlined text-[18px]">science</span>
-                            Astryx (piloto)
-                        </button>
-                    )}
                     {uiV2Available && import.meta.env.DEV && (
                         <button
                             onClick={() => setShowDesignKit(true)}
@@ -834,11 +821,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 </div>
             )}
         >
-            {showAstryx && (
-                <React.Suspense fallback={null}>
-                    <AstryxPilotScreen onClose={() => setShowAstryx(false)} isDarkMode={!!isDarkMode} />
-                </React.Suspense>
-            )}
             {showDesignKit && (
                 <React.Suspense fallback={null}>
                     <DesignKitScreen onClose={() => setShowDesignKit(false)} />
