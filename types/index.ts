@@ -2563,6 +2563,7 @@ export interface MaterialInvoiceItem {
   id?: string;
   materialId: string;
   materialDescription?: string;
+  materialCode?: string;
   /** Unidade de medida do material. */
   unit?: string;
   quantity: number;

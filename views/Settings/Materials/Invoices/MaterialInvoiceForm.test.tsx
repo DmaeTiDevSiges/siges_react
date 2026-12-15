@@ -43,6 +43,7 @@ const form = (initial?: MaterialInvoice, invoiceId?: string) => wrap(<MaterialIn
 beforeEach(() => {
     jest.clearAllMocks();
     svc.getSuppliers.mockResolvedValue([{ id: '3', name: 'Sul', isAvailable: true }]);
+    svc.getMaterialInvoices.mockResolvedValue([]);
     svc.getWarehouses.mockResolvedValue([{ id: '2', code: 'C', description: 'Central' }]);
     svc.saveMaterialInvoice.mockResolvedValue('41');
     svc.finalizeMaterialInvoice.mockResolvedValue(undefined);
@@ -121,6 +122,15 @@ describe('MaterialInvoiceForm', () => {
         expect(screen.getByTestId('invoice-totals')).toHaveTextContent(/2 itens.*110,00/);
         await userEvent.click(screen.getByRole('button', { name: /salvar rascunho/i }));
         await waitFor(() => expect(svc.saveMaterialInvoice.mock.calls[0][1].items.map((i: any) => i.materialId)).toEqual(['8', '9']));
+    });
+
+    it('item incluído mostra "código - descrição" e a unidade ao lado da quantidade', async () => {
+        svc.getAvailableMaterials.mockResolvedValue([{ id: '8', code: 'R1', description: 'Rolamento', unit: 'UN', priceUnit: 50 }]);
+        form(draft({ items: [] }));
+        await userEvent.type(screen.getByRole('textbox', { name: 'Buscar material por nome ou código' }), 'ro');
+        await userEvent.click(await screen.findByRole('button', { name: 'Incluir Rolamento' }));
+        expect(screen.getByText('R1 - Rolamento')).toBeInTheDocument();
+        expect(screen.getByText('UN')).toBeInTheDocument();
     });
 
     it('quantidade e valor unitário usam a máscara brasileira', async () => {

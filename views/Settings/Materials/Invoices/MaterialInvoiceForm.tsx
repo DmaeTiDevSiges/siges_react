@@ -34,6 +34,8 @@ interface Row {
     id?: string;
     materialId: string;
     description: string;
+    code?: string;
+    unit?: string;
     quantity: number;
     unitPrice: number;
     /** Já consumido nas visitas (nota finalizada). */
@@ -57,6 +59,8 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
         id: item.id,
         materialId: item.materialId,
         description: item.materialDescription || 'Material',
+        code: item.materialCode,
+        unit: item.unit,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         used: isFinalized && item.balance !== undefined ? item.quantity - item.balance : 0,
@@ -76,6 +80,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
     const hasUse = rows.some(r => r.used > 0);
 
     const { data: suppliers = [] } = useQuery({ queryKey: ['materialSuppliers'], queryFn: () => dataService.getSuppliers() });
+    const { data: invoicesList = [] } = useQuery({ queryKey: ['materialInvoices'], queryFn: () => dataService.getMaterialInvoices() });
     const { data: warehouses = [] } = useQuery({ queryKey: ['warehouses', 'invoiceForm'], queryFn: () => dataService.getWarehouses() });
 
     const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -100,7 +105,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
     };
 
     const addMaterial = (material: Material) => {
-        setRows(prev => [...prev, { key: `i${nextKey.current++}`, materialId: material.id, description: material.description, quantity: 0, unitPrice: material.priceUnit || 0, used: 0 }]);
+        setRows(prev => [...prev, { key: `i${nextKey.current++}`, materialId: material.id, description: material.description, code: material.code, unit: material.unit, quantity: 0, unitPrice: material.priceUnit || 0, used: 0 }]);
     };
 
     const createMaterial = async (data: Partial<Material>) => {
@@ -132,6 +137,14 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
     const buildInput = (): MaterialInvoiceInput | null => {
         if (!supplierId || !number.trim() || !issuedAt || !warehouseId || rows.length === 0) {
             toast.error('Informe fornecedor, número, data de emissão, almoxarifado e ao menos um item.');
+            return null;
+        }
+        // Mesma regra do banco, mas sem olhar a série: fornecedor + número iguais = nota repetida.
+        const norm = (v: string) => v.toLowerCase().replace(/[^0-9a-z]/g, '').replace(/^0+/, '');
+        const dup = invoicesList.find(i => !i.isOpening && i.status !== 'cancelled' && i.id !== savedId && i.id !== invoiceId
+            && i.supplierId === supplierId && norm(i.number) === norm(number));
+        if (dup) {
+            toast.error('Já existe uma NF com este número para o fornecedor selecionado.');
             return null;
         }
         const invalid = values.find(r => !(r.q > 0) || !(r.p >= 0));
@@ -240,13 +253,13 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                 {values.map(r => (
                     <div key={r.key} className="rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark p-3 space-y-2">
                         <div className="flex items-start justify-between gap-2">
-                            <p className="text-sm font-bold text-slate-900 dark:text-white">{r.description}</p>
+                            <p className="text-sm font-bold text-slate-900 dark:text-white">{r.code ? `${r.code} - ` : ''}{r.description}</p>
                             <button type="button" aria-label={`Remover ${r.description}`} disabled={r.used > 0} onClick={() => setRows(prev => prev.filter(x => x.key !== r.key))} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-30">
                                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                             </button>
                         </div>
                         <div className="grid grid-cols-3 gap-3 items-end">
-                            <Input label="Qtde" aria-label={`Quantidade de ${r.description}`} inputMode="numeric" className="text-right" onFocus={caretAtEnd} onClick={caretAtEnd} value={twoDecimals(r.quantity)} onChange={(e) => update(r.key, { quantity: maskedNumber(e.target.value) })} />
+                            <Input label="Qtde" aria-label={`Quantidade de ${r.description}`} inputMode="numeric" className="text-right" onFocus={caretAtEnd} onClick={caretAtEnd} rightIcon={r.unit ? <span className="text-sm font-bold opacity-50">{r.unit}</span> : undefined} value={twoDecimals(r.quantity)} onChange={(e) => update(r.key, { quantity: maskedNumber(e.target.value) })} />
                             <Input label="Valor unit." aria-label={`Valor unitário de ${r.description}`} inputMode="numeric" className="text-right" onFocus={caretAtEnd} onClick={caretAtEnd} leftIcon={<span className="text-sm font-bold opacity-50" aria-hidden="true">R$</span>} value={twoDecimals(r.unitPrice)} disabled={r.used > 0} onChange={(e) => update(r.key, { unitPrice: maskedNumber(e.target.value) })} />
                             <p className="text-sm font-bold text-primary text-right">{brl((r.q || 0) * (r.p || 0))}</p>
                         </div>
