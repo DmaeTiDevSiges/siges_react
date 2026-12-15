@@ -6,5 +6,6 @@ export const isMultiClientUnitsEnabled = () => false;
 export const isOfflineModeEnabled = () => false;
 export const isOfflineFieldCardEnabled = () => false;
 export const isUiV2Available = () => false;
+export const isUiAstryxAvailable = () => false;
 export type VisitCostsStatus = 'pending' | 'waiting' | 'approved' | 'rejected';
 export const VISIT_COSTS_STATUS_CONFIG = {} as Record<VisitCostsStatus, any>;

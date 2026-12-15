@@ -139,6 +139,11 @@ export default defineConfig(({ mode, command }) => {
               if (id.includes('@supabase')) {
                 return 'supabase-vendor';
               }
+              // Astryx (piloto de visual): chunk próprio, só baixado ao abrir o piloto — o CSS
+              // global dele não pode ir no "vendor" carregado por todos.
+              if (id.includes('@astryxdesign') || id.includes('@stylexjs')) {
+                return 'astryx-vendor';
+              }
               if (id.includes('react-icons')) {
                 return 'icons-vendor';
               }
