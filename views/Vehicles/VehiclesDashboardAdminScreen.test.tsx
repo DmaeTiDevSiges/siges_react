@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 
 let mockRestricted = false;
+let mockDenied: string[] = [];
 jest.mock('../../features', () => ({ isVehicleRentalEnabled: () => true }));
-jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, loading: false }) }));
+jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: (k: string) => !mockDenied.includes(k), loading: false }) }));
 jest.mock('../../hooks/useCompanyScope', () => ({
     ...jest.requireActual('../../hooks/useCompanyScope'),
     useCompanyScope: () => ({ isRestricted: mockRestricted, scopedCompanyId: mockRestricted ? '8' : null }),
@@ -14,6 +15,8 @@ jest.mock('./VehicleList', () => ({ VehicleList: () => <div>conteudo-veiculos</d
 import { VehiclesDashboardAdminScreen } from './VehiclesDashboardAdminScreen';
 
 describe('VehiclesDashboardAdminScreen', () => {
+    beforeEach(() => { mockDenied = []; });
+
     it('empresa 1 vê as três abas', () => {
         mockRestricted = false;
         render(<VehiclesDashboardAdminScreen />);
@@ -35,5 +38,22 @@ describe('VehiclesDashboardAdminScreen', () => {
         render(<VehiclesDashboardAdminScreen initialTab="vehicles" />);
         expect(screen.getByText('conteudo-custos')).toBeTruthy();
         expect(screen.queryByText('conteudo-veiculos')).toBeNull();
+    });
+
+    it('sem dashboard_vehicles_costs_periods a guia Custos Mensais some e o conteúdo não monta', () => {
+        mockRestricted = false;
+        mockDenied = ['dashboard_vehicles_costs_periods'];
+        render(<VehiclesDashboardAdminScreen />);
+        expect(screen.queryByText('Custos Mensais')).toBeNull();
+        expect(screen.queryByText('conteudo-custos')).toBeNull();
+        expect(screen.getByText('Contratos')).toBeTruthy();
+    });
+
+    it('restrito sem permissão de Custos Mensais fica sem nenhuma guia (acesso negado)', () => {
+        mockRestricted = true;
+        mockDenied = ['dashboard_vehicles_costs_periods'];
+        render(<VehiclesDashboardAdminScreen />);
+        expect(screen.queryByText('conteudo-custos')).toBeNull();
+        expect(screen.getByText(/nenhuma guia/i)).toBeTruthy();
     });
 });
