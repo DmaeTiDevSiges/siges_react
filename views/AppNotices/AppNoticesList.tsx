@@ -16,8 +16,11 @@ import { appNoticesService } from '../../services/core/appNoticesService';
 import { dataService } from '../../services/dataService';
 import { Select } from '../../components/ui/Select';
 import { SearchInput } from '../../components/ui/SearchInput';
+import { LoadMore } from '../../components/ui/LoadMore';
 import { Loading } from '../../components/ui/Loading';
 import { toast } from 'sonner';
+
+const PAGE_SIZE = 20;
 
 interface AppNoticesListProps {
     onBack?: () => void;
@@ -25,10 +28,13 @@ interface AppNoticesListProps {
 
 export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
     const { canView, canSearch, canCreate, canEdit, canDelete } = usePermissions();
-    const { notices, total, loading, fetchNotices, createNotice, updateNotice, deleteNotice, toggleActive } = useAppNoticesAdmin();
+    const { notices, total, loading, fetching, fetchNotices, createNotice, updateNotice, deleteNotice, toggleActive } = useAppNoticesAdmin();
     
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingNotice, setEditingNotice] = useState<SystemNotice | null>(null);
+    // Com true, `editingNotice` é só o modelo da cópia: salvar cria outro aviso
+    const [isDuplicating, setIsDuplicating] = useState(false);
+    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
     const [search, setSearch] = useState('');
     const [categories, setCategories] = useState<{ id: number; code: string; label: string; color: string }[]>([]);
     const [severities, setSeverities] = useState<{ id: number; code: string; label: string; color: string }[]>([]);
@@ -84,8 +90,9 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
             search,
             categoryId: filterCategory,
             severityId: filterSeverity,
+            pageSize: visibleCount,
         });
-    }, [search, filterCategory, filterSeverity, filterStatus]);
+    }, [search, filterCategory, filterSeverity, filterStatus, visibleCount]);
 
     const loadCategoriesAndSeverities = async () => {
         const [cats, sevs] = await Promise.all([
@@ -176,6 +183,13 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
     };
 
     const openEditForm = (notice: SystemNotice) => {
+        setIsDuplicating(false);
+        setEditingNotice(notice);
+        setIsFormOpen(true);
+    };
+
+    const openDuplicateForm = (notice: SystemNotice) => {
+        setIsDuplicating(true);
         setEditingNotice(notice);
         setIsFormOpen(true);
     };
@@ -183,6 +197,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
     const closeForm = () => {
         setIsFormOpen(false);
         setEditingNotice(null);
+        setIsDuplicating(false);
     };
 
     const formatDate = (dateString: string) => {
@@ -475,6 +490,15 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                                                         <span className="material-symbols-outlined text-[20px]">edit</span>
                                                     </button>
                                                 )}
+                                                {canCreate('app_notices') && (
+                                                    <button
+                                                        onClick={() => openDuplicateForm(notice)}
+                                                        className="p-2 text-slate-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                                                        title="Duplicar"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[20px]">content_copy</span>
+                                                    </button>
+                                                )}
                                                 {canDelete('app_notices') && (
                                                     <button
                                                         onClick={() => handleDelete(notice.id)}
@@ -520,6 +544,13 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                                 </div>
                             );
                         })}
+                        <LoadMore
+                            current={notices.length}
+                            total={total}
+                            onLoadMore={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                            loading={fetching}
+                            pageSize={PAGE_SIZE}
+                        />
                     </div>
                 )}
             </div>
@@ -539,8 +570,9 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
             <AppNoticeForm
                 isOpen={isFormOpen}
                 onClose={closeForm}
-                onSave={editingNotice ? handleEdit : handleCreate}
+                onSave={editingNotice && !isDuplicating ? handleEdit : handleCreate}
                 notice={editingNotice}
+                duplicate={isDuplicating}
             />
 
             {/* Delete Confirmation Modal */}

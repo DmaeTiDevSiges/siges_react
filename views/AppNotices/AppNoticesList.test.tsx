@@ -1,0 +1,134 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AppNoticesList } from './AppNoticesList';
+
+const mockCan = { create: true };
+jest.mock('../../contexts/PermissionsContext', () => ({
+    usePermissions: () => ({
+        canView: () => true,
+        canSearch: () => true,
+        canCreate: () => mockCan.create,
+        canEdit: () => true,
+        canDelete: () => true,
+    }),
+}));
+
+const mockListNotices = jest.fn();
+const mockCreateNotice = jest.fn();
+const mockUpdateNotice = jest.fn();
+jest.mock('../../services/core/appNoticesService', () => ({
+    appNoticesService: {
+        listNotices: (...args: unknown[]) => mockListNotices(...args),
+        createNotice: (...args: unknown[]) => mockCreateNotice(...args),
+        updateNotice: (...args: unknown[]) => mockUpdateNotice(...args),
+        getCategories: async () => [
+            { id: 1, code: 'a', label: 'Operacional', color: '#111111' },
+            { id: 2, code: 'b', label: 'Meteorológico', color: '#222222' },
+        ],
+        getSeverities: async () => [
+            { id: 1, code: 'a', label: 'Informativo', color: '#111111' },
+            { id: 3, code: 'c', label: 'Crítico', color: '#333333' },
+        ],
+    },
+}));
+jest.mock('../../services/dataService', () => ({
+    dataService: {
+        getNoticeWorkersSummaryByNotices: async () => [],
+        getSystemsParent: async () => [{ id: '7', description: 'Drenagem Urbana' }],
+    },
+}));
+
+const makeNotice = (id: number) => ({
+    id,
+    title: `Aviso ${id}`,
+    message: `Mensagem ${id}`,
+    categoryId: 2,
+    severityId: 3,
+    startDate: '2026-07-17T08:00:00',
+    endDate: '2026-08-02T23:59:00',
+    viewStartDate: '2026-07-17T08:00:00',
+    viewEndDate: '2026-08-02T23:59:00',
+    dashboards: ['orders'],
+    systemParentIds: [7],
+    systemParentNames: ['Drenagem Urbana'],
+    isActive: false,
+    createdAt: '2026-07-17T08:00:00',
+});
+
+const setTotal = (total: number) => {
+    const all = Array.from({ length: total }, (_, i) => makeNotice(i + 1));
+    mockListNotices.mockImplementation(async ({ pageSize = 20 }: { pageSize?: number } = {}) => ({
+        notices: all.slice(0, pageSize),
+        total,
+    }));
+};
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    mockCan.create = true;
+    setTotal(1);
+    mockCreateNotice.mockResolvedValue(makeNotice(99));
+});
+
+describe('AppNoticesList: duplicar aviso', () => {
+    it('abre o formulário com os dados copiados e datas novas, e cria outro aviso', async () => {
+        render(<AppNoticesList />);
+        fireEvent.click(await screen.findByTitle('Duplicar'));
+
+        expect(await screen.findByText('Duplicar Aviso')).toBeInTheDocument();
+        expect(await screen.findByLabelText('Título *')).toHaveValue('Aviso 1');
+        expect(mockCreateNotice).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Criar Aviso' }));
+        await waitFor(() => expect(mockCreateNotice).toHaveBeenCalledTimes(1));
+
+        const input = mockCreateNotice.mock.calls[0][0];
+        expect(input).toMatchObject({
+            title: 'Aviso 1',
+            message: 'Mensagem 1',
+            categoryId: 2,
+            severityId: 3,
+            dashboards: ['orders'],
+            systemParentIds: [7],
+        });
+        const start = new Date(input.startDate.replace(' ', 'T')).getTime();
+        const end = new Date(input.endDate.replace(' ', 'T')).getTime();
+        expect(Math.abs(start - Date.now())).toBeLessThan(2 * 60 * 1000);
+        expect(end - start).toBe(24 * 60 * 60 * 1000);
+        expect(input.viewStartDate).toBe(input.startDate);
+        expect(input.viewEndDate).toBe(input.endDate);
+        expect(mockUpdateNotice).not.toHaveBeenCalled();
+    });
+
+    it('fechar a cópia não grava, e o Editar seguinte mantém as datas originais', async () => {
+        render(<AppNoticesList />);
+        fireEvent.click(await screen.findByTitle('Duplicar'));
+        await screen.findByLabelText('Título *');
+        fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+        fireEvent.click(screen.getByTitle('Editar'));
+
+        expect(await screen.findByText('Editar Aviso')).toBeInTheDocument();
+        expect(await screen.findByLabelText('Vigência Início *')).toHaveValue('2026-07-17T08:00');
+        expect(mockCreateNotice).not.toHaveBeenCalled();
+    });
+
+    it('esconde o botão de quem não pode criar avisos', async () => {
+        mockCan.create = false;
+        render(<AppNoticesList />);
+        await screen.findByText('Aviso 1');
+        expect(screen.queryByTitle('Duplicar')).not.toBeInTheDocument();
+    });
+});
+
+describe('AppNoticesList: carregar mais', () => {
+    it('alcança os avisos depois do vigésimo', async () => {
+        setTotal(31);
+        render(<AppNoticesList />);
+        await screen.findByText('Aviso 20');
+        expect(screen.queryByText('Aviso 31')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: /Carregar mais 11/ }));
+        expect(await screen.findByText('Aviso 31')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Carregar mais/ })).not.toBeInTheDocument();
+    });
+});

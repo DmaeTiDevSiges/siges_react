@@ -66,6 +66,8 @@ interface UseAppNoticesAdminReturn {
   notices: SystemNotice[];
   total: number;
   loading: boolean;
+  /** Há busca em andamento, inclusive as que mantêm a lista atual em tela. */
+  fetching: boolean;
   error: string | null;
   fetchNotices: (filters?: NoticeFilters) => Promise<void>;
   createNotice: (input: import('../types').CreateSystemNoticeInput) => Promise<SystemNotice>;
@@ -78,6 +80,7 @@ export const useAppNoticesAdmin = (): UseAppNoticesAdminReturn => {
   const [notices, setNotices] = useState<SystemNotice[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [fetching, setFetching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Evita piscar a tela: `loading` só vale na primeira carga. Refetches
@@ -87,21 +90,30 @@ export const useAppNoticesAdmin = (): UseAppNoticesAdminReturn => {
   // Últimos filtros aplicados — mutações recarregam com os mesmos filtros
   // (sem isso, ativar/desativar ou salvar descartava busca/categorias).
   const lastFiltersRef = useRef<NoticeFilters>({});
+  // Só a busca mais recente vale: uma resposta atrasada não pode encolher a
+  // lista depois de "Carregar mais" nem trazer o resultado do filtro anterior.
+  const requestIdRef = useRef(0);
 
   const fetchNotices = useCallback(async (filters: NoticeFilters = {}) => {
+    const requestId = ++requestIdRef.current;
+    setFetching(true);
     try {
       lastFiltersRef.current = filters;
       if (!initializedRef.current) setLoading(true);
       setError(null);
       const result = await appNoticesService.listNotices(filters);
+      if (requestId !== requestIdRef.current) return;
       setNotices(result.notices);
       setTotal(result.total);
       initializedRef.current = true;
     } catch (err) {
       console.error('Error fetching notices:', err);
-      setError('Erro ao carregar avisos');
+      if (requestId === requestIdRef.current) setError('Erro ao carregar avisos');
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+        setFetching(false);
+      }
     }
   }, []);
 
@@ -139,6 +151,7 @@ export const useAppNoticesAdmin = (): UseAppNoticesAdminReturn => {
     notices,
     total,
     loading,
+    fetching,
     error,
     fetchNotices,
     createNotice,
