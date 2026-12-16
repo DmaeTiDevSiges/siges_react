@@ -18,6 +18,7 @@ import { AD_TOOLTIP, AdjustHint, NumberInput, brl } from '../../../components/or
 import { sanitizeCostNumber } from '../../../hooks/useCostRowEditor';
 import { Loading } from '../../../components/ui/Loading';
 import { Button } from '../../../components/ui/Button';
+import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { SearchInput } from '../../../components/ui/SearchInput';
 
 
@@ -46,13 +47,13 @@ const isKmUnit = (unit?: string | null): boolean => !unit || unit.trim().toUpper
 const isRateioLine = (costType?: string | null): boolean =>
     costType === 'rental' || costType === 'variable' || costType === 'rate';
 
-/** Registro manual de ociosidade do veículo parado (contrato só-aluguel). */
+/** Registro manual de ociosidade do veículo parado (contrato com mensalidade). */
 const isIdleLine = (costType?: string | null): boolean =>
     costType === 'idle';
 
-/** Contrato vigente só-aluguel: mensalidade > 0 sem R$/km. */
-const isRentalOnlyContract = (contract?: VehicleRentalContract | null): boolean =>
-    !!contract && (contract.valueUnit || 0) === 0 && (contract.monthlyValue || 0) > 0;
+/** Contrato vigente com aluguel mensal, tenha ou não R$/km: parado, a mensalidade continua devida. */
+const hasMonthlyRental = (contract?: VehicleRentalContract | null): boolean =>
+    (contract?.monthlyValue || 0) > 0;
 
 export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     visitId,
@@ -71,7 +72,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     // Todos veem os custos; A/D e valor de aluguel só mudam com permissão.
     const canEditCosts = canView('orders_visits_costs');
 
-    // Contrato de aluguel vigente por veículo (para detectar só-aluguel)
+    // Contrato de aluguel vigente por veículo (para o registro de ociosidade)
     const [rentalContracts, setRentalContracts] = useState<Record<string, VehicleRentalContract | null>>({});
 
     // Km final do ÚLTIMO LANÇAMENTO anterior do veículo, por REGISTRO
@@ -82,7 +83,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     // Registro de ociosidade (veículo parado, competência explícita)
     const [idleTargetId, setIdleTargetId] = useState<string | null>(null);
     const [idleMonth, setIdleMonth] = useState('');
-    const [idleValue, setIdleValue] = useState('');
+    const [idleValue, setIdleValue] = useState(0);
     const [idleSaving, setIdleSaving] = useState(false);
 
     // Add Vehicle State
@@ -151,24 +152,23 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         const currentMonth = getBrazilDateInputValue().slice(0, 7);
         setIdleTargetId(vv.id);
         setIdleMonth(previousCompetenceMonth(currentMonth));
-        setIdleValue(contract && contract.monthlyValue > 0 ? String(contract.monthlyValue) : '');
+        setIdleValue(contract?.monthlyValue || 0);
     };
 
     const confirmIdleRecord = async () => {
         const target = visitVehicles.find(v => v.id === idleTargetId);
         if (!target || !currentUserId) return;
-        const value = Number(String(idleValue).replace(/\./g, '').replace(',', '.'));
         if (!idleMonth || idleMonth.length < 7) {
             toast.error('Escolha a competência da ociosidade.');
             return;
         }
-        if (!Number.isFinite(value) || value <= 0) {
+        if (!(idleValue > 0)) {
             toast.error('Informe o valor mensal do aluguel.');
             return;
         }
         setIdleSaving(true);
         try {
-            await dataService.addIdleToOrderVisit(visitId, target.vehicleId, currentUserId, value, idleMonth);
+            await dataService.addIdleToOrderVisit(visitId, target.vehicleId, currentUserId, idleValue, idleMonth);
             toast.success(`Ociosidade de ${competenceLabel(idleMonth)} registrada!`);
             setIdleTargetId(null);
             loadVehicles();
@@ -427,9 +427,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     }
 
     const count = visitVehicles.length;
-    const sumTotal = (idle: boolean) => visitVehicles
-        .filter(vv => isIdleLine(vv.costType) === idle)
-        .reduce((sum, vv) => sum + (vv.valueTotal || 0), 0);
+    const total = visitVehicles.reduce((sum, vv) => sum + (vv.valueTotal || 0), 0);
     const split = isEditable && !stacked;
 
     return (
@@ -455,12 +453,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                 {count > 0 && (
                     <div className="text-right">
                         <span className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">Total</span>
-                        <span className="text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(sumTotal(false))}</span>
-                        {visitVehicles.some(vv => isIdleLine(vv.costType)) && (
-                            <span className="block text-xs font-bold text-amber-600 dark:text-amber-300">
-                                Ociosidade (fora do total): {brl(sumTotal(true))}
-                            </span>
-                        )}
+                        <span className="text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(total)}</span>
                     </div>
                 )}
             </div>
@@ -563,7 +556,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         </div>
 
                         {isIdleLine(vv.costType) ? (
-                            /* Registro de ociosidade: somente leitura, fora do total */
+                            /* Registro de ociosidade: somente leitura */
                             <div className="bg-amber-50 dark:bg-amber-900/20 p-3 rounded-xl border border-amber-200 dark:border-amber-800/40">
                                 <div className="flex items-center justify-between gap-2">
                                     <span className="text-[10px] font-black text-amber-600 dark:text-amber-300 uppercase tracking-widest flex items-center gap-1">
@@ -576,10 +569,10 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                 </div>
                                 <div className="mt-2 flex items-end justify-between gap-2">
                                     <p className="text-[11px] font-medium text-amber-700/80 dark:text-amber-200/70 leading-snug">
-                                        Fora do total da visita. Entra na apuração da competência.
+                                        Aluguel do veículo parado. Soma no total da visita e na apuração da competência.
                                     </p>
                                     <span className="text-lg font-black text-amber-600 dark:text-amber-300 whitespace-nowrap">
-                                        {vv.valueTotal ? `R$ ${vv.valueTotal.toFixed(2)}` : 'R$ 0,00'}
+                                        {brl(vv.valueTotal)}
                                     </span>
                                 </div>
                             </div>
@@ -721,10 +714,10 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                             </div>
                         )}
 
-                        {/* Registrar ociosidade: veículo parado com contrato só-aluguel e sem Km */}
+                        {/* Registrar ociosidade: veículo com aluguel mensal e nenhum Km apontado (linha nova vem com 0) */}
                         {isEditable && !isRateioLine(vv.costType) && !isIdleLine(vv.costType)
-                            && isRentalOnlyContract(rentalContracts[vv.vehicleId])
-                            && (vv.recorderStart == null || vv.recorderEnd == null) && (
+                            && hasMonthlyRental(rentalContracts[vv.vehicleId])
+                            && !vv.recorderStart && !vv.recorderEnd && (
                             <div className="mt-3">
                                 {idleTargetId !== vv.id ? (
                                     <button
@@ -755,17 +748,11 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                                 </p>
                                             </div>
                                             <div>
-                                                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                                                    Aluguel (R$)
-                                                </label>
-                                                <input aria-label="Aluguel (R$)"
-                                                    disabled={!canEditCosts}
-                                                    type="number"
-                                                    inputMode="decimal"
-                                                    placeholder="0,00"
+                                                <CurrencyInput
+                                                    label="Aluguel"
                                                     value={idleValue}
-                                                    onChange={(e) => setIdleValue(e.target.value)}
-                                                    className="w-full px-2 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                                                    onChange={setIdleValue}
+                                                    disabled={!canEditCosts}
                                                 />
                                             </div>
                                         </div>
@@ -805,7 +792,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                             className="text-[10px] font-medium text-slate-400 mt-1 block"
                                             title="R$/km do contrato de R$/km vigente na data do lançamento (Apuração > Contratos de R$/km). Sem contrato vigente, salvar o Km é bloqueado."
                                         >
-                                            x R$ {vv.valueUnit.toFixed(2)} / km
+                                            x {brl(vv.valueUnit)} / km
                                         </span>
                                     )}
                                 </div>
@@ -814,7 +801,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                 <div className="text-right">
                                     <span className="text-[10px] font-bold text-slate-400 block mb-1">VALOR</span>
                                     <span className="text-lg font-black text-blue-500">
-                                        {vv.valueTotal ? `R$ ${vv.valueTotal.toFixed(2)}` : 'R$ 0,00'}
+                                        {brl(vv.valueTotal)}
                                     </span>
                                 </div>
                             </div>

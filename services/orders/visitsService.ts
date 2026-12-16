@@ -1,3 +1,4 @@
+import { vehicleCompetence } from '../../utils/vehicleCompetence';
 import { supabase } from '../core/supabase';
 import { insertWithOfflineUuid } from '../core/offlineUuidInsert';
 import { offlineUuidOf, vehicleOfflineUuidOf } from '../offline/offlineUuid';
@@ -1520,7 +1521,7 @@ export const visitsService = {
     },
 
     /**
-     * Registra a ociosidade do veículo parado (contrato só-aluguel) nesta
+     * Registra a ociosidade do veículo parado (contrato com mensalidade) nesta
      * visita, com competência explícita (ex. lançado em novembro com
      * competência outubro). Cria linha cost_type='idle' carimbada no
      * último instante do mês da competência — a visita permanece no mês
@@ -1546,7 +1547,7 @@ export const visitsService = {
             .eq('cost_type', 'odometer');
         if (kmError) throw kmError;
         const usedRow = (kmRows || []).find((r: any) =>
-            r.recorder_start != null || r.recorder_end != null
+            Number(r.recorder_start || 0) > 0 || Number(r.recorder_end || 0) > 0
         );
         if (usedRow) {
             throw new Error('Veículo com Km apontado nesta visita — não é possível registrar ociosidade.');
@@ -1577,16 +1578,6 @@ export const visitsService = {
             throw new Error(`Este veículo já tem ociosidade registrada na competência ${competence.slice(0, 7)} (${ownerLabel}).`);
         }
 
-        // Remove a linha de Km vazia do mesmo veículo nesta visita
-        const emptyIds = (kmRows || []).map((r: any) => r.id);
-        if (emptyIds.length > 0) {
-            const { error: deleteError } = await supabase
-                .from('orders_visits_vehicles')
-                .delete()
-                .in('id', emptyIds);
-            if (deleteError) throw deleteError;
-        }
-
         const { error } = await supabase
             .from('orders_visits_vehicles')
             .insert({
@@ -1606,6 +1597,16 @@ export const visitsService = {
                 throw new Error(`Este veículo já tem ociosidade registrada na competência ${competence.slice(0, 7)}.`);
             }
             throw error;
+        }
+
+        // Só depois de gravar: remove a linha de Km vazia do mesmo veículo nesta visita
+        const emptyIds = (kmRows || []).map((r: any) => r.id);
+        if (emptyIds.length > 0) {
+            const { error: deleteError } = await supabase
+                .from('orders_visits_vehicles')
+                .delete()
+                .in('id', emptyIds);
+            if (deleteError) throw deleteError;
         }
     },
 
@@ -3315,7 +3316,7 @@ export const visitsService = {
 
         if (vehicles && vehicles.length > 0) {
             // Registro de ociosidade ('idle') não tem odômetro e não entra
-            // na validação de Km (é excluído do total da visita no banco).
+            // na validação de Km.
             const kmVehicles = vehicles.filter(v => v.cost_type !== 'idle');
             const hasInvalid = kmVehicles.some(v =>
                 v.recorder_start === null ||
@@ -5299,7 +5300,7 @@ export const visitsService = {
      * Verifica se a visita tem transporte (linhas de Km) cujo rateio de
      * aluguel/despesas ainda NÃO foi injetado na visita (período da
      * competência ainda sem alocação). Usa a mesma âncora de competência
-     * do RPC de rateio: COALESCE(ovv.created_at, ov_created_at).
+     * do RPC de rateio: o mês da visita (vehicleCompetence).
      * Estimativa = soma de rental+variable previstos (fc_vehicle_rental_detail).
      */
     async getVisitVehiclePending(visitId: string): Promise<{ pending: boolean; estimated: number }> {
@@ -5307,7 +5308,7 @@ export const visitsService = {
         try {
             const { data: visit, error: visitError } = await supabase
                 .from('orders_visits')
-                .select('id, ov_created_at')
+                .select('id, ov_started_at, ov_created_at')
                 .eq('id', visitId)
                 .single();
             if (visitError || !visit) return result;
@@ -5324,9 +5325,10 @@ export const visitsService = {
             // Agrupa Km por veículo+competência (âncora do rateio)
             const byKey = new Map<string, { vehicleId: string; month: string }>();
             for (const line of lines as any[]) {
-                const anchor = line.created_at || visit.ov_created_at;
-                if (!anchor) continue;
-                const month = String(anchor).slice(0, 7);
+                // 'rate' = Km já apropriado: nada pendente
+                if (line.cost_type === 'rate') continue;
+                const month = vehicleCompetence(visit, line.created_at);
+                if (!month) continue;
                 const vehicleId = String(line.vehicle_id);
                 byKey.set(`${vehicleId}:${month}`, { vehicleId, month });
             }

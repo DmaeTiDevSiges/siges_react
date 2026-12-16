@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 let mockScope: { isRestricted: boolean; scopedCompanyId: string | null } = { isRestricted: false, scopedCompanyId: null };
 let mockCanEdit = true;
@@ -20,6 +20,7 @@ jest.mock('../../services/dataService', () => ({
         getRentalContractInfo: jest.fn().mockResolvedValue(null),
         getVehicleCostTypes: jest.fn().mockResolvedValue([]),
         getRentalExpenses: jest.fn().mockResolvedValue([]),
+        getRentalUtilization: jest.fn(),
     },
 }));
 jest.mock('../../services/orders/vehicleRentalService', () => ({
@@ -35,6 +36,7 @@ jest.mock('../../contexts/PermissionsContext', () => ({
 jest.mock('../../components/ui/CompanyAvatar', () => ({ CompanyAvatar: ({ name }: { name: string }) => <span data-testid="avatar">{name}</span> }));
 
 import { CostsPeriod } from './CostsPeriod';
+import { dataService } from '../../services/dataService';
 
 const renderIt = () => render(<CostsPeriod selectedCompanyId={null} onCompanySelect={() => {}} />);
 
@@ -64,5 +66,26 @@ describe('CostsPeriod — escopo por empresa', () => {
         expect(screen.queryByText('Reabrir')).toBeNull();
         expect(screen.queryByText('Fechar Competência')).toBeNull();
         expect(screen.queryByText('Confirmar Apropriação')).toBeNull();
+    });
+});
+
+describe('CostsPeriod — ociosidade registrada em visita', () => {
+    it('lista a visita na Utilização, mostra o aluguel como apropriado e não pede novo registro', async () => {
+        mockScope = { isRestricted: false, scopedCompanyId: null };
+        mockCanEdit = true;
+        const svc = dataService as unknown as Record<string, jest.Mock>;
+        svc.getRentalSummary.mockResolvedValue([{ ...row(1, 'CLOSED'), contractId: '5', variableValue: 0, totalKm: 0, allocatedValue: 10330.98, idleValue: 0 }]);
+        svc.getRentalUtilization.mockResolvedValue([
+            { ovId: '2910', ovvId: '9', visitMask: '2910.1', visitStartAt: null, visitEndAt: null, kmInitial: 0, kmFinal: 0, kmDiff: 0, idleValue: 10330.98 },
+        ]);
+        renderIt();
+        // Cartão e total da competência
+        expect(await screen.findAllByText('R$ 10.330,98')).toHaveLength(2);
+        expect(screen.queryByText(/Registre a/)).toBeNull();
+        fireEvent.click(screen.getByText('Utilização'));
+        expect(await screen.findByText('2910.1')).toBeInTheDocument();
+        expect(screen.getByText(/Ociosidade — veículo parado no mês/)).toBeInTheDocument();
+        // + linha da visita e total da utilização
+        expect(screen.getAllByText('R$ 10.330,98')).toHaveLength(4);
     });
 });

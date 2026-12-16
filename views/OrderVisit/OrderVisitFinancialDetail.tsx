@@ -29,9 +29,8 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
     const costsStatus = visit.ovCostsStatus as VisitCostsStatus | null;
 
     // Subdivisão do card Transporte: Km (odômetro) × Rateio R$/km ×
-    // Rateio de Aluguel × Rateio de Despesas. A ociosidade ('idle') fica
-    // em linha própria, fora do total (extraível). A soma total continua
-    // vindo de visit.vehiclesValue.
+    // Rateio de Aluguel × Rateio de Despesas. A ociosidade ('idle') tem
+    // linha própria. A soma total vem de visit.vehiclesValue.
     const [vehicleSplit, setVehicleSplit] = useState<{ km: number; rate: number; rental: number; variable: number; idle: number } | null>(null);
 
     useEffect(() => {
@@ -56,7 +55,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                 const variable = rows
                     .filter(r => r.costType === 'variable')
                     .reduce((sum, r) => sum + (r.valueTotal || 0), 0);
-                // Ociosidade do veículo parado (fora do total da visita)
+                // Ociosidade do veículo parado (compõe o total da visita)
                 const idle = rows
                     .filter(r => r.costType === 'idle')
                     .reduce((sum, r) => sum + (r.valueTotal || 0), 0);
@@ -320,7 +319,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                 {items.map((item, index) => {
                     // Subdivisão Km × Rateio R$/km × Rateio Aluguel × Despesas,
                     // exibida abaixo do valor em fontes menores. A ociosidade
-                    // aparece separada (fora do total).
+                    // aparece em linha própria.
                     const splitLines = item.label === 'Transporte' && vehicleSplit
                         ? [
                             { label: 'Km', value: vehicleSplit.km, cls: 'text-slate-500 dark:text-slate-400', dot: 'bg-slate-400' },
@@ -330,7 +329,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                         ].filter(line => line.value > 0)
                         : [];
                     const idleLine = item.label === 'Transporte' && vehicleSplit && vehicleSplit.idle > 0
-                        ? { label: 'Ociosidade (fora do total)', value: vehicleSplit.idle }
+                        ? { label: 'Ociosidade', value: vehicleSplit.idle }
                         : null;
                     const hasSplit = splitLines.length > 0 || !!idleLine;
                     return (

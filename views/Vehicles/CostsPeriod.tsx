@@ -65,7 +65,7 @@ const monthLabel = (month: string): string => {
 /** Traduz erros técnicos da apuração para orientação acionável. */
 const friendlyRentalError = (message: string, month: string): string => {
     if (message.includes('sem registro de ociosidade')) {
-        return `Veículo 100% ocioso em ${monthLabel(month)}: sem Km e sem registro de ociosidade. Registre a ociosidade numa visita (aba Transporte) para vincular o aluguel a uma OS, ou feche a competência para manter o valor em ociosidade.`;
+        return `Veículo 100% ocioso em ${monthLabel(month)}: sem Km e sem registro de ociosidade. Registre a ociosidade numa visita (aba Transporte) antes de confirmar a apropriação.`;
     }
     if (message.includes('sem visita vinculada')) {
         return `Não é possível fechar ${monthLabel(month)} sem visita vinculada: registre a ociosidade do veículo em uma OS (aba Transporte da visita) antes de fechar.`;
@@ -75,6 +75,10 @@ const friendlyRentalError = (message: string, month: string): string => {
     }
     return message;
 };
+
+/** Veículo parado com o aluguel já apropriado a uma visita pelo registro de ociosidade. */
+const isIdleAllocated = (row: VehicleRentalSummaryRow): boolean =>
+    row.totalKm === 0 && (row.periodStatus === 'ALLOCATED' || row.periodStatus === 'CLOSED');
 
 const shortDate = (ts?: string | null): string => {    if (!ts) return '—';
     const d = new Date(ts);
@@ -587,11 +591,11 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
             // Mesma fórmula do cartão e do PDF: (Aluguel/Km + Despesas/Km + Fixo/Km) × Km apropriados
             allocatedValue: acc.allocatedValue + (row.totalKm > 0
                 ? (contractMonthlyValues[String(row.vehicleId)] ?? 0) + row.variableValue + (contractRates[String(row.vehicleId)] ?? 0) * row.totalKm
-                : 0),
+                : isIdleAllocated(row) ? row.allocatedValue : 0),
             // Ociosidade calculada na hora (o idle_value gravado é um instantâneo e pode ficar defasado).
             // Com Km, aluguel + despesas são totalmente rateados (sobra 0); sem Km, tudo é ocioso.
             // Competência fechada é imutável: mantém o valor congelado.
-            idleValue: acc.idleValue + (row.periodStatus === 'CLOSED'
+            idleValue: acc.idleValue + (row.periodStatus === 'CLOSED' || isIdleAllocated(row)
                 ? row.idleValue
                 : row.totalKm > 0
                     ? 0
@@ -599,6 +603,10 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
         }),
         { contractValue: 0, variableValue: 0, operationalValue: 0, totalKm: 0, gapKm: 0, allocatedValue: 0, idleValue: 0 }
     );
+
+    // Ociosidade não tem Km: fica fora do cálculo de buracos e da conferência de Km
+    const kmRows = utilizationRows.filter(u => u.idleValue == null);
+    const idleRows = utilizationRows.filter(u => u.idleValue != null);
 
     // Linhas de exportação PDF — mesmos cálculos exibidos nos cards
     const pdfRows = useMemo<VehicleCostRow[]>(() => {
@@ -623,7 +631,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                 fixedPerKm: contractRate ?? null,
                 gapKm: vehicleGaps[vid] || 0,
                 totalKm: row.totalKm,
-                allocatedValue: appropriatePerKm * row.totalKm
+                allocatedValue: isIdleAllocated(row) ? row.allocatedValue : appropriatePerKm * row.totalKm
             };
         });
     }, [filteredRows, vehicleCompanies, contractRates, contractMonthlyValues, vehicleGaps]);
@@ -837,7 +845,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                             ? row.variableValue / row.totalKm
                             : 0;
                         const appropriatePerKm = rentalPerKm + expensesPerKm + (contractRate ?? 0);
-                        const allocatedAmount = appropriatePerKm * row.totalKm;
+                        const allocatedAmount = isIdleAllocated(row) ? row.allocatedValue : appropriatePerKm * row.totalKm;
                         const unallocatedKm = vehicleGaps[String(row.vehicleId)] || 0;
 
                         return (
@@ -959,11 +967,11 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                     )
                                 )}
 
-                                {hasContract && row.totalKm === 0 && (
+                                {hasContract && row.totalKm === 0 && !isIdleAllocated(row) && (
                                     <p className="px-4 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20">
-                                        Veículo parado: Confirmar não distribui sem Km. Para vincular o
-                                        aluguel a uma OS, registre a ociosidade numa visita (aba
-                                        Transporte); para manter em ociosidade, feche a competência.
+                                        Veículo parado: sem Km, o aluguel não é distribuído. Registre a
+                                        ociosidade numa visita (aba Transporte, sem informar o Km) e
+                                        depois clique em Confirmar Apropriação.
                                     </p>
                                 )}
 
@@ -1307,7 +1315,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                             />
                                         </div>
                                         {!utilizationLoading && (() => {
-                                            const mismatch = getUtilizationMismatch(utilizationRows, row.totalKm);
+                                            const mismatch = getUtilizationMismatch(kmRows, row.totalKm);
                                             return mismatch ? (
                                                 <UtilizationMismatchAlert
                                                     listedKm={mismatch.listedKm}
@@ -1320,7 +1328,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                             <div className="p-4"><Loading /></div>
                                         ) : utilizationRows.length === 0 ? (
                                             <p className="p-4 text-xs text-slate-400 text-center">
-                                                Nenhuma visita com Km rodado nesta competência.
+                                                Nenhuma visita com Km rodado ou ociosidade nesta competência.
                                             </p>
                                         ) : (
                                             <div className="overflow-x-auto">
@@ -1343,8 +1351,8 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {utilizationRows.map((u, idx) => {
-                                                            const prev = idx > 0 ? utilizationRows[idx - 1] : null;
+                                                        {kmRows.map((u, idx) => {
+                                                            const prev = idx > 0 ? kmRows[idx - 1] : null;
                                                             const gap = prev && u.kmInitial > prev.kmFinal ? (u.kmInitial - prev.kmFinal) : 0;
                                                             const visitValue = u.kmDiff * appropriatePerKm;
                                                             return (
@@ -1443,18 +1451,41 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                                                 </React.Fragment>
                                                             );
                                                         })}
+                                                        {idleRows.map(u => (
+                                                            <tr key={u.ovvId} className="border-b border-slate-100 dark:border-slate-800/60 last:border-0 bg-amber-50/60 dark:bg-amber-900/10">
+                                                                <td className="px-3 py-2 text-slate-600 dark:text-slate-400 whitespace-nowrap">{shortDate(u.visitStartAt)}</td>
+                                                                <td className="px-3 py-2 text-slate-600 dark:text-slate-400 whitespace-nowrap">{shortDate(u.visitEndAt)}</td>
+                                                                <td className="px-3 py-2">
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="primary"
+                                                                        size="xs"
+                                                                        onClick={() => handleOpenVisitVehicle(u.ovId)}
+                                                                        title="Abrir página da visita com a aba Transporte ativa"
+                                                                        className="font-sans text-xs font-medium"
+                                                                    >
+                                                                        {u.visitMask || `#${u.ovId}`}
+                                                                    </Button>
+                                                                </td>
+                                                                <td className="px-3 py-2 text-right text-xs font-bold text-amber-600 dark:text-amber-300" colSpan={4}>
+                                                                    Ociosidade — veículo parado no mês
+                                                                </td>
+                                                                <td className="px-3 py-2 text-right font-black text-slate-900 dark:text-white">{formatCurrency(u.idleValue || 0)}</td>
+                                                            </tr>
+                                                        ))}
                                                     </tbody>
                                                     <tfoot>
                                                         {(() => {
-                                                            const kmAppropriated = utilizationRows.reduce((sum, u) => sum + u.kmDiff, 0);
+                                                            const kmAppropriated = kmRows.reduce((sum, u) => sum + u.kmDiff, 0);
                                                             let kmGaps = 0;
-                                                            for (let i = 1; i < utilizationRows.length; i++) {
-                                                                if (utilizationRows[i].kmInitial > utilizationRows[i - 1].kmFinal) {
-                                                                    kmGaps += (utilizationRows[i].kmInitial - utilizationRows[i - 1].kmFinal);
+                                                            for (let i = 1; i < kmRows.length; i++) {
+                                                                if (kmRows[i].kmInitial > kmRows[i - 1].kmFinal) {
+                                                                    kmGaps += (kmRows[i].kmInitial - kmRows[i - 1].kmFinal);
                                                                 }
                                                             }
                                                             const kmTotalOdometer = kmAppropriated + kmGaps;
-                                                            const totalVisitValue = kmAppropriated * appropriatePerKm;
+                                                            const totalVisitValue = kmAppropriated * appropriatePerKm
+                                                                + idleRows.reduce((sum, u) => sum + (u.idleValue || 0), 0);
 
                                                             return (
                                                                 <>

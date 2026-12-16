@@ -4,6 +4,7 @@ import { supabase } from '../core/supabase';
 import { r2Service } from '../media/r2Service';
 import { vehicleRateService } from './vehicleRateService';
 import { applyVehicleCostPerKm, summarizeVisitTransport, vehicleCostPerKm, VisitTransportCost } from '../../utils/vehicleCostPerKm';
+import { vehicleCompetence } from '../../utils/vehicleCompetence';
 import { findIdByOfflineUuid, insertWithOfflineUuid } from '../core/offlineUuidInsert';
 
 export type VehicleRentalPeriodStatus = 'OPEN' | 'CALCULATED' | 'ALLOCATED' | 'CLOSED';
@@ -90,6 +91,8 @@ export interface VehicleUtilizationRow {
     kmInitial: number;
     kmFinal: number;
     kmDiff: number;
+    /** Só na visita que registrou a ociosidade do mês: aluguel do veículo parado (sem Km). */
+    idleValue?: number;
 }
 
 export interface VehicleRentalPeriod {
@@ -295,6 +298,27 @@ async function callPeriodRpc(
     return toPeriod(rows[0]);
 }
 
+/** Mês ('YYYY-MM') em que cada lançamento de Km já foi apropriado. */
+const loadAllocatedMonths = async (ovvIds: (string | number)[]): Promise<Record<string, string>> => {
+    const periodByLine: Record<string, string> = {};
+    for (let i = 0; i < ovvIds.length; i += 200) {
+        const { data, error } = await supabase
+            .from('vehicles_rentals_allocations').select('ovv_id, period_id').in('ovv_id', ovvIds.slice(i, i + 200));
+        if (error) throw error;
+        (data || []).forEach((a: any) => { periodByLine[String(a.ovv_id)] = String(a.period_id); });
+    }
+    const periodIds = Array.from(new Set(Object.values(periodByLine)));
+    if (!periodIds.length) return {};
+    const monthByPeriod: Record<string, string> = {};
+    for (let i = 0; i < periodIds.length; i += 200) {
+        const { data, error } = await supabase
+            .from('vehicles_rentals_periods').select('id, reference_month').in('id', periodIds.slice(i, i + 200));
+        if (error) throw error;
+        (data || []).forEach((p: any) => { monthByPeriod[String(p.id)] = String(p.reference_month).slice(0, 7); });
+    }
+    return Object.fromEntries(Object.entries(periodByLine).map(([line, period]) => [line, monthByPeriod[period] || '']));
+};
+
 export const vehicleRentalService = {
     /**
      * Lançamentos de veículo das visitas com unitário/total pelo R$ Custo/Km da competência
@@ -304,26 +328,19 @@ export const vehicleRentalService = {
         const kmLines = lines.filter(l => l.cost_type === 'odometer' || l.cost_type === 'rate');
         if (!kmLines.length) return lines;
 
-        // Competência do lançamento: created_at da linha, senão a data da visita (âncora do banco)
-        const monthByLine: Record<string, string> = {};
-        const semData: { id: string; ovId: string }[] = [];
-        const ids = kmLines.map(l => l.id);
-        for (let i = 0; i < ids.length; i += 200) {
+        // Competência = mês da visita; Km já apropriado, o mês da apropriação (regra de fc_vehicle_rental_*)
+        const allocatedMonths = await loadAllocatedMonths(kmLines.filter(l => l.cost_type === 'rate').map(l => l.id));
+        const visitsById: Record<string, any> = {};
+        const ovIds = Array.from(new Set(kmLines.map(l => l.ov_id)));
+        for (let i = 0; i < ovIds.length; i += 200) {
             const { data, error } = await supabase
-                .from('orders_visits_vehicles').select('id, ov_id, created_at').in('id', ids.slice(i, i + 200));
+                .from('orders_visits').select('id, ov_started_at, ov_created_at').in('id', ovIds.slice(i, i + 200));
             if (error) throw error;
-            (data || []).forEach((r: any) => {
-                if (r.created_at) monthByLine[String(r.id)] = String(r.created_at).slice(0, 7);
-                else semData.push({ id: String(r.id), ovId: String(r.ov_id) });
-            });
+            (data || []).forEach((v: any) => { visitsById[String(v.id)] = v; });
         }
-        if (semData.length) {
-            const { data, error } = await supabase
-                .from('orders_visits').select('id, ov_created_at').in('id', semData.map(r => r.ovId));
-            if (error) throw error;
-            const byOv = new Map((data || []).map((v: any) => [String(v.id), String(v.ov_created_at || '').slice(0, 7)]));
-            semData.forEach(r => { monthByLine[r.id] = String(byOv.get(r.ovId) || ''); });
-        }
+        const monthByLine: Record<string, string> = Object.fromEntries(
+            kmLines.map(l => [String(l.id), vehicleCompetence(visitsById[String(l.ov_id)], null, allocatedMonths[String(l.id)])])
+        );
 
         const costByVehicleMonth: Record<string, number> = {};
         for (const month of Array.from(new Set(Object.values(monthByLine))).filter(Boolean)) {
@@ -833,23 +850,19 @@ export const vehicleRentalService = {
 
     /**
      * Utilização do veículo na competência: linhas de odômetro com datas da
-     * visita, Km inicial/fim e custo total. Mesma âncora de mês do RPC de
-     * detalhe: COALESCE(ovv.created_at, ovs.ov_created_at).
+     * visita, Km inicial/fim e custo total. Mesma competência do RPC de
+     * detalhe: o mês da visita (vehicleCompetence).
      */
     async getUtilization(vehicleId: string, referenceMonth: string): Promise<VehicleUtilizationRow[]> {
         const month = monthStart(referenceMonth).slice(0, 7);
-        const nextMonthDate = new Date(`${month}-01T00:00:00Z`);
-        nextMonthDate.setUTCMonth(nextMonthDate.getUTCMonth() + 1);
-        const nextMonth = nextMonthDate.toISOString().slice(0, 7);
 
-        // Não filtrar created_at no SQL: o RPC usa COALESCE com a data da
-        // visita — linhas com created_at nulo ficariam de fora do `.gte()`.
+        // O mês vem da visita, buscada abaixo: aqui não dá para filtrar por data.
         const { data: ovvRows, error: ovvError } = await supabase
             .from('orders_visits_vehicles')
-            .select('id, ov_id, recorder_start, recorder_end, amount, cost_type, created_at')
+            .select('id, ov_id, recorder_start, recorder_end, amount, value_total, cost_type, created_at')
             .eq('vehicle_id', parseInt(vehicleId, 10))
             .eq('is_deleted', false)
-            .in('cost_type', ['odometer', 'rate'])
+            .in('cost_type', ['odometer', 'rate', 'idle'])
             .gt('amount', 0)
             .order('id', { ascending: true });
 
@@ -875,24 +888,31 @@ export const vehicleRentalService = {
             ((visitRows as any[]) || []).map(v => [String(v.id), v])
         );
 
-        const inMonth = (ts?: string | null): boolean => {
-            if (!ts) return false;
-            const ym = String(ts).slice(0, 7);
-            return ym >= month && ym < nextMonth;
-        };
+        let allocatedMonths: Record<string, string> = {};
+        try {
+            allocatedMonths = await loadAllocatedMonths(
+                ((ovvRows as any[]) || []).filter(r => r.cost_type === 'rate').map(r => r.id)
+            );
+        } catch (error) {
+            console.error('Error fetching utilization allocations:', error);
+        }
 
-        const lines = ((ovvRows as any[]) || []).filter(ovv => {
-            const visit = visitsById[String(ovv.ov_id)];
-            return inMonth(ovv.created_at) || inMonth(visit?.ov_created_at);
-        });
+        const lines = ((ovvRows as any[]) || []).filter(
+            // Ociosidade: created_at é a competência escolhida no registro
+            ovv => (ovv.cost_type === 'idle'
+                ? String(ovv.created_at || '').slice(0, 7)
+                : vehicleCompetence(visitsById[String(ovv.ov_id)], ovv.created_at, allocatedMonths[String(ovv.id)])) === month
+        );
 
         if (!lines.length) return [];
 
         const result = lines.map(ovv => {
             const visit = visitsById[String(ovv.ov_id)];
+            const isIdle = ovv.cost_type === 'idle';
             const kmInitial = num(ovv.recorder_start);
             const kmFinal = num(ovv.recorder_end);
-            const kmDiff = num(ovv.amount) || (kmFinal - kmInitial);
+            // amount da ociosidade é 1 (um mês), não Km
+            const kmDiff = isIdle ? 0 : num(ovv.amount) || (kmFinal - kmInitial);
 
             return {
                 ovId: String(ovv.ov_id),
@@ -902,7 +922,8 @@ export const vehicleRentalService = {
                 visitEndAt: visit?.ov_ended_at ?? null,
                 kmInitial,
                 kmFinal,
-                kmDiff
+                kmDiff,
+                ...(isIdle && { idleValue: num(ovv.value_total) })
             } satisfies VehicleUtilizationRow;
         });
 
@@ -926,23 +947,59 @@ export const vehicleRentalService = {
         nextMonthDate.setUTCMonth(nextMonthDate.getUTCMonth() + 1);
         const nextMonth = nextMonthDate.toISOString().slice(0, 7);
 
-        const { data, error } = await supabase
-            .from('orders_visits_vehicles')
-            .select('vehicle_id, recorder_start, recorder_end, created_at, id')
-            .eq('is_deleted', false)
-            .in('cost_type', ['odometer', 'rate'])
-            .gt('amount', 0)
-            .gte('created_at', `${month}-01T00:00:00Z`)
-            .lt('created_at', `${nextMonth}-01T00:00:00Z`)
-            .order('recorder_start', { ascending: true });
-
-        if (error || !data) {
+        // Visitas do mês e, delas, as linhas de Km (páginas: o PostgREST corta em 1000)
+        const start = `${month}-01T00:00:00`;
+        const end = `${nextMonth}-01T00:00:00`;
+        const visitIds: number[] = [];
+        for (let from = 0; ; from += 1000) {
+            const { data: visits, error: visitsError } = await supabase
+                .from('orders_visits')
+                .select('id')
+                .or(`and(ov_started_at.gte.${start},ov_started_at.lt.${end}),and(ov_started_at.is.null,ov_created_at.gte.${start},ov_created_at.lt.${end})`)
+                .order('id')
+                .range(from, from + 999);
+            if (visitsError) {
+                console.error('Error fetching month odometer gaps:', visitsError);
+                return {};
+            }
+            visitIds.push(...(visits || []).map((v: any) => v.id));
+            if ((visits || []).length < 1000) break;
+        }
+        // Km livre: visitas do mês. Km já apropriado: o que foi apropriado neste mês
+        const data: any[] = [];
+        const loadLines = async (costType: string, column: string, ids: (string | number)[]) => {
+            for (let i = 0; i < ids.length; i += 200) {
+                const { data: rows, error } = await supabase
+                    .from('orders_visits_vehicles')
+                    .select('vehicle_id, recorder_start, recorder_end, id')
+                    .eq('is_deleted', false)
+                    .eq('cost_type', costType)
+                    .gt('amount', 0)
+                    .in(column, ids.slice(i, i + 200));
+                if (error) throw error;
+                data.push(...(rows || []));
+            }
+        };
+        try {
+            await loadLines('odometer', 'ov_id', visitIds);
+            const { data: periods, error: periodsError } = await supabase
+                .from('vehicles_rentals_periods').select('id').eq('reference_month', `${month}-01`);
+            if (periodsError) throw periodsError;
+            const allocatedIds = new Set<number>();
+            for (const period of periods || []) {
+                const { data: rows, error } = await supabase
+                    .from('vehicles_rentals_allocations').select('ovv_id').eq('period_id', (period as any).id);
+                if (error) throw error;
+                (rows || []).forEach((r: any) => allocatedIds.add(r.ovv_id));
+            }
+            await loadLines('rate', 'id', Array.from(allocatedIds));
+        } catch (error) {
             console.error('Error fetching month odometer gaps:', error);
             return {};
         }
 
         const byVehicle: Record<string, { start: number; end: number }[]> = {};
-        for (const r of (data as any[])) {
+        for (const r of data) {
             const vid = String(r.vehicle_id);
             if (!byVehicle[vid]) byVehicle[vid] = [];
             const start = Number(r.recorder_start) || 0;

@@ -847,12 +847,14 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                             ? `Rateio Aluguel · ${fmt(v.plates || v.description)}`
                                             : v.costType === 'variable'
                                                 ? `Rateio Despesas · ${fmt(v.plates || v.description)}`
+                                                : v.costType === 'idle'
+                                                ? `Ociosidade · ${fmt(v.plates || v.description)}`
                                                 : fmt(v.plates || v.description)}
                                         {v.costType !== 'rental' && v.costType !== 'variable' && v.costType !== 'idle' && (v.recorderStart != null || v.recorderEnd != null)
                                             ? ` (Km ${fmtReading(v.recorderStart)} a ${fmtReading(v.recorderEnd)})`
                                             : ''}
                                     </Text>
-                                    <Text style={[styles.tdCellRight, { width: '15%' }]}>{v.amount?.toFixed(2)} {v.unit || 'Km'}</Text>
+                                    <Text style={[styles.tdCellRight, { width: '15%' }]}>{v.amount?.toFixed(2)} {v.costType === 'idle' ? 'Mês' : v.unit || 'Km'}</Text>
                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{fmtCurrency(v.valueTotal ? (v.valueTotal / (v.amount || 1)) : 0)}</Text>
                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>1.0000</Text>
                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{fmtCurrency(v.valueTotal)}</Text>

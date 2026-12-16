@@ -18,6 +18,7 @@ jest.mock('../../../services/dataService', () => ({
         addVehicleToOrderVisit: jest.fn(),
         getOrderVisitById: jest.fn(),
         getContractAdFactors: jest.fn(),
+        addIdleToOrderVisit: jest.fn(),
     },
     competenceLabel: (m: string) => m,
     previousCompetenceMonth: (m: string) => m,
@@ -225,7 +226,7 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         expect(campo.value).toBe('0,9');
         digitar(campo, '0,8');
         await waitFor(() => expect(svc.updateVehicleDiscount).toHaveBeenCalledWith('10', 0.8));
-        expect(screen.getAllByText('R$ 16.00').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('R$ 16,00').length).toBeGreaterThan(0);
     });
 
     it('valor inválido volta ao anterior sem gravar', async () => {
@@ -248,7 +249,7 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         render(<OrderVisitVehiclesList visitId="1" />);
         await ad();
         digitar(screen.getByLabelText('FIM') as HTMLInputElement, '1030');
-        await waitFor(() => expect(screen.getAllByText('R$ 27.00').length).toBeGreaterThan(0));
+        await waitFor(() => expect(screen.getAllByText('R$ 27,00').length).toBeGreaterThan(0));
     });
 
     it('somente leitura quando não editável', async () => {
@@ -268,7 +269,7 @@ describe('OrderVisitVehiclesList - A/D do Km rodado', () => {
         render(<OrderVisitVehiclesList visitId="1" />);
         expect(await screen.findByLabelText('A / D (fator)')).toBeDisabled();
         expect(screen.getByLabelText('FIM')).toBeEnabled();
-        expect(screen.getAllByText('R$ 18.00').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('R$ 18,00').length).toBeGreaterThan(0);
         mockShowCosts = true;
     });
 
@@ -303,5 +304,47 @@ describe('OrderVisitVehiclesList - aprovação financeira', () => {
         expect(screen.getByLabelText('A / D (fator)')).toBeDisabled();
         expect(screen.getByText(/aprovação financeira realizada/i)).toBeInTheDocument();
         expect(screen.queryByLabelText('Buscar placa ou modelo...')).toBeNull();
+    });
+});
+
+describe('OrderVisitVehiclesList - ociosidade', () => {
+    const comKm = (recorderStart: number | null, recorderEnd: number | null) =>
+        svc.getOrderVisitVehicles.mockResolvedValue([
+            { id: '10', vehicleId: '5', plates: 'FUY7I67', recorderStart, recorderEnd, valueUnit: 2.3, valueTotal: 0 },
+        ]);
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockShowCosts = true;
+        svc.getRentalContracts.mockResolvedValue([{ id: '1', vehicleId: '5', active: true, monthlyValue: 10330.98, valueUnit: 2.3 }]);
+        svc.getPreviousVehicleOdometer.mockResolvedValue(null);
+        svc.getCurrentUser.mockResolvedValue({ id: '1' });
+        svc.addIdleToOrderVisit.mockResolvedValue(undefined);
+    });
+
+    it.each([[null], [0]])('contrato com aluguel e R$/km, Km %s: registra a mensalidade com os centavos', async km => {
+        comKm(km, km);
+        render(<OrderVisitVehiclesList visitId="1" />);
+        fireEvent.click(await screen.findByRole('button', { name: /Registrar ociosidade/ }));
+        expect(screen.getByDisplayValue('10.330,98')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Competência'), { target: { value: '2026-12' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+        await waitFor(() => expect(svc.addIdleToOrderVisit).toHaveBeenCalledWith('1', '5', '1', 10330.98, '2026-12'));
+    });
+
+    it('com Km inicial apontado o veículo não está parado', async () => {
+        comKm(1000, null);
+        await renderList();
+        await waitFor(() => expect(svc.getRentalContracts).toHaveBeenCalled());
+        expect(screen.queryByRole('button', { name: /Registrar ociosidade/ })).toBeNull();
+    });
+
+    it('ociosidade registrada soma no total da visita, em moeda brasileira', async () => {
+        svc.getOrderVisitVehicles.mockResolvedValue([
+            { id: '11', vehicleId: '5', plates: 'FUY7I67', costType: 'idle', amount: 1, valueUnit: 10330.98, valueTotal: 10330.98 },
+        ]);
+        render(<OrderVisitVehiclesList visitId="1" />);
+        // Total da visita e cartão do veículo
+        expect(await screen.findAllByText('R$ 10.330,98')).toHaveLength(2);
     });
 });

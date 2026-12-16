@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { labelIdleLines } from '../../utils/vehicleCompetence';
 import { withTransportCost } from '../../utils/vehicleCostPerKm';
 import { aggregateAppropriation } from '../../utils/aggregateAppropriation';
 import { formatDateInBrazil } from '../../utils/formatters';
@@ -980,7 +981,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             setAppropriationData({
                 services: aggregateAppropriation(servicesRaw, 'code', 'description'),
                 materials: aggregateAppropriation(materialsRaw, 'code', 'description'),
-                vehicles: aggregateAppropriation(vehiclesCosted, 'code', 'vehicle_description'),
+                vehicles: aggregateAppropriation(labelIdleLines(vehiclesCosted), 'code', 'vehicle_description'),
                 movedAssets: movedAssetsRaw
             });
         } catch (error) {

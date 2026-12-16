@@ -1518,7 +1518,7 @@ export const dataService = {
     addVehicleToOrderVisit: (...args: Parameters<typeof visitsService.addVehicleToOrderVisit>): ReturnType<typeof visitsService.addVehicleToOrderVisit> => visitsService.addVehicleToOrderVisit(...args),
 
     /**
-     * Registra a ociosidade do veículo parado (contrato só-aluguel) na
+     * Registra a ociosidade do veículo parado (contrato com mensalidade) na
      * visita, com competência explícita (YYYY-MM ou YYYY-MM-DD).
      */
     addIdleToOrderVisit: (...args: Parameters<typeof visitsService.addIdleToOrderVisit>): ReturnType<typeof visitsService.addIdleToOrderVisit> => visitsService.addIdleToOrderVisit(...args),

@@ -107,8 +107,10 @@ export const VehicleRentalSectionPDFButton: React.FC<VehicleRentalSectionPDFButt
             let kmTotal = 0;
             let valueTotal = 0;
 
-            utilization.forEach((item, index) => {
-                const previous = index > 0 ? utilization[index - 1] : null;
+            // Ociosidade não tem Km: entra depois, fora do cálculo de buracos
+            const kmRows = utilization.filter(item => item.idleValue == null);
+            kmRows.forEach((item, index) => {
+                const previous = index > 0 ? kmRows[index - 1] : null;
                 const gap = previous && item.kmInitial > previous.kmFinal
                     ? item.kmInitial - previous.kmFinal
                     : 0;
@@ -142,6 +144,22 @@ export const VehicleRentalSectionPDFButton: React.FC<VehicleRentalSectionPDFButt
                         formatNumber(item.kmDiff),
                         formatCurrency(appropriatePerKm),
                         formatCurrency(visitValue),
+                    ],
+                });
+            });
+
+            utilization.filter(item => item.idleValue != null).forEach(item => {
+                valueTotal += item.idleValue || 0;
+                utilizationRows.push({
+                    cells: [
+                        formatPdfDate(item.visitStartAt),
+                        formatPdfDate(item.visitEndAt),
+                        item.visitMask || `#${item.ovId}`,
+                        'Ociosidade',
+                        '—',
+                        '—',
+                        '—',
+                        formatCurrency(item.idleValue || 0),
                     ],
                 });
             });
