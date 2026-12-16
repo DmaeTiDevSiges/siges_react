@@ -65,7 +65,7 @@ const monthLabel = (month: string): string => {
 /** Traduz erros técnicos da apuração para orientação acionável. */
 const friendlyRentalError = (message: string, month: string): string => {
     if (message.includes('sem registro de ociosidade')) {
-        return `Veículo 100% ocioso em ${monthLabel(month)}: sem Km e sem registro de ociosidade. Registre a ociosidade numa visita (aba Transporte) para vincular o aluguel a uma OS, ou feche a competência para manter o valor em ociosidade.`;
+        return `Veículo 100% ocioso em ${monthLabel(month)}: sem Km e sem registro de ociosidade. Registre a ociosidade numa visita (aba Transporte) antes de confirmar a apropriação.`;
     }
     if (message.includes('sem visita vinculada')) {
         return `Não é possível fechar ${monthLabel(month)} sem visita vinculada: registre a ociosidade do veículo em uma OS (aba Transporte da visita) antes de fechar.`;
@@ -961,9 +961,9 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
 
                                 {hasContract && row.totalKm === 0 && (
                                     <p className="px-4 py-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20">
-                                        Veículo parado: Confirmar não distribui sem Km. Para vincular o
-                                        aluguel a uma OS, registre a ociosidade numa visita (aba
-                                        Transporte); para manter em ociosidade, feche a competência.
+                                        Veículo parado: sem Km, o aluguel não é distribuído. Registre a
+                                        ociosidade numa visita (aba Transporte, sem informar o Km) e
+                                        depois clique em Confirmar Apropriação.
                                     </p>
                                 )}
 
