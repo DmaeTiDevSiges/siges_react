@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useVisitsTransportCost } from '../../hooks/useVisitsTransportCost';
 import { labelIdleLines } from '../../utils/vehicleCompetence';
 import { withTransportCost } from '../../utils/vehicleCostPerKm';
 import { aggregateAppropriation } from '../../utils/aggregateAppropriation';
@@ -906,6 +907,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
     // Linhas já carregadas (páginas do servidor).
     const displayedVisits = visits;
+    // Cartão com o transporte pelo custo/Km; abrir a visita usa a original
+    const visitCards = useVisitsTransportCost(displayedVisits);
 
     useEffect(() => {
         if (displayedVisits.length > 0) {
@@ -1441,10 +1444,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-                        {displayedVisits.map((visit) => (
+                        {displayedVisits.map((visit, index) => (
                             <DashboardOrdersVisitsAdminListItem
                                 key={visit.id}
-                                visit={visit}
+                                visit={visitCards[index]}
                                 teamMembers={visitTeams[visit.id] || []}
                                 onClick={() => onSelectVisit(visit)}
                             />

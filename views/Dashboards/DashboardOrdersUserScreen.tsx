@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useContext } from 'react';
+import { useVisitsTransportCost } from '../../hooks/useVisitsTransportCost';
 import { NetworkContext } from '../../contexts/NetworkContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveInvalidation } from '../../hooks/useLiveInvalidation';
@@ -337,6 +338,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
         const target = statusMap[selectedVisitStatus];
         return visits.filter(v => v.ovProcessingId === target);
     }, [visits, selectedVisitStatus, openChatList]);
+    // Cartão com o transporte pelo custo/Km; abrir a visita usa a original
+    const visitCards = useVisitsTransportCost(filteredVisits);
 
     // Robust check for visit in progress (aligns with Header and Profile logic)
     const isInProgress = (currentUser?.isOvInProgress as any) === true ||
@@ -547,10 +550,10 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
                                 </div>
                             ) : filteredVisits.length > 0 ? (
                                 <div className="flex flex-col gap-3 pb-4">
-                                    {filteredVisits.map(visit => (
+                                    {filteredVisits.map((visit, index) => (
                                         <OrderVisitCardListItem
                                             key={visit.id}
-                                            visit={visit}
+                                            visit={visitCards[index]}
                                             onClick={() => onSelectVisit?.(visit)}
                                         />
                                     ))}
