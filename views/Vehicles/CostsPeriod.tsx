@@ -547,7 +547,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
     }, [rows, vehicleCompanies]);
 
     const filteredRows = useMemo(() => {
-        return rows.filter(row => {
+        const filtered = rows.filter(row => {
             const term = search.trim().toLowerCase();
             if (term) {
                 const desc = (row.vehicleDescription || '').toLowerCase();
@@ -566,6 +566,15 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
             }
             return true;
         });
+        // Ordena por placa (linhas sem placa vão para o fim)
+        return filtered.sort((a, b) => {
+            const pa = (a.vehiclePlates || '').trim();
+            const pb = (b.vehiclePlates || '').trim();
+            if (!pa && !pb) return 0;
+            if (!pa) return 1;
+            if (!pb) return -1;
+            return pa.localeCompare(pb, 'pt-BR', { numeric: true, sensitivity: 'base' });
+        });
     }, [rows, search, selectedCompanyId, vehicleCompanies]);
 
     const totals = filteredRows.reduce(
@@ -579,7 +588,14 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
             allocatedValue: acc.allocatedValue + (row.totalKm > 0
                 ? (contractMonthlyValues[String(row.vehicleId)] ?? 0) + row.variableValue + (contractRates[String(row.vehicleId)] ?? 0) * row.totalKm
                 : 0),
-            idleValue: acc.idleValue + row.idleValue
+            // Ociosidade calculada na hora (o idle_value gravado é um instantâneo e pode ficar defasado).
+            // Com Km, aluguel + despesas são totalmente rateados (sobra 0); sem Km, tudo é ocioso.
+            // Competência fechada é imutável: mantém o valor congelado.
+            idleValue: acc.idleValue + (row.periodStatus === 'CLOSED'
+                ? row.idleValue
+                : row.totalKm > 0
+                    ? 0
+                    : (contractMonthlyValues[String(row.vehicleId)] ?? 0) + row.variableValue)
         }),
         { contractValue: 0, variableValue: 0, operationalValue: 0, totalKm: 0, gapKm: 0, allocatedValue: 0, idleValue: 0 }
     );
