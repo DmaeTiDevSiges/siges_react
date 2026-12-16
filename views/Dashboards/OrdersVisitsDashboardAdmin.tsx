@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { withTransportCost } from '../../utils/vehicleCostPerKm';
 import { aggregateAppropriation } from '../../utils/aggregateAppropriation';
 import { formatDateInBrazil } from '../../utils/formatters';
 import { dataService } from '../../services/dataService';
@@ -914,7 +915,9 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     /** Lista das etapas selecionadas para PDF/Excel — buscada só no clique. */
     const loadPdfVisitsData = React.useCallback(async () => {
         const rows = await loadAllVisitsFor(activeOrderVisitProcessingIdSelected);
-        return rows.map(v => ({
+        // Transporte pelo R$ Custo/Km, como na seção Transportes
+        const transport = await dataService.getVisitsTransportCosts(rows.map(v => String(v.id)));
+        return rows.map(row => withTransportCost(row, transport[String(row.id)])).map(v => ({
             ovMask: v.ovMask,
             ovStartedAt: v.ovStartedAt,
             ovEndedAt: v.ovEndedAt,
