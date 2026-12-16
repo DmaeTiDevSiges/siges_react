@@ -1553,6 +1553,7 @@ export const dataService = {
     getRentalContractInfo: (...args: Parameters<typeof vehicleRentalService.getContractInfo>): ReturnType<typeof vehicleRentalService.getContractInfo> => vehicleRentalService.getContractInfo(...args),
 
     applyCompetenceCostPerKm: (...args: Parameters<typeof vehicleRentalService.applyCompetenceCostPerKm>): ReturnType<typeof vehicleRentalService.applyCompetenceCostPerKm> => vehicleRentalService.applyCompetenceCostPerKm(...args),
+    getVisitsTransportCosts: (...args: Parameters<typeof vehicleRentalService.getVisitsTransportCosts>): ReturnType<typeof vehicleRentalService.getVisitsTransportCosts> => vehicleRentalService.getVisitsTransportCosts(...args),
     getRentalSummary: (...args: Parameters<typeof vehicleRentalService.getSummary>): ReturnType<typeof vehicleRentalService.getSummary> => vehicleRentalService.getSummary(...args),
 
     getRentalDetail: (...args: Parameters<typeof vehicleRentalService.getDetail>): ReturnType<typeof vehicleRentalService.getDetail> => vehicleRentalService.getDetail(...args),

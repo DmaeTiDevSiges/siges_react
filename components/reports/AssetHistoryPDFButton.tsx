@@ -7,6 +7,8 @@ import { Asset, AssetHistoryItem } from '../../types';
 import { urlsToBase64 } from '../../utils/PdfImageUtils';
 import { imgproxyService } from '../../services/media/imgproxyService';
 import { FileUtils } from '../../utils/FileUtils';
+import { dataService } from '../../services/dataService';
+import { withTransportCost } from '../../utils/vehicleCostPerKm';
 
 interface AssetHistoryPDFButtonProps {
     asset: Asset;
@@ -30,13 +32,17 @@ export const AssetHistoryPDFButton = ({ asset, history, className }: AssetHistor
         try {
             await new Promise(resolve => setTimeout(resolve, 100));
 
+            // Transporte pelo R$ Custo/Km, rateado entre os ativos da visita
+            const transport = await dataService.getVisitsTransportCosts(history.map(item => item.ovId));
+
             const historyWithImages = await Promise.all(
                 history.map(async (item) => {
                     const pdfImgOptions = { width: 400, height: 400, resize: 'fill' as const, format: 'jpeg' as const, quality: 90 };
                     const beforeProxied = item.beforeImg ? imgproxyService.generateUrl(item.beforeImg, pdfImgOptions) : undefined;
                     const afterProxied = item.afterImg ? imgproxyService.generateUrl(item.afterImg, pdfImgOptions) : undefined;
                     const [beforeImgBase64, afterImgBase64] = await urlsToBase64([beforeProxied, afterProxied]);
-                    return { ...item, beforeImgBase64, afterImgBase64 };
+                    const cost = transport[item.ovId];
+                    return { ...withTransportCost(item, cost, cost?.assetsAmount), beforeImgBase64, afterImgBase64 };
                 })
             );
 

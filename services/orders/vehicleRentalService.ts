@@ -3,7 +3,7 @@
 import { supabase } from '../core/supabase';
 import { r2Service } from '../media/r2Service';
 import { vehicleRateService } from './vehicleRateService';
-import { applyVehicleCostPerKm, vehicleCostPerKm } from '../../utils/vehicleCostPerKm';
+import { applyVehicleCostPerKm, summarizeVisitTransport, vehicleCostPerKm, VisitTransportCost } from '../../utils/vehicleCostPerKm';
 import { vehicleCompetence } from '../../utils/vehicleCompetence';
 import { findIdByOfflineUuid, insertWithOfflineUuid } from '../core/offlineUuidInsert';
 
@@ -345,6 +345,33 @@ export const vehicleRentalService = {
             }
         }
         return applyVehicleCostPerKm(lines, monthByLine, costByVehicleMonth);
+    },
+
+    /**
+     * Transporte das visitas pelo R$ Custo/Km, para os PDFs/Excel. Em falha (ex.: offline)
+     * devolve vazio e o relatório sai com o valor gravado.
+     */
+    async getVisitsTransportCosts(ovIds: string[]): Promise<Record<string, VisitTransportCost>> {
+        try {
+            const ids = Array.from(new Set(ovIds.filter(Boolean)));
+            const lines: any[] = [];
+            const assetsByVisit: Record<string, number> = {};
+            for (let i = 0; i < ids.length; i += 100) {
+                const batch = ids.slice(i, i + 100);
+                const [vehicles, visits] = await Promise.all([
+                    supabase.from('v_orders_visits_vehicles').select('*').in('ov_id', batch),
+                    supabase.from('orders_visits').select('id, ov_assets_amount').in('id', batch)
+                ]);
+                if (vehicles.error) throw vehicles.error;
+                if (visits.error) throw visits.error;
+                lines.push(...(vehicles.data || []));
+                (visits.data || []).forEach((v: any) => { assetsByVisit[String(v.id)] = Number(v.ov_assets_amount || 0); });
+            }
+            return summarizeVisitTransport(lines, await this.applyCompetenceCostPerKm(lines), assetsByVisit);
+        } catch (error) {
+            console.error('Error loading visits transport costs:', error);
+            return {};
+        }
     },
 
     // -------------------------------------------------------------------------
