@@ -23,3 +23,14 @@ describe('useCompanyScope', () => {
         expect(renderHook(() => useCompanyScope()).result.current).toEqual({ scopedCompanyId: null, isRestricted: false });
     });
 });
+
+import { isCompanyAdminOnlyScreen } from './useCompanyScope';
+
+describe('isCompanyAdminOnlyScreen', () => {
+    it.each(['rental-contracts', 'rate-contracts', 'vehicles'])('%s é só da empresa 1', (s) => {
+        expect(isCompanyAdminOnlyScreen(s)).toBe(true);
+    });
+    it.each(['rental-apportionment', 'dashboard'])('%s não é restrita', (s) => {
+        expect(isCompanyAdminOnlyScreen(s)).toBe(false);
+    });
+});

@@ -3,6 +3,10 @@ import { useAuth } from '../contexts/AuthContext';
 /** Empresa que vê tudo (dona do sistema). */
 export const FULL_ACCESS_COMPANY_ID = '1';
 
+/** Telas de transportes que só a empresa 1 enxerga (contratos e cadastro de veículos). */
+const COMPANY_ADMIN_ONLY_SCREENS = ['rental-contracts', 'rate-contracts', 'vehicles'];
+export const isCompanyAdminOnlyScreen = (screen: string): boolean => COMPANY_ADMIN_ONLY_SCREENS.includes(screen);
+
 interface CompanyScope {
     /** Empresa a que o usuário está restrito; `null` = sem restrição; `'none'` = usuário sem empresa. */
     scopedCompanyId: string | null;
