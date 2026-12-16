@@ -109,6 +109,7 @@ import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { useShiftMonitor } from './hooks/useShiftMonitor';
 import { Modal } from './components/ui/Modal';
+import { useQuery } from '@tanstack/react-query';
 import { PermissionsProvider } from './contexts/PermissionsContext';
 import { GamificationBadge } from './components/ui/GamificationBadge';
 import { GamificationHistoryModal } from './components/ui/GamificationHistoryModal';
@@ -3405,7 +3406,14 @@ const AppContent: React.FC = () => {
   // Histórico de telas (#/tela) + botão voltar do Android. Só com usuário logado:
   // antes disso o "#" pode trazer o token de recuperação de senha do Supabase.
   const { isRestricted: isRestrictedCompany } = useCompanyScope();
-  const { canView: canViewScreen, loading: screenPermissionsLoading } = usePermissions();
+  // AppContent fica acima do PermissionsProvider, então não dá para usar usePermissions aqui.
+  const { data: screenPermissions, isLoading: screenPermissionsLoading } = useQuery({
+    queryKey: ['user-permissions', currentUser?.id],
+    queryFn: () => dataService.getUserPermissions(currentUser!.id),
+    enabled: !!currentUser?.id && !currentUser?.isAdminSuper,
+  });
+  const canViewScreen = (routeKey: string): boolean =>
+    !!currentUser?.isAdminSuper || !!screenPermissions?.find(p => p.routeKey === routeKey)?.canView;
   const canEnterScreen = (s: Screen): boolean => {
     switch (s as string) {
       case 'company-details': case 'company-edit': case 'department-form': return !!selectedCompany;
