@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { usePermissions } from '../../contexts/PermissionsContext';
+import { useCompanyScope } from '../../hooks/useCompanyScope';
 import { AccessDenied } from '../../components/permissions/AccessDenied';
 import { Loading } from '../../components/ui/Loading';
 import { isVehicleRentalEnabled } from '../../features';
@@ -14,12 +15,14 @@ interface TabItem {
     label: string;
     icon: string;
     permission?: string;
+    /** Só a empresa 1 vê a aba. */
+    adminOnly?: boolean;
 }
 
-const VEHICLE_TABS: { id: VehicleTab; label: string; icon: string; permission?: string }[] = [
+const VEHICLE_TABS: { id: VehicleTab; label: string; icon: string; permission?: string; adminOnly?: boolean }[] = [
     { id: 'costs', label: 'Custos Mensais', icon: 'payments', permission: 'dashboard_vehicles_costs_periods' },
-    { id: 'rental-contracts', label: 'Contratos', icon: 'handshake', permission: 'dashboard_vehicles_rentals' },
-    { id: 'vehicles', label: 'Veículos', icon: 'local_shipping', permission: 'dashboard_vehicles_crud' }
+    { id: 'rental-contracts', label: 'Contratos', icon: 'handshake', permission: 'dashboard_vehicles_rentals', adminOnly: true },
+    { id: 'vehicles', label: 'Veículos', icon: 'local_shipping', permission: 'dashboard_vehicles_crud', adminOnly: true }
 ];
 
 interface VehiclesDashboardAdminScreenProps {
@@ -30,7 +33,18 @@ interface VehiclesDashboardAdminScreenProps {
 
 export const VehiclesDashboardAdminScreen: React.FC<VehiclesDashboardAdminScreenProps> = ({ onNavigate, onSelectVisit, initialTab = 'costs' }) => {
     const { canView, loading: permissionsLoading } = usePermissions();
-    const [currentTab, setCurrentTab] = useState<VehicleTab>(initialTab);
+    const { isRestricted } = useCompanyScope();
+    // Aba visível = permissão de visualização da aba + (se restrito) não ser só da empresa 1.
+    const tabAllowed = (tab: VehicleTab) => {
+        const def = VEHICLE_TABS.find(t => t.id === tab);
+        if (!def) return false;
+        if (isRestricted && def.adminOnly) return false;
+        return !def.permission || canView(def.permission);
+    };
+    const [selectedTab, setCurrentTab] = useState<VehicleTab>(initialTab);
+    // Nunca fica numa aba sem acesso (inicial ou guardada): cai na primeira liberada.
+    const firstAllowedTab = VEHICLE_TABS.find(t => tabAllowed(t.id))?.id;
+    const currentTab: VehicleTab = tabAllowed(selectedTab) ? selectedTab : (firstAllowedTab ?? selectedTab);
 
     useEffect(() => {
         if (initialTab) {
@@ -70,12 +84,21 @@ export const VehiclesDashboardAdminScreen: React.FC<VehiclesDashboardAdminScreen
         );
     }
 
+    if (!firstAllowedTab) {
+        return (
+            <AccessDenied
+                onBack={() => onNavigate?.('dashboard')}
+                message="Você não tem permissão para acessar nenhuma guia de Gestão de Transportes."
+            />
+        );
+    }
+
     return (
         <div className="flex flex-col min-h-full bg-background-light dark:bg-background-dark">
             {/* ── Barra de Navegação por Abas (Gestão Transportes) ── */}
             <div className="bg-white dark:bg-card-dark border-b border-slate-200 dark:border-slate-800 px-4 pt-2 sticky top-0 z-20 shadow-xs">
                 <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                    {VEHICLE_TABS.filter(tab => !tab.permission || canView(tab.permission)).map((tab) => {
+                    {VEHICLE_TABS.filter(tab => tabAllowed(tab.id)).map((tab) => {
                         const isActive = currentTab === tab.id;
                         return (
                             <button
@@ -105,7 +128,7 @@ export const VehiclesDashboardAdminScreen: React.FC<VehiclesDashboardAdminScreen
             </div>
 
             {/* ── Conteúdo da Aba 1: Custos Mensais ── */}
-            {visited.has('costs') && (
+            {(visited.has('costs') || currentTab === 'costs') && tabAllowed('costs') && (
                 <div className={currentTab === 'costs' ? 'flex flex-col flex-1' : 'hidden'}>
                     <CostsPeriod
                         onNavigate={onNavigate}
@@ -117,7 +140,7 @@ export const VehiclesDashboardAdminScreen: React.FC<VehiclesDashboardAdminScreen
             )}
 
             {/* ── Conteúdo da Aba 2: Contratos Aluguéis ── */}
-            {visited.has('rental-contracts') && (
+            {visited.has('rental-contracts') && tabAllowed('rental-contracts') && (
                 <div className={currentTab === 'rental-contracts' ? 'flex-1' : 'hidden'}>
                     <RentalContractList
                         onNavigate={(screen) => {
@@ -131,7 +154,7 @@ export const VehiclesDashboardAdminScreen: React.FC<VehiclesDashboardAdminScreen
             )}
 
             {/* ── Conteúdo da Aba 3: Veículos ── */}
-            {visited.has('vehicles') && (
+            {visited.has('vehicles') && tabAllowed('vehicles') && (
                 <div className={currentTab === 'vehicles' ? 'flex-1' : 'hidden'}>
                     <VehicleList
                         onNavigate={(screen) => {

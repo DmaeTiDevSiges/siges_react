@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
+import { useCompanyScope } from '../../hooks/useCompanyScope';
+import { usePermissions } from '../../contexts/PermissionsContext';
 import {
     vehicleRentalService,
     type VehicleMonthlyExpense,
@@ -87,7 +89,12 @@ const shortDate = (ts?: string | null): string => {    if (!ts) return '—';
     });
 };
 
-export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVisit, selectedCompanyId, onCompanySelect }) => {
+export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVisit, selectedCompanyId: externalCompanyId, onCompanySelect }) => {
+    // Usuário de outra empresa: só a própria empresa, sem filtro e sem ações de escrita (sem permissão de edição).
+    const { isRestricted, scopedCompanyId } = useCompanyScope();
+    const { canEdit } = usePermissions();
+    const selectedCompanyId = isRestricted ? scopedCompanyId : externalCompanyId;
+    const readOnly = isRestricted && !canEdit('dashboard_vehicles_costs_periods');
     // Company de cada veículo (vehicles.company_id) — avatar dos cards.
     // Nunca usar a company do usuário logado: veículos podem ter outra.
     const [vehicleCompanies, setVehicleCompanies] = useState<Record<string, VehicleCompanyInfo>>({});
@@ -497,8 +504,9 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
 
     // Somente ALLOCATED e CLOSED bloqueiam edição; OPEN e CALCULATED permitem lançamento livre
     const expensesLocked =
-        !!expenseVehicle &&
-        (expenseVehicle.periodStatus === 'ALLOCATED' || expenseVehicle.periodStatus === 'CLOSED');
+        readOnly ||
+        (!!expenseVehicle &&
+            (expenseVehicle.periodStatus === 'ALLOCATED' || expenseVehicle.periodStatus === 'CLOSED'));
 
     const expenseTotal = expenses.reduce((sum, item) => sum + item.value, 0);
 
@@ -539,7 +547,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
     }, [rows, vehicleCompanies]);
 
     const filteredRows = useMemo(() => {
-        return rows.filter(row => {
+        const filtered = rows.filter(row => {
             const term = search.trim().toLowerCase();
             if (term) {
                 const desc = (row.vehicleDescription || '').toLowerCase();
@@ -558,6 +566,15 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
             }
             return true;
         });
+        // Ordena por placa (linhas sem placa vão para o fim)
+        return filtered.sort((a, b) => {
+            const pa = (a.vehiclePlates || '').trim();
+            const pb = (b.vehiclePlates || '').trim();
+            if (!pa && !pb) return 0;
+            if (!pa) return 1;
+            if (!pb) return -1;
+            return pa.localeCompare(pb, 'pt-BR', { numeric: true, sensitivity: 'base' });
+        });
     }, [rows, search, selectedCompanyId, vehicleCompanies]);
 
     const totals = filteredRows.reduce(
@@ -567,8 +584,18 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
             operationalValue: acc.operationalValue + (row.operationalValue ?? 0),
             totalKm: acc.totalKm + row.totalKm,
             gapKm: acc.gapKm + (vehicleGaps[String(row.vehicleId)] || 0),
-            allocatedValue: acc.allocatedValue + row.allocatedValue,
-            idleValue: acc.idleValue + row.idleValue
+            // Mesma fórmula do cartão e do PDF: (Aluguel/Km + Despesas/Km + Fixo/Km) × Km apropriados
+            allocatedValue: acc.allocatedValue + (row.totalKm > 0
+                ? (contractMonthlyValues[String(row.vehicleId)] ?? 0) + row.variableValue + (contractRates[String(row.vehicleId)] ?? 0) * row.totalKm
+                : 0),
+            // Ociosidade calculada na hora (o idle_value gravado é um instantâneo e pode ficar defasado).
+            // Com Km, aluguel + despesas são totalmente rateados (sobra 0); sem Km, tudo é ocioso.
+            // Competência fechada é imutável: mantém o valor congelado.
+            idleValue: acc.idleValue + (row.periodStatus === 'CLOSED'
+                ? row.idleValue
+                : row.totalKm > 0
+                    ? 0
+                    : (contractMonthlyValues[String(row.vehicleId)] ?? 0) + row.variableValue)
         }),
         { contractValue: 0, variableValue: 0, operationalValue: 0, totalKm: 0, gapKm: 0, allocatedValue: 0, idleValue: 0 }
     );
@@ -601,12 +628,15 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
         });
     }, [filteredRows, vehicleCompanies, contractRates, contractMonthlyValues, vehicleGaps]);
 
+    // Usuário restrito: a barra de empresas some.
+    const barCompanies = isRestricted ? [] : companiesWithCount;
+
     return (
         <div className="flex flex-col flex-1">
             {/* ── Cabeçalho: empresas no topo + competência + busca ── */}
             <div className="px-4 py-3 bg-background-light dark:bg-background-dark border-b border-slate-100 dark:border-slate-800 space-y-3">
                 {/* Linha horizontal rolável de avatares das empresas */}
-                {companiesWithCount.length > 0 && (
+                {barCompanies.length > 0 && (
                     <div className="pb-1 border-b border-slate-100 dark:border-slate-800">
                         <div
                             ref={companiesScroll.ref}
@@ -616,6 +646,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                             className="flex items-center gap-3 overflow-x-auto no-scrollbar pt-1.5 pb-2.5 px-3 cursor-grab active:cursor-grabbing touch-auto select-none"
                         >
                             {/* Todas as empresas */}
+                            {!isRestricted && (
                             <button
                                 type="button"
                                 onClick={() => setSelectedCompanyId(null)}
@@ -648,9 +679,10 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                     Todas
                                 </span>
                             </button>
+                            )}
 
                             {/* Avatares das empresas */}
-                            {companiesWithCount.map((comp) => {
+                            {barCompanies.map((comp) => {
                                 const isSelected = selectedCompanyId === comp.id;
                                 return (
                                     <button
@@ -846,8 +878,8 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                             {row.vehiclePlates || '---'}
                                         </p>
                                     </div>
-                                    {/* Avatar da company DO VEÍCULO — alinhado à direita */}
-                                    {vc && (
+                                    {/* Avatar da company DO VEÍCULO — alinhado à direita (restrito não vê avatares de empresa) */}
+                                    {!isRestricted && vc && (
                                         <CompanyAvatar
                                             src={vc.companyLogoUrl}
                                             name={vc.companyName || 'Siges'}
@@ -859,18 +891,19 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
 
                                 {/* Métricas da competência em três linhas */}
                                 <div className="grid grid-cols-6 gap-px bg-slate-100 dark:bg-slate-800">
-                                    <div className="col-span-3 bg-white dark:bg-slate-900 px-3 py-2.5">
+                                    <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Aluguel</p>
                                         <p className="font-black text-slate-900 dark:text-white text-sm">
                                             {formatCurrency(rentalValue)}
                                         </p>
                                     </div>
-                                    <div className="col-span-3 bg-white dark:bg-slate-900 px-3 py-2.5">
+                                    <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Despesas</p>
                                         <p className="font-black text-amber-600 dark:text-amber-400 text-sm">
                                             {formatCurrency(row.variableValue)}
                                         </p>
                                     </div>
+                                    <div className="col-span-2 bg-white dark:bg-slate-900" aria-hidden="true" />
                                     <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5" title="Valor do aluguel dividido pelos Km apropriados">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Aluguel/Km</p>
                                         <p className="font-black text-blue-600 dark:text-blue-400 text-sm">
@@ -936,6 +969,8 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
 
                                 {/* Ações */}
                                 <div className="p-3 flex flex-wrap gap-2">
+                                    {/* Simular e Despesas: só empresa 1 (sem restrição de escopo) */}
+                                    {!isRestricted && (
                                     <button
                                         onClick={() => handleSimulate(row)}
                                         disabled={busy}
@@ -944,7 +979,9 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         <span className="material-symbols-outlined text-[16px]">visibility</span>
                                         Simular
                                     </button>
+                                    )}
 
+                                    {!isRestricted && (
                                     <button
                                         onClick={() => handleToggleExpenses(row)}
                                         disabled={busy}
@@ -957,6 +994,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         <span className="material-symbols-outlined text-[16px]">receipt_long</span>
                                         Despesas
                                     </button>
+                                    )}
 
                                     <button
                                         type="button"
@@ -972,7 +1010,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         Utilização
                                     </button>
 
-                                    {(status === 'OPEN' || status === 'CALCULATED') && (
+                                    {!readOnly && (status === 'OPEN' || status === 'CALCULATED') && (
                                         <button
                                             onClick={() => handleAllocate(row)}
                                             disabled={busy || !canApportion}
@@ -983,7 +1021,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         </button>
                                     )}
 
-                                    {status === 'ALLOCATED' && (
+                                    {!readOnly && status === 'ALLOCATED' && (
                                         <>
                                             <button
                                                 onClick={() => handleClose(row)}
@@ -1004,7 +1042,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         </>
                                     )}
 
-                                    {status === 'CLOSED' && (
+                                    {!readOnly && status === 'CLOSED' && (
                                         <button
                                             onClick={() => handleReopen(row)}
                                             disabled={busy}

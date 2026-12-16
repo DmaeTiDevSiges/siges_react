@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { NetworkProvider } from './contexts/NetworkContext';
 import { logAppVersion } from './utils/consoleControl';
+import { useCompanyScope, isCompanyAdminOnlyScreen } from './hooks/useCompanyScope';
 import { announceNotificationArrival } from './hooks/useNotificationArrival';
 import { useNetworkStatus, useNetworkAndQuality, useQualityNotifications } from './hooks/useNetworkStatus';
 import { useNetworkAndQuality as useCombinedNetwork } from './hooks/useNetworkAndQuality';
@@ -108,6 +109,7 @@ import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { useShiftMonitor } from './hooks/useShiftMonitor';
 import { Modal } from './components/ui/Modal';
+import { useQuery } from '@tanstack/react-query';
 import { PermissionsProvider } from './contexts/PermissionsContext';
 import { GamificationBadge } from './components/ui/GamificationBadge';
 import { GamificationHistoryModal } from './components/ui/GamificationHistoryModal';
@@ -3403,6 +3405,15 @@ const AppContent: React.FC = () => {
 
   // Histórico de telas (#/tela) + botão voltar do Android. Só com usuário logado:
   // antes disso o "#" pode trazer o token de recuperação de senha do Supabase.
+  const { isRestricted: isRestrictedCompany } = useCompanyScope();
+  // AppContent fica acima do PermissionsProvider, então não dá para usar usePermissions aqui.
+  const { data: screenPermissions, isLoading: screenPermissionsLoading } = useQuery({
+    queryKey: ['user-permissions', currentUser?.id],
+    queryFn: () => dataService.getUserPermissions(currentUser!.id),
+    enabled: !!currentUser?.id && !currentUser?.isAdminSuper,
+  });
+  const canViewScreen = (routeKey: string): boolean =>
+    !!currentUser?.isAdminSuper || !!screenPermissions?.find(p => p.routeKey === routeKey)?.canView;
   const canEnterScreen = (s: Screen): boolean => {
     switch (s as string) {
       case 'company-details': case 'company-edit': case 'department-form': return !!selectedCompany;
@@ -3419,7 +3430,11 @@ const AppContent: React.FC = () => {
       case 'order-visit-asset-report': case 'order-visit-asset-materials': return !!selectedOrderVisitAssetId;
       case 'order-visit-asset-activities': return !!(selectedOrderVisitAssetId && selectedOrderTypeId);
       case 'users-tracker': return !!selectedCompanyForTracker;
-      default: return true;
+      case 'rental-apportionment': case 'rental-contracts': case 'rate-contracts': case 'vehicles':
+        // Transportes exige dashboard_vehicles (enquanto as permissões carregam, não derruba o deep link).
+        if (!screenPermissionsLoading && !canViewScreen('dashboard_vehicles')) return false;
+        return !(isRestrictedCompany && isCompanyAdminOnlyScreen(s as string));
+      default: return !(isRestrictedCompany && isCompanyAdminOnlyScreen(s as string));
     }
   };
   // OS/SS e ativo vindos da URL: a memória pode ter outro (ou nenhum); busca pelo id.
