@@ -101,10 +101,10 @@ export const appNoticesService = {
     const from = page * pageSize;
     const to = from + pageSize - 1;
 
-    // Ordem de vigência: o que começa mais cedo primeiro.
+    // Início de vigência mais recente primeiro.
     query = query
-      .order('start_date', { ascending: true })
-      .order('end_date', { ascending: true })
+      .order('start_date', { ascending: false })
+      .order('end_date', { ascending: false })
       .order('created_at', { ascending: false })
       .range(from, to);
 
