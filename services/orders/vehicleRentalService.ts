@@ -2,6 +2,8 @@
 // (dev/supabase/migrations/20261008_create_vehicle_rental_rateio.sql)
 import { supabase } from '../core/supabase';
 import { r2Service } from '../media/r2Service';
+import { vehicleRateService } from './vehicleRateService';
+import { applyVehicleCostPerKm, vehicleCostPerKm } from '../../utils/vehicleCostPerKm';
 import { findIdByOfflineUuid, insertWithOfflineUuid } from '../core/offlineUuidInsert';
 
 export type VehicleRentalPeriodStatus = 'OPEN' | 'CALCULATED' | 'ALLOCATED' | 'CLOSED';
@@ -294,6 +296,64 @@ async function callPeriodRpc(
 }
 
 export const vehicleRentalService = {
+    /**
+     * Lançamentos de veículo das visitas com unitário/total pelo R$ Custo/Km da competência
+     * (Aluguel/Km + Despesas/Km + Fixo/Km, como em Custos Mensais).
+     */
+    async applyCompetenceCostPerKm(lines: any[]): Promise<any[]> {
+        const kmLines = lines.filter(l => l.cost_type === 'odometer' || l.cost_type === 'rate');
+        if (!kmLines.length) return lines;
+
+        // Competência do lançamento: created_at da linha, senão a data da visita (âncora do banco)
+        const monthByLine: Record<string, string> = {};
+        const semData: { id: string; ovId: string }[] = [];
+        const ids = kmLines.map(l => l.id);
+        for (let i = 0; i < ids.length; i += 200) {
+            const { data, error } = await supabase
+                .from('orders_visits_vehicles').select('id, ov_id, created_at').in('id', ids.slice(i, i + 200));
+            if (error) throw error;
+            (data || []).forEach((r: any) => {
+                if (r.created_at) monthByLine[String(r.id)] = String(r.created_at).slice(0, 7);
+                else semData.push({ id: String(r.id), ovId: String(r.ov_id) });
+            });
+        }
+        if (semData.length) {
+            const { data, error } = await supabase
+                .from('orders_visits').select('id, ov_created_at').in('id', semData.map(r => r.ovId));
+            if (error) throw error;
+            const byOv = new Map((data || []).map((v: any) => [String(v.id), String(v.ov_created_at || '').slice(0, 7)]));
+            semData.forEach(r => { monthByLine[r.id] = String(byOv.get(r.ovId) || ''); });
+        }
+
+        const costByVehicleMonth: Record<string, number> = {};
+        for (const month of Array.from(new Set(Object.values(monthByLine))).filter(Boolean)) {
+            const vehicleIds = new Set(
+                kmLines.filter(l => monthByLine[String(l.id)] === month).map(l => String(l.vehicle_id))
+            );
+            const rows = (await this.getSummary(`${month}-01`)).filter(r => vehicleIds.has(String(r.vehicleId)));
+            const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0))
+                .toISOString().slice(0, 10);
+            const rates = await vehicleRateService.getContractRatesForMonth(
+                rows.map(r => String(r.vehicleId)), `${month}-01`, monthEnd
+            );
+            // No máximo 4 consultas simultâneas (rajada por veículo gerava 502)
+            for (let i = 0; i < rows.length; i += 4) {
+                await Promise.all(rows.slice(i, i + 4).map(async row => {
+                    const vehicleId = String(row.vehicleId);
+                    const contract = await this.getContractInfo(vehicleId, `${month}-01`);
+                    const cost = vehicleCostPerKm({
+                        rentalValue: contract?.monthlyValue ?? 0,
+                        expensesValue: row.variableValue,
+                        totalKm: row.totalKm,
+                        fixedPerKm: rates[vehicleId] ?? 0
+                    });
+                    if (cost != null) costByVehicleMonth[`${vehicleId}|${month}`] = cost;
+                }));
+            }
+        }
+        return applyVehicleCostPerKm(lines, monthByLine, costByVehicleMonth);
+    },
+
     // -------------------------------------------------------------------------
     // CONTRATOS (cfg_vehicles_rentals_contracts)
     // -------------------------------------------------------------------------

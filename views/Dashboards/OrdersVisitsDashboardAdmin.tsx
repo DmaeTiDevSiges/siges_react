@@ -968,10 +968,16 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 dataService.getOrdersVisitsAssetsMovedMerged(ovIds)
             ]);
 
+            // Transportes pelo R$ Custo/Km da competência; se falhar, fica o valor gravado na visita
+            const vehiclesCosted = await dataService.applyCompetenceCostPerKm(vehiclesRaw).catch(err => {
+                console.error('Error applying vehicle cost per km:', err);
+                return vehiclesRaw;
+            });
+
             setAppropriationData({
                 services: aggregateAppropriation(servicesRaw, 'code', 'description'),
                 materials: aggregateAppropriation(materialsRaw, 'code', 'description'),
-                vehicles: aggregateAppropriation(vehiclesRaw, 'code', 'vehicle_description'),
+                vehicles: aggregateAppropriation(vehiclesCosted, 'code', 'vehicle_description'),
                 movedAssets: movedAssetsRaw
             });
         } catch (error) {
@@ -1315,6 +1321,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                         />
                         <AppropriationSection
                             title="Transportes"
+                            unitValueLabel="R$ Custo/Km"
                             icon="local_shipping"
                             items={appropriationData.vehicles}
                             isExpanded={expandedSections.vehicles}
