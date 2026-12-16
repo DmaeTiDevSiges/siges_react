@@ -5,9 +5,8 @@ Usuários com `company_id <> 1` veem só os veículos da própria empresa. Quem 
 
 ## Objetivos
 - Filtrar dados por empresa para `company_id <> 1`.
-- Esconder +, editar e excluir conforme `canCreate`/`canEdit`/`canDelete` de `dashboard_vehicles_crud`.
-- Esconder a barra de empresas e o avatar por linha quando o escopo é uma única empresa.
-- Aplicar o mesmo escopo às abas Custos Mensais e Contratos.
+- Ocultar as abas Contratos e Veículos para `company_id <> 1`; sobra Custos Mensais.
+- Custos Mensais com escopo da empresa, sem barra de empresas, e ações conforme `canCreate`/`canEdit`/`canDelete`.
 
 ## Não objetivos
 - Mudar o visual da empresa 1.
@@ -24,4 +23,4 @@ Usuários com `company_id <> 1` veem só os veículos da própria empresa. Quem 
 
 ## Calls minhas
 - O escopo por empresa vale para todo usuário `company_id <> 1`, independente de ter edição; os botões seguem a permissão.
-- A tela exibe um cabeçalho com nome da empresa e contagem.
+- Decisão do usuário: Contratos e Veículos não são visíveis para outra empresa.

@@ -4,7 +4,7 @@
 
 **Goal:** usuário com `company_id <> 1` vê só veículos da própria empresa e só executa as ações que a permissão libera.
 
-**Architecture:** um hook único resolve a empresa de escopo; `VehicleList` já aceita a prop `companyId` (esconde barra de empresas e avatares), então o escopo entra por ela. Botões passam a respeitar `canCreate/canEdit/canDelete`. O serviço filtra no banco e uma RLS protege a tabela.
+**Architecture:** um hook único resolve a empresa de escopo; O escopo de dados entra em `getVehicles` e em Custos Mensais. Abas Contratos e Veículos ficam ocultas para usuários restritos; Custos Mensais fica com escopo e botões conforme `canCreate/canEdit/canDelete`. O serviço filtra no banco e uma RLS protege a tabela.
 
 **Tech Stack:** React 19, TS, Jest + Testing Library, Supabase.
 
@@ -45,23 +45,22 @@
 - [ ] Verificar `services/offline/` se intercepta `getVehicles` (argumento novo não pode quebrar o cache de leitura; chave deve incluir o argumento).
 - [ ] Commit.
 
-### Task 3: VehicleList — escopo e modo consulta
+### Task 3: Abas visíveis só para a empresa 1
 
-**Files:** Modify `views/Vehicles/VehicleList.tsx`; Test `views/Vehicles/VehicleList.test.tsx`
+**Files:** Modify `views/Vehicles/VehiclesDashboardAdminScreen.tsx`; Test `views/Vehicles/VehiclesDashboardAdminScreen.test.tsx`
 
-**Interfaces:** Consumes `useCompanyScope`, `usePermissions().canCreate/canEdit/canDelete`.
+**Interfaces:** Consumes `useCompanyScope().isRestricted`.
 
-- [ ] Testes (mockar hook e permissões): (a) escopado '8' lista só 'Saveiro', sem 'Todas' nem avatar, chama `getVehicles('8')`; (b) sem `canCreate` não existe botão "Novo Veículo"; sem `canEdit`/`canDelete` somem Editar/Excluir; (c) empresa 1 mantém comportamento atual (testes existentes seguem verdes).
-- [ ] Implementar: `fixedCompanyId` efetivo = prop `?? scopedCompanyId ?? undefined`; passar ao `getVehicles`; condicionar os três botões às permissões de `dashboard_vehicles_crud`; `companyId` padrão do veículo novo = empresa de escopo.
-- [ ] Cabeçalho simples (nome da empresa + contagem) quando restrito, usando `getVehiclesCompaniesInfo`.
+- [ ] Testes: (a) empresa 1 vê as três abas; (b) usuário restrito vê só "Custos Mensais", sem "Contratos" e "Veículos"; (c) restrito com aba inicial/guardada `rental-contracts` ou `vehicles` cai em `costs`.
+- [ ] Implementar: `VEHICLE_TABS` ganha `adminOnly?: boolean` em `rental-contracts` e `vehicles`; o filtro de abas exclui `adminOnly` quando restrito; o estado da aba ativa é corrigido para `costs` se a atual não estiver visível.
 - [ ] Rodar `npx tsc --noEmit && npm test`; commit.
 
-### Task 4: Abas Contratos e Custos Mensais
+### Task 4: Custos Mensais com escopo e só leitura
 
-**Files:** Modify `views/Vehicles/RentalContractList.tsx`, `RateContractList.tsx`, `CostsPeriod.tsx` (+ testes ao lado, se existirem; senão criar um por tela)
+**Files:** Modify `views/Vehicles/CostsPeriod.tsx` (+ teste ao lado)
 
-- [ ] Teste por tela: usuário escopado só vê itens cujo veículo é da empresa e não vê a barra de empresas; botões de escrita seguem `canCreate/canEdit/canDelete` da própria chave de permissão da aba.
-- [ ] Implementar: forçar `selectedCompanyId` ao `scopedCompanyId` e esconder a barra (mesmo padrão da Task 3); ler a chave de permissão em `VehiclesDashboardAdminScreen.tsx` (`dashboard_vehicles_rentals`, `dashboard_vehicles_costs_periods`).
+- [ ] Teste: usuário restrito só vê custos de veículos da própria empresa, sem a barra de empresas; botões de escrita seguem `canCreate/canEdit/canDelete` de `dashboard_vehicles_costs_periods`.
+- [ ] Implementar: forçar `selectedCompanyId` ao `scopedCompanyId`, esconder a barra e condicionar os botões de escrita às permissões.
 - [ ] Commit.
 
 ### Task 5: RLS no banco (aplicada por você)
