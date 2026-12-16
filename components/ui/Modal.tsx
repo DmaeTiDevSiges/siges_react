@@ -36,6 +36,8 @@ interface ModalProps {
     confirmLoadingLabel?: string;
     draggable?: boolean;
     hideCancelButton?: boolean;
+    /** false: clicar fora não fecha (formulários em que se perderia o digitado). */
+    closeOnBackdrop?: boolean;
     className?: string;
 }
 
@@ -57,6 +59,7 @@ export const Modal: React.FC<ModalProps> = ({
     confirmLoadingLabel,
     draggable = false,
     hideCancelButton = false,
+    closeOnBackdrop = true,
     className,
 }) => {
     // Botão voltar do Android fecha o modal (em vez de trocar de tela por baixo dele)
@@ -235,7 +238,7 @@ export const Modal: React.FC<ModalProps> = ({
             <div
                 className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
                 style={draggable ? { opacity: 1 - dismissProgress * 0.5 } : undefined}
-                onClick={draggable ? undefined : onClose}
+                onClick={draggable || !closeOnBackdrop ? undefined : onClose}
             />
 
             {/* Modal Container */}
