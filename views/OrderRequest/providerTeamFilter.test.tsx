@@ -1,4 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from '../../services/core/queryClient';
+
+// Mesmo provedor do index.tsx
+const render = (ui: import('react').ReactElement) => rtlRender(<QueryClientProvider client={createQueryClient()}>{ui}</QueryClientProvider>);
 
 const mockCalls: { method: string; args: unknown[] }[] = [];
 jest.mock('../../services/dataService', () => ({

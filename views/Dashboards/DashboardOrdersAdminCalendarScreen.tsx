@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useVisitsTransportCost } from '../../hooks/useVisitsTransportCost';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { User, OrderVisit, OrderVisitTeam, Order } from '../../types';
@@ -395,6 +396,8 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
     const [isOpenLoading, setIsOpenLoading] = useState(false);
     const [hasOsFilters, setHasOsFilters] = useState(false);
     const [selectedFullVisit, setSelectedFullVisit] = useState<OrderVisit | null>(null);
+    // Cartão com o transporte pelo custo/Km; abrir a visita usa a original
+    const [selectedFullVisitCard] = useVisitsTransportCost(selectedFullVisit ? [selectedFullVisit] : []);
     const [selectedFullOrder, setSelectedFullOrder] = useState<Order | null>(null);
     const [selectedVisitTeam, setSelectedVisitTeam] = useState<OrderVisitTeam[]>([]);
     const [isDetailLoading, setIsDetailLoading] = useState(false);
@@ -1494,7 +1497,7 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                     ) : selectedFullVisit ? (
                         <div className="p-4">
                             <DashboardOrdersVisitsAdminListItem
-                                visit={selectedFullVisit}
+                                visit={selectedFullVisitCard}
                                 teamMembers={selectedVisitTeam}
                                 onClick={onSelectVisit ? () => {
                                     onSelectVisit(selectedFullVisit);

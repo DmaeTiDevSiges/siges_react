@@ -5,7 +5,12 @@
  * cópias; estes testes fixam o que é igual e o que difere ANTES de unificá-las.
  */
 import React from 'react';
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { render as rtlRender, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from '../../services/core/queryClient';
+
+// Mesmo provedor do index.tsx
+const render = (ui: import('react').ReactElement) => rtlRender(<QueryClientProvider client={createQueryClient()}>{ui}</QueryClientProvider>);
 
 const calls: Record<string, jest.Mock> = {};
 // systemParentId/clientId: o Online só mostra SS dentro do escopo (sistema e cliente permitidos).

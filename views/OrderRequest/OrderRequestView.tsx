@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useVisitsTransportCost } from '../../hooks/useVisitsTransportCost';
 import { formatDateInBrazil, formatDurationHuman, getBrazilDateTimeInputValue, getNaiveDurationHours } from '../../utils/formatters';
 
 import { createPortal } from 'react-dom';
@@ -84,6 +85,8 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
     const [isTransferring, setIsTransferring] = useState(false);
     const [parentOrder, setParentOrder] = useState<Order | null>(null);
     const [visits, setVisits] = useState<OrderVisit[]>([]);
+    // Cartão com o transporte pelo custo/Km; abrir a visita usa a original
+    const visitCards = useVisitsTransportCost(visits);
     const [isLoadingVisits, setIsLoadingVisits] = useState(false);
 
     // Manus State
@@ -668,15 +671,15 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
                                                 />
                                                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total:</span>
                                                 <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20">
-                                                    {formatCurrency(visits.reduce((sum, v) => sum + (v.totalValue || 0), 0))}
+                                                    {formatCurrency(visitCards.reduce((sum, v) => sum + (v.totalValue || 0), 0))}
                                                 </span>
                                             </div>
                                         </div>
                                         <div className="flex flex-col gap-3">
-                                            {visits.map(visit => (
+                                            {visits.map((visit, index) => (
                                                 <OrderVisitCardListItem
                                                     key={visit.id}
-                                                    visit={visit}
+                                                    visit={visitCards[index]}
                                                     onClick={() => {
                                                         if (onSelectVisit) {
                                                             onSelectVisit(visit);
