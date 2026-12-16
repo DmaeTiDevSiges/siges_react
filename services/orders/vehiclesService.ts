@@ -23,12 +23,15 @@ const toVehicle = (row: any): Vehicle => ({
 });
 
 export const vehiclesService = {
-    async getVehicles(): Promise<Vehicle[]> {
-        const { data, error } = await supabase
+    /** `companyId` restringe à empresa; `'none'` (usuário sem empresa) não retorna nada. */
+    async getVehicles(companyId?: string | null): Promise<Vehicle[]> {
+        if (companyId === 'none') return [];
+        let query = supabase
             .from('vehicles')
             .select('*')
-            .eq('is_deleted', false)
-            .order('plates', { ascending: true });
+            .eq('is_deleted', false);
+        if (companyId) query = query.eq('company_id', Number(companyId));
+        const { data, error } = await query.order('plates', { ascending: true });
 
         if (error) {
             console.error('Error fetching vehicles:', error);
