@@ -91,6 +91,8 @@ export interface VehicleUtilizationRow {
     kmInitial: number;
     kmFinal: number;
     kmDiff: number;
+    /** Só na visita que registrou a ociosidade do mês: aluguel do veículo parado (sem Km). */
+    idleValue?: number;
 }
 
 export interface VehicleRentalPeriod {
@@ -296,6 +298,27 @@ async function callPeriodRpc(
     return toPeriod(rows[0]);
 }
 
+/** Mês ('YYYY-MM') em que cada lançamento de Km já foi apropriado. */
+const loadAllocatedMonths = async (ovvIds: (string | number)[]): Promise<Record<string, string>> => {
+    const periodByLine: Record<string, string> = {};
+    for (let i = 0; i < ovvIds.length; i += 200) {
+        const { data, error } = await supabase
+            .from('vehicles_rentals_allocations').select('ovv_id, period_id').in('ovv_id', ovvIds.slice(i, i + 200));
+        if (error) throw error;
+        (data || []).forEach((a: any) => { periodByLine[String(a.ovv_id)] = String(a.period_id); });
+    }
+    const periodIds = Array.from(new Set(Object.values(periodByLine)));
+    if (!periodIds.length) return {};
+    const monthByPeriod: Record<string, string> = {};
+    for (let i = 0; i < periodIds.length; i += 200) {
+        const { data, error } = await supabase
+            .from('vehicles_rentals_periods').select('id, reference_month').in('id', periodIds.slice(i, i + 200));
+        if (error) throw error;
+        (data || []).forEach((p: any) => { monthByPeriod[String(p.id)] = String(p.reference_month).slice(0, 7); });
+    }
+    return Object.fromEntries(Object.entries(periodByLine).map(([line, period]) => [line, monthByPeriod[period] || '']));
+};
+
 export const vehicleRentalService = {
     /**
      * Lançamentos de veículo das visitas com unitário/total pelo R$ Custo/Km da competência
@@ -305,17 +328,18 @@ export const vehicleRentalService = {
         const kmLines = lines.filter(l => l.cost_type === 'odometer' || l.cost_type === 'rate');
         if (!kmLines.length) return lines;
 
-        // Competência = mês da visita (mesma regra das funções fc_vehicle_rental_*)
-        const monthByVisit: Record<string, string> = {};
+        // Competência = mês da visita; Km já apropriado, o mês da apropriação (regra de fc_vehicle_rental_*)
+        const allocatedMonths = await loadAllocatedMonths(kmLines.filter(l => l.cost_type === 'rate').map(l => l.id));
+        const visitsById: Record<string, any> = {};
         const ovIds = Array.from(new Set(kmLines.map(l => l.ov_id)));
         for (let i = 0; i < ovIds.length; i += 200) {
             const { data, error } = await supabase
                 .from('orders_visits').select('id, ov_started_at, ov_created_at').in('id', ovIds.slice(i, i + 200));
             if (error) throw error;
-            (data || []).forEach((v: any) => { monthByVisit[String(v.id)] = vehicleCompetence(v); });
+            (data || []).forEach((v: any) => { visitsById[String(v.id)] = v; });
         }
         const monthByLine: Record<string, string> = Object.fromEntries(
-            kmLines.map(l => [String(l.id), monthByVisit[String(l.ov_id)] || ''])
+            kmLines.map(l => [String(l.id), vehicleCompetence(visitsById[String(l.ov_id)], null, allocatedMonths[String(l.id)])])
         );
 
         const costByVehicleMonth: Record<string, number> = {};
@@ -835,10 +859,10 @@ export const vehicleRentalService = {
         // O mês vem da visita, buscada abaixo: aqui não dá para filtrar por data.
         const { data: ovvRows, error: ovvError } = await supabase
             .from('orders_visits_vehicles')
-            .select('id, ov_id, recorder_start, recorder_end, amount, cost_type, created_at')
+            .select('id, ov_id, recorder_start, recorder_end, amount, value_total, cost_type, created_at')
             .eq('vehicle_id', parseInt(vehicleId, 10))
             .eq('is_deleted', false)
-            .in('cost_type', ['odometer', 'rate'])
+            .in('cost_type', ['odometer', 'rate', 'idle'])
             .gt('amount', 0)
             .order('id', { ascending: true });
 
@@ -864,17 +888,31 @@ export const vehicleRentalService = {
             ((visitRows as any[]) || []).map(v => [String(v.id), v])
         );
 
+        let allocatedMonths: Record<string, string> = {};
+        try {
+            allocatedMonths = await loadAllocatedMonths(
+                ((ovvRows as any[]) || []).filter(r => r.cost_type === 'rate').map(r => r.id)
+            );
+        } catch (error) {
+            console.error('Error fetching utilization allocations:', error);
+        }
+
         const lines = ((ovvRows as any[]) || []).filter(
-            ovv => vehicleCompetence(visitsById[String(ovv.ov_id)], ovv.created_at) === month
+            // Ociosidade: created_at é a competência escolhida no registro
+            ovv => (ovv.cost_type === 'idle'
+                ? String(ovv.created_at || '').slice(0, 7)
+                : vehicleCompetence(visitsById[String(ovv.ov_id)], ovv.created_at, allocatedMonths[String(ovv.id)])) === month
         );
 
         if (!lines.length) return [];
 
         const result = lines.map(ovv => {
             const visit = visitsById[String(ovv.ov_id)];
+            const isIdle = ovv.cost_type === 'idle';
             const kmInitial = num(ovv.recorder_start);
             const kmFinal = num(ovv.recorder_end);
-            const kmDiff = num(ovv.amount) || (kmFinal - kmInitial);
+            // amount da ociosidade é 1 (um mês), não Km
+            const kmDiff = isIdle ? 0 : num(ovv.amount) || (kmFinal - kmInitial);
 
             return {
                 ovId: String(ovv.ov_id),
@@ -884,7 +922,8 @@ export const vehicleRentalService = {
                 visitEndAt: visit?.ov_ended_at ?? null,
                 kmInitial,
                 kmFinal,
-                kmDiff
+                kmDiff,
+                ...(isIdle && { idleValue: num(ovv.value_total) })
             } satisfies VehicleUtilizationRow;
         });
 
@@ -926,20 +965,37 @@ export const vehicleRentalService = {
             visitIds.push(...(visits || []).map((v: any) => v.id));
             if ((visits || []).length < 1000) break;
         }
+        // Km livre: visitas do mês. Km já apropriado: o que foi apropriado neste mês
         const data: any[] = [];
-        for (let i = 0; i < visitIds.length; i += 200) {
-            const { data: rows, error } = await supabase
-                .from('orders_visits_vehicles')
-                .select('vehicle_id, recorder_start, recorder_end, id')
-                .eq('is_deleted', false)
-                .in('cost_type', ['odometer', 'rate'])
-                .gt('amount', 0)
-                .in('ov_id', visitIds.slice(i, i + 200));
-            if (error) {
-                console.error('Error fetching month odometer gaps:', error);
-                return {};
+        const loadLines = async (costType: string, column: string, ids: (string | number)[]) => {
+            for (let i = 0; i < ids.length; i += 200) {
+                const { data: rows, error } = await supabase
+                    .from('orders_visits_vehicles')
+                    .select('vehicle_id, recorder_start, recorder_end, id')
+                    .eq('is_deleted', false)
+                    .eq('cost_type', costType)
+                    .gt('amount', 0)
+                    .in(column, ids.slice(i, i + 200));
+                if (error) throw error;
+                data.push(...(rows || []));
             }
-            data.push(...(rows || []));
+        };
+        try {
+            await loadLines('odometer', 'ov_id', visitIds);
+            const { data: periods, error: periodsError } = await supabase
+                .from('vehicles_rentals_periods').select('id').eq('reference_month', `${month}-01`);
+            if (periodsError) throw periodsError;
+            const allocatedIds = new Set<number>();
+            for (const period of periods || []) {
+                const { data: rows, error } = await supabase
+                    .from('vehicles_rentals_allocations').select('ovv_id').eq('period_id', (period as any).id);
+                if (error) throw error;
+                (rows || []).forEach((r: any) => allocatedIds.add(r.ovv_id));
+            }
+            await loadLines('rate', 'id', Array.from(allocatedIds));
+        } catch (error) {
+            console.error('Error fetching month odometer gaps:', error);
+            return {};
         }
 
         const byVehicle: Record<string, { start: number; end: number }[]> = {};

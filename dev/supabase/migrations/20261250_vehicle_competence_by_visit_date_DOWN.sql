@@ -4,7 +4,7 @@ BEGIN;
 
 DO $swap$
 DECLARE
-    v_old constant text := $x$COALESCE(CASE WHEN ovv.cost_type = 'idle' THEN ovv.created_at END, ovs.ov_started_at, ovs.ov_created_at, ovv.created_at)$x$;
+    v_old constant text := $x$COALESCE(CASE WHEN ovv.cost_type = 'idle' THEN ovv.created_at END, (SELECT pe.reference_month::timestamp FROM public.vehicles_rentals_allocations al JOIN public.vehicles_rentals_periods pe ON pe.id = al.period_id WHERE al.ovv_id = ovv.id LIMIT 1), ovs.ov_started_at, ovs.ov_created_at, ovv.created_at)$x$;
     v_new constant text := $x$COALESCE(ovv.created_at, ovs.ov_created_at)$x$;
     v_name text;
     v_def text;

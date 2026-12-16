@@ -8,9 +8,12 @@
 -- Troca só essa expressão na definição ATUAL das 6 funções no banco (não recria
 -- a partir de arquivo, para não desfazer correções posteriores).
 --
--- Não aplica se algum Km que muda de mês estiver em competência apropriada ou
--- fechada (contaria duas vezes): reabra/estorne antes. Recalcula as competências
--- CALCULADAS afetadas (Km e mensalidade do contrato vigente).
+-- Km já apropriado fica no mês em que foi apropriado: competências apropriadas e
+-- fechadas não mudam e nada conta duas vezes. Se o rateio for estornado, o Km
+-- passa para o mês da visita.
+--
+-- Recalcula as competências CALCULADAS afetadas (Km e mensalidade do contrato
+-- vigente); APROPRIADAS e FECHADAS não são tocadas.
 --
 -- Aplicar manualmente no SQL Editor. Idempotente.
 -- Reverter: 20261250_vehicle_competence_by_visit_date_DOWN.sql
@@ -29,37 +32,14 @@ FROM (
     WHERE NOT ovv.is_deleted
       AND ovv.cost_type IN ('odometer', 'rate')
       AND ovv.amount > 0
+      AND NOT EXISTS (SELECT 1 FROM public.vehicles_rentals_allocations al WHERE al.ovv_id = ovv.id)
 ) x
 WHERE x.de <> x.para;
-
-DO $check$
-DECLARE
-    v_list text;
-BEGIN
-    -- Já aplicada: o Km já está no mês da visita, nada a conferir
-    IF position('ovs.ov_started_at, ovs.ov_created_at, ovv.created_at' IN
-        pg_get_functiondef('public.fc_vehicle_rental_calculate(bigint,date,bigint)'::regprocedure)) > 0 THEN
-        RETURN;
-    END IF;
-
-    SELECT string_agg(DISTINCT format('%s %s (%s)', v.plates, to_char(p.reference_month, 'MM/YYYY'), p.status), ', ')
-    INTO v_list
-    FROM tmp_moved m
-    JOIN public.vehicles_rentals_periods p
-      ON p.vehicle_id = m.vehicle_id AND p.reference_month IN (m.de, m.para)
-    JOIN public.vehicles v ON v.id = m.vehicle_id
-    WHERE p.status IN ('ALLOCATED', 'CLOSED');
-
-    IF v_list IS NOT NULL THEN
-        RAISE EXCEPTION 'Nada foi alterado. Reabra/estorne antes estas competências: %', v_list;
-    END IF;
-END;
-$check$;
 
 DO $swap$
 DECLARE
     v_old constant text := $x$COALESCE(ovv.created_at, ovs.ov_created_at)$x$;
-    v_new constant text := $x$COALESCE(CASE WHEN ovv.cost_type = 'idle' THEN ovv.created_at END, ovs.ov_started_at, ovs.ov_created_at, ovv.created_at)$x$;
+    v_new constant text := $x$COALESCE(CASE WHEN ovv.cost_type = 'idle' THEN ovv.created_at END, (SELECT pe.reference_month::timestamp FROM public.vehicles_rentals_allocations al JOIN public.vehicles_rentals_periods pe ON pe.id = al.period_id WHERE al.ovv_id = ovv.id LIMIT 1), ovs.ov_started_at, ovs.ov_created_at, ovv.created_at)$x$;
     v_name text;
     v_def text;
 BEGIN

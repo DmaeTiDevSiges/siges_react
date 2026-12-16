@@ -5325,6 +5325,8 @@ export const visitsService = {
             // Agrupa Km por veículo+competência (âncora do rateio)
             const byKey = new Map<string, { vehicleId: string; month: string }>();
             for (const line of lines as any[]) {
+                // 'rate' = Km já apropriado: nada pendente
+                if (line.cost_type === 'rate') continue;
                 const month = vehicleCompetence(visit, line.created_at);
                 if (!month) continue;
                 const vehicleId = String(line.vehicle_id);

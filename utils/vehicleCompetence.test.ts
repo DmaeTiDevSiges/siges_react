@@ -5,6 +5,9 @@ describe('vehicleCompetence', () => {
     it('visita de novembro lançada em dezembro conta em novembro', () => {
         expect(vehicleCompetence({ ov_started_at: '2026-11-30T22:00:00', ov_created_at: '2026-12-01T08:00:00' }, '2026-12-11T10:00:00')).toBe('2026-11');
     });
+    it('Km já apropriado fica no mês da apropriação', () => {
+        expect(vehicleCompetence({ ov_started_at: '2026-07-31T22:00:00' }, '2026-08-02', '2026-08')).toBe('2026-08');
+    });
     it('sem início usa a criação da visita e, por fim, a do lançamento', () => {
         expect(vehicleCompetence({ ov_started_at: null, ov_created_at: '2026-10-05T08:00:00' }, '2026-12-11')).toBe('2026-10');
         expect(vehicleCompetence(undefined, '2026-12-11T10:00:00')).toBe('2026-12');
