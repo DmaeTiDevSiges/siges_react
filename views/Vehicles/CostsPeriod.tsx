@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
+import { useCompanyScope } from '../../hooks/useCompanyScope';
+import { usePermissions } from '../../contexts/PermissionsContext';
 import {
     vehicleRentalService,
     type VehicleMonthlyExpense,
@@ -87,7 +89,12 @@ const shortDate = (ts?: string | null): string => {    if (!ts) return '—';
     });
 };
 
-export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVisit, selectedCompanyId, onCompanySelect }) => {
+export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVisit, selectedCompanyId: externalCompanyId, onCompanySelect }) => {
+    // Usuário de outra empresa: só a própria empresa, sem filtro e sem ações de escrita (sem permissão de edição).
+    const { isRestricted, scopedCompanyId } = useCompanyScope();
+    const { canEdit } = usePermissions();
+    const selectedCompanyId = isRestricted ? scopedCompanyId : externalCompanyId;
+    const readOnly = isRestricted && !canEdit('dashboard_vehicles_costs_periods');
     // Company de cada veículo (vehicles.company_id) — avatar dos cards.
     // Nunca usar a company do usuário logado: veículos podem ter outra.
     const [vehicleCompanies, setVehicleCompanies] = useState<Record<string, VehicleCompanyInfo>>({});
@@ -497,8 +504,9 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
 
     // Somente ALLOCATED e CLOSED bloqueiam edição; OPEN e CALCULATED permitem lançamento livre
     const expensesLocked =
-        !!expenseVehicle &&
-        (expenseVehicle.periodStatus === 'ALLOCATED' || expenseVehicle.periodStatus === 'CLOSED');
+        readOnly ||
+        (!!expenseVehicle &&
+            (expenseVehicle.periodStatus === 'ALLOCATED' || expenseVehicle.periodStatus === 'CLOSED'));
 
     const expenseTotal = expenses.reduce((sum, item) => sum + item.value, 0);
 
@@ -606,7 +614,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
             {/* ── Cabeçalho: empresas no topo + competência + busca ── */}
             <div className="px-4 py-3 bg-background-light dark:bg-background-dark border-b border-slate-100 dark:border-slate-800 space-y-3">
                 {/* Linha horizontal rolável de avatares das empresas */}
-                {companiesWithCount.length > 0 && (
+                {!isRestricted && companiesWithCount.length > 0 && (
                     <div className="pb-1 border-b border-slate-100 dark:border-slate-800">
                         <div
                             ref={companiesScroll.ref}
@@ -972,7 +980,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         Utilização
                                     </button>
 
-                                    {(status === 'OPEN' || status === 'CALCULATED') && (
+                                    {!readOnly && (status === 'OPEN' || status === 'CALCULATED') && (
                                         <button
                                             onClick={() => handleAllocate(row)}
                                             disabled={busy || !canApportion}
@@ -983,7 +991,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         </button>
                                     )}
 
-                                    {status === 'ALLOCATED' && (
+                                    {!readOnly && status === 'ALLOCATED' && (
                                         <>
                                             <button
                                                 onClick={() => handleClose(row)}
@@ -1004,7 +1012,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         </>
                                     )}
 
-                                    {status === 'CLOSED' && (
+                                    {!readOnly && status === 'CLOSED' && (
                                         <button
                                             onClick={() => handleReopen(row)}
                                             disabled={busy}
