@@ -46,6 +46,7 @@ describe('CostsPeriod — escopo por empresa', () => {
         expect(await screen.findByText('Carro1')).toBeTruthy();
         expect(screen.getByText('Carro2')).toBeTruthy();
         expect(screen.getByText('Todas')).toBeTruthy();
+        expect(screen.getAllByTestId('avatar').length).toBeGreaterThan(0);
         expect(screen.getByText('Estornar')).toBeTruthy();
     });
 
@@ -56,9 +57,9 @@ describe('CostsPeriod — escopo por empresa', () => {
         expect(await screen.findByText('Carro1')).toBeTruthy();
         expect(screen.queryByText('Carro2')).toBeNull();
         expect(screen.queryByText('Todas')).toBeNull();
-        // barra com só o avatar da empresa do usuário
-        expect(screen.getByTitle(/Empresa B \(2 veículos\)/)).toBeTruthy();
-        expect(screen.queryByTitle(/Empresa A/)).toBeNull();
+        // nenhum avatar de empresa (barra ou cartões)
+        expect(screen.queryAllByTestId('avatar')).toHaveLength(0);
+        expect(screen.queryByTitle(/Empresa/)).toBeNull();
         expect(screen.queryByText('Estornar')).toBeNull();
         expect(screen.queryByText('Reabrir')).toBeNull();
         expect(screen.queryByText('Fechar Competência')).toBeNull();

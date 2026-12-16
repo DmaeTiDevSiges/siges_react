@@ -609,8 +609,8 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
         });
     }, [filteredRows, vehicleCompanies, contractRates, contractMonthlyValues, vehicleGaps]);
 
-    // Usuário restrito: a barra mostra só o avatar da própria empresa (sem "Todas" e sem alternar).
-    const barCompanies = isRestricted ? companiesWithCount.filter(c => c.id === scopedCompanyId) : companiesWithCount;
+    // Usuário restrito: a barra de empresas some.
+    const barCompanies = isRestricted ? [] : companiesWithCount;
 
     return (
         <div className="flex flex-col flex-1">
@@ -669,7 +669,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                     <button
                                         key={comp.id}
                                         type="button"
-                                        onClick={() => { if (!isRestricted) setSelectedCompanyId(isSelected ? null : comp.id); }}
+                                        onClick={() => setSelectedCompanyId(isSelected ? null : comp.id)}
                                         className={`flex flex-col items-center shrink-0 group focus:outline-none transition-all p-1 ${
                                             isSelected
                                                 ? 'opacity-100'
@@ -859,8 +859,8 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                             {row.vehiclePlates || '---'}
                                         </p>
                                     </div>
-                                    {/* Avatar da company DO VEÍCULO — alinhado à direita */}
-                                    {vc && (
+                                    {/* Avatar da company DO VEÍCULO — alinhado à direita (restrito não vê avatares de empresa) */}
+                                    {!isRestricted && vc && (
                                         <CompanyAvatar
                                             src={vc.companyLogoUrl}
                                             name={vc.companyName || 'Siges'}
