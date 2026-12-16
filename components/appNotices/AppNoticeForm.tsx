@@ -16,6 +16,8 @@ interface AppNoticeFormProps {
   onClose: () => void;
   onSave: (input: CreateSystemNoticeInput) => Promise<void>;
   notice?: SystemNotice | null;
+  /** Usa `notice` só como modelo: copia o conteúdo, com datas novas, e cria outro aviso. */
+  duplicate?: boolean;
   loading?: boolean;
 }
 
@@ -24,6 +26,7 @@ export const AppNoticeForm: React.FC<AppNoticeFormProps> = ({
   onClose,
   onSave,
   notice,
+  duplicate = false,
   loading = false,
 }) => {
   const [title, setTitle] = useState('');
@@ -60,26 +63,29 @@ export const AppNoticeForm: React.FC<AppNoticeFormProps> = ({
       return;
     }
 
-    const hydrationKey = notice ? `notice:${notice.id}` : 'new';
+    const hydrationKey = notice ? `${duplicate ? 'duplicate' : 'notice'}:${notice.id}` : 'new';
     if (hydratedKeyRef.current === hydrationKey) return;
+
+    // Aviso novo e cópia partem das datas padrão (agora até 24 h depois)
+    if (!notice || duplicate) resetForm();
 
     if (notice) {
       setTitle(notice.title);
       setMessage(notice.message);
       setCategoryId(notice.categoryId);
       setSeverityId(notice.severityId);
-      setStartDate(notice.startDate.slice(0, 16));
-      setEndDate(notice.endDate.slice(0, 16));
-      setViewStartDate(notice.viewStartDate?.slice(0, 16) || '');
-      setViewEndDate(notice.viewEndDate?.slice(0, 16) || '');
+      if (!duplicate) {
+        setStartDate(notice.startDate.slice(0, 16));
+        setEndDate(notice.endDate.slice(0, 16));
+        setViewStartDate(notice.viewStartDate?.slice(0, 16) || '');
+        setViewEndDate(notice.viewEndDate?.slice(0, 16) || '');
+      }
       setDashboards(notice.dashboards?.length ? notice.dashboards : ['dashboard', 'orders', 'units']);
       setSystemParentIds(resolveNoticeSystemParentIds(notice.systemParentIds));
-    } else {
-      resetForm();
     }
 
     hydratedKeyRef.current = hydrationKey;
-  }, [notice, isOpen]);
+  }, [notice, duplicate, isOpen]);
 
   const loadFormOptions = async () => {
     const [cats, sevs, systemList] = await Promise.all([
@@ -171,9 +177,9 @@ export const AppNoticeForm: React.FC<AppNoticeFormProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={notice ? 'Editar Aviso' : 'Novo Aviso'}
+      title={duplicate ? 'Duplicar Aviso' : notice ? 'Editar Aviso' : 'Novo Aviso'}
       maxWidth="lg"
-      confirmLabel={notice ? 'Salvar Alterações' : 'Criar Aviso'}
+      confirmLabel={notice && !duplicate ? 'Salvar Alterações' : 'Criar Aviso'}
       onConfirm={handleSave}
       confirmLoading={saving}
       loading={loading || categories.length === 0}
