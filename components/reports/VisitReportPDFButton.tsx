@@ -14,6 +14,7 @@ import { buildReportChat } from '../../utils/visitReportChat';
 import { buildVisitReportJobs } from '../../utils/visitReportJobs';
 import { loadCompletedAlerts } from '../../utils/visitReportAlerts';
 import { loadJobDirectory } from '../../services/companies/jobDirectory';
+import { withTransportCost, withTransportLines } from '../../utils/vehicleCostPerKm';
 
 
 
@@ -49,7 +50,7 @@ export const VisitReportPDFButton = ({
 
         try {
             // 1. Fetch all data in parallel
-            const [visit, team, vehicles, assets, services, allActivities, allMaterials, chat, approvals] = await Promise.all([
+            const [visit, team, vehicles, assets, services, allActivities, allMaterials, chat, approvals, transport] = await Promise.all([
                 dataService.getActiveOrderVisit(visitId),
                 dataService.getOrderVisitTeam(visitId),
                 dataService.getOrderVisitVehicles(visitId),
@@ -61,6 +62,7 @@ export const VisitReportPDFButton = ({
                 dataService.getVisitChatMessages(visitId).catch(() => []),
                 // Sem a leitura o quadro de aprovações sai sem cargos.
                 dataService.getOrderVisitApprovalJobs(visitId).catch(() => null),
+                dataService.getVisitsTransportCosts([visitId]),
             ]);
 
             if (!visit) {
@@ -185,6 +187,10 @@ export const VisitReportPDFButton = ({
             const jobDirectory = await loadJobDirectory();
             const jobs = buildVisitReportJobs({ visit, team: team || [], approvals, directory: jobDirectory });
 
+            const costs = withTransportCost(
+                { vehiclesValue: visit.vehiclesValue, totalValue: visit.totalValue }, transport[visitId]
+            );
+
             const reportData: VisitReportData = {
                 chatMessages: buildReportChat(chat),
                 visit: {
@@ -218,8 +224,8 @@ export const VisitReportPDFButton = ({
                     observation: visit.observation || visit.ovComments,
                     servicesValue: visit.servicesValue,
                     materialsValue: visit.materialsValue,
-                    vehiclesValue: visit.vehiclesValue,
-                    totalValue: visit.totalValue,
+                    vehiclesValue: costs.vehiclesValue,
+                    totalValue: costs.totalValue,
                     ovAssetsAmount: visit.ovAssetsAmount,
                     reportedAt: visit.reportedAt,
                     reportedUserNameShort: visit.reportedUserNameShort,
@@ -244,7 +250,7 @@ export const VisitReportPDFButton = ({
                     signatureRequesterAt: visit.ovSignatureRequesterAt,
                 },
                 team: jobs.team,
-                vehicles: vehicles || [],
+                vehicles: withTransportLines(vehicles || [], transport[visitId]),
                 services: (services || []).map(s => ({
                     id: s.id,
                     serviceDescription: s.serviceDescription,

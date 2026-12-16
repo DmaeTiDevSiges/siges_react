@@ -13,6 +13,7 @@ import { buildVisitReportJobs } from '../../utils/visitReportJobs';
 import { loadCompletedAlerts } from '../../utils/visitReportAlerts';
 import { loadJobDirectory } from '../../services/companies/jobDirectory';
 import { HiOutlineDotsCircleHorizontal } from 'react-icons/hi';
+import { withTransportCost, withTransportLines } from '../../utils/vehicleCostPerKm';
 
 
 interface BatchVisitReportPDFButtonProps {
@@ -79,6 +80,8 @@ export const BatchVisitReportPDFButton = ({
                 }
                 return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
             });
+
+            const transport = await dataService.getVisitsTransportCosts(sortedVisits.map(v => String(v.id)));
 
             // 1. Process each visit
             for (let i = 0; i < sortedVisits.length; i++) {
@@ -205,7 +208,7 @@ export const BatchVisitReportPDFButton = ({
                 const reportData: VisitReportData = {
                     chatMessages: buildReportChat(chat),
                     visit: {
-                        ...visit,
+                        ...withTransportCost(visit, transport[String(visitId)]),
                         statusDescription: visit.statusDescription,
                         processingDescription: visit.processingDescription,
                         priority: visit.priorityDescription || visit.priorityCode || 'NORMAL',
@@ -223,7 +226,7 @@ export const BatchVisitReportPDFButton = ({
                         leaderJobCode: jobs.leader.signerJobCode,
                     },
                     team: jobs.team,
-                    vehicles: vehicles || [],
+                    vehicles: withTransportLines(vehicles || [], transport[String(visitId)]),
                     services: services || [],
                 assets: assetsWithDetails.map(a => ({
                     ...a,
