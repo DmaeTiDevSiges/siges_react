@@ -575,7 +575,10 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
             operationalValue: acc.operationalValue + (row.operationalValue ?? 0),
             totalKm: acc.totalKm + row.totalKm,
             gapKm: acc.gapKm + (vehicleGaps[String(row.vehicleId)] || 0),
-            allocatedValue: acc.allocatedValue + row.allocatedValue,
+            // Mesma fórmula do cartão e do PDF: (Aluguel/Km + Despesas/Km + Fixo/Km) × Km apropriados
+            allocatedValue: acc.allocatedValue + (row.totalKm > 0
+                ? (contractMonthlyValues[String(row.vehicleId)] ?? 0) + row.variableValue + (contractRates[String(row.vehicleId)] ?? 0) * row.totalKm
+                : 0),
             idleValue: acc.idleValue + row.idleValue
         }),
         { contractValue: 0, variableValue: 0, operationalValue: 0, totalKm: 0, gapKm: 0, allocatedValue: 0, idleValue: 0 }
@@ -872,18 +875,19 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
 
                                 {/* Métricas da competência em três linhas */}
                                 <div className="grid grid-cols-6 gap-px bg-slate-100 dark:bg-slate-800">
-                                    <div className="col-span-3 bg-white dark:bg-slate-900 px-3 py-2.5">
+                                    <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Aluguel</p>
                                         <p className="font-black text-slate-900 dark:text-white text-sm">
                                             {formatCurrency(rentalValue)}
                                         </p>
                                     </div>
-                                    <div className="col-span-3 bg-white dark:bg-slate-900 px-3 py-2.5">
+                                    <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Despesas</p>
                                         <p className="font-black text-amber-600 dark:text-amber-400 text-sm">
                                             {formatCurrency(row.variableValue)}
                                         </p>
                                     </div>
+                                    <div className="col-span-2 bg-white dark:bg-slate-900" aria-hidden="true" />
                                     <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5" title="Valor do aluguel dividido pelos Km apropriados">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Aluguel/Km</p>
                                         <p className="font-black text-blue-600 dark:text-blue-400 text-sm">
@@ -949,6 +953,8 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
 
                                 {/* Ações */}
                                 <div className="p-3 flex flex-wrap gap-2">
+                                    {/* Simular e Despesas: só empresa 1 (sem restrição de escopo) */}
+                                    {!isRestricted && (
                                     <button
                                         onClick={() => handleSimulate(row)}
                                         disabled={busy}
@@ -957,7 +963,9 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         <span className="material-symbols-outlined text-[16px]">visibility</span>
                                         Simular
                                     </button>
+                                    )}
 
+                                    {!isRestricted && (
                                     <button
                                         onClick={() => handleToggleExpenses(row)}
                                         disabled={busy}
@@ -970,6 +978,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                         <span className="material-symbols-outlined text-[16px]">receipt_long</span>
                                         Despesas
                                     </button>
+                                    )}
 
                                     <button
                                         type="button"
