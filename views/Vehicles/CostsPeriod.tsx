@@ -609,12 +609,15 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
         });
     }, [filteredRows, vehicleCompanies, contractRates, contractMonthlyValues, vehicleGaps]);
 
+    // Usuário restrito: a barra mostra só o avatar da própria empresa (sem "Todas" e sem alternar).
+    const barCompanies = isRestricted ? companiesWithCount.filter(c => c.id === scopedCompanyId) : companiesWithCount;
+
     return (
         <div className="flex flex-col flex-1">
             {/* ── Cabeçalho: empresas no topo + competência + busca ── */}
             <div className="px-4 py-3 bg-background-light dark:bg-background-dark border-b border-slate-100 dark:border-slate-800 space-y-3">
                 {/* Linha horizontal rolável de avatares das empresas */}
-                {!isRestricted && companiesWithCount.length > 0 && (
+                {barCompanies.length > 0 && (
                     <div className="pb-1 border-b border-slate-100 dark:border-slate-800">
                         <div
                             ref={companiesScroll.ref}
@@ -624,6 +627,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                             className="flex items-center gap-3 overflow-x-auto no-scrollbar pt-1.5 pb-2.5 px-3 cursor-grab active:cursor-grabbing touch-auto select-none"
                         >
                             {/* Todas as empresas */}
+                            {!isRestricted && (
                             <button
                                 type="button"
                                 onClick={() => setSelectedCompanyId(null)}
@@ -656,15 +660,16 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                     Todas
                                 </span>
                             </button>
+                            )}
 
                             {/* Avatares das empresas */}
-                            {companiesWithCount.map((comp) => {
+                            {barCompanies.map((comp) => {
                                 const isSelected = selectedCompanyId === comp.id;
                                 return (
                                     <button
                                         key={comp.id}
                                         type="button"
-                                        onClick={() => setSelectedCompanyId(isSelected ? null : comp.id)}
+                                        onClick={() => { if (!isRestricted) setSelectedCompanyId(isSelected ? null : comp.id); }}
                                         className={`flex flex-col items-center shrink-0 group focus:outline-none transition-all p-1 ${
                                             isSelected
                                                 ? 'opacity-100'

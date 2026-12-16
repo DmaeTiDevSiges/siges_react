@@ -32,7 +32,7 @@ jest.mock('../../hooks/useCompanyScope', () => ({ useCompanyScope: () => mockSco
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ canView: () => true, canEdit: () => mockCanEdit, canCreate: () => mockCanEdit, canDelete: () => mockCanEdit, loading: false }),
 }));
-jest.mock('../../components/ui/CompanyAvatar', () => ({ CompanyAvatar: () => <span /> }));
+jest.mock('../../components/ui/CompanyAvatar', () => ({ CompanyAvatar: ({ name }: { name: string }) => <span data-testid="avatar">{name}</span> }));
 
 import { CostsPeriod } from './CostsPeriod';
 
@@ -56,6 +56,9 @@ describe('CostsPeriod — escopo por empresa', () => {
         expect(await screen.findByText('Carro1')).toBeTruthy();
         expect(screen.queryByText('Carro2')).toBeNull();
         expect(screen.queryByText('Todas')).toBeNull();
+        // barra com só o avatar da empresa do usuário
+        expect(screen.getByTitle(/Empresa B \(2 veículos\)/)).toBeTruthy();
+        expect(screen.queryByTitle(/Empresa A/)).toBeNull();
         expect(screen.queryByText('Estornar')).toBeNull();
         expect(screen.queryByText('Reabrir')).toBeNull();
         expect(screen.queryByText('Fechar Competência')).toBeNull();
