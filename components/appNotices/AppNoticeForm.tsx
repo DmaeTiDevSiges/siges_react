@@ -182,6 +182,7 @@ export const AppNoticeForm: React.FC<AppNoticeFormProps> = ({
       confirmLabel={notice && !duplicate ? 'Salvar Alterações' : 'Criar Aviso'}
       onConfirm={handleSave}
       confirmLoading={saving}
+      closeOnBackdrop={false}
       loading={loading || categories.length === 0}
     >
       <div className="space-y-5">

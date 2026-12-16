@@ -112,6 +112,19 @@ describe('AppNoticesList: duplicar aviso', () => {
         expect(mockCreateNotice).not.toHaveBeenCalled();
     });
 
+    it.each(['Novo Aviso', 'Duplicar', 'Editar'])('%s: clicar fora não fecha o formulário', async (botao) => {
+        render(<AppNoticesList />);
+        fireEvent.click(await screen.findByTitle(botao));
+        const titulo = await screen.findByLabelText('Título *');
+        fireEvent.change(titulo, { target: { value: 'Digitado' } });
+
+        fireEvent.click(screen.getByRole('dialog').firstElementChild!);
+        expect(screen.getByLabelText('Título *')).toHaveValue('Digitado');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
     it('esconde o botão de quem não pode criar avisos', async () => {
         mockCan.create = false;
         render(<AppNoticesList />);
