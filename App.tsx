@@ -3405,6 +3405,7 @@ const AppContent: React.FC = () => {
   // Histórico de telas (#/tela) + botão voltar do Android. Só com usuário logado:
   // antes disso o "#" pode trazer o token de recuperação de senha do Supabase.
   const { isRestricted: isRestrictedCompany } = useCompanyScope();
+  const { canView: canViewScreen, loading: screenPermissionsLoading } = usePermissions();
   const canEnterScreen = (s: Screen): boolean => {
     switch (s as string) {
       case 'company-details': case 'company-edit': case 'department-form': return !!selectedCompany;
@@ -3421,6 +3422,10 @@ const AppContent: React.FC = () => {
       case 'order-visit-asset-report': case 'order-visit-asset-materials': return !!selectedOrderVisitAssetId;
       case 'order-visit-asset-activities': return !!(selectedOrderVisitAssetId && selectedOrderTypeId);
       case 'users-tracker': return !!selectedCompanyForTracker;
+      case 'rental-apportionment': case 'rental-contracts': case 'rate-contracts': case 'vehicles':
+        // Transportes exige dashboard_vehicles (enquanto as permissões carregam, não derruba o deep link).
+        if (!screenPermissionsLoading && !canViewScreen('dashboard_vehicles')) return false;
+        return !(isRestrictedCompany && isCompanyAdminOnlyScreen(s as string));
       default: return !(isRestrictedCompany && isCompanyAdminOnlyScreen(s as string));
     }
   };
