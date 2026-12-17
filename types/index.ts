@@ -205,6 +205,9 @@ export interface VehicleCostType {
   isAvailable?: boolean;
 }
 
+/** users.work_regime: segunda a sexta ou dia sim, dia não. */
+export type WorkRegime = 'SEG_SEX' | '12X36';
+
 export interface User {
   id: string; // BigInt (Internal ID)
   uuid: string; // UUID (Auth ID)
@@ -250,6 +253,7 @@ export interface User {
   isLoggedOutWithVisit?: boolean;
   shiftStart?: string;
   shiftEnd?: string;
+  workRegime?: WorkRegime | null;
   /** Escala 12x36: um dia trabalhado (YYYY-MM-DD). */
   shiftReferenceDate?: string | null;
 

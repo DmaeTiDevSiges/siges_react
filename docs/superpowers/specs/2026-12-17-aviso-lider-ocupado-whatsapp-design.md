@@ -12,7 +12,6 @@ Avisar o líder por WhatsApp quando uma visita dele ficar aberta além da jornad
 - Somar horas de várias visitas na mesma jornada.
 - Avisar supervisor ou encerrar a visita automaticamente.
 - Férias, atestados, feriados e trocas pontuais de escala.
-- Cadastro de regimes de serviço: o expediente já identifica o regime.
 
 ## O que já existe
 - `users.shift_start` / `shift_end`: expediente, com padrão 08:00–18:00.
@@ -33,14 +32,16 @@ Avisar o líder por WhatsApp quando uma visita dele ficar aberta além da jornad
 ### Regime
 A duração do expediente soma 24h quando o fim é menor que o início.
 
-| Duração | Regime | Limite | Dias de trabalho |
-|---|---|---|---|
-| Menor que 12h | Segunda a sexta | Duração do expediente (08–18 = 10h) | Segunda a sexta |
-| 12h ou mais | 12x36 | Duração do expediente (07–19 e 19–07 = 12h) | Dia de referência e, a partir dele, dia sim, dia não |
+| Regime (informado no cadastro) | Dias de trabalho |
+|---|---|
+| Segunda a sexta | Segunda a sexta |
+| 12x36 | Dia de referência e, a partir dele, dia sim, dia não |
+
+O limite é a duração do expediente nos dois regimes (08–18 = 10h; 07–19 e 19–07 = 12h). O regime é explícito, por decisão de 17/12/2026: o horário sozinho não distingue quem alterna folga.
 
 - A alternância vale para datas antes e depois da referência: trabalha quando a diferença em dias é par.
 - Em turno que vira a noite, vale a data em que ele **começa**.
-- Ficam **pendentes**, sem aviso: expediente vazio, início igual ao fim, ou 12x36 sem dia de referência.
+- Ficam **pendentes**, sem aviso: regime não definido, expediente vazio, início igual ao fim, ou 12x36 sem dia de referência.
 
 ### Horário do aviso
 1. Limite = início da visita + duração do expediente, em horas corridas, sem descontar almoço.
@@ -68,11 +69,13 @@ O envio ocorre até 15 minutos depois desse horário.
 ## Partes
 
 ### Cadastro do usuário
-- Nova coluna `users.shift_reference_date` (`date`, opcional no banco).
+- Novas colunas `users.work_regime` (`SEG_SEX` ou `12X36`) e `users.shift_reference_date` (`date`), opcionais no banco.
+- Campo "Regime de trabalho", com "Segunda a sexta" e "12x36". Usuário novo começa em segunda a sexta.
+- A migration preenche o regime dos líderes ativos: expediente de 12h vira 12x36; menor, segunda a sexta; maior fica em branco.
 - Campo "Dia de referência da escala 12x36", com o texto "Informe um dia em que a pessoa trabalhou. No turno da noite, o dia em que ele começou."
-- Aparece no cadastro de usuário e na aba Jornada do perfil. É exibido e obrigatório quando o expediente tem 12h ou mais.
+- Aparece no cadastro de usuário e na aba Jornada do perfil. O dia de referência é exibido e obrigatório quando o regime é 12x36.
 - Mesma permissão de edição do expediente: o próprio usuário ou administrador.
-- Se o expediente ficar menor que 12h, o valor é apagado ao salvar.
+- Ao mudar para segunda a sexta, o dia de referência é apagado ao salvar.
 - Corrigir a criação de usuário, que hoje grava sempre 08:00–18:00 e ignora o expediente digitado.
 
 ### Banco (migration manual, com arquivo de reversão)
@@ -101,7 +104,7 @@ Para interromper, basta desativar o fluxo.
 
 ## Testes
 - SQL: todas as linhas da tabela de exemplos, virada de mês e de ano, data anterior à referência, pendências, segunda execução sem novo aviso e visita anterior à ativação.
-- App: campo aparece, é exigido, é salvo e é apagado conforme o expediente, inclusive 19:00–07:00.
+- App: campo aparece, é exigido, é salvo e é apagado conforme o regime.
 
 ## A conferir antes de implementar
 O banco de produção não estava acessível ao escrever este documento. Confirmar com o `supabase-ro`:

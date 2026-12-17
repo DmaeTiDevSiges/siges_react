@@ -101,6 +101,7 @@ export const usersService = {
             isAvailable: item.is_available,
             shiftStart: item.shift_start,
             shiftEnd: item.shift_end,
+            workRegime: item.work_regime,
             shiftReferenceDate: item.shift_reference_date,
             ovIdInProgress: item.ov_id_in_progress,
             signatureImagePath: item.signature_image_path,
@@ -542,6 +543,7 @@ export const usersService = {
             isAvailable: item.is_available,
             shiftStart: item.shift_start,
             shiftEnd: item.shift_end,
+            workRegime: item.work_regime,
             shiftReferenceDate: item.shift_reference_date,
             ovIdInProgress: item.ov_id_in_progress
         })) as User[];
@@ -681,6 +683,7 @@ export const usersService = {
             isAvailable: item.is_available,
             shiftStart: item.shift_start,
             shiftEnd: item.shift_end,
+            workRegime: item.work_regime,
             shiftReferenceDate: item.shift_reference_date,
             ovIdInProgress: item.ov_id_in_progress
         })) as User[];
@@ -944,6 +947,7 @@ export const usersService = {
             img_file_name: 'noImageUser.png',
             shift_start: user.shiftStart || '08:00:00',
             shift_end: user.shiftEnd || '18:00:00',
+            work_regime: user.workRegime || 'SEG_SEX',
             shift_reference_date: user.shiftReferenceDate || null
         };
 
@@ -1174,6 +1178,7 @@ export const usersService = {
                     longitude: data.longitude,
                     shiftStart: data.shift_start,
                     shiftEnd: data.shift_end,
+                    workRegime: data.work_regime,
                     shiftReferenceDate: data.shift_reference_date,
                     trackerIntervalSeconds: data.tracker_interval_seconds ?? null,
                     signatureImagePath: data.signature_image_path,
@@ -1223,6 +1228,7 @@ export const usersService = {
             company_id: (user.companyId && user.companyId !== '') ? parseInt(user.companyId) : undefined,
             shift_start: user.shiftStart,
             shift_end: user.shiftEnd,
+            work_regime: user.workRegime,
             shift_reference_date: user.shiftReferenceDate
         };
 

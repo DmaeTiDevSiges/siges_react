@@ -10,13 +10,14 @@ import { dataService } from '../../services/dataService';
 import { confirmLogoutWithOfflineQueue } from '../../services/offline/offlineLogoutGuard';
 import { toolsService } from '../../services/tools/toolsService';
 import { User, Profile, Permission, Vehicle, Company, Team, UserStatus as OrganizationStatus, UserTool, LeaderMonthlyScore, LeaderScoreBadge } from '../../types';
+import type { WorkRegime } from '../../types';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { FaceDetectionCamera } from '../../components/ui/FaceDetectionCamera';
 import { UserAvatar, UserStatus as AvatarStatus } from '../../components/ui/UserAvatar';
 import { ButtonSave } from '../../components/ui/ButtonSave';
-import { isTwelveHourShift, shiftReferenceDateToSave, SHIFT_REFERENCE_REQUIRED_MESSAGE } from '../../utils/shiftSchedule';
-import { ShiftReferenceDateField } from '../../components/users/ShiftReferenceDateField';
+import { shiftReferenceDateToSave, SHIFT_REFERENCE_REQUIRED_MESSAGE } from '../../utils/shiftSchedule';
+import { WorkRegimeFields } from '../../components/users/WorkRegimeFields';
 import { Card } from '../../components/ui/Card';
 import { ImageEditorModal } from '../../components/ui/ImageEditorModal';
 import { SignaturePad } from '../../components/ui/SignaturePad';
@@ -111,6 +112,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
     const [teams, setTeams] = useState<import('../../types').Team[]>([]);
     const [shiftStart, setShiftStart] = useState('08:00');
     const [shiftEnd, setShiftEnd] = useState('18:00');
+    const [workRegime, setWorkRegime] = useState<WorkRegime | null>(null);
     const [shiftReferenceDate, setShiftReferenceDate] = useState('');
     const [statusId, setStatusId] = useState<string>('');
     const [userStatuses, setUserStatuses] = useState<OrganizationStatus[]>([]);
@@ -234,6 +236,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             setIsTeamLeader(!!initialUser.isTeamLeader);
             setShiftStart(initialUser.shiftStart?.slice(0, 5) || '08:00');
             setShiftEnd(initialUser.shiftEnd?.slice(0, 5) || '18:00');
+            setWorkRegime(initialUser.workRegime || null);
             setShiftReferenceDate(initialUser.shiftReferenceDate || '');
             setStatusId(initialUser.statusId?.toString() || '');
 
@@ -267,6 +270,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         setIsTeamLeader(!!currentUserToEdit.isTeamLeader);
                         setShiftStart(currentUserToEdit.shiftStart?.slice(0, 5) || '08:00');
                         setShiftEnd(currentUserToEdit.shiftEnd?.slice(0, 5) || '18:00');
+                        setWorkRegime(currentUserToEdit.workRegime || null);
                         setShiftReferenceDate(currentUserToEdit.shiftReferenceDate || '');
                         setStatusId(currentUserToEdit.statusId?.toString() || '');
 
@@ -404,7 +408,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 return false;
             }
 
-            if (isTwelveHourShift(shiftStart, shiftEnd) && !shiftReferenceDate) {
+            if (workRegime === '12X36' && !shiftReferenceDate) {
                 setModal({
                     isOpen: true,
                     title: 'Atenção',
@@ -414,7 +418,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 setSaving(false);
                 return false;
             }
-            const referenceDate = shiftReferenceDateToSave(shiftStart, shiftEnd, shiftReferenceDate);
+            const referenceDate = shiftReferenceDateToSave(workRegime, shiftReferenceDate);
 
             setUploadProgress(0);
             await dataService.updateProfile(user.uuid, {
@@ -430,7 +434,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 isTeamLeader,
                 shiftStart: shiftStart,
                 shiftEnd: shiftEnd,
-                shiftReferenceDate: referenceDate,
+                // Sem regime na tela (não definido ou perfil antigo em memória): não mexe no banco.
+                workRegime: workRegime || undefined,
+                shiftReferenceDate: workRegime ? referenceDate : undefined,
                 statusId: statusId ? parseInt(statusId) : undefined,
                 companyJobId: jobIdToSave(jobSelection, isAdmin)
             }, (progress) => {
@@ -469,6 +475,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                     isTeamLeader,
                     shiftStart: shiftStart,
                     shiftEnd: shiftEnd,
+                    workRegime,
                     shiftReferenceDate: referenceDate,
                     statusId: statusId ? parseInt(statusId) : undefined,
                     statusName: selectedStatus?.description || user.statusName,
@@ -1308,11 +1315,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         onChange={(e) => setShiftEnd(e.target.value)}
                                         disabled={!isOwner && !isAdmin}
                                     />
-                                    <ShiftReferenceDateField
-                                        shiftStart={shiftStart}
-                                        shiftEnd={shiftEnd}
-                                        value={shiftReferenceDate}
-                                        onChange={setShiftReferenceDate}
+                                    <WorkRegimeFields
+                                        regime={workRegime}
+                                        onRegimeChange={setWorkRegime}
+                                        referenceDate={shiftReferenceDate}
+                                        onReferenceDateChange={setShiftReferenceDate}
                                         disabled={!isOwner && !isAdmin}
                                     />
                                 </div>

@@ -1155,7 +1155,7 @@ const AppContent: React.FC = () => {
         changed(row.ov_id_in_progress, current.ovIdInProgress) ||
         changed(row.status_id, current.statusId) ||
         changed(row.profile_id, current.profileId) ||
-        isShiftChanged({ shiftStart: row.shift_start, shiftEnd: row.shift_end, shiftReferenceDate: row.shift_reference_date }, current)
+        isShiftChanged({ shiftStart: row.shift_start, shiftEnd: row.shift_end, workRegime: row.work_regime, shiftReferenceDate: row.shift_reference_date }, current)
       ) {
         loadUserRef.current?.();
       }

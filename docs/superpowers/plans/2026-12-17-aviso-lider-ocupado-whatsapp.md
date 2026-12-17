@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-17-aviso-lider-ocupado-whatsapp-design.md`
 
+> **Atualização de 17/12/2026:** o regime passou a ser explícito (`users.work_regime`: `SEG_SEX` ou `12X36`), no lugar da dedução pela duração. Onde este plano e a spec divergirem, vale a spec.
+
 ## Restrições globais
 - Migrations são aplicadas pelo usuário no SQL Editor. O agente não grava no banco.
 - A migration é aplicada **antes** de publicar o app: gravar uma coluna inexistente faz o salvamento do perfil falhar.

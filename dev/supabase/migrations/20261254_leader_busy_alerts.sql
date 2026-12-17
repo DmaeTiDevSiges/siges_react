@@ -6,12 +6,13 @@
 -- insere em users_notifications, e o gatilho n8n_whatsappUserNotification envia.
 --
 -- Jornada = shift_end - shift_start (vira a noite: +24h).
---   < 12h  → trabalha de segunda a sexta
---   >= 12h → 12x36: dia sim, dia não a partir de users.shift_reference_date
+-- Regime (users.work_regime):
+--   SEG_SEX → trabalha de segunda a sexta
+--   12X36   → dia sim, dia não a partir de users.shift_reference_date
 -- Visita iniciada no expediente → avisa no fim dele. Na folga/fora do horário →
 -- avisa após a duração da jornada. Um único aviso por visita.
 --
--- Aplicar ANTES de publicar o app (o perfil passa a gravar shift_reference_date).
+-- Aplicar ANTES de publicar o app (o perfil passa a gravar as colunas novas).
 -- Aplicar manualmente no SQL Editor. Idempotente. Sozinha, não envia nada.
 -- Testar: 20261254_leader_busy_alerts_TESTE.sql
 -- Reverter: 20261254_leader_busy_alerts_DOWN.sql
@@ -20,9 +21,30 @@
 
 BEGIN;
 
--- ── 1) Dia de referência da escala 12x36 ─────────────────────────────────────
+-- ── 1) Regime de trabalho e dia de referência do 12x36 ───────────────────────
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS work_regime text;
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS shift_reference_date date;
 
+ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_work_regime_check;
+ALTER TABLE public.users ADD CONSTRAINT users_work_regime_check
+    CHECK (work_regime IN ('SEG_SEX', '12X36'));
+
+-- Valor inicial dos líderes ativos, pelo expediente atual. Conferir depois com
+-- diag_leader_busy_alerts.sql. Acima de 12h fica em branco (cadastro a corrigir).
+UPDATE public.users u
+   SET work_regime = CASE WHEN d.dur = interval '12 hours' THEN '12X36' ELSE 'SEG_SEX' END
+  FROM (SELECT id, (shift_end - shift_start)
+                   + CASE WHEN shift_end < shift_start THEN interval '24 hours' ELSE interval '0' END AS dur
+          FROM public.users) d
+ WHERE d.id = u.id
+   AND u.work_regime IS NULL
+   AND u.is_team_leader IS TRUE
+   AND u.status_id = 2
+   AND d.dur > interval '0'
+   AND d.dur <= interval '12 hours';
+
+COMMENT ON COLUMN public.users.work_regime IS
+    'Regime de trabalho: SEG_SEX (segunda a sexta) ou 12X36 (dia sim, dia não). Nulo = não definido.';
 COMMENT ON COLUMN public.users.shift_reference_date IS
     'Escala 12x36: um dia em que a pessoa trabalhou (no turno da noite, o dia em que ele começou).';
 
@@ -46,6 +68,7 @@ CREATE OR REPLACE FUNCTION public.fn_leader_shift_due(
     p_started_at timestamp without time zone,
     p_start      time without time zone,
     p_end        time without time zone,
+    p_regime     text,
     p_reference  date
 )
 RETURNS TABLE(due_at timestamp without time zone, reason text)
@@ -64,7 +87,8 @@ BEGIN
     IF p_started_at IS NULL
        OR v_dur IS NULL
        OR v_dur = interval '0'
-       OR (v_dur >= interval '12 hours' AND p_reference IS NULL) THEN
+       OR p_regime IS NULL
+       OR (p_regime = '12X36' AND p_reference IS NULL) THEN
         RETURN QUERY SELECT NULL::timestamp, NULL::text;
         RETURN;
     END IF;
@@ -74,7 +98,7 @@ BEGIN
       FROM (VALUES (p_started_at::date), (p_started_at::date - 1)) c(d)
      WHERE p_started_at >= c.d + p_start
        AND p_started_at <  c.d + p_start + v_dur
-       AND CASE WHEN v_dur >= interval '12 hours'
+       AND CASE WHEN p_regime = '12X36'
                 THEN (c.d - p_reference) % 2 = 0
                 ELSE extract(isodow FROM c.d) < 6 END
      LIMIT 1;
@@ -114,7 +138,7 @@ AS $$
       FROM public.orders_visits ov
       JOIN public.users u ON u.id = ov.ov_team_leader_id
      CROSS JOIN LATERAL public.fn_leader_shift_due(
-               ov.ov_started_at, u.shift_start, u.shift_end, u.shift_reference_date) s
+               ov.ov_started_at, u.shift_start, u.shift_end, u.work_regime, u.shift_reference_date) s
      WHERE ov.ov_status_id = 1
        AND ov.ov_started_at IS NOT NULL
        AND COALESCE(ov.is_deleted, false) = false
@@ -181,10 +205,10 @@ END;
 $$;
 
 -- ── 6) Permissões: nenhuma delas é do app ────────────────────────────────────
-REVOKE ALL ON FUNCTION public.fn_leader_shift_due(timestamp, time, time, date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.fn_leader_shift_due(timestamp, time, time, text, date) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.fn_leader_busy_alerts_preview() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.fn_leader_busy_alerts_run(timestamp, bigint) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.fn_leader_shift_due(timestamp, time, time, date) TO service_role;
+GRANT EXECUTE ON FUNCTION public.fn_leader_shift_due(timestamp, time, time, text, date) TO service_role;
 GRANT EXECUTE ON FUNCTION public.fn_leader_busy_alerts_preview() TO service_role;
 GRANT EXECUTE ON FUNCTION public.fn_leader_busy_alerts_run(timestamp, bigint) TO service_role;
 

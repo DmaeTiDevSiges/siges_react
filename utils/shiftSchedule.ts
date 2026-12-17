@@ -1,34 +1,27 @@
-/**
- * Escala pelo expediente (users.shift_start/shift_end): 12h ou mais = 12x36.
- * A mesma regra está no banco, em fn_leader_shift_due (migration 20261254).
- */
-const toMinutes = (time?: string): number | null => {
-    const match = /^(\d{1,2}):(\d{2})/.exec(time || '');
-    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-};
+import type { WorkRegime } from '../types';
 
-/** Expediente "HH:mm[:ss]" de 12h ou mais, inclusive o que vira a noite (19:00–07:00). */
-export const isTwelveHourShift = (start?: string, end?: string): boolean => {
-    const from = toMinutes(start);
-    const to = toMinutes(end);
-    if (from === null || to === null) return false;
-    return (to - from + 1440) % 1440 >= 720;
-};
+/**
+ * Regime e expediente do usuário. O regime é informado no cadastro (users.work_regime);
+ * quem decide os dias de trabalho é fn_leader_shift_due (migration 20261254).
+ */
+export const SHIFT_REFERENCE_REQUIRED_MESSAGE = 'Informe o dia de referência da escala 12x36.';
 
 /** Dia de referência a gravar: só existe na escala 12x36. */
-export const shiftReferenceDateToSave = (start: string, end: string, date: string): string | null =>
-    isTwelveHourShift(start, end) && date ? date : null;
-
-export const SHIFT_REFERENCE_REQUIRED_MESSAGE = 'Informe o dia de referência da escala 12x36.';
+export const shiftReferenceDateToSave = (regime: WorkRegime | null, date: string): string | null =>
+    regime === '12X36' && date ? date : null;
 
 interface ShiftFields {
     shiftStart?: string;
     shiftEnd?: string;
+    workRegime?: WorkRegime | null;
     shiftReferenceDate?: string | null;
 }
 
-/** O expediente mudou? Ignora o formato da hora ("08:00" = "08:00:00"). */
+const hourMinute = (time?: string): string => (time || '').slice(0, 5);
+
+/** Expediente ou regime mudou? Ignora o formato da hora ("08:00" = "08:00:00"). */
 export const isShiftChanged = (a: ShiftFields, b: ShiftFields): boolean =>
-    toMinutes(a.shiftStart) !== toMinutes(b.shiftStart) ||
-    toMinutes(a.shiftEnd) !== toMinutes(b.shiftEnd) ||
+    hourMinute(a.shiftStart) !== hourMinute(b.shiftStart) ||
+    hourMinute(a.shiftEnd) !== hourMinute(b.shiftEnd) ||
+    (a.workRegime || null) !== (b.workRegime || null) ||
     (a.shiftReferenceDate || null) !== (b.shiftReferenceDate || null);

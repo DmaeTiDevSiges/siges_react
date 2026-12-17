@@ -51,28 +51,40 @@ beforeAll(() => {
 });
 beforeEach(() => jest.clearAllMocks());
 
-describe('ProfileScreen — escala 12x36', () => {
-    it('mostra e mantém o dia de referência salvo', async () => {
-        await openSchedule({ shiftStart: '19:00:00', shiftEnd: '07:00:00', shiftReferenceDate: '2026-12-17' });
+describe('ProfileScreen — regime de trabalho', () => {
+    it('mostra e mantém o regime e o dia de referência salvos', async () => {
+        await openSchedule({ shiftStart: '19:00:00', shiftEnd: '07:00:00', workRegime: '12X36', shiftReferenceDate: '2026-12-17' });
+        expect(screen.getByLabelText('12x36')).toBeChecked();
         expect(screen.getByLabelText(LABEL)).toHaveValue('2026-12-17');
         await save();
-        expect(mockUpdateProfile.mock.calls[0][1]).toMatchObject({ shiftReferenceDate: '2026-12-17' });
-        expect(onUserUpdate.mock.calls[0][0]).toMatchObject({ shiftReferenceDate: '2026-12-17' });
+        const expected = { workRegime: '12X36', shiftReferenceDate: '2026-12-17' };
+        expect(mockUpdateProfile.mock.calls[0][1]).toMatchObject(expected);
+        expect(onUserUpdate.mock.calls[0][0]).toMatchObject(expected);
     });
 
     it('não salva 12x36 sem o dia de referência', async () => {
-        await openSchedule({ shiftStart: '07:00:00', shiftEnd: '19:00:00' });
+        await openSchedule({ workRegime: '12X36' });
         await save();
         expect(screen.getByText('Informe o dia de referência da escala 12x36.')).toBeInTheDocument();
         expect(mockUpdateProfile).not.toHaveBeenCalled();
     });
 
-    it('apaga o dia de referência ao mudar para 08:00–18:00', async () => {
-        await openSchedule({ shiftStart: '07:00:00', shiftEnd: '19:00:00', shiftReferenceDate: '2026-12-17' });
-        fireEvent.change(screen.getByLabelText('Início do Turno'), { target: { value: '08:00' } });
-        fireEvent.change(screen.getByLabelText('Término do Turno'), { target: { value: '18:00' } });
+    it('apaga o dia de referência ao mudar para segunda a sexta', async () => {
+        await openSchedule({ workRegime: '12X36', shiftReferenceDate: '2026-12-17' });
+        fireEvent.click(screen.getByLabelText('Segunda a sexta'));
         expect(screen.queryByLabelText(LABEL)).not.toBeInTheDocument();
         await save();
-        expect(mockUpdateProfile.mock.calls[0][1]).toMatchObject({ shiftReferenceDate: null });
+        expect(mockUpdateProfile.mock.calls[0][1]).toMatchObject({ workRegime: 'SEG_SEX', shiftReferenceDate: null });
+    });
+
+    it('sem regime definido, nada vem marcado e o perfil continua salvando', async () => {
+        await openSchedule({});
+        expect(screen.getByLabelText('Segunda a sexta')).not.toBeChecked();
+        expect(screen.getByLabelText('12x36')).not.toBeChecked();
+        await save();
+        // Perfil antigo em memória não traz o regime: salvar não pode apagar o que está no banco.
+        const sent = mockUpdateProfile.mock.calls[0][1] as Record<string, unknown>;
+        expect(sent.workRegime).toBeUndefined();
+        expect(sent.shiftReferenceDate).toBeUndefined();
     });
 });
