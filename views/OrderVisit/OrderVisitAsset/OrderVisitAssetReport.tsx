@@ -95,7 +95,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const [visitProcessingId, setVisitProcessingId] = useState<number | null>(initialVisit?.ovProcessingId || null);
     const [isVisitFiled, setIsVisitFiled] = useState(!!initialVisit?.isFiled);
     // Custos aprovados no financeiro: materiais não mudam mais.
-    const [isCostsApproved, setIsCostsApproved] = useState(initialVisit?.ovCostsStatus === 'approved');
+    const [costsStatus, setCostsStatus] = useState(initialVisit?.ovCostsStatus);
+    const isCostsApproved = costsStatus === 'approved';
     // Sem saber a situação dos custos, a liberação por permissão não vale.
     const [isCostsStatusKnown, setIsCostsStatusKnown] = useState(initialVisit?.ovCostsStatus !== undefined);
     const [isContractManager, setIsContractManager] = useState(false);
@@ -193,6 +194,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     // até a aprovação financeira ou o arquivamento da visita.
     const canEditMaterialsByCosts = !readOnly && !!asset && !isLockedByOther && !isNotReservedOffline
         && canView('orders_visits_costs') && isCostsStatusKnown && !isCostsApproved && !isVisitFiled;
+    // Sem saber a situação dos custos, o rodapé do card mostra só "TOTAL".
+    const costs = { processingId: isCostsStatusKnown ? Number(visitProcessingId) : undefined, costsStatus };
     const materialsReadOnly = isCostsApproved || (isReadOnly && !canEditMaterialsByCosts);
     const canRemoveMaterials = !isCostsApproved && (canRemoveItems || canEditMaterialsByCosts);
 
@@ -229,7 +232,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                     if (visitData) {
                         setVisitProcessingId(visitData.ovProcessingId);
                         setIsVisitFiled(!!visitData.isFiled);
-                        setIsCostsApproved(visitData.ovCostsStatus === 'approved');
+                        setCostsStatus(visitData.ovCostsStatus);
                         setIsCostsStatusKnown(true);
                     }
                 } catch (vError) {
@@ -385,6 +388,10 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
             const userId = await ensureUserId();
             if (!userId) return;
             await dataService.removeMaterialFromAsset(materialRowId, userId);
+            // O rodapé de custos do card acompanha a exclusão (arredonda a sobra das frações).
+            const removedValue = usedMaterials.find(m => m.id === materialRowId)?.valueTotal || 0;
+            const minusRemoved = (value?: number) => Math.round(((value || 0) - removedValue) * 10000) / 10000;
+            setAsset(prev => prev && { ...prev, materialsValue: minusRemoved(prev.materialsValue), totalValue: minusRemoved(prev.totalValue) });
             setUsedMaterials(prev => prev.filter(m => m.id !== materialRowId));
             setMaterialToDelete(null);
             toast.success('Material removido');
@@ -543,8 +550,9 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
 
     return (
         <div ref={rootRef} className="@container/page min-h-screen bg-transparent">
-            <div className={`mx-auto pt-4 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] ${readOnly ? 'max-w-md' : 'max-w-md @4xl/page:max-w-6xl'} ${showMobileBar ? 'pb-8' : 'pb-[calc(8rem+env(safe-area-inset-bottom,0px))]'} @4xl/page:pb-[calc(2rem+env(safe-area-inset-bottom,0px))]`}>
-                <div className={readOnly ? '' : '@4xl/page:grid @4xl/page:grid-cols-[340px_minmax(0,1fr)] @4xl/page:gap-6 @4xl/page:items-start'}>
+            <div className={`mx-auto pt-4 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] ${readOnly ? 'max-w-md' : 'max-w-md @4xl/page:max-w-7xl'} ${showMobileBar ? 'pb-8' : 'pb-[calc(8rem+env(safe-area-inset-bottom,0px))]'} @4xl/page:pb-[calc(2rem+env(safe-area-inset-bottom,0px))]`}>
+                {/* 448px: os quatro valores do rodapé de custos do card cabem em uma linha. */}
+                <div className={readOnly ? '' : '@4xl/page:grid @4xl/page:grid-cols-[448px_minmax(0,1fr)] @4xl/page:gap-6 @4xl/page:items-start'}>
 
                     {/* Desktop: painel lateral fixo (à esquerda) */}
                     {!readOnly && (
@@ -579,7 +587,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                     </button>
                                 </div>
                             )}
-                            <OrderVisitAssetCardDetail asset={asset} onClick={onViewAsset} />
+                            <OrderVisitAssetCardDetail asset={asset} onClick={onViewAsset} costs={costs} />
                             {showProgress && <AssetReportProgress items={progressItems} variant="list" readyLabel={progressReadyLabel} />}
                             {!isReadOnly && saveState !== 'idle' && (
                                 <div className="bg-white dark:bg-slate-900 rounded-2xl px-4 py-3 shadow-sm border border-slate-100 dark:border-slate-800">
@@ -597,7 +605,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                         {/* Celular: ativo + progresso no topo (no desktop vão para o painel) */}
                         {!readOnly && (
                             <div className="space-y-4 @4xl/page:hidden">
-                                <OrderVisitAssetCardDetail asset={asset} onClick={onViewAsset} />
+                                <OrderVisitAssetCardDetail asset={asset} onClick={onViewAsset} costs={costs} />
                                 {showProgress && <AssetReportProgress items={progressItems} variant="compact" readyLabel={progressReadyLabel} />}
                             </div>
                         )}

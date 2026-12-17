@@ -1734,6 +1734,10 @@ export const visitsService = {
                 hasRecorder: item.has_recorder ?? false,
                 beforeRecorder: item.before_recorder ?? null,
                 afterRecorder: item.after_recorder ?? null,
+                servicesValue: Number(item.services_value) || 0,
+                materialsValue: Number(item.materials_value) || 0,
+                vehiclesValue: Number(item.vehicles_value) || 0,
+                totalValue: Number(item.total_value) || 0,
             };
         });
     },
@@ -1962,6 +1966,10 @@ export const visitsService = {
             hasRecorder: data.has_recorder ?? false,
             beforeRecorder: data.before_recorder ?? null,
             afterRecorder: data.after_recorder ?? null,
+            servicesValue: Number(data.services_value) || 0,
+            materialsValue: Number(data.materials_value) || 0,
+            vehiclesValue: Number(data.vehicles_value) || 0,
+            totalValue: Number(data.total_value) || 0,
         };
     },
 

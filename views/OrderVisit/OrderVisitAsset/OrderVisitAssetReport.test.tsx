@@ -70,7 +70,9 @@ jest.mock('../../../hooks/useReportAutosave', () => ({ useReportAutosave: () => 
 jest.mock('../../../hooks/useReportPhotos', () => ({ useReportPhotos: () => mockPhotos }));
 
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail', () => ({
-    OrderVisitAssetCardDetail: () => <div data-testid="card" />,
+    OrderVisitAssetCardDetail: (p: { asset: { materialsValue?: number; totalValue?: number }; costs?: { processingId?: number; costsStatus?: string } }) => (
+        <div data-testid="card" data-materials={p.asset.materialsValue} data-total={p.asset.totalValue} data-stage={p.costs?.processingId} data-costs={p.costs?.costsStatus} />
+    ),
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/MaintenanceChecklistView', () => ({
     MaintenanceChecklistView: (p: { onUpdateProgress: (n: number) => void; onPlanChange: (id: string) => void }) => (
@@ -572,6 +574,23 @@ describe('OrderVisitAssetReport — atividades e materiais', () => {
         expect(mockData.removeMaterialFromAsset).toHaveBeenCalledWith('M1', '7');
         expect(mockToast.success).toHaveBeenCalledWith('Material removido');
         expect(screen.queryByRole('button', { name: 'remover material M1' })).not.toBeInTheDocument();
+    });
+});
+
+describe('OrderVisitAssetReport — custos no card do ativo', () => {
+    it('passa a situação financeira da visita e desconta o material removido', async () => {
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ materialsValue: 189.49, totalValue: 289.49 }));
+        mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 5, isFiled: false, ovCostsStatus: 'waiting' });
+        mockData.getOrderVisitAssetMaterials.mockResolvedValue([{ id: 'M1', materialDescription: 'Parafuso', valueTotal: 59.89 }]);
+        await setup();
+        const card = () => screen.getAllByTestId('card')[0];
+        await waitFor(() => expect(card()).toHaveAttribute('data-costs', 'waiting'));
+        expect(card()).toHaveAttribute('data-stage', '5');
+        expect(card()).toHaveAttribute('data-total', '289.49');
+        await click('remover material M1');
+        await click('confirmar Remover Material');
+        expect(card()).toHaveAttribute('data-materials', '129.6');
+        expect(card()).toHaveAttribute('data-total', '229.6');
     });
 });
 

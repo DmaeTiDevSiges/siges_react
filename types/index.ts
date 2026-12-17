@@ -1438,6 +1438,11 @@ export interface OrderVisitAssetView extends OrderVisitAsset {
   reportedUserNameShort?: string;
   activitiesDescription?: string;
   oContractId?: string;
+  // Custos do ativo na visita: materiais são dele; serviços e transporte, rateio do banco.
+  servicesValue?: number;
+  materialsValue?: number;
+  vehiclesValue?: number;
+  totalValue?: number;
 }
 
 export interface AssetHistoryItem {
