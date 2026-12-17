@@ -160,7 +160,7 @@ BEGIN
         INSERT INTO public.users_notifications
                (user_id_to, user_id_from, title, body, type, page_target,
                 o_id, ov_id, is_read, created_at, user_to_whatsapp)
-        SELECT d.user_id, d.user_id, 'Visita em aberto',
+        SELECT d.user_id, NULL, 'Visita em aberto',  -- sem remetente: aviso do sistema
                format('Olá, %s! ', COALESCE(d.name_short, 'líder'))
                || CASE WHEN d.reason = 'FIM_EXPEDIENTE'
                        THEN format('Seu expediente terminou e a visita %s continua aberta.',

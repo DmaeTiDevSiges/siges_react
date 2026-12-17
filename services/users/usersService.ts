@@ -99,6 +99,9 @@ export const usersService = {
             vehicleId: item.vehicle_id?.toString(),
             isTeamLeader: item.is_team_leader,
             isAvailable: item.is_available,
+            shiftStart: item.shift_start,
+            shiftEnd: item.shift_end,
+            shiftReferenceDate: item.shift_reference_date,
             ovIdInProgress: item.ov_id_in_progress,
             signatureImagePath: item.signature_image_path,
             signatureImageName: item.signature_image_name
@@ -535,6 +538,7 @@ export const usersService = {
             teamId: item.team_id?.toString(),
             teamName: item.cfg_teams?.description,
             vehicleId: item.vehicle_id?.toString(),
+            isTeamLeader: item.is_team_leader,
             isAvailable: item.is_available,
             shiftStart: item.shift_start,
             shiftEnd: item.shift_end,

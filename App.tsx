@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { NetworkProvider } from './contexts/NetworkContext';
 import { logAppVersion } from './utils/consoleControl';
+import { isShiftChanged } from './utils/shiftSchedule';
 import { useCompanyScope, isCompanyAdminOnlyScreen } from './hooks/useCompanyScope';
 import { announceNotificationArrival } from './hooks/useNotificationArrival';
 import { useNetworkStatus, useNetworkAndQuality, useQualityNotifications } from './hooks/useNetworkStatus';
@@ -798,7 +799,8 @@ const AppContent: React.FC = () => {
             user.isOvInProgress !== currentUserRef.current.isOvInProgress ||
             user.ovIdInProgress !== currentUserRef.current.ovIdInProgress ||
             user.statusId !== currentUserRef.current.statusId ||
-            user.profileId !== currentUserRef.current.profileId;
+            user.profileId !== currentUserRef.current.profileId ||
+            isShiftChanged(user, currentUserRef.current);
 
           if (!hasChanges) return;
         }
@@ -1047,6 +1049,10 @@ const AppContent: React.FC = () => {
       setSelectedVisit({ id: notification.ovId } as any);
       setVisitActiveTab('chat');
       setCurrentScreen('order-visit-execute');
+    } else if (notification.type === 'Visita em aberto' && notification.ovId) {
+      // Aviso de visita aberta além da jornada (migration 20261254): abre a visita para encerrar
+      setSelectedVisit({ id: notification.ovId } as any);
+      setCurrentScreen('order-visit-execute');
     } else if (notification.type === 'profile_photo_rejected') {
       // Aviso da revisão de fotos (Ajustes → Usuários): abre o perfil para trocar a foto
       setSelectedUser(null);
@@ -1148,7 +1154,8 @@ const AppContent: React.FC = () => {
         changed(row.is_ov_in_progress, current.isOvInProgress) ||
         changed(row.ov_id_in_progress, current.ovIdInProgress) ||
         changed(row.status_id, current.statusId) ||
-        changed(row.profile_id, current.profileId)
+        changed(row.profile_id, current.profileId) ||
+        isShiftChanged({ shiftStart: row.shift_start, shiftEnd: row.shift_end, shiftReferenceDate: row.shift_reference_date }, current)
       ) {
         loadUserRef.current?.();
       }

@@ -43,8 +43,7 @@ BEGIN
        AND COALESCE(ov.ov_is_filed, false) = false
      LIMIT 1;
     IF v_ov IS NULL THEN
-        RAISE NOTICE 'Sem visita aberta de líder ativo: parte 3 não foi testada';
-        RETURN;
+        RAISE EXCEPTION 'TESTE incompleto: cálculo OK, mas não há visita aberta para testar o envio. Rode de novo quando houver.';
     END IF;
 
     UPDATE public.users
@@ -64,6 +63,7 @@ BEGIN
 
     SELECT count(*) INTO v_n FROM public.users_notifications
      WHERE ov_id = v_ov AND user_id_to = v_user AND type = 'Visita em aberto' AND user_to_whatsapp IS NULL
+       AND user_id_from IS NULL  -- aviso do sistema: o app só anuncia a chegada se não for do próprio usuário
        AND body LIKE 'Olá, %encerre-a no SIGES.%';
     IF v_n <> 1 OR (SELECT count(*) FROM public.users_notifications WHERE ov_id = v_ov) <> v_notif + 1 THEN
         RAISE EXCEPTION 'TESTE falhou: notificação não criada corretamente';

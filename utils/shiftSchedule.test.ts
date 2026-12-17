@@ -1,4 +1,4 @@
-import { isTwelveHourShift, shiftReferenceDateToSave } from './shiftSchedule';
+import { isShiftChanged, isTwelveHourShift, shiftReferenceDateToSave } from './shiftSchedule';
 
 describe('isTwelveHourShift', () => {
     it.each([
@@ -13,5 +13,20 @@ describe('shiftReferenceDateToSave', () => {
     });
     it('apaga a data no expediente menor que 12h', () => {
         expect(shiftReferenceDateToSave('08:00', '18:00', '2026-12-17')).toBeNull();
+    });
+});
+
+describe('isShiftChanged', () => {
+    const base = { shiftStart: '07:00:00', shiftEnd: '19:00:00', shiftReferenceDate: '2026-12-17' };
+    it.each([
+        ['igual', base, false],
+        ['só formato da hora', { ...base, shiftStart: '07:00', shiftEnd: '19:00' }, false],
+        ['início', { ...base, shiftStart: '08:00:00' }, true],
+        ['fim', { ...base, shiftEnd: '18:00:00' }, true],
+        ['dia de referência', { ...base, shiftReferenceDate: null }, true],
+    ])('%s → %s', (_name, other, expected) => expect(isShiftChanged(base, other)).toBe(expected));
+
+    it('sem dia de referência: nulo e ausente são iguais', () => {
+        expect(isShiftChanged({ shiftReferenceDate: null }, {})).toBe(false);
     });
 });

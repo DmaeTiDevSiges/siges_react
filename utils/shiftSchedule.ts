@@ -20,3 +20,15 @@ export const shiftReferenceDateToSave = (start: string, end: string, date: strin
     isTwelveHourShift(start, end) && date ? date : null;
 
 export const SHIFT_REFERENCE_REQUIRED_MESSAGE = 'Informe o dia de referência da escala 12x36.';
+
+interface ShiftFields {
+    shiftStart?: string;
+    shiftEnd?: string;
+    shiftReferenceDate?: string | null;
+}
+
+/** O expediente mudou? Ignora o formato da hora ("08:00" = "08:00:00"). */
+export const isShiftChanged = (a: ShiftFields, b: ShiftFields): boolean =>
+    toMinutes(a.shiftStart) !== toMinutes(b.shiftStart) ||
+    toMinutes(a.shiftEnd) !== toMinutes(b.shiftEnd) ||
+    (a.shiftReferenceDate || null) !== (b.shiftReferenceDate || null);
