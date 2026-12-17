@@ -52,3 +52,21 @@ describe('AssetReportMaterialsSection - observações', () => {
         expect(screen.getByText('NF 123 - ACME')).toBeInTheDocument();
     });
 });
+
+describe('AssetReportMaterialsSection - nota de origem', () => {
+    it('mostra fornecedor e NF do próprio material; a NF abre a nota sem abrir a edição', async () => {
+        const onAdd = jest.fn();
+        const onOpenInvoice = jest.fn();
+        const origin = { ovamId: '4', invoiceId: '5', invoiceNumber: '176895', supplierName: 'Brasil dos Parafusos', quantity: 0.2, unitPrice: 175.22 };
+        render(
+            <UiVersionProvider>
+                <AssetReportMaterialsSection id="m" materials={[material]} isReadOnly={false} canRemove showCosts removingMaterialId={null} onAdd={onAdd} onRemove={jest.fn()}
+                    origins={[origin, { ...origin, ovamId: '99', supplierName: 'Outro' }]} onOpenInvoice={onOpenInvoice} />
+            </UiVersionProvider>,
+        );
+        expect(screen.getByTestId('origin-row')).toHaveTextContent(/Brasil dos Parafusos\s*NF 176895 · 0,2 × R\$\s175,22/);
+        await userEvent.click(screen.getByRole('button', { name: 'NF 176895' }));
+        expect(onOpenInvoice).toHaveBeenCalledWith('5');
+        expect(onAdd).not.toHaveBeenCalled();
+    });
+});

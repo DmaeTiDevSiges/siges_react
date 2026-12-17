@@ -14,6 +14,8 @@ const mockData = {
     getOrderVisitAssetById: jest.fn(),
     getOrderVisitAssetActivities: jest.fn(),
     getOrderVisitAssetMaterials: jest.fn(),
+    getLaunchOrigins: jest.fn(),
+    getMaterialInvoices: jest.fn(),
     getCurrentUser: jest.fn(),
     getActiveOrderVisit: jest.fn(),
     isUserContractManager: jest.fn(),
@@ -103,8 +105,8 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/Asset
     ),
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportMaterialsSection', () => ({
-    AssetReportMaterialsSection: (p: { id: string; materials: { id: string }[]; isReadOnly: boolean; canRemove: boolean; onRemove: (m: { id: string }) => void }) => (
-        <div id={p.id} data-testid="materials" data-readonly={String(p.isReadOnly)} data-can-remove={String(p.canRemove)}>{p.materials.map(m => <button key={m.id} onClick={() => p.onRemove(m)}>remover material {m.id}</button>)}</div>
+    AssetReportMaterialsSection: (p: { id: string; materials: { id: string }[]; isReadOnly: boolean; canRemove: boolean; onRemove: (m: { id: string }) => void; origins?: unknown[]; onOpenInvoice?: (id: string) => void }) => (
+        <div id={p.id} data-testid="materials" data-origins={p.origins?.length} onDoubleClick={() => p.onOpenInvoice?.('5')} data-readonly={String(p.isReadOnly)} data-can-remove={String(p.canRemove)}>{p.materials.map(m => <button key={m.id} onClick={() => p.onRemove(m)}>remover material {m.id}</button>)}</div>
     ),
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportMovementSection', () => ({
@@ -258,6 +260,7 @@ beforeEach(() => {
     mockData.getOrderVisitAssetById.mockResolvedValue(asset());
     mockData.getOrderVisitAssetActivities.mockResolvedValue([activity('A1')]);
     mockData.getOrderVisitAssetMaterials.mockResolvedValue([]);
+    mockData.getLaunchOrigins.mockResolvedValue([]);
     mockData.getCurrentUser.mockResolvedValue({ id: '7' });
     mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 1, isFiled: false });
     mockData.isUserContractManager.mockResolvedValue(false);
@@ -574,6 +577,20 @@ describe('OrderVisitAssetReport — atividades e materiais', () => {
         expect(mockData.removeMaterialFromAsset).toHaveBeenCalledWith('M1', '7');
         expect(mockToast.success).toHaveBeenCalledWith('Material removido');
         expect(screen.queryByRole('button', { name: 'remover material M1' })).not.toBeInTheDocument();
+    });
+});
+
+describe('OrderVisitAssetReport — nota de origem dos materiais', () => {
+    it('busca as notas dos materiais; falha ao abrir a NF avisa', async () => {
+        mockData.getOrderVisitAssetMaterials.mockResolvedValue([{ id: 'M1', materialDescription: 'Parafuso' }]);
+        mockData.getLaunchOrigins.mockResolvedValue([{ ovamId: 'M1', invoiceId: '5', invoiceNumber: '176895', supplierName: 'Sul', quantity: 1, unitPrice: 5 }]);
+        mockData.getMaterialInvoices.mockRejectedValue(new Error('offline'));
+        await setup();
+        await waitFor(() => expect(screen.getByTestId('materials')).toHaveAttribute('data-origins', '1'));
+        expect(mockData.getLaunchOrigins).toHaveBeenCalledWith(['M1']);
+        fireEvent.doubleClick(screen.getByTestId('materials'));
+        await waitFor(() => expect(mockData.getMaterialInvoices).toHaveBeenCalledWith('5'));
+        await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Erro ao abrir a nota'));
     });
 });
 

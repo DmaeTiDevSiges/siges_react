@@ -15,6 +15,7 @@
  *    pelo valor oficial devolvido pelo servidor.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useMaterialOrigins } from '../../../hooks/useMaterialOrigins';
 import { useCostRowEditor } from '../../../hooks/useCostRowEditor';
 import { AD_TOOLTIP, AdjustHint, CostSaveStatus, NumberInput, QtyStepper, appLabelClass, brl } from '../../../components/ordersVisits/ordersVisitsCosts/CostFields';
 import { toast } from 'sonner';
@@ -23,7 +24,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { dataService } from '../../../services/dataService';
 import { deviceCatalogDate } from '../../../services/offline/catalogSearch';
 import { catalogStockNotice } from '../../../services/offline/catalogStockNotice';
-import { LaunchOrigin, Material, MaterialInvoice, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../../types';
+import { Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../../types';
 import { MaterialStockInfo } from '../../../components/ordersVisits/ordersVisitsCosts/MaterialStockInfo';
 import { MaterialInvoiceDetailsModal } from '../../Settings/Materials/Invoices/MaterialInvoiceDetailsModal';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
@@ -162,30 +163,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         return () => { active = false; };
     }, [providerCompanyId]);
 
-    // De quais notas saiu cada lançamento. Sem internet ou sem permissão, só some.
-    const [origins, setOrigins] = useState<LaunchOrigin[]>([]);
-    const loadOrigins = useCallback(async (ids: string[], merge = false) => {
-        try {
-            const found = await dataService.getLaunchOrigins(ids.filter(id => !id.startsWith('tmp:')));
-            setOrigins(prev => (merge ? [...prev.filter(o => !ids.includes(o.ovamId)), ...(found || [])] : found || []));
-        } catch {
-            setOrigins(prev => (merge ? prev.filter(o => !ids.includes(o.ovamId)) : []));
-        }
-    }, []);
-    const usedIdsKey = usedMaterials.map(m => m.id).join(',');
-    useEffect(() => {
-        if (usedIdsKey) void loadOrigins(usedIdsKey.split(','));
-    }, [usedIdsKey, loadOrigins]);
-    const [openInvoice, setOpenInvoice] = useState<MaterialInvoice | null>(null);
-    const showInvoice = async (invoiceId: string) => {
-        try {
-            const found = (await dataService.getMaterialInvoices(invoiceId)).find(n => n.id === invoiceId);
-            if (found) setOpenInvoice(found);
-            else toast.error('Nota não disponível para o seu perfil.');
-        } catch {
-            toast.error('Erro ao abrir a nota');
-        }
-    };
+    const { origins, refreshOrigins, openInvoice, showInvoice, closeInvoice } = useMaterialOrigins(usedMaterials.map(m => m.id));
     const stockInfo = (m: OrderVisitAssetMaterial) => <MaterialStockInfo material={m} origins={origins.filter(o => o.ovamId === m.id)} onOpenInvoice={showInvoice} />;
 
     // ── Edição (hooks/useCostRowEditor) ─────────────────────────────────────
@@ -196,7 +174,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
         fetchRow: async (id) => {
             const found = (await dataService.getOrderVisitAssetMaterials(ovAssetId)).find(m => m.id === id);
             if (!found) return undefined;
-            void loadOrigins([id], true);
+            void refreshOrigins([id]);
             return { valueTotal: found.valueTotal, valueUnit: found.valueUnit, stockPendingQty: found.stockPendingQty, isPriceManual: found.isPriceManual };
         },
         onError: () => {
@@ -568,7 +546,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                 </div>
             )}
 
-            <MaterialInvoiceDetailsModal invoice={openInvoice} onClose={() => setOpenInvoice(null)} />
+            <MaterialInvoiceDetailsModal invoice={openInvoice} onClose={closeInvoice} />
 
             <ConfirmDeleteModal
                 isOpen={!!materialToDelete}
