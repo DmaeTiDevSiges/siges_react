@@ -1,6 +1,7 @@
 import React from 'react';
 import { OrderVisitAssetView } from '../../../types';
 import { OrderVisitProcessingButton } from '../OrderVisitProcessingButton';
+import { VisitCostsFooter, type VisitCostsStage } from '../VisitCostsFooter';
 
 // Extend the existing type to include the specific 'after_*' fields expected for this view
 // This ensures we can use the fields even if they aren't strictly in the global OrderVisitAssetView yet
@@ -16,9 +17,11 @@ interface ExtendedOrderVisitAssetView extends OrderVisitAssetView {
 interface OrderVisitAssetCardDetailProps {
     asset: ExtendedOrderVisitAssetView;
     onClick?: () => void;
+    /** Etapa financeira da visita. Com ela, o card mostra o rodapé de custos quando o total é maior que zero. */
+    costs?: VisitCostsStage;
 }
 
-export const OrderVisitAssetCardListItem: React.FC<OrderVisitAssetCardDetailProps> = ({ asset, onClick }) => {
+export const OrderVisitAssetCardListItem: React.FC<OrderVisitAssetCardDetailProps> = ({ asset, onClick, costs }) => {
     // Format date: 01/06/2024
     const formatDate = (dateString?: string) => {
         if (!dateString) return '';
@@ -133,6 +136,18 @@ export const OrderVisitAssetCardListItem: React.FC<OrderVisitAssetCardDetailProp
                     <p className="text-xs font-medium text-red-700 dark:text-red-400">
                         {asset.disapprovedNotes}
                     </p>
+                </div>
+            )}
+
+            {costs && (asset.totalValue || 0) > 0 && (
+                <div className="mt-4">
+                    <VisitCostsFooter
+                        servicesValue={asset.servicesValue}
+                        materialsValue={asset.materialsValue}
+                        vehiclesValue={asset.vehiclesValue}
+                        totalValue={asset.totalValue}
+                        {...costs}
+                    />
                 </div>
             )}
         </div>

@@ -8,6 +8,7 @@ import { ButtonSearch } from '../../../components/ui/ButtonSearch';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { toast } from 'sonner';
 import { OrderVisitAssetCardListItem } from '../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardListItem';
+import type { VisitCostsStage } from '../../../components/ordersVisits/VisitCostsFooter';
 import { scanBarcode, IS_NATIVE } from '../../../utils/scanner';
 import { IconButton } from '../../../components/ui/IconButton';
 import { BarcodeScannerModal } from '../../../components/ui/BarcodeScannerModal';
@@ -34,6 +35,8 @@ interface OrderVisitAssetsListProps {
     initialUnitName?: string;
     onVisitRefresh?: () => void;
     onAssetSelect?: (asset: OrderVisitAssetView) => void;
+    /** Etapa financeira da visita, para o rodapé de custos dos cards. */
+    costs?: VisitCostsStage;
 }
 
 export const OrderVisitAssetsList: React.FC<OrderVisitAssetsListProps> = ({
@@ -42,7 +45,8 @@ export const OrderVisitAssetsList: React.FC<OrderVisitAssetsListProps> = ({
     initialUnitId,
     initialUnitName,
     onVisitRefresh,
-    onAssetSelect
+    onAssetSelect,
+    costs = {}
 }) => {
     const [visitAssets, setVisitAssets] = useState<OrderVisitAssetView[]>([]);
     const [loading, setLoading] = useState(true);
@@ -566,6 +570,7 @@ export const OrderVisitAssetsList: React.FC<OrderVisitAssetsListProps> = ({
                     <OrderVisitAssetCardListItem
                         key={asset.id}
                         asset={asset}
+                        costs={costs}
                         onClick={() => {
                             if (onAssetSelect) {
                                 onAssetSelect(asset);

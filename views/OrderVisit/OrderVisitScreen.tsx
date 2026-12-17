@@ -787,6 +787,7 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                             initialUnitId={visit.unitId}
                             initialUnitName={visit.unitDescription}
                             isEditable={!visit.isFiled}
+                            costs={{ processingId: visit.ovProcessingId, costsStatus: visit.ovCostsStatus }}
                             onVisitRefresh={refreshVisit}
                             onAssetSelect={(asset) => {
                                 if (onAssetSelect && visit) {
