@@ -31,7 +31,7 @@ export const VisitMaterialOrigins: React.FC<{ visitId: string }> = ({ visitId })
                 <div key={description} className="text-xs text-slate-700 dark:text-slate-200">
                     <p className="font-bold">{description}</p>
                     {groupOrigins(lines.filter(l => l.description === description).map(l => l.origin)).flatMap(group => group.lines.map(l => (
-                        <p key={`${group.supplierName}-${l.invoiceNumber}-${l.unitPrice}`}>
+                        <p key={`${group.supplierName}-${l.invoiceId}-${l.invoiceNumber}-${l.unitPrice}`}>
                             {invoiceTitle(l.invoiceNumber)}{group.supplierName && ` · ${group.supplierName}`} · {l.quantity.toLocaleString('pt-BR')} × {money(l.unitPrice)}
                         </p>
                     )))}

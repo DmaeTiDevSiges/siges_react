@@ -3,8 +3,15 @@ import type { LaunchOrigin, OrderVisitAssetMaterial } from '../../../types';
 import { brl } from './CostFields';
 import { groupOrigins, invoiceTitle } from '../../../utils/launchOrigins';
 
+interface Props {
+    material: OrderVisitAssetMaterial;
+    origins: LaunchOrigin[];
+    /** Com ele, o número da nota vira link. */
+    onOpenInvoice?: (invoiceId: string) => void;
+}
+
 /** Situação de estoque de um material lançado: notas de origem, pendência e preço. */
-export const MaterialStockInfo: React.FC<{ material: OrderVisitAssetMaterial; origins: LaunchOrigin[] }> = ({ material, origins }) => {
+export const MaterialStockInfo: React.FC<Props> = ({ material, origins, onOpenInvoice }) => {
     const pending = material.stockPendingQty || 0;
     const provisional = material.id.startsWith('tmp:');
     if (!pending && !provisional && !material.isPriceManual && origins.length === 0) return null;
@@ -15,7 +22,11 @@ export const MaterialStockInfo: React.FC<{ material: OrderVisitAssetMaterial; or
                     <p className="min-w-0 font-bold text-slate-700 dark:text-slate-200">{group.supplierName}</p>
                     <div className="shrink-0 text-right tabular-nums">
                         {group.lines.map(l => (
-                            <p key={`${l.invoiceNumber}-${l.unitPrice}`}>{invoiceTitle(l.invoiceNumber)} · {l.quantity.toLocaleString('pt-BR')} × {brl(l.unitPrice)}</p>
+                            <p key={`${l.invoiceId}-${l.invoiceNumber}-${l.unitPrice}`}>
+                                {l.invoiceId && onOpenInvoice
+                                    ? <button type="button" onClick={() => onOpenInvoice(l.invoiceId!)} className="font-bold text-primary underline">{invoiceTitle(l.invoiceNumber)}</button>
+                                    : invoiceTitle(l.invoiceNumber)} · {l.quantity.toLocaleString('pt-BR')} × {brl(l.unitPrice)}
+                            </p>
                         ))}
                     </div>
                 </div>

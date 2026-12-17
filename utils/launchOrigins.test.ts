@@ -7,6 +7,11 @@ describe('groupOrigins', () => {
         expect(groupOrigins([o({}), o({})])).toEqual([{ supplierName: 'Ferramentas', lines: [{ invoiceNumber: '123456', unitPrice: 55.9, quantity: 2 }] }]);
     });
 
+    it('notas diferentes com o mesmo número (séries distintas) não se misturam', () => {
+        const [grupo] = groupOrigins([o({ invoiceId: '1' }), o({ invoiceId: '2' })]);
+        expect(grupo.lines.map(l => l.invoiceId)).toEqual(['1', '2']);
+    });
+
     it('nota ou preço diferente fica em linha própria; fornecedor diferente, em grupo próprio', () => {
         const grupos = groupOrigins([o({}), o({ invoiceNumber: '200' }), o({ unitPrice: 60 }), o({ supplierName: 'Sul' }), o({ quantity: 0.2 }), o({ quantity: 0.1 })]);
         expect(grupos.map(g => g.supplierName)).toEqual(['Ferramentas', 'Sul']);

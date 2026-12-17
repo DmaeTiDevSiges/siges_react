@@ -21,6 +21,7 @@ jest.mock('../../../services/dataService', () => ({
         updateMaterialInAsset: jest.fn(),
         getLaunchOrigins: jest.fn(),
         getPurchaseFlow: jest.fn(),
+        getMaterialInvoices: jest.fn(),
     },
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail', () => ({ OrderVisitAssetCardDetail: () => null }));
@@ -192,6 +193,38 @@ describe('OrderVisitAssetMaterials - estoque por nota', () => {
         svc.getPurchaseFlow.mockResolvedValue('approval');
         renderScreen();
         expect((await screen.findAllByLabelText('Observações (NF, fornecedor)')).length).toBeGreaterThan(0);
+    });
+
+    const origem = { ovamId: '4', invoiceId: '5', invoiceNumber: '123', supplierName: 'Sul', quantity: 2, unitPrice: 50 };
+
+    it('o número da nota abre o modal com os detalhes da NF', async () => {
+        svc.getLaunchOrigins.mockResolvedValue([origem]);
+        svc.getMaterialInvoices.mockResolvedValue([{ id: '5', providerCompanyId: '7', supplierId: '3', supplierName: 'Sul', number: '123', series: '', issuedAt: '2026-12-01', warehouseId: '2', warehouseName: 'Central', isOpening: false, status: 'finalized', items: [{ id: '1', materialId: '8', materialDescription: 'Rolamento', quantity: 10, unitPrice: 50, balance: 8 }] }]);
+        renderScreen();
+        const [link] = await screen.findAllByRole('button', { name: 'NF 123' });
+        await userEvent.click(link);
+        expect(await screen.findByTestId('invoice-header')).toHaveTextContent(/Sul.*Central/);
+        expect(svc.getMaterialInvoices).toHaveBeenCalledWith('5');
+        expect(screen.queryByRole('button', { name: 'Excluir NF' })).not.toBeInTheDocument();
+    });
+
+    it('nota não encontrada ou falha ao buscar: avisa e não abre o modal', async () => {
+        svc.getLaunchOrigins.mockResolvedValue([origem]);
+        svc.getMaterialInvoices.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('offline'));
+        renderScreen();
+        const [link] = await screen.findAllByRole('button', { name: 'NF 123' });
+        await userEvent.click(link);
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Nota não disponível para o seu perfil.'));
+        await userEvent.click(link);
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Erro ao abrir a nota'));
+        expect(screen.queryByTestId('invoice-header')).not.toBeInTheDocument();
+    });
+
+    it('origem sem nota (ajuste) não vira link', async () => {
+        svc.getLaunchOrigins.mockResolvedValue([{ ...origem, invoiceId: undefined, invoiceNumber: 'Ajuste' }]);
+        renderScreen();
+        expect((await screen.findAllByText(/Ajuste · 2 ×/)).length).toBeGreaterThan(0);
+        expect(screen.queryByRole('button', { name: 'Ajuste' })).not.toBeInTheDocument();
     });
 
     it('sem acesso às notas só a origem some', async () => {
