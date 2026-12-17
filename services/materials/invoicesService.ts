@@ -5,7 +5,7 @@
  */
 import { supabase } from '../core/supabase';
 import { usersService } from '../users/usersService';
-import { uploadFile } from '../media/r2Service';
+import { uploadInvoiceFile } from './invoiceFile';
 import type { LaunchOrigin, MaterialInvoice, MaterialInvoiceInput, MaterialInvoiceItem, StockPending, StockStatementEntry } from '../../types';
 
 const OPENING_LABEL = 'Saldo inicial';
@@ -31,14 +31,6 @@ const mapItem = (row: any): MaterialInvoiceItem => ({
 });
 
 const isSuperAdmin = (user: any): boolean => !!(user?.isAdminSuper ?? user?.is_admin_super);
-
-const uploadInvoiceFile = async (file: File): Promise<string> => {
-    const user = await usersService.getCurrentUser();
-    const safeName = file.name.replace(/[^\w.-]+/g, '_');
-    const filePath = `materials/invoices/${user?.companyId || '0'}/${Date.now()}_${safeName}`;
-    await uploadFile(file, filePath);
-    return filePath;
-};
 
 export const invoicesService = {
     /** Processo de compra da empresa do usuário. Na dúvida, o processo antigo. */
