@@ -29,7 +29,7 @@
 
 ---
 
-### Tarefa 1: Banco
+### Task 1: Banco
 
 **Arquivos (em `dev/supabase/migrations/`):**
 - Criar: `20261254_leader_busy_alerts.sql`, `20261254_leader_busy_alerts_DOWN.sql`, `20261254_leader_busy_alerts_TESTE.sql`
@@ -95,7 +95,7 @@ SELECT d + p_start + v_dur INTO v_end
 
 ---
 
-### Tarefa 2: Dia de referência no cadastro
+### Task 2: Dia de referência no cadastro
 
 **Arquivos:**
 - Criar: `utils/shiftSchedule.ts`, `utils/shiftSchedule.test.ts`
@@ -144,7 +144,7 @@ expect(shiftReferenceDateToSave('08:00', '18:00', '2026-12-17')).toBeNull();
 
 ---
 
-### Tarefa 3: Fluxo n8n
+### Task 3: Fluxo n8n
 
 **Arquivos:**
 - Criar: `SigesLeaderBusyAlert.workflow.ts` no `workflowsPath` de `n8nac-config.json`
@@ -162,7 +162,7 @@ expect(shiftReferenceDateToSave('08:00', '18:00', '2026-12-17')).toBeNull();
 
 ---
 
-### Tarefa 4: Implantação, com o usuário
+### Task 4: Implantação, com o usuário
 
 Um passo por vez, aguardando o resultado.
 
