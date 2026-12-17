@@ -7,6 +7,7 @@ jest.mock('../media/r2Service', () => ({ uploadFile: (...a: unknown[]) => mockUp
 
 import { invoicesService } from './invoicesService';
 import { suppliersService } from './suppliersService';
+import { SupplierTypeConflictError } from '../../utils/suppliers';
 
 const input = { supplierId: '3', number: ' 123 ', series: '1', issuedAt: '2026-12-01', warehouseId: '2', items: [{ materialId: '8', quantity: 2.5, unitPrice: 50 }] };
 
@@ -128,5 +129,50 @@ describe('invoicesService — notas depois de ajustes', () => {
         mockFrom.mockImplementation((t: string) => chain(t === 'materials_invoices' ? invoices : adjusted));
         const [invoice] = await invoicesService.getMaterialInvoices();
         expect(invoice.items[0]).toMatchObject({ balance: 8, isAdjusted: true });
+    });
+});
+
+describe('suppliersService — tipo', () => {
+    const query = (result: unknown) => {
+        const q: any = { then: (ok: any) => Promise.resolve(result).then(ok) };
+        for (const n of ['insert', 'update', 'select', 'eq', 'neq', 'single']) q[n] = jest.fn(() => q);
+        return q;
+    };
+    const data = { name: 'Sul', document: '11222333000181', supplierType: 'service' as const };
+    beforeEach(() => { mockFrom.mockReset(); mockRpc.mockReset(); });
+
+    it('grava o tipo', async () => {
+        const q = query({ data: { id: 3, name: 'Sul', supplier_type: 'service' }, error: null });
+        mockFrom.mockReturnValue(q);
+        const saved = await suppliersService.saveSupplier(data);
+        expect(q.insert.mock.calls[0][0]).toMatchObject({ supplier_type: 'service' });
+        expect(saved.supplierType).toBe('service');
+    });
+
+    it('CNPJ repetido com outro tipo vira conflito com o cadastro existente', async () => {
+        mockFrom.mockReturnValue(query({ data: null, error: { code: '23505', message: 'dup' } }));
+        mockRpc.mockResolvedValue({ data: [{ id: 3, name: 'Sul Ltda' }], error: null });
+        const error = await suppliersService.saveSupplier(data).catch(e => e);
+        expect(error).toBeInstanceOf(SupplierTypeConflictError);
+        expect(error).toMatchObject({ supplierId: '3', supplierName: 'Sul Ltda' });
+        expect(mockRpc).toHaveBeenCalledWith('fn_supplier_type_conflict', { p_company_id: 7, p_document: '11222333000181', p_type: 'service' });
+    });
+
+    it('CNPJ repetido com o mesmo tipo mantém a mensagem', async () => {
+        mockFrom.mockReturnValue(query({ data: null, error: { code: '23505', message: 'dup' } }));
+        mockRpc.mockResolvedValue({ data: [], error: null });
+        await expect(suppliersService.saveSupplier(data)).rejects.toThrow('Já existe um fornecedor com este CNPJ/CPF.');
+    });
+
+    it('usar para ambos devolve o cadastro atualizado', async () => {
+        mockRpc.mockResolvedValue({ data: null, error: null });
+        mockFrom.mockReturnValue(query({ data: { id: 3, name: 'Sul Ltda', supplier_type: 'both' }, error: null }));
+        await expect(suppliersService.addSupplierType('3', 'service')).resolves.toMatchObject({ id: '3', supplierType: 'both' });
+        expect(mockRpc).toHaveBeenCalledWith('fn_supplier_add_type', { p_id: 3, p_type: 'service' });
+    });
+
+    it('conta NFs de material e de serviço', async () => {
+        mockFrom.mockImplementation((t: string) => query({ count: t === 'services_invoices' ? 2 : 1, error: null }));
+        await expect(suppliersService.countSupplierInvoices('3')).resolves.toBe(3);
     });
 });

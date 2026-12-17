@@ -2553,7 +2553,10 @@ export interface OrderVisitAssetsLocks {
 
 // ── Estoque por nota fiscal (compra direta) ────────────────────────────────
 
+export type SupplierType = 'supplier' | 'service' | 'both';
+
 export interface Supplier {
+  supplierType: SupplierType;
   id: string;
   providerCompanyId?: string;
   document: string;

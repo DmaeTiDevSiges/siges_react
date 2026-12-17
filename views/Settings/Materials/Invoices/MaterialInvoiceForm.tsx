@@ -13,6 +13,7 @@ import { SearchInput } from '../../../../components/ui/SearchInput';
 import { Select } from '../../../../components/ui/Select';
 import { Modal } from '../../../../components/ui/Modal';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../../../../utils/formatters';
+import { acceptsType } from '../../../../utils/suppliers';
 import { usePermissions } from '../../../../contexts/PermissionsContext';
 import { MaterialForm } from '../MaterialForm';
 import { SupplierFormModal } from './SupplierFormModal';
@@ -198,7 +199,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
             <Select createAction={canCreate('materials_invoices') ? { label: 'Cadastrar novo fornecedor', onCreate: setNewSupplier } : undefined}
                 label="Fornecedor *" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} placeholder="Selecione o fornecedor">
                 <option value="">Selecione...</option>
-                {suppliers.filter(s => s.isAvailable || s.id === supplierId).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {suppliers.filter(s => (s.isAvailable && acceptsType(s, 'supplier')) || s.id === supplierId).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <Input label="Número da NF *" value={number} onChange={(e) => setNumber(e.target.value)} />
@@ -281,7 +282,7 @@ export const MaterialInvoiceForm: React.FC<MaterialInvoiceFormProps> = ({ invoic
                 {!isFinalized && <Button onClick={() => { if (buildInput() && hasPdf()) setConfirming(true); }} disabled={saving}>Dar Entrada</Button>}
             </div>
 
-            {newSupplier !== null && <SupplierFormModal supplier={{ name: newSupplier }} onClose={() => setNewSupplier(null)} onSaved={selectNewSupplier} />}
+            {newSupplier !== null && <SupplierFormModal supplier={{ name: newSupplier }} defaultType="supplier" onClose={() => setNewSupplier(null)} onSaved={selectNewSupplier} />}
 
             <Modal isOpen={creating} onClose={() => setCreating(false)} title="Novo Material" maxWidth="lg" noPadding hideCancelButton>
                 {creating && (
