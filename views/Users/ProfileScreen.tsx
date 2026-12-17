@@ -15,6 +15,8 @@ import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { FaceDetectionCamera } from '../../components/ui/FaceDetectionCamera';
 import { UserAvatar, UserStatus as AvatarStatus } from '../../components/ui/UserAvatar';
 import { ButtonSave } from '../../components/ui/ButtonSave';
+import { isTwelveHourShift, shiftReferenceDateToSave, SHIFT_REFERENCE_REQUIRED_MESSAGE } from '../../utils/shiftSchedule';
+import { ShiftReferenceDateField } from '../../components/users/ShiftReferenceDateField';
 import { Card } from '../../components/ui/Card';
 import { ImageEditorModal } from '../../components/ui/ImageEditorModal';
 import { SignaturePad } from '../../components/ui/SignaturePad';
@@ -109,6 +111,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
     const [teams, setTeams] = useState<import('../../types').Team[]>([]);
     const [shiftStart, setShiftStart] = useState('08:00');
     const [shiftEnd, setShiftEnd] = useState('18:00');
+    const [shiftReferenceDate, setShiftReferenceDate] = useState('');
     const [statusId, setStatusId] = useState<string>('');
     const [userStatuses, setUserStatuses] = useState<OrganizationStatus[]>([]);
     const [currentUser, setCurrentLoggedUser] = useState<User | null>(null);
@@ -231,6 +234,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             setIsTeamLeader(!!initialUser.isTeamLeader);
             setShiftStart(initialUser.shiftStart?.slice(0, 5) || '08:00');
             setShiftEnd(initialUser.shiftEnd?.slice(0, 5) || '18:00');
+            setShiftReferenceDate(initialUser.shiftReferenceDate || '');
             setStatusId(initialUser.statusId?.toString() || '');
 
             // Load profiles and teams for current user's company
@@ -263,6 +267,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         setIsTeamLeader(!!currentUserToEdit.isTeamLeader);
                         setShiftStart(currentUserToEdit.shiftStart?.slice(0, 5) || '08:00');
                         setShiftEnd(currentUserToEdit.shiftEnd?.slice(0, 5) || '18:00');
+                        setShiftReferenceDate(currentUserToEdit.shiftReferenceDate || '');
                         setStatusId(currentUserToEdit.statusId?.toString() || '');
 
                         if (currentUserToEdit.companyId) {
@@ -399,6 +404,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 return false;
             }
 
+            if (isTwelveHourShift(shiftStart, shiftEnd) && !shiftReferenceDate) {
+                setModal({
+                    isOpen: true,
+                    title: 'Atenção',
+                    message: SHIFT_REFERENCE_REQUIRED_MESSAGE,
+                    type: 'warning'
+                });
+                setSaving(false);
+                return false;
+            }
+            const referenceDate = shiftReferenceDateToSave(shiftStart, shiftEnd, shiftReferenceDate);
+
             setUploadProgress(0);
             await dataService.updateProfile(user.uuid, {
                 nameFull: name,
@@ -413,6 +430,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 isTeamLeader,
                 shiftStart: shiftStart,
                 shiftEnd: shiftEnd,
+                shiftReferenceDate: referenceDate,
                 statusId: statusId ? parseInt(statusId) : undefined,
                 companyJobId: jobIdToSave(jobSelection, isAdmin)
             }, (progress) => {
@@ -451,6 +469,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                     isTeamLeader,
                     shiftStart: shiftStart,
                     shiftEnd: shiftEnd,
+                    shiftReferenceDate: referenceDate,
                     statusId: statusId ? parseInt(statusId) : undefined,
                     statusName: selectedStatus?.description || user.statusName,
                     ...(shouldUpdateVehicle ? { vehicleId: currentVehicle?.id } : {})
@@ -1287,6 +1306,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         leftIcon={<span className="material-symbols-outlined text-indigo-500 text-[20px]">bedtime</span>}
                                         value={shiftEnd}
                                         onChange={(e) => setShiftEnd(e.target.value)}
+                                        disabled={!isOwner && !isAdmin}
+                                    />
+                                    <ShiftReferenceDateField
+                                        shiftStart={shiftStart}
+                                        shiftEnd={shiftEnd}
+                                        value={shiftReferenceDate}
+                                        onChange={setShiftReferenceDate}
                                         disabled={!isOwner && !isAdmin}
                                     />
                                 </div>

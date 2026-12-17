@@ -5,6 +5,8 @@ import { Select } from '../../components/ui/Select';
 import { ButtonSave } from '../../components/ui/ButtonSave';
 import { Modal } from '../../components/ui/Modal';
 import { KeyboardAwareScrollView } from '../../components/ui/KeyboardAwareScrollView';
+import { isTwelveHourShift, shiftReferenceDateToSave, SHIFT_REFERENCE_REQUIRED_MESSAGE } from '../../utils/shiftSchedule';
+import { ShiftReferenceDateField } from '../../components/users/ShiftReferenceDateField';
 
 interface UserFormProps {
     companyId: string;
@@ -24,6 +26,7 @@ export const UserForm: React.FC<UserFormProps> = ({ companyId, onSave, onCancel 
     const [profileId, setProfileId] = useState('');
     const [shiftStart, setShiftStart] = useState('08:00');
     const [shiftEnd, setShiftEnd] = useState('18:00');
+    const [shiftReferenceDate, setShiftReferenceDate] = useState('');
     const [teams, setTeams] = useState<Team[]>([]);
     const [profiles, setProfiles] = useState<Profile[]>([]);
     const [isSaving, setIsSaving] = useState(false);
@@ -109,6 +112,16 @@ export const UserForm: React.FC<UserFormProps> = ({ companyId, onSave, onCancel 
             return;
         }
 
+        if (isTwelveHourShift(shiftStart, shiftEnd) && !shiftReferenceDate) {
+            setModal({
+                isOpen: true,
+                title: 'Atenção',
+                message: SHIFT_REFERENCE_REQUIRED_MESSAGE,
+                type: 'warning'
+            });
+            return;
+        }
+
         try {
             setIsSaving(true);
 
@@ -122,7 +135,8 @@ export const UserForm: React.FC<UserFormProps> = ({ companyId, onSave, onCancel 
                 profileId,
                 companyId,
                 shiftStart,
-                shiftEnd
+                shiftEnd,
+                shiftReferenceDate: shiftReferenceDateToSave(shiftStart, shiftEnd, shiftReferenceDate)
             }, password);
 
             setModal({
@@ -313,6 +327,12 @@ export const UserForm: React.FC<UserFormProps> = ({ companyId, onSave, onCancel 
                             />
                         </div>
                     </div>
+                    <ShiftReferenceDateField
+                        shiftStart={shiftStart}
+                        shiftEnd={shiftEnd}
+                        value={shiftReferenceDate}
+                        onChange={setShiftReferenceDate}
+                    />
                 </div>
 
                 </KeyboardAwareScrollView>

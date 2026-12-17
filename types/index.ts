@@ -250,6 +250,8 @@ export interface User {
   isLoggedOutWithVisit?: boolean;
   shiftStart?: string;
   shiftEnd?: string;
+  /** Escala 12x36: um dia trabalhado (YYYY-MM-DD). */
+  shiftReferenceDate?: string | null;
 
   // Operational
   isOvInProgress?: boolean;

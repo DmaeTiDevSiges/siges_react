@@ -538,6 +538,7 @@ export const usersService = {
             isAvailable: item.is_available,
             shiftStart: item.shift_start,
             shiftEnd: item.shift_end,
+            shiftReferenceDate: item.shift_reference_date,
             ovIdInProgress: item.ov_id_in_progress
         })) as User[];
     },
@@ -676,6 +677,7 @@ export const usersService = {
             isAvailable: item.is_available,
             shiftStart: item.shift_start,
             shiftEnd: item.shift_end,
+            shiftReferenceDate: item.shift_reference_date,
             ovIdInProgress: item.ov_id_in_progress
         })) as User[];
     },
@@ -936,8 +938,9 @@ export const usersService = {
             status_id: 1,
             img_file_path: 'settings/images',
             img_file_name: 'noImageUser.png',
-            shift_start: '08:00:00',
-            shift_end: '18:00:00'
+            shift_start: user.shiftStart || '08:00:00',
+            shift_end: user.shiftEnd || '18:00:00',
+            shift_reference_date: user.shiftReferenceDate || null
         };
 
         const mobileClean = user.mobile?.replace(/\D/g, '') || '';
@@ -1167,6 +1170,7 @@ export const usersService = {
                     longitude: data.longitude,
                     shiftStart: data.shift_start,
                     shiftEnd: data.shift_end,
+                    shiftReferenceDate: data.shift_reference_date,
                     trackerIntervalSeconds: data.tracker_interval_seconds ?? null,
                     signatureImagePath: data.signature_image_path,
                     signatureImageName: data.signature_image_name,
@@ -1214,7 +1218,8 @@ export const usersService = {
             team_id: (user.teamId && user.teamId !== '') ? parseInt(user.teamId) : undefined,
             company_id: (user.companyId && user.companyId !== '') ? parseInt(user.companyId) : undefined,
             shift_start: user.shiftStart,
-            shift_end: user.shiftEnd
+            shift_end: user.shiftEnd,
+            shift_reference_date: user.shiftReferenceDate
         };
 
         if (mobileFull) updateData.mobile_full = mobileFull;
