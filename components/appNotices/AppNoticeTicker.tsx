@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 import { SystemNotice } from '../../types';
-import { useAppNotices } from '../../hooks/useAppNotices';
+import { emitNoticeViewed, useAppNotices } from '../../hooks/useAppNotices';
 import { isNoticeWithinViewWindow } from '../../utils/appNoticeWindow';
 import { dataService } from '../../services/dataService';
 import { Modal } from '../ui/Modal';
@@ -48,7 +48,10 @@ const NoticeChip: React.FC<NoticeChipProps> = ({ notice }) => {
     setIsModalOpen(true);
     try {
       const newCount = await dataService.incrementViewCount(notice.id);
-      if (newCount > 0) setViewCount(newCount);
+      if (newCount > 0) {
+        setViewCount(newCount);
+        emitNoticeViewed(notice.id, newCount);
+      }
     } catch {
       // falha silenciosa: o contador não deve impactar a leitura do aviso
     }
