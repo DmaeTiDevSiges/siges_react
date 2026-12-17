@@ -8,10 +8,12 @@ interface Props {
     origins: LaunchOrigin[];
     /** Com ele, o número da nota vira link. */
     onOpenInvoice?: (invoiceId: string) => void;
+    /** Fonte do fornecedor, para acompanhar a do card onde aparece. */
+    supplierClassName?: string;
 }
 
 /** Situação de estoque de um material lançado: notas de origem, pendência e preço. */
-export const MaterialStockInfo: React.FC<Props> = ({ material, origins, onOpenInvoice }) => {
+export const MaterialStockInfo: React.FC<Props> = ({ material, origins, onOpenInvoice, supplierClassName = 'font-bold text-slate-700 dark:text-slate-200' }) => {
     const pending = material.stockPendingQty || 0;
     const provisional = material.id.startsWith('tmp:');
     if (!pending && !provisional && !material.isPriceManual && origins.length === 0) return null;
@@ -19,7 +21,7 @@ export const MaterialStockInfo: React.FC<Props> = ({ material, origins, onOpenIn
         <div className="space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
             {groupOrigins(origins).map(group => (
                 <div key={group.supplierName} data-testid="origin-row" className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 font-bold text-slate-700 dark:text-slate-200">{group.supplierName}</p>
+                    <p className={`min-w-0 ${supplierClassName}`}>{group.supplierName}</p>
                     <div className="shrink-0 text-right tabular-nums">
                         {group.lines.map(l => (
                             <p key={`${l.invoiceId}-${l.invoiceNumber}-${l.unitPrice}`}>
