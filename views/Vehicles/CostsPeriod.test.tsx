@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 let mockScope: { isRestricted: boolean; scopedCompanyId: string | null } = { isRestricted: false, scopedCompanyId: null };
 let mockCanEdit = true;
@@ -17,7 +17,7 @@ jest.mock('../../services/dataService', () => ({
             { vehicleId: '3', companyId: '8', companyName: 'Empresa B' },
         ]),
         getRateContractRatesForMonth: jest.fn().mockResolvedValue([]),
-        getRentalContractInfo: jest.fn().mockResolvedValue(null),
+        getRentalContractMonthlyValues: jest.fn().mockResolvedValue({}),
         getVehicleCostTypes: jest.fn().mockResolvedValue([]),
         getRentalExpenses: jest.fn().mockResolvedValue([]),
         getRentalUtilization: jest.fn(),
@@ -87,5 +87,25 @@ describe('CostsPeriod — ociosidade registrada em visita', () => {
         expect(screen.getByText(/Ociosidade — veículo parado no mês/)).toBeInTheDocument();
         // + linha da visita e total da utilização
         expect(screen.getAllByText('R$ 10.330,98')).toHaveLength(4);
+    });
+});
+
+describe('CostsPeriod — carga', () => {
+    it('busca o aluguel de todos os veículos em uma chamada, sem esperar as outras consultas', async () => {
+        mockScope = { isRestricted: false, scopedCompanyId: null };
+        const svc = dataService as unknown as Record<string, jest.Mock>;
+        svc.getRentalSummary.mockResolvedValue([row(1, 'OPEN'), row(2, 'OPEN')]);
+        svc.getRentalContractMonthlyValues.mockClear();
+        svc.getRentalContractMonthlyValues.mockResolvedValue({ '1': 1234.5 });
+        let release: (v: unknown[]) => void = () => {};
+        svc.getVehiclesCompaniesInfo.mockReturnValueOnce(new Promise(resolve => { release = resolve; }));
+        renderIt();
+        await waitFor(() => expect(svc.getRentalContractMonthlyValues).toHaveBeenCalledTimes(1));
+        expect(svc.getRentalContractMonthlyValues.mock.calls[0][0]).toEqual(['1', '2']);
+        // Não mostra cartões com valores pela metade
+        expect(screen.queryByText('Carro1')).toBeNull();
+        release([]);
+        expect(await screen.findByText('Carro1')).toBeInTheDocument();
+        expect(screen.getAllByText('R$ 1.234,50').length).toBeGreaterThan(0);
     });
 });

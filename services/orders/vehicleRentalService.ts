@@ -353,19 +353,18 @@ export const vehicleRentalService = {
             const rates = await vehicleRateService.getContractRatesForMonth(
                 rows.map(r => String(r.vehicleId)), `${month}-01`, monthEnd
             );
-            // No máximo 4 consultas simultâneas (rajada por veículo gerava 502)
-            for (let i = 0; i < rows.length; i += 4) {
-                await Promise.all(rows.slice(i, i + 4).map(async row => {
-                    const vehicleId = String(row.vehicleId);
-                    const contract = await this.getContractInfo(vehicleId, `${month}-01`);
-                    const cost = vehicleCostPerKm({
-                        rentalValue: contract?.monthlyValue ?? 0,
-                        expensesValue: row.variableValue,
-                        totalKm: row.totalKm,
-                        fixedPerKm: rates[vehicleId] ?? 0
-                    });
-                    if (cost != null) costByVehicleMonth[`${vehicleId}|${month}`] = cost;
-                }));
+            const monthlyValues = await this.getContractMonthlyValues(
+                rows.map(r => String(r.vehicleId)), `${month}-01`
+            );
+            for (const row of rows) {
+                const vehicleId = String(row.vehicleId);
+                const cost = vehicleCostPerKm({
+                    rentalValue: monthlyValues[vehicleId] ?? 0,
+                    expensesValue: row.variableValue,
+                    totalKm: row.totalKm,
+                    fixedPerKm: rates[vehicleId] ?? 0
+                });
+                if (cost != null) costByVehicleMonth[`${vehicleId}|${month}`] = cost;
             }
         }
         return applyVehicleCostPerKm(lines, monthByLine, costByVehicleMonth);
@@ -779,6 +778,42 @@ export const vehicleRentalService = {
         };
     },
 
+    /**
+     * Aluguel mensal do contrato vigente de VÁRIOS veículos, em uma consulta.
+     * Mesma regra de fc_vehicle_rental_contract: contrato ativo com vigência que
+     * toca o mês; havendo mais de um, vence o de início mais recente (empate: maior id).
+     */
+    async getContractMonthlyValues(vehicleIds: string[], referenceMonth: string): Promise<Record<string, number>> {
+        const ids = Array.from(new Set(vehicleIds)).map(id => parseInt(id, 10)).filter(Number.isFinite);
+        if (!ids.length) return {};
+
+        const first = monthStart(referenceMonth);
+        const last = new Date(Date.UTC(Number(first.slice(0, 4)), Number(first.slice(5, 7)), 0))
+            .toISOString().slice(0, 10);
+        const { data, error } = await supabase
+            .from('cfg_vehicles_rentals_contracts')
+            .select('id, vehicle_id, monthly_value, start_date')
+            .in('vehicle_id', ids)
+            .eq('active', true)
+            .eq('is_deleted', false)
+            .lte('start_date', last)
+            .or(`end_date.is.null,end_date.gte.${first}`);
+        if (error) {
+            console.error('Error fetching rental contract values:', error);
+            throw new Error(error.message || 'Erro ao carregar os contratos de aluguel.');
+        }
+
+        const best: Record<string, any> = {};
+        ((data as any[]) || []).forEach(c => {
+            const current = best[String(c.vehicle_id)];
+            if (!current || c.start_date > current.start_date
+                || (c.start_date === current.start_date && Number(c.id) > Number(current.id))) {
+                best[String(c.vehicle_id)] = c;
+            }
+        });
+        return Object.fromEntries(Object.entries(best).map(([vid, c]) => [vid, num(c.monthly_value)]));
+    },
+
     // Tabela da tela de Apuração (ao vivo quando o período ainda não existe)
     async getSummary(referenceMonth: string): Promise<VehicleRentalSummaryRow[]> {
         const { data, error } = await supabase.rpc('fc_vehicle_rental_summary', {
@@ -986,11 +1021,15 @@ export const vehicleRentalService = {
                 .from('vehicles_rentals_periods').select('id').eq('reference_month', `${month}-01`);
             if (periodsError) throw periodsError;
             const allocatedIds = new Set<number>();
-            for (const period of periods || []) {
+            const periodIds = (periods || []).map((p: any) => p.id);
+            // Todos os períodos juntos, em páginas (o PostgREST corta em 1000)
+            for (let from = 0; periodIds.length > 0; from += 1000) {
                 const { data: rows, error } = await supabase
-                    .from('vehicles_rentals_allocations').select('ovv_id').eq('period_id', (period as any).id);
+                    .from('vehicles_rentals_allocations').select('ovv_id').in('period_id', periodIds)
+                    .order('id').range(from, from + 999);
                 if (error) throw error;
                 (rows || []).forEach((r: any) => allocatedIds.add(r.ovv_id));
+                if ((rows || []).length < 1000) break;
             }
             await loadLines('rate', 'id', Array.from(allocatedIds));
         } catch (error) {
