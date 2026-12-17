@@ -1966,6 +1966,10 @@ export const visitsService = {
             hasRecorder: data.has_recorder ?? false,
             beforeRecorder: data.before_recorder ?? null,
             afterRecorder: data.after_recorder ?? null,
+            servicesValue: Number(data.services_value) || 0,
+            materialsValue: Number(data.materials_value) || 0,
+            vehiclesValue: Number(data.vehicles_value) || 0,
+            totalValue: Number(data.total_value) || 0,
         };
     },
 

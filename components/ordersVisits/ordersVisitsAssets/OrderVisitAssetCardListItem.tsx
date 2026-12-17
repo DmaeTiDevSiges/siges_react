@@ -1,7 +1,8 @@
 import React from 'react';
 import { OrderVisitAssetView } from '../../../types';
 import { OrderVisitProcessingButton } from '../OrderVisitProcessingButton';
-import { VisitCostsFooter, type VisitCostsStage } from '../VisitCostsFooter';
+import type { VisitCostsStage } from '../VisitCostsFooter';
+import { AssetCostsFooter } from './AssetCostsFooter';
 
 // Extend the existing type to include the specific 'after_*' fields expected for this view
 // This ensures we can use the fields even if they aren't strictly in the global OrderVisitAssetView yet
@@ -139,17 +140,7 @@ export const OrderVisitAssetCardListItem: React.FC<OrderVisitAssetCardDetailProp
                 </div>
             )}
 
-            {costs && (asset.totalValue || 0) > 0 && (
-                <div className="mt-4">
-                    <VisitCostsFooter
-                        servicesValue={asset.servicesValue}
-                        materialsValue={asset.materialsValue}
-                        vehiclesValue={asset.vehiclesValue}
-                        totalValue={asset.totalValue}
-                        {...costs}
-                    />
-                </div>
-            )}
+            <AssetCostsFooter asset={asset} costs={costs} />
         </div>
     );
 };
