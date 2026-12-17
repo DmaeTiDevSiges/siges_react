@@ -23,8 +23,9 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { dataService } from '../../../services/dataService';
 import { deviceCatalogDate } from '../../../services/offline/catalogSearch';
 import { catalogStockNotice } from '../../../services/offline/catalogStockNotice';
-import { LaunchOrigin, Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../../types';
+import { LaunchOrigin, Material, MaterialInvoice, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../../types';
 import { MaterialStockInfo } from '../../../components/ordersVisits/ordersVisitsCosts/MaterialStockInfo';
+import { MaterialInvoiceDetailsModal } from '../../Settings/Materials/Invoices/MaterialInvoiceDetailsModal';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
@@ -175,7 +176,17 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
     useEffect(() => {
         if (usedIdsKey) void loadOrigins(usedIdsKey.split(','));
     }, [usedIdsKey, loadOrigins]);
-    const stockInfo = (m: OrderVisitAssetMaterial) => <MaterialStockInfo material={m} origins={origins.filter(o => o.ovamId === m.id)} />;
+    const [openInvoice, setOpenInvoice] = useState<MaterialInvoice | null>(null);
+    const showInvoice = async (invoiceId: string) => {
+        try {
+            const found = (await dataService.getMaterialInvoices(invoiceId)).find(n => n.id === invoiceId);
+            if (found) setOpenInvoice(found);
+            else toast.error('Nota não disponível para o seu perfil.');
+        } catch {
+            toast.error('Erro ao abrir a nota');
+        }
+    };
+    const stockInfo = (m: OrderVisitAssetMaterial) => <MaterialStockInfo material={m} origins={origins.filter(o => o.ovamId === m.id)} onOpenInvoice={showInvoice} />;
 
     // ── Edição (hooks/useCostRowEditor) ─────────────────────────────────────
     const editor = useCostRowEditor<OrderVisitAssetMaterial>({
@@ -556,6 +567,8 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
                     />
                 </div>
             )}
+
+            <MaterialInvoiceDetailsModal invoice={openInvoice} onClose={() => setOpenInvoice(null)} />
 
             <ConfirmDeleteModal
                 isOpen={!!materialToDelete}

@@ -55,11 +55,14 @@ export const invoicesService = {
         return data?.purchase_flow === 'direct' ? 'direct' : 'approval';
     },
 
-    async getMaterialInvoices(): Promise<MaterialInvoice[]> {
-        const { data, error } = await supabase
+    /** Todas as notas, ou só a do id informado. */
+    async getMaterialInvoices(id?: string): Promise<MaterialInvoice[]> {
+        let query = supabase
             .from('materials_invoices')
             .select('*, supplier:materials_suppliers(name), warehouse:warehouses(description), items:materials_invoices_items(*, material:materials(code, description, unit), adjustments:materials_adjustments_lots(adjustment_id))')
-            .eq('is_adjustment', false)
+            .eq('is_adjustment', false);
+        if (id) query = query.eq('id', parseInt(id));
+        const { data, error } = await query
             .order('issued_at', { ascending: false })
             .order('id', { ascending: false });
         if (error) throw error;
@@ -256,12 +259,13 @@ export const invoicesService = {
         if (ovamIds.length === 0) return [];
         const { data, error } = await supabase
             .from('orders_visits_assets_materials_lots')
-            .select('ovam_id, quantity, unit_price, item:materials_invoices_items(invoice:materials_invoices(number, is_opening, supplier:materials_suppliers(name)))')
+            .select('ovam_id, quantity, unit_price, item:materials_invoices_items(invoice:materials_invoices(id, number, is_opening, is_adjustment, supplier:materials_suppliers(name)))')
             .in('ovam_id', ovamIds.map(Number).filter(Number.isFinite))
             .order('id');
         if (error) throw error;
         return (data || []).map((row: any) => ({
             ovamId: String(row.ovam_id),
+            invoiceId: invoiceLinkId(row.item?.invoice),
             invoiceNumber: invoiceLabel(row.item?.invoice),
             supplierName: row.item?.invoice?.supplier?.name || '',
             quantity: Number(row.quantity),

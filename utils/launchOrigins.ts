@@ -2,7 +2,7 @@ import type { LaunchOrigin } from '../types';
 
 export interface OriginGroup {
     supplierName: string;
-    lines: { invoiceNumber: string; unitPrice: number; quantity: number }[];
+    lines: { invoiceId?: string; invoiceNumber: string; unitPrice: number; quantity: number }[];
 }
 
 /**
@@ -15,10 +15,10 @@ export const groupOrigins = (origins: LaunchOrigin[]): OriginGroup[] => {
     for (const o of origins) {
         let group = groups.find(g => g.supplierName === o.supplierName);
         if (!group) groups.push(group = { supplierName: o.supplierName, lines: [] });
-        const line = group.lines.find(l => l.invoiceNumber === o.invoiceNumber && l.unitPrice === o.unitPrice);
+        const line = group.lines.find(l => l.invoiceId === o.invoiceId && l.invoiceNumber === o.invoiceNumber && l.unitPrice === o.unitPrice);
         // Arredonda para a soma de frações não virar 0,30000000000000004.
         if (line) line.quantity = Math.round((line.quantity + o.quantity) * 10000) / 10000;
-        else group.lines.push({ invoiceNumber: o.invoiceNumber, unitPrice: o.unitPrice, quantity: o.quantity });
+        else group.lines.push({ invoiceId: o.invoiceId, invoiceNumber: o.invoiceNumber, unitPrice: o.unitPrice, quantity: o.quantity });
     }
     return groups;
 };

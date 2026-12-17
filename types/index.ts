@@ -2658,6 +2658,8 @@ export interface StockPending {
 
 export interface LaunchOrigin {
   ovamId: string;
+  /** Ausente em ajuste interno: não há nota para abrir. */
+  invoiceId?: string;
   invoiceNumber: string;
   supplierName: string;
   quantity: number;

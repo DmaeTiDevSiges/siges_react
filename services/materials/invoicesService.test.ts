@@ -102,6 +102,24 @@ describe('invoicesService — notas depois de ajustes', () => {
         expect(origin.invoiceNumber).toBe('Saldo inicial');
     });
 
+    it('a origem leva o id da nota, menos quando é ajuste interno', async () => {
+        mockFrom.mockReset();
+        mockFrom.mockReturnValue(chain([
+            { ovam_id: 4, quantity: 1, unit_price: 5, item: { invoice: { id: 9, number: '123', is_adjustment: false } } },
+            { ovam_id: 4, quantity: 1, unit_price: 5, item: { invoice: { id: 10, number: 'AJUSTE', is_adjustment: true } } },
+        ]));
+        const origins = await invoicesService.getLaunchOrigins(['4']);
+        expect(origins.map(x => x.invoiceId)).toEqual(['9', undefined]);
+    });
+
+    it('com id, busca só aquela nota', async () => {
+        mockFrom.mockReset();
+        const q = chain([]);
+        mockFrom.mockReturnValue(q);
+        await invoicesService.getMaterialInvoices('9');
+        expect(q.eq).toHaveBeenCalledWith('id', 9);
+    });
+
     it('saldo movido por correção de preço não conta como usado na nota de origem', async () => {
         mockFrom.mockReset();
         const invoices = [{ id: 1, provider_company_id: 7, supplier_id: 3, number: '123', series: '', issued_at: '2026-12-01', warehouse_id: 2, status: 'finalized',
