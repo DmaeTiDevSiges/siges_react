@@ -65,8 +65,21 @@ describe('AssetReportMaterialsSection - nota de origem', () => {
             </UiVersionProvider>,
         );
         expect(screen.getByTestId('origin-row')).toHaveTextContent(/Brasil dos Parafusos\s*NF 176895 · 0,2 × R\$\s175,22/);
+        expect(screen.getByText('Brasil dos Parafusos')).toHaveClass(...screen.getByText('4770').className.split(' '));
         await userEvent.click(screen.getByRole('button', { name: 'NF 176895' }));
         expect(onOpenInvoice).toHaveBeenCalledWith('5');
         expect(onAdd).not.toHaveBeenCalled();
+    });
+});
+
+describe('AssetReportMaterialsSection - posição dos dados', () => {
+    it.each([true, false])('código abaixo do nome e quantidade abaixo do valor (somente leitura: %s)', (isReadOnly) => {
+        render(
+            <UiVersionProvider>
+                <AssetReportMaterialsSection id="m" materials={[{ ...material, valueTotal: 59.89 }]} isReadOnly={isReadOnly} canRemove={false} showCosts removingMaterialId={null} onAdd={jest.fn()} onRemove={jest.fn()} />
+            </UiVersionProvider>,
+        );
+        expect(screen.getByText('Disco de corte').nextElementSibling).toHaveTextContent('4770');
+        expect(screen.getByText('1 UN').previousElementSibling).toHaveTextContent(/R\$\s59,89/);
     });
 });

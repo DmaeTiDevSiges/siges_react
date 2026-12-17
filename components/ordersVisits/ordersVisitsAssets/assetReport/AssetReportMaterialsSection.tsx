@@ -9,6 +9,9 @@ import { ReportEmptyState, ReportSection } from './assetReportShared';
 
 const brl = (value?: number) => (value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+/** Código do material e fornecedor usam a mesma fonte. */
+const codeClass = 'text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none';
+
 interface Props {
     id: string;
     className?: string;
@@ -41,6 +44,19 @@ export const AssetReportMaterialsSection: React.FC<Props> = ({ id, className, ma
                     <div className="space-y-2">
                         {materials.map((item) => {
                             const isRemoving = removingMaterialId === item.id;
+                            const details = (
+                                <>
+                                    <span className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">
+                                        {item.materialDescription}
+                                    </span>
+                                    <span className={codeClass}>
+                                        {item.materialCode}
+                                    </span>
+                                    {item.comments && (
+                                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 break-words">{item.comments}</span>
+                                    )}
+                                </>
+                            );
                             return (
                                 <div
                                     key={item.id}
@@ -48,20 +64,7 @@ export const AssetReportMaterialsSection: React.FC<Props> = ({ id, className, ma
                                 >
                                     <div className="flex items-center justify-between gap-3">
                                         {isReadOnly ? (
-                                            <div className="flex min-w-0 flex-col items-start gap-1">
-                                                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">
-                                                    {item.materialCode}
-                                                </span>
-                                                <span className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">
-                                                    {item.materialDescription}
-                                                </span>
-                                                <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-tight">
-                                                    {item.amount} {item.materialUnit}
-                                                </span>
-                                                {item.comments && (
-                                                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 break-words">{item.comments}</span>
-                                                )}
-                                            </div>
+                                            <div className="flex min-w-0 flex-col items-start gap-1">{details}</div>
                                         ) : (
                                             <button
                                                 type="button"
@@ -70,24 +73,18 @@ export const AssetReportMaterialsSection: React.FC<Props> = ({ id, className, ma
                                                 title="Editar material"
                                                 className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left cursor-pointer rounded-lg hover:opacity-80 focus-visible:outline-2 focus-visible:outline-primary"
                                             >
-                                                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">
-                                                    {item.materialCode}
-                                                </span>
-                                                <span className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide">
-                                                    {item.materialDescription}
-                                                </span>
-                                                <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-tight">
-                                                    {item.amount} {item.materialUnit}
-                                                </span>
-                                                {item.comments && (
-                                                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 break-words">{item.comments}</span>
-                                                )}
+                                                {details}
                                             </button>
                                         )}
                                         <div className="flex items-center gap-2 shrink-0">
-                                            {showCosts && (
-                                                <span className="text-xs font-black text-slate-900 dark:text-white">{brl(item.valueTotal)}</span>
-                                            )}
+                                            <div className="flex flex-col items-end gap-1 text-right tabular-nums">
+                                                {showCosts && (
+                                                    <span className="text-xs font-black text-slate-900 dark:text-white">{brl(item.valueTotal)}</span>
+                                                )}
+                                                <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-tight">
+                                                    {item.amount} {item.materialUnit}
+                                                </span>
+                                            </div>
                                             {canRemove && (
                                                 <button
                                                     type="button"
@@ -104,7 +101,7 @@ export const AssetReportMaterialsSection: React.FC<Props> = ({ id, className, ma
                                             )}
                                         </div>
                                     </div>
-                                    <MaterialStockInfo material={item} origins={origins.filter(o => o.ovamId === item.id)} onOpenInvoice={onOpenInvoice} />
+                                    <MaterialStockInfo material={item} origins={origins.filter(o => o.ovamId === item.id)} onOpenInvoice={onOpenInvoice} supplierClassName={codeClass} />
                                 </div>
                             );
                         })}
