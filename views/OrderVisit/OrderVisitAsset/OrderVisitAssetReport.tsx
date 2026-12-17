@@ -30,6 +30,7 @@ import { useReportMovement } from '../../../hooks/useReportMovement';
 import { useDialogA11y } from '../../../hooks/useDialogA11y';
 import { useReportAssetNavigation } from '../../../hooks/useReportAssetNavigation';
 import { useReportCopyFrom } from '../../../hooks/useReportCopyFrom';
+import { useMaterialOrigins } from '../../../hooks/useMaterialOrigins';
 import { useReportSwap } from '../../../hooks/useReportSwap';
 import { OrderVisitAssetCardDetail } from '../../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardDetail';
 import { MaintenanceChecklistView } from '../../../components/ordersVisits/ordersVisitsAssets/MaintenanceChecklistView';
@@ -48,6 +49,7 @@ import {
     buildProgressSpecs, checkReport, hasMaintenancePlan as planIsChosen, isSameMovementDestination,
 } from '../../../utils/assetReportRules';
 import { OrderVisitAssetManualsSection } from './OrderVisitAssetManualsSection';
+import { MaterialInvoiceDetailsModal } from '../../Settings/Materials/Invoices/MaterialInvoiceDetailsModal';
 import { AssetAlertModal } from '../../Assets/AssetAlertModal';
 import { PhotoViewer } from '../../../components/ui/PhotoViewer';
 import { Modal } from '../../../components/ui/Modal';
@@ -84,6 +86,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const [finalCondition, setFinalCondition] = useState(initialAsset?.afterComments || '');
     const [activities, setActivities] = useState<OrderVisitAssetActivity[]>([]);
     const [usedMaterials, setUsedMaterials] = useState<OrderVisitAssetMaterial[]>([]);
+    const { origins, openInvoice, showInvoice, closeInvoice } = useMaterialOrigins(usedMaterials.map(m => m.id));
     const [currentUserId, setCurrentUserId] = useState<string>('');
     const { currentUser: authUser } = useAuth();
     const currentUserIsAdminSuper = authUser?.isAdminSuper === true;
@@ -675,6 +678,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                 canRemove={canRemoveMaterials}
                                 showCosts
                                 removingMaterialId={removingMaterialId}
+                                origins={origins}
+                                onOpenInvoice={showInvoice}
                                 onAdd={() => {
                                     if (onManageMaterials) onManageMaterials();
                                     else toast.error('Funcionalidade indisponível');
@@ -781,6 +786,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                     </div>
                 </div>
             )}
+
+            <MaterialInvoiceDetailsModal invoice={openInvoice} onClose={closeInvoice} />
 
             <ConfirmDeleteModal
                 isOpen={!!materialToDelete}
