@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AppNoticesList } from './AppNoticesList';
+import { AppNoticeTicker } from '../../components/appNotices/AppNoticeTicker';
 
 const mockCan = { create: true };
 jest.mock('../../contexts/PermissionsContext', () => ({
@@ -18,6 +19,12 @@ const mockCreateNotice = jest.fn();
 const mockUpdateNotice = jest.fn();
 jest.mock('../../services/core/appNoticesService', () => ({
     appNoticesService: {
+        getActiveNotices: async () => [{
+            ...makeNotice(1),
+            isActive: true,
+            viewStartDate: '2020-01-01T00:00:00',
+            viewEndDate: '2099-01-01T00:00:00',
+        }],
         listNotices: (...args: unknown[]) => mockListNotices(...args),
         createNotice: (...args: unknown[]) => mockCreateNotice(...args),
         updateNotice: (...args: unknown[]) => mockUpdateNotice(...args),
@@ -33,6 +40,7 @@ jest.mock('../../services/core/appNoticesService', () => ({
 }));
 jest.mock('../../services/dataService', () => ({
     dataService: {
+        incrementViewCount: async () => 8,
         getNoticeWorkersSummaryByNotices: async () => [],
         getSystemsParent: async () => [{ id: '7', description: 'Drenagem Urbana' }],
     },
@@ -143,5 +151,17 @@ describe('AppNoticesList: carregar mais', () => {
         fireEvent.click(screen.getByRole('button', { name: /Carregar mais 11/ }));
         expect(await screen.findByText('Aviso 31')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Carregar mais/ })).not.toBeInTheDocument();
+    });
+});
+
+describe('AppNoticesList: visualizações', () => {
+    it('abrir o aviso pela faixa do topo atualiza o contador do cartão', async () => {
+        render(<><AppNoticeTicker /><AppNoticesList /></>);
+        const contador = await screen.findByTitle('Visualizações');
+        expect(contador).toHaveTextContent('0');
+
+        // O mesmo título aparece na faixa (span) e no cartão (h3)
+        fireEvent.click(await screen.findByText('Aviso 1', { selector: 'span' }));
+        await waitFor(() => expect(contador).toHaveTextContent('8'));
     });
 });

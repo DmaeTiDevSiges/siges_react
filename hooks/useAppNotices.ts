@@ -8,6 +8,13 @@ export const emitNoticesChanged = () => {
   window.dispatchEvent(new CustomEvent(NOTICES_CHANGED_EVENT));
 };
 
+const NOTICE_VIEWED_EVENT = 'app-notice-viewed';
+
+/** Avisa as listas abertas do novo contador, sem recarregar os avisos. */
+export const emitNoticeViewed = (id: number, viewCount: number) => {
+  window.dispatchEvent(new CustomEvent(NOTICE_VIEWED_EVENT, { detail: { id, viewCount } }));
+};
+
 interface UseAppNoticesOptions {
   dashboard?: string;
   autoRefreshInterval?: number;
@@ -146,6 +153,15 @@ export const useAppNoticesAdmin = (): UseAppNoticesAdminReturn => {
   useEffect(() => {
     fetchNotices();
   }, [fetchNotices]);
+
+  useEffect(() => {
+    const onNoticeViewed = (event: Event) => {
+      const { id, viewCount } = (event as CustomEvent<{ id: number; viewCount: number }>).detail;
+      setNotices((current) => current.map((notice) => (notice.id === id ? { ...notice, viewCount } : notice)));
+    };
+    window.addEventListener(NOTICE_VIEWED_EVENT, onNoticeViewed);
+    return () => window.removeEventListener(NOTICE_VIEWED_EVENT, onNoticeViewed);
+  }, []);
 
   return {
     notices,
