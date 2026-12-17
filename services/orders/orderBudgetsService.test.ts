@@ -146,3 +146,21 @@ describe('passagens de situação', () => {
         await expect(orderBudgetsService.rejectOrderBudget('4', 'x')).rejects.toMatchObject({ message: 'Este orçamento já foi decidido.' });
     });
 });
+
+describe('empresa do usuário', () => {
+    it('vem da mesma função que o banco usa para gravar', async () => {
+        mockRpc.mockResolvedValue({ data: [{ user_id: 1, company_id: 3, is_super: false }], error: null });
+        const companies = chain({ data: { description: 'Empresa X' } });
+        tables({ cfg_companies: companies });
+        await expect(orderBudgetsService.getOrderBudgetCompany()).resolves.toEqual({ id: '3', name: 'Empresa X' });
+        expect(mockRpc).toHaveBeenCalledWith('fc_order_budget_user');
+        expect(companies.eq).toHaveBeenCalledWith('id', 3);
+    });
+
+    it('sem empresa devolve null; erro sobe', async () => {
+        mockRpc.mockResolvedValue({ data: [{ user_id: 1, company_id: null, is_super: false }], error: null });
+        await expect(orderBudgetsService.getOrderBudgetCompany()).resolves.toBeNull();
+        mockRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+        await expect(orderBudgetsService.getOrderBudgetCompany()).rejects.toMatchObject({ message: 'x' });
+    });
+});

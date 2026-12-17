@@ -56,6 +56,8 @@ Com isso se sabe quanto foi pedido, quanto foi aprovado e quanto a negociação 
 
 Usuário sem empresa cadastrada não cria orçamento e recebe uma mensagem explicando o motivo.
 
+Empresa do usuário é a da equipe dele; sem equipe, a do cadastro do usuário (mesma regra dos cargos). A tela lê a empresa pela mesma função que o banco usa para gravar.
+
 A empresa fica gravada no orçamento: se o usuário mudar de empresa depois, o orçamento não muda.
 
 ### Situações
@@ -120,6 +122,8 @@ Uma migration com `_DOWN`, aplicada manualmente.
 - **Rota `orders_budgets`** em `cfg_routes`: ver, criar, editar e excluir, concedida nos perfis.
 - **RLS e gatilhos** aplicam as regras da seção 5, inclusive empresa do criador, travas e autoria. O app não grava situação nem valor final diretamente.
 - **Funções** `fn_order_budget_submit`, `fn_order_budget_approve` e `fn_order_budget_reject` fazem as passagens. Cada uma confere permissão e situação atual, travando a linha para evitar decisão dupla.
+
+**Limite conhecido, anterior a esta entrega:** a aprovação confia na lista de gestores do contrato (`contracts_managers`). No `schema.sql`, qualquer usuário autenticado pode gravar nessa tabela pela API, e cada um pode alterar a própria empresa e equipe em `users`. Conferir no banco vivo e, se confirmado, restringir em migration própria.
 
 ## 8. Documentos
 

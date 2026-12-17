@@ -88,6 +88,21 @@ export const orderBudgetsService = {
         return (data ?? []).map(toBudget);
     },
 
+    /**
+     * Empresa que o banco gravará no orçamento. Não usar currentUser.companyId:
+     * ele só considera a equipe, e o usuário pode ter empresa sem ter equipe.
+     */
+    async getOrderBudgetCompany(): Promise<{ id: string; name: string } | null> {
+        const { data, error } = await supabase.rpc('fc_order_budget_user');
+        if (error) throw error;
+        const companyId = data?.[0]?.company_id;
+        if (!companyId) return null;
+        const { data: company, error: companyError } = await supabase.from('cfg_companies')
+            .select('description').eq('id', companyId).single();
+        if (companyError) throw companyError;
+        return { id: String(companyId), name: company.description ?? '' };
+    },
+
     async createOrderBudget(orderId: string, fields: OrderBudgetFields): Promise<OrderBudgetRef> {
         const { data, error } = await supabase.from(BUDGETS)
             .insert({ order_id: Number(orderId), ...columns(fields) })

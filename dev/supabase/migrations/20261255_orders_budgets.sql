@@ -28,6 +28,7 @@ BEGIN
         ('contracts_managers', 'contract_id'), ('contracts_managers', 'manager_id'),
         ('contracts_managers', 'role'), ('contracts_managers', 'is_deleted'),
         ('users', 'id'), ('users', 'uuid'), ('users', 'company_id'), ('users', 'is_admin_super'), ('users', 'name_short'),
+        ('users', 'team_id'), ('cfg_teams', 'id'), ('cfg_teams', 'company_id'),
         ('cfg_companies', 'id'), ('cfg_companies', 'description'), ('cfg_routes', 'route_key')
       ) AS c (t, col)
      WHERE NOT EXISTS (SELECT 1 FROM information_schema.columns i
@@ -52,13 +53,13 @@ CREATE TABLE IF NOT EXISTS public.orders_budgets (
     notes             text,
     status            text NOT NULL DEFAULT 'draft'
                       CHECK (status IN ('draft', 'waiting', 'approved', 'rejected')),
-    initial_services  numeric(14,2) NOT NULL DEFAULT 0 CHECK (initial_services >= 0),
-    initial_materials numeric(14,2) NOT NULL DEFAULT 0 CHECK (initial_materials >= 0),
-    initial_vehicles  numeric(14,2) NOT NULL DEFAULT 0 CHECK (initial_vehicles >= 0),
+    initial_services  numeric(14,2) NOT NULL DEFAULT 0 CHECK (initial_services >= 0 AND initial_services <> 'NaN'),
+    initial_materials numeric(14,2) NOT NULL DEFAULT 0 CHECK (initial_materials >= 0 AND initial_materials <> 'NaN'),
+    initial_vehicles  numeric(14,2) NOT NULL DEFAULT 0 CHECK (initial_vehicles >= 0 AND initial_vehicles <> 'NaN'),
     initial_total     numeric(14,2) GENERATED ALWAYS AS (initial_services + initial_materials + initial_vehicles) STORED,
-    final_services    numeric(14,2) CHECK (final_services >= 0),
-    final_materials   numeric(14,2) CHECK (final_materials >= 0),
-    final_vehicles    numeric(14,2) CHECK (final_vehicles >= 0),
+    final_services    numeric(14,2) CHECK (final_services >= 0 AND final_services <> 'NaN'),
+    final_materials   numeric(14,2) CHECK (final_materials >= 0 AND final_materials <> 'NaN'),
+    final_vehicles    numeric(14,2) CHECK (final_vehicles >= 0 AND final_vehicles <> 'NaN'),
     final_total       numeric(14,2) GENERATED ALWAYS AS (final_services + final_materials + final_vehicles) STORED,
     decision_comments text,
     submitted_at      timestamp without time zone,
@@ -114,13 +115,16 @@ VALUES ('orders_budgets', '/orders/budgets', 'Orçamentos da OS', 'request_quote
 ON CONFLICT (route_key) DO NOTHING;
 
 -- ── 3) Funções auxiliares ──────────────────────────────────────────────────
+-- Empresa do usuário = empresa da equipe; sem equipe, users.company_id (mesma regra de
+-- fn_users_caller e dos cargos). O app lê a empresa por aqui para não divergir.
 CREATE OR REPLACE FUNCTION public.fc_order_budget_user()
 RETURNS TABLE (user_id bigint, company_id bigint, is_super boolean)
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-    SELECT u.id, u.company_id, COALESCE(u.is_admin_super, false)
+    SELECT u.id, COALESCE(t.company_id, u.company_id), COALESCE(u.is_admin_super, false)
       FROM public.users u
+      LEFT JOIN public.cfg_teams t ON t.id = u.team_id
      WHERE u.uuid = auth.uid()
      LIMIT 1;
 $$;
@@ -416,7 +420,8 @@ BEGIN
     v_budget := public.fc_order_budget_lock_for_decision(p_budget_id);
 
     IF v_services IS NULL OR v_materials IS NULL OR v_vehicles IS NULL
-       OR LEAST(v_services, v_materials, v_vehicles) < 0 THEN
+       OR LEAST(v_services, v_materials, v_vehicles) < 0
+       OR 'NaN' IN (v_services, v_materials, v_vehicles) THEN
         RAISE EXCEPTION 'Valores finais inválidos.';
     END IF;
     IF v_services + v_materials + v_vehicles <= 0 THEN

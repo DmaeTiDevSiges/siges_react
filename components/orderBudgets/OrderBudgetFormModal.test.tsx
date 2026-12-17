@@ -94,7 +94,7 @@ describe('OrderBudgetFormModal', () => {
         describeBudget('Bomba');
         pick(file('a.pdf'), file('b.pdf'), file('c.pdf'));
         save();
-        expect(await screen.findByRole('alert')).toHaveTextContent('O orçamento foi salvo, mas faltou enviar: b.pdf, c.pdf.');
+        expect(await screen.findByRole('alert')).toHaveTextContent('O orçamento foi salvo, mas faltou enviar: b.pdf, c.pdf. (rede)');
         expect(onSaved).not.toHaveBeenCalled();
         mockData.uploadOrderBudgetDocument.mockClear();
         describeBudget('Bomba 2');
@@ -156,5 +156,14 @@ describe('OrderBudgetFormModal', () => {
         save();
         await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Seu usuário não tem empresa cadastrada.'));
         expect(screen.getByLabelText(/Descrição/)).toHaveValue('Bomba');
+    });
+
+    it('anexo recusado porque o orçamento já foi enviado: avisa e recarrega a lista', async () => {
+        mockData.uploadOrderBudgetDocument.mockRejectedValue({ message: 'O orçamento não está mais em rascunho.' });
+        open(budget);
+        pick(file('a.pdf'));
+        save();
+        await waitFor(() => expect(onSaved).toHaveBeenCalled());
+        expect(mockToastError).toHaveBeenCalledWith('O orçamento não está mais em rascunho.');
     });
 });

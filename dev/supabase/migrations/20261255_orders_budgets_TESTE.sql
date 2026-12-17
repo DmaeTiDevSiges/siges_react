@@ -30,7 +30,7 @@ DECLARE
     v_order bigint; v_contract bigint; v_profile bigint; v_route bigint;
     u bigint[]; e bigint[];
     v_criador bigint; v_outro bigint; v_gestor bigint; v_cliente bigint;
-    v_b bigint; v_b2 bigint; v_n int; r record;
+    v_team bigint; v_b bigint; v_b2 bigint; v_n int; r record;
 BEGIN
     SELECT o.id, o.contract_id INTO v_order, v_contract
       FROM public.orders o JOIN public.contracts c ON c.id = o.contract_id
@@ -41,14 +41,15 @@ BEGIN
          GROUP BY uuid HAVING count(*) = 1 ORDER BY 1 DESC LIMIT 4) t;
     SELECT array_agg(id) INTO e FROM (SELECT id FROM public.cfg_companies ORDER BY id LIMIT 4) t;
     SELECT id INTO v_profile FROM public.cfg_profiles ORDER BY id LIMIT 1;
+    SELECT id INTO v_team FROM public.cfg_teams ORDER BY id LIMIT 1;
     SELECT id INTO v_route FROM public.cfg_routes WHERE route_key = 'orders_budgets';
-    IF v_order IS NULL OR cardinality(u) < 4 OR cardinality(e) < 3 OR v_profile IS NULL OR v_route IS NULL THEN
-        RAISE EXCEPTION 'TESTE incompleto: faltam OS com contrato, 4 usuários, 3 empresas, perfil ou a rota';
+    IF v_order IS NULL OR cardinality(u) < 4 OR cardinality(e) < 3 OR v_profile IS NULL OR v_route IS NULL OR v_team IS NULL THEN
+        RAISE EXCEPTION 'TESTE incompleto: faltam OS com contrato, 4 usuários, 3 empresas, equipe, perfil ou a rota';
     END IF;
     v_criador := u[1]; v_outro := u[2]; v_gestor := u[3]; v_cliente := u[4];
 
     -- Cenário: criador na empresa 1, outra prestadora na 2, cliente na 3; o gestor não tem empresa.
-    UPDATE public.users SET profile_id = v_profile, company_id = NULL WHERE id = ANY (u);
+    UPDATE public.users SET profile_id = v_profile, company_id = NULL, team_id = NULL WHERE id = ANY (u);
     UPDATE public.users SET company_id = e[2] WHERE id = v_outro;
     UPDATE public.users SET company_id = e[3] WHERE id = v_cliente;
     UPDATE public.contracts SET client_company_id = e[3] WHERE id = v_contract;
@@ -143,6 +144,7 @@ BEGIN
     PERFORM pg_temp.recusa('8 total trocado entre categorias', format('SELECT public.fn_order_budget_approve(%s, 3000, 7000, 0, NULL)', v_b), 'Justifique a diferença');
     PERFORM pg_temp.recusa('8 final zero', format('SELECT public.fn_order_budget_approve(%s, 0, 0, 0, ''x'')', v_b), 'maior que zero');
     PERFORM pg_temp.recusa('8 final nulo', format('SELECT public.fn_order_budget_approve(%s, NULL, 1, 0, ''x'')', v_b), 'inválidos');
+    PERFORM pg_temp.recusa('8 final NaN', format('SELECT public.fn_order_budget_approve(%s, ''NaN'', 1, 0, ''x'')', v_b), 'inválidos');
     PERFORM public.fn_order_budget_approve(v_b, 6000, 2500, 0, 'desconto');
     SELECT * INTO r FROM public.orders_budgets WHERE id = v_b;
     IF r.status <> 'approved' OR r.initial_total <> 10000 OR r.final_total <> 8500
@@ -178,6 +180,31 @@ BEGIN
     PERFORM public.fn_order_budget_approve(v_b2, 5, 0, 0, NULL);
     SELECT * INTO r FROM public.orders_budgets WHERE id = v_b;
     IF r.status <> 'rejected' OR r.final_total IS NOT NULL THEN RAISE EXCEPTION 'TESTE falhou: 11 rejeição'; END IF;
+
+    -- 12) NaN não é valor
+    PERFORM pg_temp.entrar(v_criador);
+    PERFORM pg_temp.recusa('12 inicial NaN', format(
+        'INSERT INTO public.orders_budgets (order_id, description, budget_date, initial_services) VALUES (%s, ''x'', current_date, ''NaN'')', v_order),
+        '23514');
+
+    -- 13) A empresa da equipe vale mais que users.company_id (mesma regra do app)
+    INSERT INTO public.orders_budgets (order_id, description, budget_date) VALUES (v_order, 'TESTE 5', current_date)
+    RETURNING id INTO v_b;
+    EXECUTE 'RESET ROLE';
+    PERFORM set_config('request.jwt.claim.sub', '', true);
+    PERFORM set_config('request.jwt.claims', '', true);
+    UPDATE public.cfg_teams SET company_id = e[2] WHERE id = v_team;
+    UPDATE public.users SET team_id = v_team, company_id = e[1] WHERE id = v_criador;
+    EXECUTE 'SET LOCAL ROLE authenticated';
+    PERFORM pg_temp.entrar(v_criador);
+    IF EXISTS (SELECT 1 FROM public.orders_budgets WHERE id = v_b) THEN
+        RAISE EXCEPTION 'TESTE falhou: 13 quem mudou de equipe ainda vê o rascunho da empresa antiga';
+    END IF;
+    INSERT INTO public.orders_budgets (order_id, description, budget_date) VALUES (v_order, 'TESTE 6', current_date)
+    RETURNING id INTO v_b;
+    IF NOT EXISTS (SELECT 1 FROM public.orders_budgets WHERE id = v_b AND company_id = e[2]) THEN
+        RAISE EXCEPTION 'TESTE falhou: 13 a empresa gravada não é a da equipe';
+    END IF;
 
     EXECUTE 'RESET ROLE';
     RAISE NOTICE 'TESTE da 20261255: tudo certo';

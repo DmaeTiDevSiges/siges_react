@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const mockData = {
-    getOrderBudgets: jest.fn(), getContractManagers: jest.fn(), getCompanyById: jest.fn(),
+    getOrderBudgets: jest.fn(), getContractManagers: jest.fn(), getOrderBudgetCompany: jest.fn(),
     submitOrderBudget: jest.fn(), deleteOrderBudget: jest.fn(), approveOrderBudget: jest.fn(),
 };
 let mockAllowed: string[] = [];
@@ -32,14 +32,18 @@ const budget = (extra: Record<string, unknown> = {}) => ({
     decisionComments: '', documents: [], ...extra,
 });
 const approved = { status: 'approved', final: values(6000, 2500), decisionComments: 'desconto negociado', submittedBy: 'Ana', decidedBy: 'Bia' };
-const open = (user: Partial<User> = {}) => render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <OrderBudgetsSection
-            order={{ id: '9', contractId: '7' } as Order}
-            currentUser={{ id: '1', companyId: '3', companyName: 'Empresa X', ...user } as User}
-        />
-    </QueryClientProvider>,
-);
+/** Empresa segundo o banco (equipe e, sem equipe, cadastro do usuário). */
+const companyIs = (company: { id: string; name: string } | null) => mockData.getOrderBudgetCompany.mockResolvedValue(company);
+const open = (user: Partial<User> = {}) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = () => (
+        <QueryClientProvider client={client}>
+            <OrderBudgetsSection order={{ id: '9', contractId: '7' } as Order} currentUser={{ id: '1', ...user } as User} />
+        </QueryClientProvider>
+    );
+    const view = render(ui());
+    return { setOnline: (online: boolean) => { mockOnline = online; view.rerender(ui()); } };
+};
 const button = (name: string) => screen.queryByRole('button', { name });
 const text = (element: HTMLElement) => element.textContent!.replace(/\s/g, ' ');
 
@@ -50,6 +54,7 @@ beforeEach(() => {
     mockOnline = true;
     mockData.getOrderBudgets.mockResolvedValue([budget()]);
     mockData.getContractManagers.mockResolvedValue([]);
+    companyIs({ id: '3', name: 'Empresa X' });
     mockData.submitOrderBudget.mockResolvedValue(undefined);
     mockData.deleteOrderBudget.mockResolvedValue(undefined);
 });
@@ -120,7 +125,7 @@ describe('consulta', () => {
 describe('quem pode o quê', () => {
     it('rascunho da própria empresa tem editar, excluir e enviar, mas não decidir', async () => {
         open({ isAdminSuper: true });
-        await screen.findByText('Reforma da bomba');
+        await screen.findByRole('button', { name: 'Editar' });
         for (const name of ['Novo orçamento', 'Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeInTheDocument();
         expect(button('Aprovar')).toBeNull();
     });
@@ -128,28 +133,30 @@ describe('quem pode o quê', () => {
     it('cada permissão libera só a sua ação', async () => {
         mockAllowed = ['delete'];
         open();
-        await screen.findByText('Reforma da bomba');
-        expect(button('Excluir')).toBeInTheDocument();
+        await screen.findByRole('button', { name: 'Excluir' });
         for (const name of ['Novo orçamento', 'Editar', 'Enviar para análise']) expect(button(name)).toBeNull();
     });
 
     it('rascunho de outra empresa não tem ações', async () => {
-        open({ companyId: '8', isAdminSuper: true });
+        companyIs({ id: '8', name: 'Empresa Z' });
+        open({ isAdminSuper: true });
         await screen.findByText('Reforma da bomba');
+        await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
         for (const name of ['Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeNull();
     });
 
     it('usuário sem empresa não cria', async () => {
-        open({ companyId: undefined });
-        await screen.findByText('Reforma da bomba');
+        companyIs(null);
+        open({ companyId: '3' });
+        expect(await screen.findByText('Seu usuário não tem empresa cadastrada.')).toBeInTheDocument();
         expect(button('Novo orçamento')).toBeDisabled();
-        expect(screen.getByText('Seu usuário não tem empresa cadastrada.')).toBeInTheDocument();
     });
 
     it.each([['manager', true], ['Manager', true], ['viewer', false]])('gestor %s decide: %s', async (role, decides) => {
         mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
         mockData.getContractManagers.mockResolvedValue([{ managerId: '1', role }]);
-        open({ companyId: '8' });
+        companyIs({ id: '8', name: 'Empresa Z' });
+        open();
         await screen.findByText('Reforma da bomba');
         if (decides) expect(await screen.findByRole('button', { name: 'Aprovar' })).toBeInTheDocument();
         else {
@@ -205,12 +212,24 @@ describe('ações', () => {
 
     it('abre o formulário com a empresa do usuário e a decisão', async () => {
         mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
-        mockData.getCompanyById.mockResolvedValue({ name: 'Empresa Y' });
-        open({ isAdminSuper: true, companyName: undefined });
-        fireEvent.click(await screen.findByRole('button', { name: 'Novo orçamento' }));
+        companyIs({ id: '8', name: 'Empresa Y' });
+        open({ isAdminSuper: true, companyName: 'Outra' });
+        await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
+        fireEvent.click(button('Novo orçamento')!);
         expect(await screen.findByText('Empresa Y')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
         fireEvent.click(screen.getByRole('button', { name: 'Rejeitar' }));
         expect(screen.getByLabelText(/Motivo/)).toBeInTheDocument();
+    });
+
+    it('queda de conexão não perde o formulário preenchido', async () => {
+        const { setOnline } = open();
+        await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
+        fireEvent.click(button('Novo orçamento')!);
+        fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Digitado' } });
+        setOnline(false);
+        expect(screen.getByText('Os orçamentos exigem conexão com a internet.')).toBeInTheDocument();
+        setOnline(true);
+        expect(screen.getByLabelText(/Descrição/)).toHaveValue('Digitado');
     });
 });

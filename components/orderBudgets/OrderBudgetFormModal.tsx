@@ -89,11 +89,18 @@ export const OrderBudgetFormModal: React.FC<OrderBudgetFormModalProps> = ({ orde
                 setProgress(`${label}...`);
                 try {
                     await dataService.uploadOrderBudgetDocument(target, file, percent => setProgress(`${label} (${percent}%)`));
-                } catch (uploadError) {
+                } catch (uploadError: any) {
                     console.error('[OrderBudgets] Falha ao enviar anexo', uploadError);
+                    const reason = uploadError?.message || 'erro desconhecido';
+                    // Enviado ou excluído por outra pessoa: tentar de novo não adianta.
+                    if (/não está mais em rascunho|não encontrado/.test(reason)) {
+                        toast.error(reason);
+                        onSaved();
+                        return;
+                    }
                     const missing = files.slice(index);
                     setFiles(missing);
-                    setProblem(`O orçamento foi salvo, mas faltou enviar: ${missing.map(f => f.name).join(', ')}.`);
+                    setProblem(`O orçamento foi salvo, mas faltou enviar: ${missing.map(f => f.name).join(', ')}. (${reason})`);
                     return;
                 }
             }

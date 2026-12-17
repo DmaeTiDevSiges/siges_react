@@ -55,7 +55,6 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const [busy, setBusy] = useState(false);
 
-    const companyId = currentUser?.companyId ? String(currentUser.companyId) : '';
     const isSuper = !!currentUser?.isAdminSuper;
 
     const { data: budgets = [], isPending, isError, refetch } = useQuery({
@@ -69,17 +68,15 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
         queryFn: () => dataService.getContractManagers(order.contractId!),
         enabled: isConnected && !!order.contractId && !isSuper,
     });
+    // `null` = usuário sem empresa; `undefined` = ainda carregando.
     const { data: company } = useQuery({
-        queryKey: ['company', companyId],
-        queryFn: () => dataService.getCompanyById(companyId),
-        enabled: isConnected && !!companyId && !currentUser?.companyName && canCreate(ROUTE),
+        queryKey: ['order-budget-company', currentUser?.id],
+        queryFn: () => dataService.getOrderBudgetCompany(),
+        enabled: isConnected && !!currentUser,
     });
-
-    if (!isConnected) return <Message>Os orçamentos exigem conexão com a internet.</Message>;
 
     const canDecide = isSuper || managers.some(manager =>
         String(manager.managerId) === String(currentUser?.id) && manager.role?.toLowerCase() === 'manager');
-    const companyName = currentUser?.companyName || company?.name || '';
 
     const reload = () => queryClient.invalidateQueries({ queryKey: ['order-budgets', order.id] });
     const closeAndReload = () => {
@@ -101,16 +98,16 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
         }
     };
 
-    return (
-        <div className="space-y-4">
+    const list = (
+        <>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Summary budgets={budgets} />
                 {canCreate(ROUTE) && (
                     <div className="ml-auto text-right space-y-1">
-                        <Button type="button" size="sm" disabled={!companyId} onClick={() => setDialog({ kind: 'form' })}>
+                        <Button type="button" size="sm" disabled={!company} onClick={() => setDialog({ kind: 'form' })}>
                             Novo orçamento
                         </Button>
-                        {!companyId && (
+                        {company === null && (
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">Seu usuário não tem empresa cadastrada.</p>
                         )}
                     </div>
@@ -129,7 +126,7 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
             ) : (
                 <ul className="space-y-3">
                     {budgets.map(budget => {
-                        const ownDraft = budget.status === 'draft' && budget.companyId === companyId;
+                        const ownDraft = budget.status === 'draft' && budget.companyId === company?.id;
                         return (
                             <OrderBudgetCard
                                 key={budget.id}
@@ -147,11 +144,18 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                     })}
                 </ul>
             )}
+        </>
+    );
+
+    return (
+        <div className="space-y-4">
+            {/* Os modais ficam fora da troca: uma queda de conexão não pode descartar o que foi digitado. */}
+            {isConnected ? list : <Message>Os orçamentos exigem conexão com a internet.</Message>}
 
             {dialog?.kind === 'form' && (
                 <OrderBudgetFormModal
                     orderId={order.id}
-                    companyName={dialog.budget?.companyDescription || companyName}
+                    companyName={dialog.budget?.companyDescription || company?.name || ''}
                     budget={dialog.budget}
                     onClose={() => setDialog(null)}
                     onSaved={closeAndReload}
