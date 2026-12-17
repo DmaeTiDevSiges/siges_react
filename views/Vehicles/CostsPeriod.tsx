@@ -162,71 +162,35 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
             setIsRefreshing(true);
         }
         try {
+            // As consultas rodam juntas; a falha de uma complementar não impede as demais.
+            // Gaps de odômetro entre visitas (Km não apontado): não dependem do resumo.
+            const loadGaps = vehicleRentalService.getMonthOdometerGaps(referenceMonth)
+                .then(setVehicleGaps)
+                .catch(err => console.error('Error loading odometer gaps:', err));
+
             const data = await dataService.getRentalSummary(referenceMonth);
-            // Gaps de odômetro entre visitas (Km não apontado)
-            try {
-                const gaps = await vehicleRentalService.getMonthOdometerGaps(referenceMonth);
-                setVehicleGaps(gaps);
-            } catch (gapErr) {
-                console.error('Error loading odometer gaps:', gapErr);
-            }
-            // Avatar: company do veículo (vehicles.company_id), por card
-            try {
-                const infos = await dataService.getVehiclesCompaniesInfo(data.map(r => String(r.vehicleId)));
-                const map: Record<string, VehicleCompanyInfo> = {};
-                infos.forEach(info => { map[info.vehicleId] = info; });
-                setVehicleCompanies(map);
-            } catch (err) {
-                console.error('Error loading vehicle companies', err);
-            }
-            // Tarifa contratada R$/km por veículo — o MESMO valor exibido na
-            // aba Contratos R$/km. Usa a RPC oficial fc_vehicle_rate_contract
-            // (fonte da verdade de vigência/conflito, a mesma do trigger do
-            // odômetro). Consulta no 1º dia da competência; sem contrato nele,
-            // tenta o último dia (contrato iniciado durante o mês).
-            try {
-                const monthEnd = new Date(
-                    Date.UTC(
-                        Number(referenceMonth.slice(0, 4)),
-                        Number(referenceMonth.slice(5, 7)),
-                        0
-                    )
-                ).toISOString().slice(0, 10);
-                const uniqVehicles = Array.from(
-                    new Set(data.map(r => String(r.vehicleId)))
-                );
-                // Uma consulta só para todos os veículos (antes: 1–2 RPCs por veículo
-                // em paralelo, que estouravam o gateway com 502).
-                const rates = await dataService.getRateContractRatesForMonth(
-                    uniqVehicles, referenceMonth.slice(0, 10), monthEnd
-                );
-                setContractRates(rates);
-            } catch (rateErr) {
-                console.error('Error loading rate contracts', rateErr);
-            }
-            // R$ Aluguel deve refletir o monthly_value do contrato vigente,
-            // mesmo quando a competência já possui valores de rateio gravados.
-            try {
-                const uniqVehicles = Array.from(
-                    new Set(data.map(r => String(r.vehicleId)))
-                );
-                // No máximo 4 consultas simultâneas (rajada por veículo gerava 502).
-                const entries: (readonly [string, number] | null)[] = [];
-                for (let i = 0; i < uniqVehicles.length; i += 4) {
-                    const chunk = await Promise.all(uniqVehicles.slice(i, i + 4).map(async vehicleId => {
-                        const info = await dataService.getRentalContractInfo(vehicleId, referenceMonth);
-                        return info ? [vehicleId, info.monthlyValue] as const : null;
-                    }));
-                    entries.push(...chunk);
-                }
-                const monthlyValues: Record<string, number> = {};
-                entries.forEach(entry => {
-                    if (entry) monthlyValues[entry[0]] = entry[1];
-                });
-                setContractMonthlyValues(monthlyValues);
-            } catch (contractErr) {
-                console.error('Error loading rental contract values', contractErr);
-            }
+            const vehicleIds = Array.from(new Set(data.map(r => String(r.vehicleId))));
+            const monthEnd = new Date(
+                Date.UTC(Number(referenceMonth.slice(0, 4)), Number(referenceMonth.slice(5, 7)), 0)
+            ).toISOString().slice(0, 10);
+
+            await Promise.all([
+                loadGaps,
+                // Avatar: company do veículo (vehicles.company_id), por card
+                dataService.getVehiclesCompaniesInfo(vehicleIds)
+                    .then(infos => setVehicleCompanies(Object.fromEntries(infos.map(info => [info.vehicleId, info]))))
+                    .catch(err => console.error('Error loading vehicle companies', err)),
+                // Tarifa contratada R$/km: vigente no 1º dia da competência; sem ela,
+                // no último dia (contrato iniciado durante o mês).
+                dataService.getRateContractRatesForMonth(vehicleIds, referenceMonth, monthEnd)
+                    .then(setContractRates)
+                    .catch(err => console.error('Error loading rate contracts', err)),
+                // R$ Aluguel reflete o monthly_value do contrato vigente, mesmo quando
+                // a competência já possui valores de rateio gravados.
+                dataService.getRentalContractMonthlyValues(vehicleIds, referenceMonth)
+                    .then(setContractMonthlyValues)
+                    .catch(err => console.error('Error loading rental contract values', err))
+            ]);
             setRows(data);
         } catch (error) {
             console.error('Error loading rental summary', error);
