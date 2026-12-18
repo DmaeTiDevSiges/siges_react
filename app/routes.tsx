@@ -131,6 +131,7 @@ export const MaterialsSearch = lazyWithRetry(() => import('../views/Settings/Mat
 export const MaterialForm = lazyWithRetry(() => import('../views/Settings/Materials/MaterialForm').then(m => ({ default: m.MaterialForm })));
 export const MaterialDetails = lazyWithRetry(() => import('../views/Settings/Materials/MaterialDetails').then(m => ({ default: m.MaterialDetails })));
 export const SuppliersList = lazyWithRetry(() => import('../views/Settings/Materials/Invoices/SuppliersList').then(m => ({ default: m.SuppliersList })));
+export const ServicesInvoicesScreen = lazyWithRetry(() => import('../views/ServicesInvoices/ServicesInvoicesScreen').then(m => ({ default: m.ServicesInvoicesScreen })));
 export const MaterialsDashboard = lazyWithRetry(() => import('../views/Settings/Materials/MaterialsDashboard').then(m => ({ default: m.MaterialsDashboard })));
 export const EvaluationRequirementsScreen = lazyWithRetry(() => import('../views/Settings/Evaluations/EvaluationRequirementsScreen').then(m => ({ default: m.EvaluationRequirementsScreen })));
 export const PrioritiesList = lazyWithRetry(() => import('../views/Settings/Orders/Priorities/OrderPrioritiesList').then(m => ({ default: m.PrioritiesList })));

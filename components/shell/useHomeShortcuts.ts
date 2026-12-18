@@ -35,6 +35,7 @@ export const useHomeShortcuts = (
             { id: 'assets', icon: 'inventory_2', label: 'Ativos', show: canSearch('assets'), onClick: () => navigate('assets') },
             { id: 'materials', icon: 'trolley', label: 'Materiais', show: !!isAdminSuper || canSearch('materials_search'), onClick: () => navigate('materials') },
             { id: 'material-suppliers', icon: 'local_shipping', label: 'Fornecedores', show: showSuppliers, onClick: () => navigate('material-suppliers') },
+            { id: 'services-invoices', icon: 'receipt', label: 'NFs serviço', show: !!isAdminSuper || canView('services_invoices'), onClick: () => navigate('services-invoices') },
             { id: 'maintenance-plans', icon: 'checklist', label: 'PMP', show: !!isAdminSuper || canView('maintenance_plans'), onClick: () => navigate('maintenance-plans') },
             { id: 'manuals', icon: 'menu_book', label: 'Manuais', show: !!isAdminSuper || canView('technicals_manuals_search'), onClick: () => navigate('manuals') },
             { id: 'app-notices', icon: 'campaign', label: 'Avisos', show: !!isAdminSuper || (canView('app_notices') && canSearch('app_notices')), onClick: () => navigate('app-notices') },
