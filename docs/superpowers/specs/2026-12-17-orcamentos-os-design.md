@@ -123,7 +123,7 @@ Uma migration com `_DOWN`, aplicada manualmente.
 - **RLS e gatilhos** aplicam as regras da seção 5, inclusive empresa do criador, travas e autoria. O app não grava situação nem valor final diretamente.
 - **Funções** `fn_order_budget_submit`, `fn_order_budget_approve` e `fn_order_budget_reject` fazem as passagens. Cada uma confere permissão e situação atual, travando a linha para evitar decisão dupla.
 
-**Limite conhecido, anterior a esta entrega:** a aprovação confia na lista de gestores do contrato (`contracts_managers`). No `schema.sql`, qualquer usuário autenticado pode gravar nessa tabela pela API, e cada um pode alterar a própria empresa e equipe em `users`. Conferir no banco vivo e, se confirmado, restringir em migration própria.
+**Brecha anterior, corrigida na 20261256:** a aprovação confia na lista de gestores do contrato. Até essa migration, qualquer usuário logado gravava em `contracts_managers` e na empresa de `cfg_teams`, e líderes podiam se mover para equipe de outra empresa. Agora isso exige administrador (gestores: também quem tem editar na rota `contracts`).
 
 ## 8. Documentos
 
