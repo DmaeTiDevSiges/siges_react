@@ -5,6 +5,7 @@ import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
+import { Select } from '../../components/ui/Select';
 import { Loading } from '../../components/ui/Loading';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
@@ -19,6 +20,7 @@ import type { ServiceInvoice } from '../../types';
 
 const MONTH_KEY = 'siges.nfs-servico.month';
 const NO_INVOICES: ServiceInvoice[] = [];
+const NO_COMPANIES: { id: string; name: string }[] = [];
 
 export const ServicesInvoicesList: React.FC = () => {
     const { canCreate, canEdit, canDelete } = usePermissions();
@@ -29,10 +31,15 @@ export const ServicesInvoicesList: React.FC = () => {
     const [removing, setRemoving] = useState(false);
     const [month, setMonth] = useState(() => localStorage.getItem(MONTH_KEY) || getBrazilDateInputValue().slice(0, 7));
     const { data: allInvoices = NO_INVOICES, isLoading, isError } = useQuery({ queryKey: ['servicesInvoices'], queryFn: () => dataService.getServiceInvoices() });
-    // Só as NFs em que a empresa do usuário é a prestadora.
+    // Empresas dos contratos em que o usuário é manager ou viewer, mais a dele.
+    const { data: companies = NO_COMPANIES } = useQuery({ queryKey: ['materialProviderCompanies'], queryFn: () => dataService.getMaterialProviderCompanies() });
+    // Filtra pela empresa prestadora; começa pela empresa do usuário.
     const { currentUser } = useAuth();
-    const companyId = String(currentUser?.companyId ?? '');
+    const userCompanyId = String(currentUser?.companyId ?? '');
+    const [pickedCompanyId, setCompanyId] = useState<string | null>(null);
+    const companyId = pickedCompanyId || userCompanyId;
     const invoices = allInvoices.filter(n => n.providerCompanyId === companyId);
+    const companyOptions = companies.map(c => ({ value: c.id, label: c.name }));
 
     if (editing) {
         const initial = editing === 'new' ? undefined : editing;
@@ -65,19 +72,25 @@ export const ServicesInvoicesList: React.FC = () => {
     return (
         <div className="p-4 space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Mês de emissão</p>
-                    <div className="mt-1 flex items-center h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <button type="button" aria-label="Mês anterior" onClick={() => stepMonth(-1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
-                            <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
-                        </button>
-                        <span className="min-w-[8.5rem] text-center text-sm font-bold text-slate-900 dark:text-white">{monthLabel(month)}</span>
-                        <button type="button" aria-label="Próximo mês" onClick={() => stepMonth(1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
-                            <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-                        </button>
-                    </div>
+                <div className="w-full sm:w-[28rem]">
+                    <Select label="Empresa" value={companyId} onChange={(e) => setCompanyId(String(e.target.value || '') || null)}
+                        options={companyOptions} placeholder="Selecione a empresa..." />
                 </div>
-                {canCreate('services_invoices') && <Button size="sm" onClick={() => setEditing('new')}>Nova NF</Button>}
+                <div className="flex flex-wrap items-end gap-2 ml-auto">
+                    <div>
+                        <p className="ml-1 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Mês de emissão</p>
+                        <div className="mt-1.5 flex items-center h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                            <button type="button" aria-label="Mês anterior" onClick={() => stepMonth(-1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
+                                <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                            </button>
+                            <span className="min-w-[8.5rem] text-center text-sm font-bold text-slate-900 dark:text-white">{monthLabel(month)}</span>
+                            <button type="button" aria-label="Próximo mês" onClick={() => stepMonth(1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
+                                <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                            </button>
+                        </div>
+                    </div>
+                    {canCreate('services_invoices') && <Button size="sm" className="h-10" onClick={() => setEditing('new')}>Nova NF</Button>}
+                </div>
             </div>
             {filtered.length > 0 && (
                 <p className="text-right text-sm font-bold text-slate-700 dark:text-slate-200">

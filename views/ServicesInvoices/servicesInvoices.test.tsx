@@ -14,7 +14,7 @@ import type { ServiceInvoice } from '../../types';
 jest.mock('../../services/dataService', () => ({
     dataService: {
         getServiceInvoices: jest.fn(), getServiceInvoiceUses: jest.fn(), saveServiceInvoice: jest.fn(), finalizeServiceInvoice: jest.fn(),
-        cancelServiceInvoice: jest.fn(), uploadServiceInvoiceFile: jest.fn(), getSuppliers: jest.fn(), saveSupplier: jest.fn(), getMyPurchaseFlow: jest.fn(),
+        cancelServiceInvoice: jest.fn(), uploadServiceInvoiceFile: jest.fn(), getSuppliers: jest.fn(), saveSupplier: jest.fn(), getMyPurchaseFlow: jest.fn(), getMaterialProviderCompanies: jest.fn(),
     },
 }));
 let mockAllowed = true;
@@ -44,6 +44,7 @@ beforeEach(() => {
     svc.getMyPurchaseFlow.mockResolvedValue('approval');
     svc.getServiceInvoices.mockResolvedValue([nf()]);
     svc.getServiceInvoiceUses.mockResolvedValue([]);
+    svc.getMaterialProviderCompanies.mockResolvedValue([{ id: '7', name: 'Dmae' }, { id: '8', name: 'Terceirizada' }]);
     svc.getSuppliers.mockResolvedValue([
         { id: '1', name: 'Aço Sul', supplierType: 'supplier', isAvailable: true },
         { id: '2', name: 'Mecânica Norte', supplierType: 'service', isAvailable: true },
@@ -184,9 +185,13 @@ describe('formulário', () => {
     });
 });
 
-it('lista só as NFs em que a empresa do usuário é a prestadora', async () => {
+it('filtra pela empresa prestadora, começando pela empresa do usuário', async () => {
     svc.getServiceInvoices.mockResolvedValue([nf(), nf({ id: '2', number: '999', providerCompanyId: '8' })]);
     wrap(<ServicesInvoicesScreen />);
     expect(await screen.findByRole('button', { name: /^NF 154/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^NF 999/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: /empresa/i }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Terceirizada' }));
+    expect(await screen.findByRole('button', { name: /^NF 999/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^NF 154/ })).not.toBeInTheDocument();
 });

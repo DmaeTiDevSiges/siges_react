@@ -5,6 +5,7 @@ import { emitNoticeViewed, useAppNotices } from '../../hooks/useAppNotices';
 import { isNoticeWithinViewWindow } from '../../utils/appNoticeWindow';
 import { dataService } from '../../services/dataService';
 import { Modal } from '../ui/Modal';
+import { NoticeMoExtraFooter } from './NoticeMoExtraFooter';
 
 interface AppNoticeTickerProps {
   dashboard?: string;
@@ -111,6 +112,7 @@ const NoticeChip: React.FC<NoticeChipProps> = ({ notice }) => {
             )}
           </div>
         )}
+        <NoticeMoExtraFooter notice={notice} enabled={isModalOpen} />
       </Modal>
     </>
   );

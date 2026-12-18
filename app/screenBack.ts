@@ -40,6 +40,7 @@ const SCREENS_WITHOUT_HEADER_BACK: ReadonlySet<string> = new Set([
     'vehicles',
     'grant-dashboard',
     'orders-daily-schedule',
+    'services-invoices',
 ]);
 
 export const hasHeaderBack = (screen: string): boolean => !SCREENS_WITHOUT_HEADER_BACK.has(screen);
