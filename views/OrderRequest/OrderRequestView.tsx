@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useVisitsTransportCost } from '../../hooks/useVisitsTransportCost';
 import { formatDateInBrazil, formatDurationHuman, getBrazilDateTimeInputValue, getNaiveDurationHours } from '../../utils/formatters';
 
 import { createPortal } from 'react-dom';
@@ -87,7 +86,7 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
     const [parentOrder, setParentOrder] = useState<Order | null>(null);
     const [visits, setVisits] = useState<OrderVisit[]>([]);
     // Cartão com o transporte pelo custo/Km; abrir a visita usa a original
-    const visitCards = useVisitsTransportCost(visits);
+    const visitCards = visits;
     const [isLoadingVisits, setIsLoadingVisits] = useState(false);
 
     // Manus State

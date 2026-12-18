@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useMemo, useTransition, useRef } from 'react';
-import { useVisitsTransportCost } from '../../hooks/useVisitsTransportCost';
 import { SearchModeToggle } from '../../components/dashboards/SearchModeToggle';
 import { User, OrderFilters, Order, Company } from '../../types';
 import { dataService } from '../../services/dataService';
@@ -209,7 +208,6 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [isFiltering, setIsFiltering] = useState(false);
     const [modalVisit, setModalVisit] = useState<OrderVisit | null>(null);
-    const [modalVisitCard] = useVisitsTransportCost(modalVisit ? [modalVisit] : []);
     const [modalVisitTeam, setModalVisitTeam] = useState<OrderVisitTeam[]>([]);
     const [loadingLeaderId, setLoadingLeaderId] = useState<string | null>(null);
     const [totalOrders, setTotalOrders] = useState(0);
@@ -1418,7 +1416,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                 {modalVisit && (
                     <div className="p-4">
                         <DashboardOrdersVisitsAdminListItem
-                            visit={modalVisitCard}
+                            visit={modalVisit}
                             teamMembers={modalVisitTeam}
                         />
                     </div>

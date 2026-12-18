@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useVisitsTransportCost } from '../../hooks/useVisitsTransportCost';
 import { labelIdleLines } from '../../utils/vehicleCompetence';
-import { withTransportCost } from '../../utils/vehicleCostPerKm';
 import { aggregateAppropriation } from '../../utils/aggregateAppropriation';
 import { formatDateInBrazil } from '../../utils/formatters';
 import { dataService } from '../../services/dataService';
@@ -907,8 +905,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
     // Linhas já carregadas (páginas do servidor).
     const displayedVisits = visits;
-    // Cartão com o transporte pelo custo/Km; abrir a visita usa a original
-    const visitCards = useVisitsTransportCost(displayedVisits);
+    const visitCards = displayedVisits;
 
     useEffect(() => {
         if (displayedVisits.length > 0) {
@@ -919,9 +916,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     /** Lista das etapas selecionadas para PDF/Excel — buscada só no clique. */
     const loadPdfVisitsData = React.useCallback(async () => {
         const rows = await loadAllVisitsFor(activeOrderVisitProcessingIdSelected);
-        // Transporte pelo R$ Custo/Km, como na seção Transportes
-        const transport = await dataService.getVisitsTransportCosts(rows.map(v => String(v.id)));
-        return rows.map(row => withTransportCost(row, transport[String(row.id)])).map(v => ({
+        return rows.map(v => ({
             ovMask: v.ovMask,
             ovStartedAt: v.ovStartedAt,
             ovEndedAt: v.ovEndedAt,
@@ -975,16 +970,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 dataService.getOrdersVisitsAssetsMovedMerged(ovIds)
             ]);
 
-            // Transportes pelo R$ Custo/Km da competência; se falhar, fica o valor gravado na visita
-            const vehiclesCosted = await dataService.applyCompetenceCostPerKm(vehiclesRaw).catch(err => {
-                console.error('Error applying vehicle cost per km:', err);
-                return vehiclesRaw;
-            });
-
             setAppropriationData({
                 services: aggregateAppropriation(servicesRaw, 'code', 'description'),
                 materials: aggregateAppropriation(materialsRaw, 'code', 'description'),
-                vehicles: aggregateAppropriation(labelIdleLines(vehiclesCosted), 'code', 'vehicle_description'),
+                vehicles: aggregateAppropriation(labelIdleLines(vehiclesRaw), 'code', 'vehicle_description'),
                 movedAssets: movedAssetsRaw
             });
         } catch (error) {
@@ -1328,7 +1317,6 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                         />
                         <AppropriationSection
                             title="Transportes"
-                            unitValueLabel="R$ Custo/Km"
                             icon="local_shipping"
                             items={appropriationData.vehicles}
                             isExpanded={expandedSections.vehicles}

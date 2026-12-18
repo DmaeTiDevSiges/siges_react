@@ -1,5 +1,4 @@
 import React, { useState, useMemo } from 'react';
-import { useVisitsTransportCost } from '../../hooks/useVisitsTransportCost';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveInvalidation } from '../../hooks/useLiveInvalidation';
 import { User, Order } from '../../types';
@@ -116,7 +115,7 @@ export const DashboardServicesAdminScreen: React.FC<DashboardServicesAdminScreen
         return visits.filter(v => v.ovProcessingId === target);
     }, [visits, selectedVisitStatus]);
     // Cartão com o transporte pelo custo/Km; abrir a visita usa a original
-    const visitCards = useVisitsTransportCost(filteredVisits);
+    const visitCards = filteredVisits;
 
     // Robust check for visit in progress (aligns with Header and Profile logic)
     const isInProgress = (currentUser?.isOvInProgress as any) === true ||
