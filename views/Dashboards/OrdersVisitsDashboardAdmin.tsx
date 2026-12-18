@@ -33,13 +33,13 @@ import { OrderVisitExtended } from '../../components/dashboards/ordersVisitsAdmi
 import { VisitsDashboardSkeleton } from '../../components/dashboards/ordersVisitsAdmin/VisitsDashboardSkeleton';
 import { mapVisitRow } from '../../components/dashboards/ordersVisitsAdmin/mapVisitRow';
 import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
-import { AppropriationSection } from '../../components/dashboards/ordersVisitsAdmin/AppropriationSection';
+import { AppropriationSection, AppropriationVisitBrief } from '../../components/dashboards/ordersVisitsAdmin/AppropriationSection';
 import { InsightsDoughnut, InsightsBar, InsightsTrend, InsightsMovementsBar } from '../../components/dashboards/ordersVisitsAdmin/InsightsCharts';
 
 
 interface OrdersVisitsDashboardAdminProps {
     currentUser: User;
-    onSelectVisit: (visit: OrderVisit) => void;
+    onSelectVisit: (visit: OrderVisit, initialTab?: 'home' | 'transport' | 'assets' | 'services' | 'costs' | 'chat') => void;
     currentFilters?: OrderFilters;
     onFiltersChange?: (filters: OrderFilters) => void;
     appliedFilters?: OrderFilters;
@@ -294,11 +294,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         materials: any[];
         vehicles: any[];
         movedAssets: any[];
+        visitsById: Record<string, AppropriationVisitBrief>;
     }>({
         services: [],
         materials: [],
         vehicles: [],
-        movedAssets: []
+        movedAssets: [],
+        visitsById: {}
     });
     const { handleExportExcel, handleExportPDF, isExportingExcel, isExportingPDF } = useMovedAssetsExport(appropriationData.movedAssets);
     const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
@@ -948,7 +950,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             }, 600);
         } else if (summary.appropriationIds.length === 0) {
             if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
-            setAppropriationData({ services: [], materials: [], vehicles: [], movedAssets: [] });
+            setAppropriationData({ services: [], materials: [], vehicles: [], movedAssets: [], visitsById: {} });
         }
         return () => {
             if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
@@ -963,18 +965,20 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             const ovIds = summary.appropriationIds;
             if (!ovIds.length) return;
 
-            const [servicesRaw, materialsRaw, vehiclesRaw, movedAssetsRaw] = await Promise.all([
+            const [servicesRaw, materialsRaw, vehiclesRaw, movedAssetsRaw, visitsBrief] = await Promise.all([
                 dataService.getOrdersVisitsServicesMerged(ovIds),
                 dataService.getOrdersVisitsMaterialsMerged(ovIds),
                 dataService.getOrdersVisitsVehiclesMerged(ovIds),
-                dataService.getOrdersVisitsAssetsMovedMerged(ovIds)
+                dataService.getOrdersVisitsAssetsMovedMerged(ovIds),
+                dataService.getOrdersVisitsBriefByIds(ovIds)
             ]);
 
             setAppropriationData({
                 services: aggregateAppropriation(servicesRaw, 'code', 'description'),
                 materials: aggregateAppropriation(materialsRaw, 'code', 'description'),
                 vehicles: aggregateAppropriation(labelIdleLines(vehiclesRaw), 'code', 'vehicle_description'),
-                movedAssets: movedAssetsRaw
+                movedAssets: movedAssetsRaw,
+                visitsById: Object.fromEntries(visitsBrief.map(v => [v.id, v]))
             });
         } catch (error) {
             console.error('Error fetching appropriation data:', error);
@@ -1305,6 +1309,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             onToggle={() => setExpandedSections(prev => ({ ...prev, services: !prev.services }))}
                             total={financialTotals.services}
                             loading={isFetchingAppropriation}
+                            visitsById={appropriationData.visitsById}
+                            onVisitClick={id => onSelectVisit({ id } as OrderVisit, 'services')}
                         />
                         <AppropriationSection
                             title="Materiais"
@@ -1314,6 +1320,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             onToggle={() => setExpandedSections(prev => ({ ...prev, materials: !prev.materials }))}
                             total={financialTotals.materials}
                             loading={isFetchingAppropriation}
+                            visitsById={appropriationData.visitsById}
+                            onVisitClick={id => onSelectVisit({ id } as OrderVisit, 'home')}
                         />
                         <AppropriationSection
                             title="Transportes"
@@ -1323,6 +1331,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             onToggle={() => setExpandedSections(prev => ({ ...prev, vehicles: !prev.vehicles }))}
                             total={financialTotals.vehicles}
                             loading={isFetchingAppropriation}
+                            visitsById={appropriationData.visitsById}
+                            onVisitClick={id => onSelectVisit({ id } as OrderVisit, 'transport')}
                         />
                     </div>
 

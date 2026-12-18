@@ -13,7 +13,7 @@ export const ServicesInvoicesScreen: React.FC = () => {
     return (
         <div className="flex flex-col">
             <TabsBar className="px-4 pt-4 border-b border-slate-200 dark:border-slate-800"
-                tabs={[{ id: 'invoices', label: 'NFs de serviço' }, { id: 'providers', label: 'Prestadores' }]}
+                tabs={[{ id: 'providers', label: 'Prestadores' }, { id: 'invoices', label: 'Notas Fiscais' }]}
                 activeTab={tab} onTabChange={(id) => setTab(id as typeof tab)} />
             {tab === 'invoices' ? <ServicesInvoicesList /> : <SuppliersList embedded context="service" />}
         </div>

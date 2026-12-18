@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Loading } from '../../components/ui/Loading';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -27,7 +28,11 @@ export const ServicesInvoicesList: React.FC = () => {
     const [deleting, setDeleting] = useState<ServiceInvoice | null>(null);
     const [removing, setRemoving] = useState(false);
     const [month, setMonth] = useState(() => localStorage.getItem(MONTH_KEY) || getBrazilDateInputValue().slice(0, 7));
-    const { data: invoices = NO_INVOICES, isLoading, isError } = useQuery({ queryKey: ['servicesInvoices'], queryFn: () => dataService.getServiceInvoices() });
+    const { data: allInvoices = NO_INVOICES, isLoading, isError } = useQuery({ queryKey: ['servicesInvoices'], queryFn: () => dataService.getServiceInvoices() });
+    // Só as NFs em que a empresa do usuário é a prestadora.
+    const { currentUser } = useAuth();
+    const companyId = String(currentUser?.companyId ?? '');
+    const invoices = allInvoices.filter(n => n.providerCompanyId === companyId);
 
     if (editing) {
         const initial = editing === 'new' ? undefined : editing;

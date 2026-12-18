@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Team, Profile } from '../../types';
+import { Team, Profile, WorkRegime } from '../../types';
 import { dataService } from '../../services/dataService';
 import { Select } from '../../components/ui/Select';
 import { ButtonSave } from '../../components/ui/ButtonSave';
 import { Modal } from '../../components/ui/Modal';
 import { KeyboardAwareScrollView } from '../../components/ui/KeyboardAwareScrollView';
+import { shiftReferenceDateToSave, SHIFT_REFERENCE_REQUIRED_MESSAGE } from '../../utils/shiftSchedule';
+import { WorkRegimeFields } from '../../components/users/WorkRegimeFields';
 
 interface UserFormProps {
     companyId: string;
@@ -24,6 +26,8 @@ export const UserForm: React.FC<UserFormProps> = ({ companyId, onSave, onCancel 
     const [profileId, setProfileId] = useState('');
     const [shiftStart, setShiftStart] = useState('08:00');
     const [shiftEnd, setShiftEnd] = useState('18:00');
+    const [workRegime, setWorkRegime] = useState<WorkRegime | null>('SEG_SEX');
+    const [shiftReferenceDate, setShiftReferenceDate] = useState('');
     const [teams, setTeams] = useState<Team[]>([]);
     const [profiles, setProfiles] = useState<Profile[]>([]);
     const [isSaving, setIsSaving] = useState(false);
@@ -109,6 +113,16 @@ export const UserForm: React.FC<UserFormProps> = ({ companyId, onSave, onCancel 
             return;
         }
 
+        if (workRegime === '12X36' && !shiftReferenceDate) {
+            setModal({
+                isOpen: true,
+                title: 'Atenção',
+                message: SHIFT_REFERENCE_REQUIRED_MESSAGE,
+                type: 'warning'
+            });
+            return;
+        }
+
         try {
             setIsSaving(true);
 
@@ -122,7 +136,9 @@ export const UserForm: React.FC<UserFormProps> = ({ companyId, onSave, onCancel 
                 profileId,
                 companyId,
                 shiftStart,
-                shiftEnd
+                shiftEnd,
+                workRegime,
+                shiftReferenceDate: shiftReferenceDateToSave(workRegime, shiftReferenceDate)
             }, password);
 
             setModal({
@@ -313,6 +329,12 @@ export const UserForm: React.FC<UserFormProps> = ({ companyId, onSave, onCancel 
                             />
                         </div>
                     </div>
+                    <WorkRegimeFields
+                        regime={workRegime}
+                        onRegimeChange={setWorkRegime}
+                        referenceDate={shiftReferenceDate}
+                        onReferenceDateChange={setShiftReferenceDate}
+                    />
                 </div>
 
                 </KeyboardAwareScrollView>

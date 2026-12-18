@@ -20,7 +20,7 @@ jest.mock('../../services/dataService', () => ({
 let mockAllowed = true;
 const mockCan = (k: string) => k !== 'services_invoices' || mockAllowed;
 jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: mockCan, canCreate: mockCan, canEdit: mockCan, canDelete: mockCan, canSearch: () => true }) }));
-jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: '1' } }), useOptionalAuth: () => undefined }));
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: '1', companyId: '7' } }), useOptionalAuth: () => undefined }));
 jest.mock('../../components/shell/useBottomNavHeight', () => ({ useBottomNavHeight: () => undefined }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 jest.setTimeout(60000);
@@ -62,7 +62,7 @@ describe('menus', () => {
     };
     it('aparece nos dois menus, mesmo em empresa com compra autorizada', async () => {
         const onNavigate = sidebar();
-        await userEvent.click(screen.getByText('NFs de serviço'));
+        await userEvent.click(screen.getByText('Serviços Terceiros'));
         expect(onNavigate).toHaveBeenCalledWith('services-invoices');
         const setActiveTab = jest.fn();
         wrap(<BottomNav activeTab="dashboard" setActiveTab={setActiveTab} />);
@@ -182,4 +182,11 @@ describe('formulário', () => {
         expect(svc.saveServiceInvoice).toHaveBeenLastCalledWith('41', expect.objectContaining({ filePath: 'materials/invoices/7/services/1_nf.pdf', fileName: 'nf.pdf', file: undefined }));
         await waitFor(() => expect(toast.success).toHaveBeenCalledWith('NF finalizada.'));
     });
+});
+
+it('lista só as NFs em que a empresa do usuário é a prestadora', async () => {
+    svc.getServiceInvoices.mockResolvedValue([nf(), nf({ id: '2', number: '999', providerCompanyId: '8' })]);
+    wrap(<ServicesInvoicesScreen />);
+    expect(await screen.findByRole('button', { name: /^NF 154/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^NF 999/ })).not.toBeInTheDocument();
 });

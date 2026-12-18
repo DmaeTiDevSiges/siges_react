@@ -35,8 +35,12 @@ export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean
         dismissedAlerts = JSON.parse(dismissedAlertsStr);
       } catch (e) { }
 
-      // Consider cross-midnight shifts? The current requirement is simple, but we can stick to standard logic.
-      if (currentTimeStr >= shiftStart && currentTimeStr < shiftEnd) {
+      // Turno que vira a noite (19:00–07:00): dentro = depois do início OU antes do fim.
+      const isInsideShift = shiftStart <= shiftEnd
+        ? currentTimeStr >= shiftStart && currentTimeStr < shiftEnd
+        : currentTimeStr >= shiftStart || currentTimeStr < shiftEnd;
+
+      if (isInsideShift) {
         // We are inside the shift
         if (!isAvailable) {
           if (!currentUser.isOvInProgress) {
@@ -48,7 +52,7 @@ export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean
         } else {
           setShowShiftAlert(prev => prev.show && prev.type === 'START' ? { show: false, type: 'START', message: '' } : prev);
         }
-      } else if (currentTimeStr >= shiftEnd || currentTimeStr < shiftStart) {
+      } else {
         // We are outside the shift
         if (isAvailable) {
           const alertKey = `${todayStr}_END`;

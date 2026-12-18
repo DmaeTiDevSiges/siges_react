@@ -1839,6 +1839,7 @@ export const dataService = {
     deleteOrderVisit: (...args: Parameters<typeof visitsService.deleteOrderVisit>): ReturnType<typeof visitsService.deleteOrderVisit> => visitsService.deleteOrderVisit(...args),
 
     getOrdersVisitsServicesMerged: (...args: Parameters<typeof visitsService.getOrdersVisitsServicesMerged>): ReturnType<typeof visitsService.getOrdersVisitsServicesMerged> => visitsService.getOrdersVisitsServicesMerged(...args),
+    getOrdersVisitsBriefByIds: (...args: Parameters<typeof visitsService.getOrdersVisitsBriefByIds>): ReturnType<typeof visitsService.getOrdersVisitsBriefByIds> => visitsService.getOrdersVisitsBriefByIds(...args),
 
     getOrdersVisitsMaterialsMerged: (...args: Parameters<typeof visitsService.getOrdersVisitsMaterialsMerged>): ReturnType<typeof visitsService.getOrdersVisitsMaterialsMerged> => visitsService.getOrdersVisitsMaterialsMerged(...args),
 

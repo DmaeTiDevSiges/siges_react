@@ -123,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {(isAdminSuper || canView('services_invoices')) && (
                     <SidebarItem
                         icon="receipt"
-                        label="NFs de serviço"
+                        label="Serviços Terceiros"
                         isActive={activeTab === 'services-invoices'}
                         isCollapsed={isCollapsed}
                         onClick={() => { onNavigate('services-invoices'); }}
