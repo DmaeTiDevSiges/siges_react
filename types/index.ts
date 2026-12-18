@@ -2054,6 +2054,8 @@ export const AUDITED_TABLES: { key: string; label: string }[] = [
   { key: 'orders_visits_assets_activities', label: 'Atividades do Ativo da Visita' },
   { key: 'orders_visits_assets_materials', label: 'Materiais do Ativo da Visita' },
   { key: 'orders_visits_services', label: 'Serviços da Visita' },
+  { key: 'orders_visits_services_invoices', label: 'NFs de Serviço da Visita' },
+  { key: 'services_invoices', label: 'NFs de Serviço' },
   { key: 'orders_visits_teams', label: 'Equipes da Visita' },
   { key: 'orders_visits_vehicles', label: 'Veículos da Visita' },
   { key: 'orders_visits_evaluations', label: 'Avaliações de Visita' },
@@ -2604,7 +2606,10 @@ export interface OrderVisitAssetsLocks {
 
 // ── Estoque por nota fiscal (compra direta) ────────────────────────────────
 
+export type SupplierType = 'supplier' | 'service' | 'both';
+
 export interface Supplier {
+  supplierType: SupplierType;
   id: string;
   providerCompanyId?: string;
   document: string;
@@ -2663,6 +2668,53 @@ export interface MaterialInvoiceInput {
   filePath?: string;
   fileName?: string;
   items: MaterialInvoiceItem[];
+}
+
+export interface ServiceInvoice {
+  id: string;
+  providerCompanyId: string;
+  supplierId: string;
+  supplierName: string;
+  number: string;
+  issuedAt: string;
+  description: string;
+  amount: number;
+  /** Soma de quantidade × valor unitário dos serviços de visita associados. */
+  used: number;
+  balance: number;
+  status: 'draft' | 'finalized' | 'cancelled';
+  filePath?: string;
+  fileName?: string;
+}
+
+export interface ServiceInvoiceInput {
+  supplierId: string;
+  number: string;
+  issuedAt: string;
+  description: string;
+  amount: number;
+  file?: File;
+  filePath?: string;
+  fileName?: string;
+}
+
+/** NF associada a um serviço da visita (no máximo uma por serviço). */
+export interface ServiceInvoiceLink {
+  id: string;
+  ovsId: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  supplierName: string;
+}
+
+export interface ServiceInvoiceUse {
+  ovsId: string;
+  visitId: string;
+  visitMask: string;
+  serviceDescription: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
 }
 
 export type AdjustmentReason = 'loss' | 'breakage' | 'count' | 'typo' | 'supplier_return' | 'other';

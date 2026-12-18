@@ -5,7 +5,7 @@ interface SidebarProps {
     onNavigate: (screen: string) => void;
     isAdminSuper?: boolean;
     isAdmin?: boolean;
-    activeTab: 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'materials' | 'material-suppliers' | 'manuals' | 'app-notices' | 'extra-workers' | 'rental-apportionment' | 'rental-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts';
+    activeTab: 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'rental-apportionment' | 'rental-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts';
     isCollapsed?: boolean;
     onToggleCollapse?: () => void;
     currentUser?: any;
@@ -118,6 +118,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         isActive={activeTab === 'materials'}
                         isCollapsed={isCollapsed}
                         onClick={() => { onNavigate('materials-search'); }}
+                    />
+                )}
+                {(isAdminSuper || canView('services_invoices')) && (
+                    <SidebarItem
+                        icon="receipt"
+                        label="NFs de serviço"
+                        isActive={activeTab === 'services-invoices'}
+                        isCollapsed={isCollapsed}
+                        onClick={() => { onNavigate('services-invoices'); }}
                     />
                 )}
                 {(isAdminSuper || canView('tools_create_edit_delete')) && (

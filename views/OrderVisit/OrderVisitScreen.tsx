@@ -808,6 +808,8 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                             isEditable={!visit.isFiled}
                             costsApproved={visit.ovCostsStatus === 'approved'}
                             contractId={visit.contractId}
+                            providerCompanyId={visit.providerCompanyId != null ? String(visit.providerCompanyId) : undefined}
+                            isOnline={isConnected}
                             onVisitRefresh={refreshVisit}
                             onBack={() => setActiveTab('home')}
                         />

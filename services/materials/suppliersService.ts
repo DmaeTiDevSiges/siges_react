@@ -1,7 +1,8 @@
 import { supabase } from '../core/supabase';
 import { usersService } from '../users/usersService';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
-import type { Supplier } from '../../types';
+import type { Supplier, SupplierType } from '../../types';
+import { SupplierTypeConflictError } from '../../utils/suppliers';
 import { isValidCpfCnpj } from '../../utils/masks';
 
 const mapSupplier = (row: any): Supplier => ({
@@ -13,6 +14,7 @@ const mapSupplier = (row: any): Supplier => ({
     phone: row.phone || '',
     email: row.email || '',
     isAvailable: row.is_available !== false,
+    supplierType: row.supplier_type || 'supplier',
 });
 
 const duplicateDocument = 'Já existe um fornecedor com este CNPJ/CPF.';
@@ -39,31 +41,51 @@ export const suppliersService = {
             phone: data.phone?.trim() || null,
             email: data.email?.trim() || null,
             is_available: data.isAvailable !== false,
+            supplier_type: data.supplierType || 'supplier',
         };
         if (!row.name) throw new Error('Informe o nome do fornecedor.');
         if (!isValidCpfCnpj(row.document)) throw new Error('Informe um CNPJ ou CPF válido.');
 
+        const companyId = parseInt(data.providerCompanyId || user?.companyId || '');
         const table = supabase.from('materials_suppliers');
         const query = data.id
             ? table.update({ ...row, updated_user_id: userId, updated_at: getBrazilTimestamp() }).eq('id', parseInt(data.id))
-            : table.insert({ ...row, provider_company_id: parseInt(data.providerCompanyId || user?.companyId || ''), created_user_id: userId });
+            : table.insert({ ...row, provider_company_id: companyId, created_user_id: userId });
         const { data: saved, error } = await query.select().single();
-        if (error) throw error.code === '23505' ? new Error(duplicateDocument) : error;
+        if (error?.code === '23505') {
+            // O cadastro existente pode ser de um tipo que este usuário não enxerga: só o banco sabe.
+            const conflict = data.id ? null : await supabase.rpc('fn_supplier_type_conflict', { p_company_id: companyId, p_document: row.document, p_type: row.supplier_type });
+            const existing = conflict?.data?.[0];
+            if (existing) throw new SupplierTypeConflictError(String(existing.id), existing.name);
+            throw new Error(duplicateDocument);
+        }
+        if (error) throw error;
         return mapSupplier(saved);
     },
 
-    /** Exclusão lógica: notas antigas continuam apontando para o fornecedor. */
-    /** Quantidade de NFs (não canceladas) do fornecedor; > 0 impede a exclusão. */
-    async countSupplierInvoices(id: string): Promise<number> {
-        const { count, error } = await supabase
-            .from('materials_invoices')
-            .select('id', { count: 'exact', head: true })
-            .eq('supplier_id', parseInt(id))
-            .neq('status', 'cancelled');
-        if (error) throw error;
-        return count ?? 0;
+    /** Cadastro existente passa a servir também para o tipo pedido ("ambos"). */
+    async addSupplierType(id: string, type: SupplierType): Promise<Supplier> {
+        const { error } = await supabase.rpc('fn_supplier_add_type', { p_id: parseInt(id), p_type: type });
+        if (error) throw new Error(error.message);
+        const { data, error: readError } = await supabase.from('materials_suppliers').select('*').eq('id', parseInt(id)).single();
+        if (readError) throw readError;
+        return mapSupplier(data);
     },
 
+    /** NFs (não canceladas) de material e de serviço que o usuário enxerga; > 0 impede a exclusão. */
+    async countSupplierInvoices(id: string): Promise<number> {
+        const results = await Promise.all(['materials_invoices', 'services_invoices'].map(table => supabase
+            .from(table)
+            .select('id', { count: 'exact', head: true })
+            .eq('supplier_id', parseInt(id))
+            .neq('status', 'cancelled')));
+        return results.reduce((sum, { count, error }) => {
+            if (error) throw error;
+            return sum + (count ?? 0);
+        }, 0);
+    },
+
+    /** Exclusão lógica: notas antigas continuam apontando para o fornecedor. O banco recusa se houver NF. */
     async deleteSupplier(id: string): Promise<void> {
         const user = await usersService.getCurrentUser();
         const { error } = await supabase

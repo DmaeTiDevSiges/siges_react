@@ -6,6 +6,7 @@ import { warehouseService } from './materials/warehouseService';
 import { purchasesService } from './materials/purchasesService';
 import { invoicesService } from './materials/invoicesService';
 import { suppliersService } from './materials/suppliersService';
+import { servicesInvoicesService } from './servicesInvoices/servicesInvoicesService';
 import { adjustmentsService } from './materials/adjustmentsService';
 import { materialsImportService } from './materials/materialsImportService';
 import type {
@@ -1709,6 +1710,7 @@ export const dataService = {
     // Compra direta: fornecedores e notas fiscais
     getSuppliers: (...args: Parameters<typeof suppliersService.getSuppliers>): ReturnType<typeof suppliersService.getSuppliers> => suppliersService.getSuppliers(...args),
     saveSupplier: (...args: Parameters<typeof suppliersService.saveSupplier>): ReturnType<typeof suppliersService.saveSupplier> => suppliersService.saveSupplier(...args),
+    addSupplierType: (...args: Parameters<typeof suppliersService.addSupplierType>): ReturnType<typeof suppliersService.addSupplierType> => suppliersService.addSupplierType(...args),
     countSupplierInvoices: (...args: Parameters<typeof suppliersService.countSupplierInvoices>): ReturnType<typeof suppliersService.countSupplierInvoices> => suppliersService.countSupplierInvoices(...args),
     deleteSupplier: (...args: Parameters<typeof suppliersService.deleteSupplier>): ReturnType<typeof suppliersService.deleteSupplier> => suppliersService.deleteSupplier(...args),
     getPurchaseFlow: (...args: Parameters<typeof invoicesService.getPurchaseFlow>): ReturnType<typeof invoicesService.getPurchaseFlow> => invoicesService.getPurchaseFlow(...args),
@@ -1725,6 +1727,18 @@ export const dataService = {
     getMaterialStatement: (...args: Parameters<typeof invoicesService.getMaterialStatement>): ReturnType<typeof invoicesService.getMaterialStatement> => invoicesService.getMaterialStatement(...args),
     getStockPendings: (...args: Parameters<typeof invoicesService.getStockPendings>): ReturnType<typeof invoicesService.getStockPendings> => invoicesService.getStockPendings(...args),
     getLaunchOrigins: (...args: Parameters<typeof invoicesService.getLaunchOrigins>): ReturnType<typeof invoicesService.getLaunchOrigins> => invoicesService.getLaunchOrigins(...args),
+
+    // NFs de serviço
+    getServiceInvoices: (...args: Parameters<typeof servicesInvoicesService.getServiceInvoices>): ReturnType<typeof servicesInvoicesService.getServiceInvoices> => servicesInvoicesService.getServiceInvoices(...args),
+    uploadServiceInvoiceFile: (...args: Parameters<typeof servicesInvoicesService.uploadServiceInvoiceFile>): ReturnType<typeof servicesInvoicesService.uploadServiceInvoiceFile> => servicesInvoicesService.uploadServiceInvoiceFile(...args),
+    saveServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.saveServiceInvoice>): ReturnType<typeof servicesInvoicesService.saveServiceInvoice> => servicesInvoicesService.saveServiceInvoice(...args),
+    finalizeServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.finalizeServiceInvoice>): ReturnType<typeof servicesInvoicesService.finalizeServiceInvoice> => servicesInvoicesService.finalizeServiceInvoice(...args),
+    cancelServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.cancelServiceInvoice>): ReturnType<typeof servicesInvoicesService.cancelServiceInvoice> => servicesInvoicesService.cancelServiceInvoice(...args),
+    getServiceInvoiceUses: (...args: Parameters<typeof servicesInvoicesService.getServiceInvoiceUses>): ReturnType<typeof servicesInvoicesService.getServiceInvoiceUses> => servicesInvoicesService.getServiceInvoiceUses(...args),
+    getVisitServiceInvoiceLinks: (...args: Parameters<typeof servicesInvoicesService.getVisitServiceInvoiceLinks>): ReturnType<typeof servicesInvoicesService.getVisitServiceInvoiceLinks> => servicesInvoicesService.getVisitServiceInvoiceLinks(...args),
+    getVisitServiceInvoiceNumbers: (...args: Parameters<typeof servicesInvoicesService.getVisitServiceInvoiceNumbers>): ReturnType<typeof servicesInvoicesService.getVisitServiceInvoiceNumbers> => servicesInvoicesService.getVisitServiceInvoiceNumbers(...args),
+    linkServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.linkServiceInvoice>): ReturnType<typeof servicesInvoicesService.linkServiceInvoice> => servicesInvoicesService.linkServiceInvoice(...args),
+    unlinkServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.unlinkServiceInvoice>): ReturnType<typeof servicesInvoicesService.unlinkServiceInvoice> => servicesInvoicesService.unlinkServiceInvoice(...args),
 
     getAvailableMaterials: (...args: Parameters<typeof materialsService.getAvailableMaterials>): ReturnType<typeof materialsService.getAvailableMaterials> => materialsService.getAvailableMaterials(...args),
 

@@ -23,7 +23,8 @@ import { SearchInput } from '../../../components/ui/SearchInput';
 import { Button } from '../../../components/ui/Button';
 import { Loading } from '../../../components/ui/Loading';
 
-import { CostCommentsField } from '../../../components/ordersVisits/ordersVisitsCosts/CostCommentsField';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { VisitServiceInvoice } from '../../../components/ordersVisits/ordersVisitsCosts/VisitServiceInvoice';
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { usePermissions } from '../../../contexts/PermissionsContext';
 import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
@@ -36,6 +37,9 @@ interface OrderVisitServicesListProps {
     contractId?: string;
     onVisitRefresh?: () => void;
     onBack?: () => void;
+    /** Prestadora da OS: só as NFs de serviço dela podem ser associadas. */
+    providerCompanyId?: string;
+    isOnline?: boolean;
 }
 
 /** Minúsculas e sem acento. */
@@ -48,11 +52,28 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     costsApproved = false,
     contractId,
     onVisitRefresh,
-    onBack
+    onBack,
+    providerCompanyId,
+    isOnline = true
 }) => {
     const isEditable = canEdit && !costsApproved;
     // Todos veem os custos; valor unitário e A/D só mudam com permissão.
-    const canEditCosts = usePermissions().canView('orders_visits_costs');
+    const { canView } = usePermissions();
+    const canEditCosts = canView('orders_visits_costs');
+    const canSeeInvoices = canView('services_invoices');
+    const queryClient = useQueryClient();
+    const linksQuery = useQuery({
+        queryKey: ['visitServiceInvoiceLinks', visitId],
+        queryFn: () => dataService.getVisitServiceInvoiceLinks(visitId),
+        // Visita iniciada sem internet tem id provisório até sincronizar.
+        enabled: canSeeInvoices && isOnline && /^\d+$/.test(visitId),
+    });
+    const linkByService = new Map((linksQuery.data || []).map(l => [l.ovsId, l]));
+    /** Abatido e saldo mudam com o serviço. */
+    const refreshInvoices = () => {
+        queryClient.invalidateQueries({ queryKey: ['visitServiceInvoiceLinks', visitId] });
+        queryClient.invalidateQueries({ queryKey: ['servicesInvoices'] });
+    };
     const { currentUser: authUser } = useAuth();
     const [visitServices, setVisitServices] = useState<OrderVisitService[]>([]);
     const [loading, setLoading] = useState(true);
@@ -94,23 +115,13 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
         setRows: setVisitServices,
         save: (id, updates) => dataService.updateOrderVisitService(id, updates),
         fetchTotal: async (id) => (await dataService.getOrderVisitServices(visitId)).find(s => s.id === id)?.valueTotal,
-        onSaved: onVisitRefresh,
-        onError: () => {
-            toast.error('Erro ao salvar o serviço. Os valores foram recarregados.');
+        onSaved: () => { refreshInvoices(); onVisitRefresh?.(); },
+        onError: (error: any) => {
+            // P0001: recusa do banco com o motivo (ex.: saldo da NF associada).
+            toast.error(error?.code === 'P0001' && error.message ? error.message : 'Erro ao salvar o serviço. Os valores foram recarregados.');
             loadVisitServices();
         },
     });
-
-    const saveComments = async (id: string, comments: string) => {
-        setVisitServices(prev => prev.map(s => (s.id === id ? { ...s, comments } : s)));
-        try {
-            await dataService.updateOrderVisitService(id, { comments });
-        } catch (error) {
-            console.error('Error saving service comments:', error);
-            toast.error('Erro ao salvar as observações do serviço.');
-            loadVisitServices();
-        }
-    };
 
     // Serviços do contrato: poucos por contrato, carregados uma vez e filtrados aqui
     const ensureContractServices = async () => {
@@ -166,6 +177,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
             await dataService.removeServiceFromOrderVisit(serviceToDelete.id);
             setVisitServices(prev => prev.filter(s => s.id !== serviceToDelete.id));
             setServiceToDelete(null);
+            refreshInvoices();
             onVisitRefresh?.();
         } catch (error) {
             console.error('Error removing service:', error);
@@ -222,6 +234,10 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                     </div>
                 )}
             </div>
+
+            {canSeeInvoices && linksQuery.isError && (
+                <p className="lg:col-span-2 text-sm font-bold text-amber-600">Não foi possível carregar as NFs de serviço.</p>
+            )}
 
             {costsApproved && <CostsApprovedNotice items="serviços" className="lg:col-span-2" />}
 
@@ -393,14 +409,28 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                                 </div>
                             </div>
 
-                            <div className="pl-5 pr-4 pb-3">
-                                <CostCommentsField
-                                    label="Observações (NF, prestador)"
-                                    value={vs.comments || ''}
-                                    disabled={!isEditable}
-                                    onSave={(text) => saveComments(vs.id, text)}
-                                />
-                            </div>
+                            {(canSeeInvoices || vs.comments) && (
+                                <div className="pl-5 pr-4 pb-3 space-y-2">
+                                    {canSeeInvoices && (
+                                        <VisitServiceInvoice
+                                            service={vs}
+                                            link={linkByService.get(vs.id)}
+                                            providerCompanyId={providerCompanyId}
+                                            canLink={isEditable && canEditCosts && !linksQuery.isError}
+                                            isOnline={isOnline}
+                                            loaded={linksQuery.isSuccess}
+                                            busy={editor.saveState === 'saving'}
+                                            onChanged={refreshInvoices}
+                                        />
+                                    )}
+                                    {vs.comments && (
+                                        <div>
+                                            <span className={appLabelClass}>Observação anterior</span>
+                                            <p className="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap">{vs.comments}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </li>
                     ))}
                 </ul>

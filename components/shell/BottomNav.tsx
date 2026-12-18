@@ -5,7 +5,7 @@ import { usePermissions } from '../../contexts/PermissionsContext';
 import { useSuppliersMenu } from './useSuppliersMenu';
 
 interface BottomNavProps {
-  activeTab: 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'tools' | 'materials' | 'material-suppliers' | 'manuals' | 'app-notices' | 'extra-workers' | 'grant-dashboard' | 'team-shifts';
+  activeTab: 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'tools' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'grant-dashboard' | 'team-shifts';
   setActiveTab: (tab: any) => void;
   isAdminSuper?: boolean;
   isAdmin?: boolean;
@@ -31,6 +31,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
   const showTools = isAdminSuper || canView('tools_create_edit_delete');
   const showMaterials = isAdminSuper || canSearch('materials_search');
   const showSuppliers = useSuppliersMenu();
+  const showServicesInvoices = isAdminSuper || canView('services_invoices');
   const showMaintenancePlans = isAdminSuper || canView('maintenance_plans');
   const showManuals = isAdminSuper || canView('technicals_manuals_search');
   const showNotices = isAdminSuper || (canView('app_notices') && canSearch('app_notices'));
@@ -131,6 +132,18 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
             local_shipping
           </span>
           <span className="text-[10px] font-bold uppercase tracking-widest">Fornecedores</span>
+        </button>
+      )}
+
+      {showServicesInvoices && (
+        <button
+          onClick={() => setActiveTab('services-invoices')}
+          className={`flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-colors ${activeTab === 'services-invoices' ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true" style={{ fontVariationSettings: activeTab === 'services-invoices' ? '"FILL" 1' : '' }}>
+            receipt
+          </span>
+          <span className="text-[10px] font-bold uppercase tracking-widest">NFs serviço</span>
         </button>
       )}
 
