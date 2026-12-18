@@ -84,15 +84,28 @@ describe('NF de serviço no serviço da visita', () => {
         expect(svc.updateOrderVisitService).not.toHaveBeenCalled();
     });
 
-    it('só NFs finalizadas da prestadora da OS; sem saldo aparece com o motivo e não associa', async () => {
+    it('só NFs finalizadas da prestadora da OS e com saldo para o serviço', async () => {
         renderList();
         await userEvent.click(await screen.findByRole('combobox', { name: /NF de serviço/i }));
         expect(await screen.findByRole('option', { name: /^NF 154 · Prestador X · saldo R\$\s5\.000,00$/ })).toBeInTheDocument();
+        expect(screen.queryByRole('option', { name: /^NF 200/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('option', { name: /^NF 300/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('option', { name: /^NF 400/ })).not.toBeInTheDocument();
-        await userEvent.click(screen.getByRole('option', { name: /^NF 200 .*saldo insuficiente/ }));
-        expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^A NF 200 não tem saldo para R\$\s365,67\.$/));
-        expect(svc.linkServiceInvoice).not.toHaveBeenCalled();
+    });
+
+    it('trocar: a NF atual conta o que este serviço já abate', async () => {
+        svc.getVisitServiceInvoiceLinks.mockResolvedValue([{ ...link, invoiceId: '200', invoiceNumber: '200' }]);
+        svc.getServiceInvoices.mockResolvedValue([nf({ id: '200', number: '200', balance: 0 })]);
+        renderList();
+        await userEvent.click(await screen.findByRole('button', { name: 'Trocar NF 200' }));
+        await userEvent.click(await screen.findByRole('combobox', { name: /NF de serviço/i }));
+        expect(await screen.findByRole('option', { name: /^NF 200 · Prestador X · saldo R\$\s365,67$/ })).toBeInTheDocument();
+    });
+
+    it('nenhuma NF com saldo: explica', async () => {
+        svc.getServiceInvoices.mockResolvedValue([nf({ balance: 100 })]);
+        renderList();
+        expect(await screen.findByText(/^Nenhuma NF da prestadora desta OS com saldo para R\$\s365,67\.$/)).toBeInTheDocument();
     });
 
     it('associada: mostra o abatido, que acompanha a quantidade', async () => {

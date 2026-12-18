@@ -111,7 +111,7 @@ depois de escolher:
 NF 154 · Prestador X      Abatido R$ 365,67    [trocar] [remover]
 ```
 
-A escolha mostra número, prestador e saldo de cada NF. NF sem saldo suficiente aparece desabilitada, com o motivo.
+A escolha mostra número, prestador e saldo de cada NF. NF sem saldo para o valor do serviço não aparece. [S] Sem nenhuma NF disponível, a tela explica o motivo.
 
 Sem internet, a tela informa que associar NF exige conexão.
 

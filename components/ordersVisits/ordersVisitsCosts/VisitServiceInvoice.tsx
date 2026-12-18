@@ -44,7 +44,9 @@ export const VisitServiceInvoice: React.FC<Props> = ({ service, link, providerCo
         queryFn: () => dataService.getServiceInvoices(),
         enabled: showPicker,
     });
-    const options = invoices.filter(i => i.status === 'finalized' && i.providerCompanyId === String(providerCompanyId ?? ''));
+    const fromProvider = invoices.filter(i => i.status === 'finalized' && i.providerCompanyId === String(providerCompanyId ?? ''));
+    // Só NF com saldo para o serviço inteiro (a atual soma de volta o que este serviço já abate).
+    const options = fromProvider.filter(i => availableBalance(i, link?.invoiceId, amount) >= amount && availableBalance(i, link?.invoiceId, amount) > 0);
 
     const done = () => {
         queryClient.invalidateQueries({ queryKey: ['servicesInvoices'] });
@@ -54,10 +56,6 @@ export const VisitServiceInvoice: React.FC<Props> = ({ service, link, providerCo
     const choose = async (invoiceId: string) => {
         const invoice = options.find(i => i.id === invoiceId);
         if (!invoice || invoiceId === link?.invoiceId) { setChoosing(false); return; }
-        if (availableBalance(invoice, link?.invoiceId, amount) < amount) {
-            toast.error(`A NF ${invoice.number} não tem saldo para ${brl(amount)}.`);
-            return;
-        }
         try {
             setWorking(true);
             await dataService.linkServiceInvoice(service.id, invoiceId);
@@ -110,11 +108,14 @@ export const VisitServiceInvoice: React.FC<Props> = ({ service, link, providerCo
                     onChange={(e) => choose(String(e.target.value))}
                     options={options.map(i => ({
                         value: i.id,
-                        label: `NF ${i.number} · ${i.supplierName} · saldo ${brl(availableBalance(i, link?.invoiceId, amount))}`
-                            + (availableBalance(i, link?.invoiceId, amount) < amount ? ' · saldo insuficiente' : ''),
+                        label: `NF ${i.number} · ${i.supplierName} · saldo ${brl(availableBalance(i, link?.invoiceId, amount))}`,
                     }))} />
             )}
-            {showPicker && invoicesLoaded && options.length === 0 && <p className="mt-1 text-xs text-slate-500">Nenhuma NF finalizada da prestadora desta OS.</p>}
+            {showPicker && invoicesLoaded && options.length === 0 && (
+                <p className="mt-1 text-xs text-slate-500">
+                    {fromProvider.length === 0 ? 'Nenhuma NF finalizada da prestadora desta OS.' : `Nenhuma NF da prestadora desta OS com saldo para ${brl(amount)}.`}
+                </p>
+            )}
             {!isOnline && <p className="text-xs font-bold text-slate-500">{canLink ? 'Associar NF exige conexão.' : 'NF de serviço disponível só com conexão.'}</p>}
             {isOnline && loaded && !link && !showPicker && <p className="text-xs text-slate-400">Sem NF associada.</p>}
             {choosing && <button type="button" onClick={() => setChoosing(false)} className="mt-1 text-xs font-bold text-slate-500">Cancelar troca</button>}
