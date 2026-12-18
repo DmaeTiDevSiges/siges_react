@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppNoticesList } from './AppNoticesList';
 import { AppNoticeTicker } from '../../components/appNotices/AppNoticeTicker';
 
@@ -42,6 +43,13 @@ jest.mock('../../services/dataService', () => ({
     dataService: {
         incrementViewCount: async () => 8,
         getNoticeWorkersSummaryByNotices: async () => [],
+        getNoticeWorkerPeriods: async () => [
+            { id: 11, noticeId: 1, label: 'Escala 1', startDate: '2026-07-17T08:00:00', endDate: '2026-07-18T08:00:00', positionIndex: 0, createdAt: '', updatedAt: '' },
+        ],
+        getNoticeWorkers: async () => [
+            { id: 1, noticeId: 1, companyId: 5, unitId: 9, workersExtraAmount: 3, workersPeriodId: 11, unitSystemParentId: 7, unitDescription: 'Bomba Centro', companyName: 'Empreiteira X', companyLogoUrl: 'https://img/x.png', createdAt: '', updatedAt: '' },
+            { id: 2, noticeId: 1, companyId: 5, unitId: 10, workersExtraAmount: 4, workersPeriodId: 11, unitSystemParentId: 99, companyName: 'Empreiteira X', createdAt: '', updatedAt: '' },
+        ],
         getSystemsParent: async () => [{ id: '7', description: 'Drenagem Urbana' }],
     },
 }));
@@ -156,12 +164,31 @@ describe('AppNoticesList: carregar mais', () => {
 
 describe('AppNoticesList: visualizações', () => {
     it('abrir o aviso pela faixa do topo atualiza o contador do cartão', async () => {
-        render(<><AppNoticeTicker /><AppNoticesList /></>);
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <AppNoticeTicker />
+                <AppNoticesList />
+            </QueryClientProvider>
+        );
         const contador = await screen.findByTitle('Visualizações');
         expect(contador).toHaveTextContent('0');
 
         // O mesmo título aparece na faixa (span) e no cartão (h3)
         fireEvent.click(await screen.findByText('Aviso 1', { selector: 'span' }));
         await waitFor(() => expect(contador).toHaveTextContent('8'));
+    });
+
+    it('rodapé do modal informa as escalas de MO Extra (só unidades do sistema do aviso)', async () => {
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <AppNoticeTicker />
+            </QueryClientProvider>
+        );
+        fireEvent.click(await screen.findByText('Aviso 1', { selector: 'span' }));
+        expect(await screen.findByText('Mão de obra extra')).toBeInTheDocument();
+        expect(screen.getByText('Escala 1')).toBeInTheDocument();
+        expect(screen.getByText('1 escala')).toBeInTheDocument();
+        expect(screen.getByText('Bomba Centro')).toBeInTheDocument();
+        expect(screen.getByAltText('Empreiteira X')).toHaveAttribute('src', 'https://img/x.png');
     });
 });
