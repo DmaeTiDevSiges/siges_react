@@ -2,7 +2,7 @@ import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarge
 
 describe('hasHeaderBack', () => {
     it('abas principais não têm seta', () => {
-        for (const s of ['dashboard', 'orders-dashboard', 'visits-dashboard', 'units-search', 'assets-search', 'settings']) {
+        for (const s of ['dashboard', 'orders-dashboard', 'visits-dashboard', 'units-search', 'assets-search', 'settings', 'services-invoices']) {
             expect(hasHeaderBack(s)).toBe(false);
         }
     });
