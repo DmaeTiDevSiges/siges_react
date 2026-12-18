@@ -2,7 +2,7 @@ import React from 'react';
 import { Loading } from '../../../components/ui/Loading';
 import { formatCurrency } from '../../../utils/formatters';
 
-export const AppropriationTable: React.FC<{ items: any[]; unitValueLabel?: string }> = ({ items, unitValueLabel = 'Vlr Unit' }) => {
+export const AppropriationTable: React.FC<{ items: any[] }> = ({ items }) => {
     if (!items.length) {
         return (
             <div className="p-12 text-center flex flex-col items-center gap-3">
@@ -25,7 +25,7 @@ export const AppropriationTable: React.FC<{ items: any[]; unitValueLabel?: strin
                         <th className="px-5 py-4 text-left text-[9px] font-black text-slate-500 uppercase tracking-widest">Código</th>
                         <th className="px-5 py-4 text-left text-[9px] font-black text-slate-500 uppercase tracking-widest">Descrição</th>
                         <th className="px-5 py-4 text-center text-[9px] font-black text-slate-500 uppercase tracking-widest">Unid</th>
-                        <th className="px-5 py-4 text-right text-[9px] font-black text-slate-500 uppercase tracking-widest">{unitValueLabel}</th>
+                        <th className="px-5 py-4 text-right text-[9px] font-black text-slate-500 uppercase tracking-widest">Vlr Unit</th>
                         <th className="px-5 py-4 text-center text-[9px] font-black text-slate-500 uppercase tracking-widest">A/D</th>
                         <th className="px-5 py-4 text-center text-[9px] font-black text-slate-500 uppercase tracking-widest">Qtd</th>
                         <th className="px-5 py-4 text-right text-[9px] font-black text-slate-500 uppercase tracking-widest">Vlr Total</th>
@@ -75,7 +75,6 @@ export interface AppropriationSectionProps {
     onToggle: () => void;
     total: number;
     loading?: boolean;
-    unitValueLabel?: string;
 }
 
 export const AppropriationSection: React.FC<AppropriationSectionProps> = ({
@@ -85,8 +84,7 @@ export const AppropriationSection: React.FC<AppropriationSectionProps> = ({
     isExpanded,
     onToggle,
     total,
-    loading,
-    unitValueLabel
+    loading
 }) => {
     return (
         <div className="flex flex-col bg-white dark:bg-slate-800/40 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700/50 overflow-hidden shadow-sm dark:shadow-none transition-all duration-300">
@@ -131,7 +129,7 @@ export const AppropriationSection: React.FC<AppropriationSectionProps> = ({
 
             <div className={`transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-[800px] opacity-100' : 'max-h-0 opacity-0'} overflow-hidden`}>
                 <div className="p-0 border-t border-slate-200 dark:border-slate-700/30 bg-white dark:bg-slate-900/40">
-                    <AppropriationTable items={items} unitValueLabel={unitValueLabel} />
+                    <AppropriationTable items={items} />
                 </div>
             </div>
         </div>

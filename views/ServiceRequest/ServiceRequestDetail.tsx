@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useVisitsTransportCost } from '../../hooks/useVisitsTransportCost';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { Order, User, OrderVisit, ServiceHistoryItem } from '../../types';
@@ -66,7 +65,7 @@ const ServiceRequestDetailContent: React.FC<ServiceRequestDetailProps> = ({
     const [isLoadingOrders, setIsLoadingOrders] = useState(false);
     const [visits, setVisits] = useState<OrderVisit[]>([]);
     // Cartão com o transporte pelo custo/Km; abrir a visita usa a original
-    const visitCards = useVisitsTransportCost(visits);
+    const visitCards = visits;
     const [isLoadingVisits, setIsLoadingVisits] = useState(false);
     const [history, setHistory] = useState<ServiceHistoryItem[]>([]);
     const [isLoadingHistory, setIsLoadingHistory] = useState(false);
