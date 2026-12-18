@@ -3513,6 +3513,24 @@ export const visitsService = {
         }
     },
 
+    /** Dados mínimos das visitas (máscara, OS, unidade, início) para o detalhamento do resumo consolidado. */
+    async getOrdersVisitsBriefByIds(ovIds: string[]): Promise<{ id: string; ovMask: string; orderMask: string; unitDescription: string; ovStartedAt: string | null }[]> {
+        if (!ovIds.length) return [];
+        try {
+            const rows = await selectInBatches(ovIds, batch =>
+                supabase.from('v_orders_visits').select('id, ov_mask, o_mask, o_unit_description, ov_started_at').in('id', batch), 'visits brief');
+            return rows.map((r: any) => ({
+                id: String(r.id),
+                ovMask: r.ov_mask || String(r.id),
+                orderMask: r.o_mask || '',
+                unitDescription: r.o_unit_description || '',
+                ovStartedAt: r.ov_started_at || null,
+            }));
+        } catch {
+            return [];
+        }
+    },
+
     async getOrdersVisitsMaterialsMerged(ovIds: string[]): Promise<any[]> {
         if (!ovIds.length) return [];
         try {

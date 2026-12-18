@@ -1,6 +1,7 @@
 /**
  * Resumo consolidado dos painéis: uma linha por código + descrição + valor
  * unitário + A/D, somando quantidade e total. O A/D tem quatro casas.
+ * Cada linha guarda em `details` os lançamentos que a compõem.
  */
 export const aggregateAppropriation = (items: any[], codeKey: string, descKey: string): any[] => {
     const map = new Map<string, any>();
@@ -12,6 +13,7 @@ export const aggregateAppropriation = (items: any[], codeKey: string, descKey: s
         if (existing) {
             existing.amount += Number(item.amount || 0);
             existing.value_total += Number(item.value_total || 0);
+            existing.details.push(item);
         } else {
             map.set(key, {
                 ...item,
@@ -21,6 +23,8 @@ export const aggregateAppropriation = (items: any[], codeKey: string, descKey: s
                 value_total: Number(item.value_total || 0),
                 value_unit: Number(item.value_unit || 0),
                 discount: Number(item.discount || 1),
+                // Linhas de origem (uma por lançamento na visita), para o detalhamento.
+                details: [item],
             });
         }
     });
