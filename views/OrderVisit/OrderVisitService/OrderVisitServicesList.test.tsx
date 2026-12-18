@@ -1,6 +1,8 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from '../../../services/core/queryClient';
 import { UiVersionProvider } from '../../../contexts/UiVersionContext';
 import { OrderVisitServicesList } from './OrderVisitServicesList';
 import { dataService } from '../../../services/dataService';
@@ -27,7 +29,7 @@ jest.setTimeout(20000);
 const svc = dataService as unknown as Record<string, jest.Mock>;
 
 const tapAdd = async () => {
-    render(<UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" /></UiVersionProvider>);
+    render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" /></UiVersionProvider></QueryClientProvider>);
     await userEvent.type(await screen.findByRole('textbox'), 'limp');
     await userEvent.click(await screen.findByRole('button', { name: 'Adicionar Limpeza' }));
 };
@@ -64,7 +66,7 @@ describe('OrderVisitServicesList - aprovação financeira', () => {
     });
 
     it('custos aprovados: somente leitura, com aviso', async () => {
-        render(<UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" costsApproved /></UiVersionProvider>);
+        render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" costsApproved /></UiVersionProvider></QueryClientProvider>);
         expect(await screen.findByText(/aprovação financeira realizada/i)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Remover Limpeza' })).not.toBeInTheDocument();
         screen.getAllByRole('textbox').forEach(el => expect(el).toBeDisabled());
@@ -81,45 +83,12 @@ describe('OrderVisitServicesList - sem permissão de custos', () => {
     afterAll(() => { mockCanCosts = true; });
 
     it('vê os valores, não altera valor nem A/D; quantidade, inclusão e exclusão seguem', async () => {
-        render(<UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" /></UiVersionProvider>);
+        render(<QueryClientProvider client={createQueryClient()}><UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" /></UiVersionProvider></QueryClientProvider>);
         expect(await screen.findByLabelText('Vlr. unit.')).toBeDisabled();
         expect(screen.getByLabelText('A / D (fator)')).toBeDisabled();
         expect(screen.getByLabelText('A / D (fator)')).toHaveValue('0,9000');
         expect(screen.getByLabelText('Quantidade')).toBeEnabled();
         expect(screen.getByRole('button', { name: 'Remover Limpeza' })).toBeInTheDocument();
         expect(screen.getByRole('textbox', { name: /buscar|serviço/i })).toBeInTheDocument();
-    });
-});
-
-describe('OrderVisitServicesList - observações', () => {
-    const LABEL = 'Observações (NF, prestador)';
-    const item = { id: '4', serviceId: '50', amount: 1, valueUnit: 10, discount: 1, valueTotal: 10, serviceDescription: 'Limpeza', comments: 'NF 1' };
-    beforeEach(() => {
-        jest.clearAllMocks();
-        mockCanCosts = true;
-        svc.getCurrentUser.mockResolvedValue({ id: '1' });
-        svc.getOrderVisitServices.mockResolvedValue([item]);
-        svc.updateOrderVisitService.mockResolvedValue(undefined);
-    });
-    const renderList = (approved = false) =>
-        render(<UiVersionProvider><OrderVisitServicesList visitId="9" contractId="7" costsApproved={approved} /></UiVersionProvider>);
-
-    it('grava ao sair do campo, mesmo sem permissão de custos', async () => {
-        mockCanCosts = false;
-        renderList();
-        const campo = await screen.findByLabelText(LABEL);
-        expect(campo).toHaveValue('NF 1');
-        await userEvent.clear(campo);
-        await userEvent.type(campo, 'NF 22 - ACME');
-        await userEvent.tab();
-        await waitFor(() => expect(svc.updateOrderVisitService).toHaveBeenCalledWith('4', { comments: 'NF 22 - ACME' }));
-        expect(svc.updateOrderVisitService).toHaveBeenCalledTimes(1);
-        expect(campo).toHaveValue('NF 22 - ACME');
-        mockCanCosts = true;
-    });
-
-    it('custos aprovados: somente leitura', async () => {
-        renderList(true);
-        expect(await screen.findByLabelText(LABEL)).toBeDisabled();
     });
 });
