@@ -1,10 +1,7 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
 
-import { NoticeWorkerPeriod, SystemNotice } from '../../types';
-import { dataService } from '../../services/dataService';
-import { parseBrazilDate } from '../../utils/formatters';
-import { noticeAppliesToUnitSystemParent } from '../../utils/appNoticeSystemScope';
+import { SystemNotice } from '../../types';
+import { useNoticeMoExtraShifts } from '../../hooks/useNoticeMoExtraShifts';
 
 interface NoticeMoExtraFooterProps {
   notice: SystemNotice;
@@ -12,106 +9,13 @@ interface NoticeMoExtraFooterProps {
   enabled: boolean;
 }
 
-interface UnitSummary {
-  unitId: number;
-  name: string;
-  amount: number;
-}
-
-interface CompanySummary {
-  companyId: number;
-  name: string;
-  logoUrl?: string;
-  total: number;
-  units: UnitSummary[];
-}
-
-interface ShiftSummary {
-  period: NoticeWorkerPeriod;
-  total: number;
-  companies: CompanySummary[];
-  isCurrent: boolean;
-}
-
-const isPeriodCurrent = (period: NoticeWorkerPeriod, now: number) => {
-  const start = parseBrazilDate(period.startDate).getTime();
-  if (Number.isNaN(start) || start > now) return false;
-  if (!period.endDate) return true;
-  return parseBrazilDate(period.endDate).getTime() > now;
-};
-
 /**
- * Rodapé do modal do aviso: escalas de MO Extra com o total por empresa.
+ * Rodapé do modal do aviso: escalas de MO Extra com empresas e unidades.
  * Respeita o escopo de sistemas do aviso (unidades fora dele não contam).
  * Sem lançamentos, não renderiza nada.
  */
 export const NoticeMoExtraFooter: React.FC<NoticeMoExtraFooterProps> = ({ notice, enabled }) => {
-  const { data, isLoading } = useQuery({
-    queryKey: ['app-notices-workers', 'footer', notice.id],
-    queryFn: async () => {
-      const [periods, workers] = await Promise.all([
-        dataService.getNoticeWorkerPeriods(notice.id),
-        dataService.getNoticeWorkers(notice.id, undefined, undefined),
-      ]);
-      return { periods, workers };
-    },
-    enabled: enabled && !!notice.id,
-  });
-
-  const shifts = React.useMemo<ShiftSummary[]>(() => {
-    if (!data) return [];
-    const now = Date.now();
-    // periodId → companyId → empresa (total + unidades)
-    const byPeriod = new Map<number, Map<number, CompanySummary>>();
-    data.workers.forEach((w) => {
-      const pid = Number(w.workersPeriodId);
-      const cid = Number(w.companyId);
-      const amount = Number(w.workersExtraAmount) || 0;
-      if (!pid || !cid || amount <= 0) return;
-      if (!noticeAppliesToUnitSystemParent(notice.systemParentIds, w.unitSystemParentId)) return;
-      if (!byPeriod.has(pid)) byPeriod.set(pid, new Map());
-      const byCompany = byPeriod.get(pid)!;
-      const entry: CompanySummary = byCompany.get(cid) || {
-        companyId: cid,
-        name: w.companyName || w.companyCode || `Empresa ${cid}`,
-        logoUrl: w.companyLogoUrl,
-        total: 0,
-        units: [],
-      };
-      entry.total += amount;
-      const uid = Number(w.unitId);
-      const unit = entry.units.find((u) => u.unitId === uid);
-      if (unit) unit.amount += amount;
-      else
-        entry.units.push({
-          unitId: uid,
-          name: w.unitDescription || w.unitDescriptionFull || w.unitCode || `Unidade ${uid}`,
-          amount,
-        });
-      byCompany.set(cid, entry);
-    });
-
-    return [...data.periods]
-      .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')))
-      .map((period) => {
-        const byCompany = byPeriod.get(Number(period.id));
-        const companies = byCompany
-          ? Array.from(byCompany.values())
-              .map((c) => ({
-                ...c,
-                units: [...c.units].sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name)),
-              }))
-              .sort((a, b) => b.total - a.total)
-          : [];
-        return {
-          period,
-          companies,
-          total: companies.reduce((sum, c) => sum + c.total, 0),
-          isCurrent: isPeriodCurrent(period, now),
-        };
-      })
-      .filter((shift) => shift.total > 0);
-  }, [data, notice.systemParentIds]);
+  const { shifts, isLoading } = useNoticeMoExtraShifts(notice, enabled);
 
   if (!enabled || isLoading || shifts.length === 0) return null;
 

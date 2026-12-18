@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Modal } from '../../ui/Modal';
+import { copyText } from '../../../utils/clipboard';
 
 interface Props {
     isOpen: boolean;
@@ -8,28 +9,6 @@ interface Props {
     /** Texto montado pela programação do dia. */
     message: string;
 }
-
-const copyText = async (text: string): Promise<boolean> => {
-    try {
-        await navigator.clipboard.writeText(text);
-        return true;
-    } catch {
-        // Fallback (WebView/HTTP sem Clipboard API).
-        try {
-            const area = document.createElement('textarea');
-            area.value = text;
-            area.style.position = 'fixed';
-            area.style.opacity = '0';
-            document.body.appendChild(area);
-            area.select();
-            const ok = document.execCommand('copy');
-            document.body.removeChild(area);
-            return ok;
-        } catch {
-            return false;
-        }
-    }
-};
 
 /** Mostra o texto da programação do dia (editável) para copiar e colar no grupo de WhatsApp. */
 export const ScheduleWhatsAppModal: React.FC<Props> = ({ isOpen, onClose, message }) => {
