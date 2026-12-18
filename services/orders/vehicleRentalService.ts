@@ -2,8 +2,6 @@
 // (dev/supabase/migrations/20261008_create_vehicle_rental_rateio.sql)
 import { supabase } from '../core/supabase';
 import { r2Service } from '../media/r2Service';
-import { vehicleRateService } from './vehicleRateService';
-import { applyVehicleCostPerKm, summarizeVisitTransport, vehicleCostPerKm, VisitTransportCost } from '../../utils/vehicleCostPerKm';
 import { vehicleCompetence } from '../../utils/vehicleCompetence';
 import { findIdByOfflineUuid, insertWithOfflineUuid } from '../core/offlineUuidInsert';
 
@@ -320,83 +318,6 @@ const loadAllocatedMonths = async (ovvIds: (string | number)[]): Promise<Record<
 };
 
 export const vehicleRentalService = {
-    /**
-     * Lançamentos de veículo das visitas com unitário/total pelo R$ Custo/Km da competência
-     * (Aluguel/Km + Despesas/Km + Fixo/Km, como em Custos Mensais).
-     */
-    async applyCompetenceCostPerKm(lines: any[]): Promise<any[]> {
-        const kmLines = lines.filter(l => l.cost_type === 'odometer' || l.cost_type === 'rate');
-        if (!kmLines.length) return lines;
-
-        // Competência = mês da visita; Km já apropriado, o mês da apropriação (regra de fc_vehicle_rental_*)
-        const allocatedMonths = await loadAllocatedMonths(kmLines.filter(l => l.cost_type === 'rate').map(l => l.id));
-        const visitsById: Record<string, any> = {};
-        const ovIds = Array.from(new Set(kmLines.map(l => l.ov_id)));
-        for (let i = 0; i < ovIds.length; i += 200) {
-            const { data, error } = await supabase
-                .from('orders_visits').select('id, ov_started_at, ov_created_at').in('id', ovIds.slice(i, i + 200));
-            if (error) throw error;
-            (data || []).forEach((v: any) => { visitsById[String(v.id)] = v; });
-        }
-        const monthByLine: Record<string, string> = Object.fromEntries(
-            kmLines.map(l => [String(l.id), vehicleCompetence(visitsById[String(l.ov_id)], null, allocatedMonths[String(l.id)])])
-        );
-
-        const costByVehicleMonth: Record<string, number> = {};
-        for (const month of Array.from(new Set(Object.values(monthByLine))).filter(Boolean)) {
-            const vehicleIds = new Set(
-                kmLines.filter(l => monthByLine[String(l.id)] === month).map(l => String(l.vehicle_id))
-            );
-            const rows = (await this.getSummary(`${month}-01`)).filter(r => vehicleIds.has(String(r.vehicleId)));
-            const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0))
-                .toISOString().slice(0, 10);
-            const rates = await vehicleRateService.getContractRatesForMonth(
-                rows.map(r => String(r.vehicleId)), `${month}-01`, monthEnd
-            );
-            const monthlyValues = await this.getContractMonthlyValues(
-                rows.map(r => String(r.vehicleId)), `${month}-01`
-            );
-            for (const row of rows) {
-                const vehicleId = String(row.vehicleId);
-                const cost = vehicleCostPerKm({
-                    rentalValue: monthlyValues[vehicleId] ?? 0,
-                    expensesValue: row.variableValue,
-                    totalKm: row.totalKm,
-                    fixedPerKm: rates[vehicleId] ?? 0
-                });
-                if (cost != null) costByVehicleMonth[`${vehicleId}|${month}`] = cost;
-            }
-        }
-        return applyVehicleCostPerKm(lines, monthByLine, costByVehicleMonth);
-    },
-
-    /**
-     * Transporte das visitas pelo R$ Custo/Km, para os PDFs/Excel. Em falha (ex.: offline)
-     * devolve vazio e o relatório sai com o valor gravado.
-     */
-    async getVisitsTransportCosts(ovIds: string[]): Promise<Record<string, VisitTransportCost>> {
-        try {
-            const ids = Array.from(new Set(ovIds.filter(Boolean)));
-            const lines: any[] = [];
-            const assetsByVisit: Record<string, number> = {};
-            for (let i = 0; i < ids.length; i += 100) {
-                const batch = ids.slice(i, i + 100);
-                const [vehicles, visits] = await Promise.all([
-                    supabase.from('v_orders_visits_vehicles').select('*').in('ov_id', batch),
-                    supabase.from('orders_visits').select('id, ov_assets_amount').in('id', batch)
-                ]);
-                if (vehicles.error) throw vehicles.error;
-                if (visits.error) throw visits.error;
-                lines.push(...(vehicles.data || []));
-                (visits.data || []).forEach((v: any) => { assetsByVisit[String(v.id)] = Number(v.ov_assets_amount || 0); });
-            }
-            return summarizeVisitTransport(lines, await this.applyCompetenceCostPerKm(lines), assetsByVisit);
-        } catch (error) {
-            console.error('Error loading visits transport costs:', error);
-            return {};
-        }
-    },
-
     // -------------------------------------------------------------------------
     // CONTRATOS (cfg_vehicles_rentals_contracts)
     // -------------------------------------------------------------------------

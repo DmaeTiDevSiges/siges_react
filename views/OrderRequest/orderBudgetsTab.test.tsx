@@ -11,7 +11,6 @@ jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ canView: (key: string) => mockAllowed.has(key), canCreate: () => false, canEdit: () => false, canDelete: () => false }),
 }));
 jest.mock('../../hooks/useOrderFollow', () => ({ useOrderFollow: () => ({ isOrderFollowed: () => false, toggleFollow: jest.fn() }) }));
-jest.mock('../../hooks/useVisitsTransportCost', () => ({ useVisitsTransportCost: () => [] }));
 jest.mock('../../components/orderBudgets/OrderBudgetsSection', () => ({
     OrderBudgetsSection: ({ order }: { order: { id: string } }) => <p>{`orçamentos da OS ${order.id}`}</p>,
 }));
