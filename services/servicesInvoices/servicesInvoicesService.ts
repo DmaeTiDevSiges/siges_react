@@ -111,6 +111,15 @@ export const servicesInvoicesService = {
         }));
     },
 
+    /**
+     * Número da NF de cada serviço da visita, para o relatório PDF. Vale para quem
+     * não pode ver NFs: a função do banco devolve só o número.
+     */
+    async getVisitServiceInvoiceNumbers(visitId: string): Promise<Record<string, string>> {
+        const rows: { ovs_id: number; number: string }[] = (await call('fn_visit_service_invoice_numbers', { p_ov_id: parseInt(visitId) })) || [];
+        return Object.fromEntries(rows.map(r => [String(r.ovs_id), r.number]));
+    },
+
     /** Associa a NF ao serviço; se já houver outra, troca. */
     async linkServiceInvoice(ovsId: string, invoiceId: string): Promise<void> {
         await call('fn_visit_service_invoice_link', { p_ovs_id: parseInt(ovsId), p_invoice_id: parseInt(invoiceId) });

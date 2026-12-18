@@ -3,6 +3,7 @@ import { attachOriginLines } from '../../utils/launchOrigins';
 import { pdf } from '@react-pdf/renderer';
 import { toast } from 'sonner';
 import { FileUtils } from '../../utils/FileUtils';
+import { withServiceInvoiceNumbers } from '../../utils/serviceInvoices';
 import { dataService } from '../../services/dataService';
 import { VisitReportDocument, VisitReportData } from './VisitReportDocument';
 import { urlsToBase64, getLogoBase64, addWhiteBackgroundToImage } from '../../utils/PdfImageUtils';
@@ -50,7 +51,7 @@ export const VisitReportPDFButton = ({
 
         try {
             // 1. Fetch all data in parallel
-            const [visit, team, vehicles, assets, services, allActivities, allMaterials, chat, approvals, transport] = await Promise.all([
+            const [visit, team, vehicles, assets, services, allActivities, allMaterials, chat, approvals, transport, invoiceNumbers] = await Promise.all([
                 dataService.getActiveOrderVisit(visitId),
                 dataService.getOrderVisitTeam(visitId),
                 dataService.getOrderVisitVehicles(visitId),
@@ -63,6 +64,8 @@ export const VisitReportPDFButton = ({
                 // Sem a leitura o quadro de aprovações sai sem cargos.
                 dataService.getOrderVisitApprovalJobs(visitId).catch(() => null),
                 dataService.getVisitsTransportCosts([visitId]),
+                // Sem a leitura (ex.: offline) o relatório sai sem o número da NF de serviço.
+                dataService.getVisitServiceInvoiceNumbers(visitId).catch(() => ({} as Record<string, string>)),
             ]);
 
             if (!visit) {
@@ -251,7 +254,7 @@ export const VisitReportPDFButton = ({
                 },
                 team: jobs.team,
                 vehicles: withTransportLines(vehicles || [], transport[visitId]),
-                services: (services || []).map(s => ({
+                services: withServiceInvoiceNumbers((services || []).map(s => ({
                     id: s.id,
                     serviceDescription: s.serviceDescription,
                     serviceCode: s.serviceCode,
@@ -261,7 +264,7 @@ export const VisitReportPDFButton = ({
                     discount: s.discount,
                     valueTotal: s.valueTotal,
                     comments: s.comments
-                })),
+                })), invoiceNumbers),
                 assets: (assetsWithDetails || []).map((a: any) => ({
                     id: a.id,
                     code: a.code,

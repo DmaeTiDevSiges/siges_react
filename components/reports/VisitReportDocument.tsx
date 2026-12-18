@@ -527,6 +527,8 @@ export interface VisitReportData {
         discount?: number;
         valueTotal?: number;
         comments?: string;
+        /** Número da NF de serviço associada (só o número). */
+        invoiceNumber?: string;
     }>;
     // Vehicles
     vehicles: Array<{
@@ -816,6 +818,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                 <View key={s.id} style={styles.tableRow}>
                                     <View style={{ width: '40%' }}>
                                         <Text style={styles.tdCell}>{fmt(s.serviceDescription)}</Text>
+                                        {s.invoiceNumber ? <Text style={styles.tdNote}>NF {s.invoiceNumber}</Text> : null}
                                         {s.comments ? <Text style={styles.tdNote}>{s.comments}</Text> : null}
                                     </View>
                                     <Text style={[styles.tdCellRight, { width: '15%' }]}>{s.amount?.toFixed(2)} {s.serviceUnit}</Text>

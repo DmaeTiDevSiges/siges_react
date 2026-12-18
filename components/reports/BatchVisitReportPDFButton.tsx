@@ -3,6 +3,7 @@ import { attachOriginLines } from '../../utils/launchOrigins';
 import { pdf } from '@react-pdf/renderer';
 import { toast } from 'sonner';
 import { FileUtils } from '../../utils/FileUtils';
+import { withServiceInvoiceNumbers } from '../../utils/serviceInvoices';
 import { dataService } from '../../services/dataService';
 import { BatchVisitReportDocument, VisitReportData } from './VisitReportDocument';
 import { urlsToBase64, getLogoBase64, addWhiteBackgroundToImage } from '../../utils/PdfImageUtils';
@@ -91,7 +92,7 @@ export const BatchVisitReportPDFButton = ({
                 toast.loading(`Processando visita ${i + 1}/${sortedVisits.length}: ${visitItem.ovMask || visitId}`, { id: toastId });
 
                 // Fetch data for this specific visit
-                const [visit, team, vehicles, assets, services, allActivities, allMaterials, chat, approvals] = await Promise.all([
+                const [visit, team, vehicles, assets, services, allActivities, allMaterials, chat, approvals, invoiceNumbers] = await Promise.all([
                     dataService.getActiveOrderVisit(visitId),
                     dataService.getOrderVisitTeam(visitId),
                     dataService.getOrderVisitVehicles(visitId),
@@ -102,6 +103,8 @@ export const BatchVisitReportPDFButton = ({
                     dataService.getVisitChatMessages(visitId).catch(() => []),
                     // Sem a leitura o quadro de aprovações sai sem cargos.
                     dataService.getOrderVisitApprovalJobs(visitId).catch(() => null),
+                    // Sem a leitura (ex.: offline) o relatório sai sem o número da NF de serviço.
+                    dataService.getVisitServiceInvoiceNumbers(visitId).catch(() => ({} as Record<string, string>)),
                 ]);
 
                 if (!visit) continue;
@@ -227,7 +230,7 @@ export const BatchVisitReportPDFButton = ({
                     },
                     team: jobs.team,
                     vehicles: withTransportLines(vehicles || [], transport[String(visitId)]),
-                    services: services || [],
+                    services: withServiceInvoiceNumbers(services || [], invoiceNumbers),
                 assets: assetsWithDetails.map(a => ({
                     ...a,
                     maintenancePlanName: a.maintenancePlanId ? planMetaMap[a.maintenancePlanId]?.description : undefined,

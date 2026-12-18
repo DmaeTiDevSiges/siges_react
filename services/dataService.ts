@@ -1714,6 +1714,7 @@ export const dataService = {
     cancelServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.cancelServiceInvoice>): ReturnType<typeof servicesInvoicesService.cancelServiceInvoice> => servicesInvoicesService.cancelServiceInvoice(...args),
     getServiceInvoiceUses: (...args: Parameters<typeof servicesInvoicesService.getServiceInvoiceUses>): ReturnType<typeof servicesInvoicesService.getServiceInvoiceUses> => servicesInvoicesService.getServiceInvoiceUses(...args),
     getVisitServiceInvoiceLinks: (...args: Parameters<typeof servicesInvoicesService.getVisitServiceInvoiceLinks>): ReturnType<typeof servicesInvoicesService.getVisitServiceInvoiceLinks> => servicesInvoicesService.getVisitServiceInvoiceLinks(...args),
+    getVisitServiceInvoiceNumbers: (...args: Parameters<typeof servicesInvoicesService.getVisitServiceInvoiceNumbers>): ReturnType<typeof servicesInvoicesService.getVisitServiceInvoiceNumbers> => servicesInvoicesService.getVisitServiceInvoiceNumbers(...args),
     linkServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.linkServiceInvoice>): ReturnType<typeof servicesInvoicesService.linkServiceInvoice> => servicesInvoicesService.linkServiceInvoice(...args),
     unlinkServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.unlinkServiceInvoice>): ReturnType<typeof servicesInvoicesService.unlinkServiceInvoice> => servicesInvoicesService.unlinkServiceInvoice(...args),
 

@@ -75,3 +75,11 @@ describe('servicesInvoicesService', () => {
         ]);
     });
 });
+
+describe('número da NF para o relatório', () => {
+    it('devolve serviço → número', async () => {
+        mockRpc.mockResolvedValue({ data: [{ ovs_id: 4, number: '154' }], error: null });
+        await expect(svc.getVisitServiceInvoiceNumbers('9')).resolves.toEqual({ '4': '154' });
+        expect(mockRpc).toHaveBeenCalledWith('fn_visit_service_invoice_numbers', { p_ov_id: 9 });
+    });
+});
