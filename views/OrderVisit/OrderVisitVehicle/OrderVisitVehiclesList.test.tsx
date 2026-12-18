@@ -99,8 +99,16 @@ describe('OrderVisitVehiclesList - quilometragem', () => {
         digitar(inicio, '900');
 
         await waitFor(() => expect(inicio.value).toBe('1000'));
-        expect(toast.error).toHaveBeenCalledWith('Faixa ocupada: 880–950 (visita V-1). Para mover o lançamento para outro trecho, apague o Fim antes.');
+        expect(toast.error).toHaveBeenCalledWith('A faixa 900–1.020 cruza a faixa 880–950 já lançada para este veículo em outra visita (V-1). Para mover o lançamento para outro trecho, apague o Fim antes.');
         expect(svc.updateVehicleKm).not.toHaveBeenCalled();
+    });
+
+    it('Km digitado com ponto de milhar é lido como inteiro', async () => {
+        const { fim } = await renderList();
+        digitar(fim, '1.030');
+
+        await waitFor(() => expect(svc.updateVehicleKm).toHaveBeenCalledWith('10', undefined, 1030));
+        expect(svc.findVehicleKmConflict).toHaveBeenCalledWith('5', '10', 1000, 1030);
     });
 
     it('falha na consulta de faixa não impede gravar', async () => {

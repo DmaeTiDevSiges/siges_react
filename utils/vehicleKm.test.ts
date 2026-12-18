@@ -1,4 +1,4 @@
-import { isKmJump, needsKmConfirmation } from './vehicleKm';
+import { isKmJump, needsKmConfirmation, parseKmInput } from './vehicleKm';
 
 describe('needsKmConfirmation', () => {
     it('pede confirmação só acima de 50 km', () => {
@@ -19,5 +19,19 @@ describe('isKmJump', () => {
         expect(isKmJump(1490, 990)).toBe(false);
         expect(isKmJump(5000, null)).toBe(false);
         expect(isKmJump(undefined, 990)).toBe(false);
+    });
+});
+
+describe('parseKmInput', () => {
+    it.each([
+        ['119.681', 119681],
+        ['1.234.567', 1234567],
+        ['119681', 119681],
+        ['1020.5', 1020.5],
+        ['12.34', 12.34],
+        ['', null],
+        ['  ', null],
+    ])('%s -> %s', (input, expected) => {
+        expect(parseKmInput(input)).toBe(expected);
     });
 });
