@@ -12,6 +12,9 @@
 -- Reverter: 20261256_services_invoices_DOWN.sql
 -- ==============================================================================
 BEGIN;
+-- Os gatilhos novos travam orders, orders_visits e orders_visits_services: com uma
+-- transação longa aberta, desiste em vez de enfileirar as gravações do app.
+SET LOCAL lock_timeout = '5s';
 
 -- ── 1) Tabelas ──────────────────────────────────────────────────────────────
 ALTER TABLE public.materials_suppliers
@@ -269,16 +272,17 @@ BEGIN
 END $$;
 
 -- ── 5) Associação ao serviço da visita ──────────────────────────────────────
--- Trava o serviço e a visita e devolve a prestadora da OS. Ordem das travas, aqui
--- e no gatilho de saldo: serviço, visita, NF.
+-- Trava a visita, o serviço e devolve a prestadora da OS. Visita antes do serviço,
+-- como a aprovação de custos (atualiza a visita e depois os serviços); a NF por último.
 CREATE OR REPLACE FUNCTION public.fc_visit_service_open(p_ovs_id bigint)
 RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE v_ov bigint; v_open boolean; v_company bigint;
 BEGIN
-    SELECT ov_id INTO v_ov FROM public.orders_visits_services
-     WHERE id = p_ovs_id AND NOT COALESCE(is_deleted, false) FOR UPDATE;
-    IF NOT FOUND THEN RAISE EXCEPTION 'Serviço da visita não encontrado.'; END IF;
+    SELECT ov_id INTO v_ov FROM public.orders_visits_services WHERE id = p_ovs_id;
     PERFORM 1 FROM public.orders_visits WHERE id = v_ov FOR SHARE;
+    PERFORM 1 FROM public.orders_visits_services
+     WHERE id = p_ovs_id AND ov_id = v_ov AND NOT COALESCE(is_deleted, false) FOR UPDATE;
+    IF v_ov IS NULL OR NOT FOUND THEN RAISE EXCEPTION 'Serviço da visita não encontrado.'; END IF;
     SELECT NOT COALESCE(v.ov_is_filed, false) AND COALESCE(v.ov_costs_status, '') <> 'approved'
            AND NOT COALESCE(v.is_canceled, false) AND NOT COALESCE(v.is_deleted, false)
            AND COALESCE(o.status_id, 0) <> 7,

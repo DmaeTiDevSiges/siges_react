@@ -65,7 +65,8 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     const linksQuery = useQuery({
         queryKey: ['visitServiceInvoiceLinks', visitId],
         queryFn: () => dataService.getVisitServiceInvoiceLinks(visitId),
-        enabled: canSeeInvoices && isOnline,
+        // Visita iniciada sem internet tem id provisório até sincronizar.
+        enabled: canSeeInvoices && isOnline && /^\d+$/.test(visitId),
     });
     const linkByService = new Map((linksQuery.data || []).map(l => [l.ovsId, l]));
     /** Abatido e saldo mudam com o serviço. */
@@ -417,6 +418,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                                             providerCompanyId={providerCompanyId}
                                             canLink={isEditable && canEditCosts && !linksQuery.isError}
                                             isOnline={isOnline}
+                                            loaded={linksQuery.isSuccess}
                                             busy={editor.saveState === 'saving'}
                                             onChanged={refreshInvoices}
                                         />

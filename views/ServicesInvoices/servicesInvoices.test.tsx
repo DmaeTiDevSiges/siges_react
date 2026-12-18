@@ -14,7 +14,7 @@ import type { ServiceInvoice } from '../../types';
 jest.mock('../../services/dataService', () => ({
     dataService: {
         getServiceInvoices: jest.fn(), getServiceInvoiceUses: jest.fn(), saveServiceInvoice: jest.fn(), finalizeServiceInvoice: jest.fn(),
-        cancelServiceInvoice: jest.fn(), getSuppliers: jest.fn(), saveSupplier: jest.fn(), getMyPurchaseFlow: jest.fn(),
+        cancelServiceInvoice: jest.fn(), uploadServiceInvoiceFile: jest.fn(), getSuppliers: jest.fn(), saveSupplier: jest.fn(), getMyPurchaseFlow: jest.fn(),
     },
 }));
 let mockAllowed = true;
@@ -50,6 +50,7 @@ beforeEach(() => {
         { id: '3', name: 'Elétrica Leste', supplierType: 'both', isAvailable: true },
     ]);
     svc.saveServiceInvoice.mockResolvedValue('41');
+    svc.uploadServiceInvoiceFile.mockResolvedValue('materials/invoices/7/services/1_nf.pdf');
     svc.finalizeServiceInvoice.mockResolvedValue(undefined);
     svc.cancelServiceInvoice.mockResolvedValue(undefined);
 });
@@ -176,6 +177,9 @@ describe('formulário', () => {
             await waitFor(() => expect(svc.saveServiceInvoice).toHaveBeenLastCalledWith(id, expect.objectContaining({ number: '9', amount: 100 })));
         }
         expect(svc.finalizeServiceInvoice).toHaveBeenCalledTimes(2);
+        // O PDF sobe uma vez só: a nova tentativa usa o caminho já gravado.
+        expect(svc.uploadServiceInvoiceFile).toHaveBeenCalledTimes(1);
+        expect(svc.saveServiceInvoice).toHaveBeenLastCalledWith('41', expect.objectContaining({ filePath: 'materials/invoices/7/services/1_nf.pdf', fileName: 'nf.pdf', file: undefined }));
         await waitFor(() => expect(toast.success).toHaveBeenCalledWith('NF finalizada.'));
     });
 });

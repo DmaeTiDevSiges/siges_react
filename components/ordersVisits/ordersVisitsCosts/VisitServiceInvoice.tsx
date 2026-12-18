@@ -20,6 +20,8 @@ interface Props {
     /** Pode incluir, trocar e remover (permissão e visita aberta). */
     canLink: boolean;
     isOnline: boolean;
+    /** NFs da visita já lidas: antes disso não se sabe se o serviço tem NF. */
+    loaded: boolean;
     /** Edição do serviço ainda não gravada: o banco calcularia sobre o valor antigo. */
     busy?: boolean;
     onChanged(): void;
@@ -28,16 +30,16 @@ interface Props {
 /** Serviço incluído sem internet ainda tem id provisório. */
 const isSynced = (id: string) => /^\d+$/.test(id);
 
-export const VisitServiceInvoice: React.FC<Props> = ({ service, link, providerCompanyId, canLink, isOnline, busy, onChanged }) => {
+export const VisitServiceInvoice: React.FC<Props> = ({ service, link, providerCompanyId, canLink, isOnline, loaded, busy, onChanged }) => {
     const queryClient = useQueryClient();
     const [choosing, setChoosing] = useState(false);
     const [removing, setRemoving] = useState(false);
     const [working, setWorking] = useState(false);
     const amount = serviceInvoiceAmount(service.amount, service.valueUnit);
     const editable = canLink && isOnline && isSynced(service.id);
-    const showPicker = editable && (!link || choosing);
+    const showPicker = editable && loaded && (!link || choosing);
 
-    const { data: invoices = [] } = useQuery({
+    const { data: invoices = [], isSuccess: invoicesLoaded } = useQuery({
         queryKey: ['servicesInvoices'],
         queryFn: () => dataService.getServiceInvoices(),
         enabled: showPicker,
@@ -112,8 +114,9 @@ export const VisitServiceInvoice: React.FC<Props> = ({ service, link, providerCo
                             + (availableBalance(i, link?.invoiceId, amount) < amount ? ' · saldo insuficiente' : ''),
                     }))} />
             )}
-            {canLink && !isOnline && <p className="text-xs font-bold text-slate-500">Associar NF exige conexão.</p>}
-            {!link && !showPicker && !(canLink && !isOnline) && <p className="text-xs text-slate-400">Sem NF associada.</p>}
+            {showPicker && invoicesLoaded && options.length === 0 && <p className="mt-1 text-xs text-slate-500">Nenhuma NF finalizada da prestadora desta OS.</p>}
+            {!isOnline && <p className="text-xs font-bold text-slate-500">{canLink ? 'Associar NF exige conexão.' : 'NF de serviço disponível só com conexão.'}</p>}
+            {isOnline && loaded && !link && !showPicker && <p className="text-xs text-slate-400">Sem NF associada.</p>}
             {choosing && <button type="button" onClick={() => setChoosing(false)} className="mt-1 text-xs font-bold text-slate-500">Cancelar troca</button>}
             <ConfirmDeleteModal isOpen={removing} onClose={() => { if (!working) setRemoving(false); }} onConfirm={remove} isLoading={working}
                 title="Remover NF do serviço" confirmText="Remover" cancelText="Voltar"

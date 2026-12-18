@@ -69,6 +69,27 @@ describe('SupplierFormModal — tipo', () => {
     });
 });
 
+describe('SupplierFormModal — tipos permitidos', () => {
+    const radios = () => screen.getAllByRole('radio').map(r => (r.closest('label') as HTMLElement).textContent);
+    it('só NF de material: só Fornecedor', () => {
+        mockKeys = ['materials_invoices'];
+        wrap(<SupplierFormModal supplier={{}} defaultType="service" onClose={jest.fn()} onSaved={jest.fn()} />);
+        expect(radios()).toEqual(['Fornecedor']);
+        expect(screen.getByRole('radio', { name: 'Fornecedor' })).toBeChecked();
+    });
+    it('só NF de serviço: só Prest. serviço', () => {
+        mockKeys = ['services_invoices'];
+        wrap(<SupplierFormModal supplier={{}} defaultType="supplier" onClose={jest.fn()} onSaved={jest.fn()} />);
+        expect(radios()).toEqual(['Prest. serviço']);
+    });
+    it('cadastro existente de outro tipo continua mostrando o tipo dele', () => {
+        mockKeys = ['services_invoices'];
+        wrap(<SupplierFormModal supplier={{ id: '3', supplierType: 'both' }} onClose={jest.fn()} onSaved={jest.fn()} />);
+        expect(radios()).toEqual(['Prest. serviço', 'Ambos']);
+        expect(screen.getByRole('radio', { name: 'Ambos' })).toBeChecked();
+    });
+});
+
 describe('SuppliersList — tipo', () => {
     it('mostra o tipo e filtra: prestador inclui ambos', async () => {
         wrap(<SuppliersList embedded />);

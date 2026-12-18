@@ -148,6 +148,35 @@ describe('NF de serviço no serviço da visita', () => {
         expect(svc.getVisitServiceInvoiceLinks).not.toHaveBeenCalled();
     });
 
+    it('visita iniciada sem internet (id provisório): não consulta e não mostra erro', async () => {
+        renderList({ visitId: 'tmp:abc' });
+        await card();
+        expect(svc.getVisitServiceInvoiceLinks).not.toHaveBeenCalled();
+        expect(screen.queryByText('Não foi possível carregar as NFs de serviço.')).not.toBeInTheDocument();
+    });
+
+    it('sem internet e sem permissão de associar: não afirma que não há NF', async () => {
+        mockKeys = ['services_invoices'];
+        renderList({ isOnline: false });
+        await card();
+        expect(screen.queryByText('Sem NF associada.')).not.toBeInTheDocument();
+        expect(screen.getByText('NF de serviço disponível só com conexão.')).toBeInTheDocument();
+    });
+
+    it('enquanto as NFs da visita carregam, não oferece escolher', async () => {
+        svc.getVisitServiceInvoiceLinks.mockReturnValue(new Promise(() => undefined));
+        renderList();
+        await card();
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(screen.queryByRole('combobox', { name: /NF de serviço/i })).not.toBeInTheDocument();
+    });
+
+    it('prestadora sem NF finalizada: explica a lista vazia', async () => {
+        svc.getServiceInvoices.mockResolvedValue([nf({ providerCompanyId: '8' })]);
+        renderList();
+        expect(await screen.findByText('Nenhuma NF finalizada da prestadora desta OS.')).toBeInTheDocument();
+    });
+
     it('serviço ainda não sincronizado: sem associar', async () => {
         svc.getOrderVisitServices.mockResolvedValue([service({ id: 'tmp:abc' })]);
         renderList();

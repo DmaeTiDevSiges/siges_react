@@ -35,6 +35,8 @@ export const ServiceInvoiceForm: React.FC<Props> = ({ initial, onSaved, onCancel
     const [description, setDescription] = useState(initial?.description || '');
     const [amount, setAmount] = useState(initial?.amount || 0);
     const [file, setFile] = useState<File | undefined>();
+    /** PDF já enviado: a nova tentativa não sobe de novo. */
+    const [uploaded, setUploaded] = useState<{ path: string; name: string } | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
     const [newSupplier, setNewSupplier] = useState<string | null>(null);
     const [confirming, setConfirming] = useState(false);
@@ -55,11 +57,11 @@ export const ServiceInvoiceForm: React.FC<Props> = ({ initial, onSaved, onCancel
             toast.error('Informe prestador, número, data de emissão, descrição e valor.');
             return null;
         }
-        return { supplierId, number, issuedAt, description, amount, file, filePath: initial?.filePath, fileName: initial?.fileName };
+        return { supplierId, number, issuedAt, description, amount, file: undefined, filePath: uploaded?.path ?? initial?.filePath, fileName: uploaded?.name ?? initial?.fileName };
     };
 
     const hasPdf = () => {
-        const name = file ? file.name : initial?.filePath;
+        const name = file ? file.name : uploaded?.path ?? initial?.filePath;
         if (name?.toLowerCase().endsWith('.pdf')) return true;
         toast.error('Anexe o PDF da NF para finalizar.');
         return false;
@@ -71,6 +73,13 @@ export const ServiceInvoiceForm: React.FC<Props> = ({ initial, onSaved, onCancel
         if (!input) return;
         try {
             setSaving(true);
+            if (file) {
+                const path = await dataService.uploadServiceInvoiceFile(file);
+                setUploaded({ path, name: file.name });
+                setFile(undefined);
+                input.filePath = path;
+                input.fileName = file.name;
+            }
             const id = await dataService.saveServiceInvoice(savedId, input);
             // Se a finalização falhar, a nova tentativa grava o mesmo rascunho.
             setSavedId(id);
@@ -85,7 +94,7 @@ export const ServiceInvoiceForm: React.FC<Props> = ({ initial, onSaved, onCancel
         }
     };
 
-    const pdfName = file ? file.name : initial?.filePath ? (initial.fileName || 'nota.pdf') : '';
+    const pdfName = file ? file.name : uploaded ? uploaded.name : initial?.filePath ? (initial.fileName || 'nota.pdf') : '';
 
     return (
         <div className="space-y-4 p-4">

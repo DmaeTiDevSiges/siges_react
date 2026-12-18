@@ -4,6 +4,7 @@ import { dataService } from '../../../../services/dataService';
 import { Modal } from '../../../../components/ui/Modal';
 import { Input } from '../../../../components/ui/Input';
 import { AlertModal } from '../../../../components/ui/AlertModal';
+import { usePermissions } from '../../../../contexts/PermissionsContext';
 import type { Supplier, SupplierType } from '../../../../types';
 import { SUPPLIER_TYPE_LABEL, SupplierTypeConflictError } from '../../../../utils/suppliers';
 import { isValidCpfCnpj, maskCpfCnpj, maskPhone } from '../../../../utils/masks';
@@ -18,8 +19,14 @@ interface Props {
 }
 
 export const SupplierFormModal: React.FC<Props> = ({ supplier, defaultType = 'supplier', onClose, onSaved }) => {
+    // Só os tipos que o usuário pode gravar (mesma regra do banco), mais o atual do cadastro.
+    const { canCreate, canEdit } = usePermissions();
+    const can = (key: string) => canCreate(key) || canEdit(key);
+    const allowed = (Object.keys(SUPPLIER_TYPE_LABEL) as SupplierType[]).filter(type => type === supplier.supplierType
+        || (type !== 'service' && type !== 'both' ? can('materials_invoices') : type === 'service' ? can('services_invoices') : can('materials_invoices') && can('services_invoices')));
+    const initialType = allowed.includes(defaultType) ? defaultType : allowed[0];
     const [form, setForm] = useState<Partial<Supplier>>({
-        isAvailable: true, supplierType: defaultType, ...supplier,
+        isAvailable: true, supplierType: initialType, ...supplier,
         document: maskCpfCnpj(supplier.document || ''), phone: maskPhone(supplier.phone || ''),
     });
     const [errors, setErrors] = useState<{ document?: string; phone?: string }>({});
@@ -78,7 +85,7 @@ export const SupplierFormModal: React.FC<Props> = ({ supplier, defaultType = 'su
                 <fieldset>
                     <legend className="text-xs font-bold uppercase text-slate-500">Tipo *</legend>
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-2">
-                        {(Object.keys(SUPPLIER_TYPE_LABEL) as SupplierType[]).map(type => (
+                        {allowed.map(type => (
                             <label key={type} className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
                                 <input type="radio" name="supplier-type" checked={form.supplierType === type} onChange={() => setForm({ ...form, supplierType: type })} />
                                 {SUPPLIER_TYPE_LABEL[type]}

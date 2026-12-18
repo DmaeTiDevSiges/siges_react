@@ -1709,6 +1709,7 @@ export const dataService = {
 
     // NFs de serviço
     getServiceInvoices: (...args: Parameters<typeof servicesInvoicesService.getServiceInvoices>): ReturnType<typeof servicesInvoicesService.getServiceInvoices> => servicesInvoicesService.getServiceInvoices(...args),
+    uploadServiceInvoiceFile: (...args: Parameters<typeof servicesInvoicesService.uploadServiceInvoiceFile>): ReturnType<typeof servicesInvoicesService.uploadServiceInvoiceFile> => servicesInvoicesService.uploadServiceInvoiceFile(...args),
     saveServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.saveServiceInvoice>): ReturnType<typeof servicesInvoicesService.saveServiceInvoice> => servicesInvoicesService.saveServiceInvoice(...args),
     finalizeServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.finalizeServiceInvoice>): ReturnType<typeof servicesInvoicesService.finalizeServiceInvoice> => servicesInvoicesService.finalizeServiceInvoice(...args),
     cancelServiceInvoice: (...args: Parameters<typeof servicesInvoicesService.cancelServiceInvoice>): ReturnType<typeof servicesInvoicesService.cancelServiceInvoice> => servicesInvoicesService.cancelServiceInvoice(...args),

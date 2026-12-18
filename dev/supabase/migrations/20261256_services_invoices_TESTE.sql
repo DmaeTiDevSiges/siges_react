@@ -164,6 +164,7 @@ BEGIN
     PERFORM public.fn_visit_service_invoice_link(v_s2, v_nf);
     UPDATE public.orders_visits_services SET is_deleted = true WHERE id = v_s2;
     PERFORM pg_temp.confere(pg_temp.saldo(v_nf) = 4620.08, 'exclusão lógica não devolveu');
+    PERFORM pg_temp.recusa(format('SELECT public.fn_visit_service_invoice_link(%s, %s)', v_s2, v_nf), 'Serviço da visita não encontrado');
     DELETE FROM public.orders_visits_services WHERE id = v_s1;
     PERFORM pg_temp.confere(pg_temp.saldo(v_nf) = 5000, 'exclusão física não devolveu');
     INSERT INTO public.orders_visits_services (ov_id, service_id, amount, value_unit, discount, is_deleted)

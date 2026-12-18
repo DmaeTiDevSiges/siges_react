@@ -47,6 +47,11 @@ export const servicesInvoicesService = {
         });
     },
 
+    /** Envia o PDF e devolve o caminho (a tela guarda para não reenviar). */
+    async uploadServiceInvoiceFile(file: File): Promise<string> {
+        return uploadInvoiceFile(file, 'services');
+    },
+
     /** Cria (id null) ou altera um rascunho. */
     async saveServiceInvoice(id: string | null, input: ServiceInvoiceInput): Promise<string> {
         const filePath = input.file ? await uploadInvoiceFile(input.file, 'services') : input.filePath || null;
