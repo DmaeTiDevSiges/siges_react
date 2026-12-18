@@ -4,6 +4,8 @@ import { formatDateInBrazil } from '../../utils/formatters';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { useAppNoticesAdmin } from '../../hooks/useAppNotices';
 import { AppNoticeForm } from '../../components/appNotices/AppNoticeForm';
+import { NoticeWhatsAppModal } from '../../components/appNotices/NoticeWhatsAppModal';
+import { FaWhatsapp } from 'react-icons/fa';
 import { isNoticeExpired, isNoticeWithinVigencia } from '../../utils/appNoticeWindow';
 import {
     SystemNotice,
@@ -48,6 +50,8 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
     const [flash, setFlash] = useState<{ id: number; active: boolean } | null>(null);
     // Notice id whose MO Extra breakdown is expanded inline in the card
     const [expandedMoExtraNoticeId, setExpandedMoExtraNoticeId] = useState<number | null>(null);
+    // Aviso aberto na prévia de mensagem do WhatsApp
+    const [whatsAppNotice, setWhatsAppNotice] = useState<SystemNotice | null>(null);
 
     useEffect(() => {
         loadCategoriesAndSeverities();
@@ -465,6 +469,14 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
 
                                             {/* Actions */}
                                             <div className="flex items-center gap-1 shrink-0">
+                                                <button
+                                                    onClick={() => setWhatsAppNotice(notice)}
+                                                    className="p-2 text-[#25D366] hover:bg-[#25D366]/10 rounded-lg transition-colors"
+                                                    title="Mensagem para o WhatsApp"
+                                                    aria-label="Mensagem para o WhatsApp"
+                                                >
+                                                    <FaWhatsapp className="text-[20px]" />
+                                                </button>
                                                 {canEdit('app_notices') && (
                                                     <button
                                                         onClick={() => handleToggleActive(notice)}
@@ -574,6 +586,14 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                 notice={editingNotice}
                 duplicate={isDuplicating}
             />
+
+            {whatsAppNotice && (
+                <NoticeWhatsAppModal
+                    notice={whatsAppNotice}
+                    isOpen={!!whatsAppNotice}
+                    onClose={() => setWhatsAppNotice(null)}
+                />
+            )}
 
             {/* Delete Confirmation Modal */}
             {deletingId !== null && (

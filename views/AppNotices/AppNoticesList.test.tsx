@@ -192,3 +192,25 @@ describe('AppNoticesList: visualizações', () => {
         expect(screen.getByAltText('Empreiteira X')).toHaveAttribute('src', 'https://img/x.png');
     });
 });
+
+describe('AppNoticesList: mensagem para o WhatsApp', () => {
+    it('o botão do WhatsApp abre a prévia com o aviso e a MO Extra, e copia o texto', async () => {
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        Object.assign(navigator, { clipboard: { writeText } });
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <AppNoticesList />
+            </QueryClientProvider>
+        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Mensagem para o WhatsApp' }));
+
+        const preview = await screen.findByTestId('notice-whatsapp-preview');
+        await waitFor(() => expect(preview).toHaveTextContent('Empreiteira X: 3 MO Extra'));
+        expect(preview).toHaveTextContent('Aviso 1');
+        expect(preview).toHaveTextContent('• Bomba Centro: 3');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Copiar mensagem' }));
+        await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+        expect(writeText.mock.calls[0][0]).toContain('*Empreiteira X*: 3 MO Extra');
+    });
+});
