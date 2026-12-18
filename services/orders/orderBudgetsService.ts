@@ -1,0 +1,166 @@
+import type { OrderBudget, OrderBudgetFields, OrderBudgetValues } from '../../types';
+import { titleFromFileName } from '../../utils/unitDocuments';
+import { supabase } from '../core/supabase';
+import { r2Service } from '../media/r2Service';
+
+/**
+ * Orçamentos da OS. O app só grava rascunho; empresa, situação e valores finais
+ * são definidos no banco (gatilhos e funções fn_order_budget_*).
+ * Spec: docs/superpowers/specs/2026-12-17-orcamentos-os-design.md
+ */
+
+const BUDGETS = 'orders_budgets';
+const DOCUMENTS = 'orders_budgets_documents';
+
+/** O que o envio de anexo precisa saber do orçamento. */
+export type OrderBudgetRef = Pick<OrderBudget, 'id' | 'orderId' | 'companyId'>;
+
+const SELECT = `*, cfg_companies(description), ${DOCUMENTS}(*), `
+    + `submitted:users!${BUDGETS}_submitted_user_id_fkey(name_short), `
+    + `decided:users!${BUDGETS}_decided_user_id_fkey(name_short)`;
+
+const columns = (fields: OrderBudgetFields) => ({
+    description: fields.description.trim(),
+    number: fields.number.trim() || null,
+    budget_date: fields.budgetDate,
+    expires_at: fields.expiresAt || null,
+    notes: fields.notes.trim() || null,
+    initial_services: fields.initial.services,
+    initial_materials: fields.initial.materials,
+    initial_vehicles: fields.initial.vehicles,
+});
+
+const toBudget = (row: any): OrderBudget => ({
+    id: String(row.id),
+    orderId: String(row.order_id),
+    companyId: String(row.company_id),
+    companyDescription: row.cfg_companies?.description ?? '',
+    description: row.description,
+    number: row.number ?? '',
+    budgetDate: row.budget_date,
+    expiresAt: row.expires_at,
+    notes: row.notes ?? '',
+    status: row.status,
+    initial: {
+        services: Number(row.initial_services),
+        materials: Number(row.initial_materials),
+        vehicles: Number(row.initial_vehicles),
+    },
+    final: row.status === 'approved' ? {
+        services: Number(row.final_services),
+        materials: Number(row.final_materials),
+        vehicles: Number(row.final_vehicles),
+    } : null,
+    decisionComments: row.decision_comments ?? '',
+    submittedAt: row.submitted_at ?? undefined,
+    submittedBy: row.submitted?.name_short ?? undefined,
+    decidedAt: row.decided_at ?? undefined,
+    decidedBy: row.decided?.name_short ?? undefined,
+    documents: (row[DOCUMENTS] ?? []).filter((doc: any) => !doc.is_deleted).map((doc: any) => ({
+        id: String(doc.id),
+        title: doc.title,
+        filePath: doc.file_path,
+        fileName: doc.file_name,
+        originalFileName: doc.original_file_name,
+        fileSizeBytes: Number(doc.file_size_bytes),
+    })),
+});
+
+/** UPDATE barrado pela RLS volta sem erro e sem linhas: precisa virar erro. */
+const updateRow = async (table: string, id: string, values: Record<string, unknown>): Promise<void> => {
+    const { data, error } = await supabase.from(table).update(values).eq('id', id).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('Nada foi alterado: o orçamento já foi enviado ou você não tem permissão.');
+};
+
+const callFunction = async (name: string, args: Record<string, unknown>): Promise<void> => {
+    const { error } = await supabase.rpc(name, args);
+    if (error) throw error;
+};
+
+export const orderBudgetsService = {
+    async getOrderBudgets(orderId: string): Promise<OrderBudget[]> {
+        const { data, error } = await supabase.from(BUDGETS).select(SELECT)
+            .eq('order_id', orderId)
+            .eq('is_deleted', false)
+            .order('id', { ascending: false });
+        if (error) throw error;
+        return (data ?? []).map(toBudget);
+    },
+
+    /**
+     * Empresa que o banco gravará no orçamento. Não usar currentUser.companyId:
+     * ele só considera a equipe, e o usuário pode ter empresa sem ter equipe.
+     */
+    async getOrderBudgetCompany(): Promise<{ id: string; name: string } | null> {
+        const { data, error } = await supabase.rpc('fc_order_budget_user');
+        if (error) throw error;
+        const companyId = data?.[0]?.company_id;
+        if (!companyId) return null;
+        const { data: company, error: companyError } = await supabase.from('cfg_companies')
+            .select('description').eq('id', companyId).single();
+        if (companyError) throw companyError;
+        return { id: String(companyId), name: company.description ?? '' };
+    },
+
+    async createOrderBudget(orderId: string, fields: OrderBudgetFields): Promise<OrderBudgetRef> {
+        const { data, error } = await supabase.from(BUDGETS)
+            .insert({ order_id: Number(orderId), ...columns(fields) })
+            .select('id, order_id, company_id')
+            .single();
+        if (error) throw error;
+        return { id: String(data.id), orderId: String(data.order_id), companyId: String(data.company_id) };
+    },
+
+    async updateOrderBudget(id: string, fields: OrderBudgetFields): Promise<void> {
+        await updateRow(BUDGETS, id, columns(fields));
+    },
+
+    async deleteOrderBudget(id: string): Promise<void> {
+        await updateRow(BUDGETS, id, { is_deleted: true });
+    },
+
+    /**
+     * Envia o arquivo e grava o registro. Se a gravação falhar, o arquivo fica
+     * no armazenamento: anexos de orçamento não podem ser apagados.
+     */
+    async uploadOrderBudgetDocument(budget: OrderBudgetRef, file: File, onProgress?: (progress: number) => void): Promise<void> {
+        const folder = `companies/${budget.companyId}/orders/${budget.orderId}/budgets/${budget.id}`;
+        const extension = file.name.split('.').pop()!.toLowerCase();
+        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8).padEnd(6, '0')}.${extension}`;
+        await r2Service.uploadFile(file, `${folder}/${fileName}`, onProgress);
+
+        const { error } = await supabase.from(DOCUMENTS).insert({
+            budget_id: Number(budget.id),
+            title: titleFromFileName(file.name) || file.name.slice(0, 200),
+            file_path: folder,
+            file_name: fileName,
+            original_file_name: file.name,
+            file_size_bytes: file.size,
+        });
+        if (error) throw error;
+    },
+
+    async deleteOrderBudgetDocument(id: string): Promise<void> {
+        await updateRow(DOCUMENTS, id, { is_deleted: true });
+    },
+
+    /** Rascunho → em análise. Trava valores, dados e anexos. */
+    async submitOrderBudget(id: string): Promise<void> {
+        await callFunction('fn_order_budget_submit', { p_budget_id: Number(id) });
+    },
+
+    async approveOrderBudget(id: string, final: OrderBudgetValues, comments: string): Promise<void> {
+        await callFunction('fn_order_budget_approve', {
+            p_budget_id: Number(id),
+            p_services: final.services,
+            p_materials: final.materials,
+            p_vehicles: final.vehicles,
+            p_comments: comments,
+        });
+    },
+
+    async rejectOrderBudget(id: string, comments: string): Promise<void> {
+        await callFunction('fn_order_budget_reject', { p_budget_id: Number(id), p_comments: comments });
+    },
+};

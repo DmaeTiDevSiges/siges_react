@@ -1,0 +1,235 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+const mockData = {
+    getOrderBudgets: jest.fn(), getContractManagers: jest.fn(), getOrderBudgetCompany: jest.fn(),
+    submitOrderBudget: jest.fn(), deleteOrderBudget: jest.fn(), approveOrderBudget: jest.fn(),
+};
+let mockAllowed: string[] = [];
+let mockOnline = true;
+const mockToastError = jest.fn();
+const mockOpen = jest.fn();
+jest.mock('../../services/dataService', () => ({ dataService: mockData }));
+jest.mock('../../services/media/r2Service', () => ({ getMaxUploadBytes: () => null }));
+jest.mock('../../utils/storedDocument', () => ({ openStoredDocument: (d: unknown) => mockOpen(d), saveStoredDocument: jest.fn() }));
+jest.mock('../../contexts/PermissionsContext', () => ({
+    usePermissions: () => ({
+        canCreate: () => mockAllowed.includes('create'),
+        canEdit: () => mockAllowed.includes('edit'),
+        canDelete: () => mockAllowed.includes('delete'),
+    }),
+}));
+jest.mock('../../hooks/useNetworkStatus', () => ({ useNetworkStatus: () => ({ isConnected: mockOnline }) }));
+jest.mock('sonner', () => ({ toast: { error: (m: string) => mockToastError(m), success: jest.fn() } }));
+
+import type { Order, User } from '../../types';
+import { OrderBudgetsSection } from './OrderBudgetsSection';
+
+const values = (services: number, materials = 0) => ({ services, materials, vehicles: 0 });
+const budget = (extra: Record<string, unknown> = {}) => ({
+    id: '4', orderId: '9', companyId: '3', companyDescription: 'Empresa X', description: 'Reforma da bomba', number: '154',
+    budgetDate: '2026-12-17', expiresAt: null, notes: '', status: 'draft', initial: values(7000, 3000), final: null,
+    decisionComments: '', documents: [], ...extra,
+});
+const approved = { status: 'approved', final: values(6000, 2500), decisionComments: 'desconto negociado', submittedBy: 'Ana', decidedBy: 'Bia' };
+/** Empresa segundo o banco (equipe e, sem equipe, cadastro do usuário). */
+const companyIs = (company: { id: string; name: string } | null) => mockData.getOrderBudgetCompany.mockResolvedValue(company);
+const open = (user: Partial<User> = {}) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = () => (
+        <QueryClientProvider client={client}>
+            <OrderBudgetsSection order={{ id: '9', contractId: '7' } as Order} currentUser={{ id: '1', ...user } as User} />
+        </QueryClientProvider>
+    );
+    const view = render(ui());
+    return { setOnline: (online: boolean) => { mockOnline = online; view.rerender(ui()); } };
+};
+const button = (name: string) => screen.queryByRole('button', { name });
+const text = (element: HTMLElement) => element.textContent!.replace(/\s/g, ' ');
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'error').mockImplementation(() => { });
+    mockAllowed = ['create', 'edit', 'delete'];
+    mockOnline = true;
+    mockData.getOrderBudgets.mockResolvedValue([budget()]);
+    mockData.getContractManagers.mockResolvedValue([]);
+    companyIs({ id: '3', name: 'Empresa X' });
+    mockData.submitOrderBudget.mockResolvedValue(undefined);
+    mockData.deleteOrderBudget.mockResolvedValue(undefined);
+});
+
+describe('consulta', () => {
+    it('sem internet avisa e não consulta', () => {
+        mockOnline = false;
+        open();
+        expect(screen.getByText('Os orçamentos exigem conexão com a internet.')).toBeInTheDocument();
+        expect(mockData.getOrderBudgets).not.toHaveBeenCalled();
+    });
+
+    it('lista vazia', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([]);
+        open();
+        expect(await screen.findByText('Nenhum orçamento nesta OS.')).toBeInTheDocument();
+    });
+
+    it('erro permite tentar de novo', async () => {
+        mockData.getOrderBudgets.mockRejectedValueOnce(new Error('rede'));
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
+        expect(await screen.findByText('Reforma da bomba')).toBeInTheDocument();
+    });
+
+    it('resumo soma os aprovados e separa os em análise', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([
+            budget({ id: '1', ...approved }), budget({ id: '2', status: 'waiting', initial: values(2300) }), budget({ id: '3' }),
+        ]);
+        open();
+        const summary = text(await screen.findByTestId('budgets-summary'));
+        expect(summary).toContain('R$ 10.000,00');
+        expect(summary).toContain('R$ 8.500,00');
+        expect(summary).toContain('-R$ 1.500,00 (-15,0%)');
+        expect(summary).toContain('1 orçamento · R$ 2.300,00');
+    });
+
+    it('aprovado mostra final, diferença, justificativa e quem decidiu', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget(approved)]);
+        open();
+        const card = text(await screen.findByRole('listitem'));
+        expect(card).toContain('10.000,00');
+        expect(card).toContain('8.500,00');
+        expect(card).toContain('(-15,0%)');
+        expect(card).toContain('Justificativa: desconto negociado');
+        expect(card).toContain('Bia');
+    });
+
+    it('em análise não tem valor final; rejeitado mostra o motivo', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([
+            budget({ id: '1', status: 'waiting' }), budget({ id: '2', status: 'rejected', decisionComments: 'caro' }),
+        ]);
+        open();
+        const [waiting, rejected] = await screen.findAllByRole('listitem');
+        expect(within(waiting).getAllByText('—').length).toBeGreaterThan(0);
+        expect(text(rejected)).toContain('Motivo: caro');
+    });
+
+    it('abre o documento anexo', async () => {
+        const doc = { id: '2', title: 'p', filePath: 'p', fileName: 'a.pdf', originalFileName: 'proposta.pdf', fileSizeBytes: 10 };
+        mockData.getOrderBudgets.mockResolvedValue([budget({ documents: [doc] })]);
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Abrir proposta.pdf' }));
+        expect(mockOpen).toHaveBeenCalledWith(doc);
+    });
+});
+
+describe('quem pode o quê', () => {
+    it('rascunho da própria empresa tem editar, excluir e enviar, mas não decidir', async () => {
+        open({ isAdminSuper: true });
+        await screen.findByRole('button', { name: 'Editar' });
+        for (const name of ['Novo orçamento', 'Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeInTheDocument();
+        expect(button('Aprovar')).toBeNull();
+    });
+
+    it('cada permissão libera só a sua ação', async () => {
+        mockAllowed = ['delete'];
+        open();
+        await screen.findByRole('button', { name: 'Excluir' });
+        for (const name of ['Novo orçamento', 'Editar', 'Enviar para análise']) expect(button(name)).toBeNull();
+    });
+
+    it('rascunho de outra empresa não tem ações', async () => {
+        companyIs({ id: '8', name: 'Empresa Z' });
+        open({ isAdminSuper: true });
+        await screen.findByText('Reforma da bomba');
+        await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
+        for (const name of ['Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeNull();
+    });
+
+    it('usuário sem empresa não cria', async () => {
+        companyIs(null);
+        open({ companyId: '3' });
+        expect(await screen.findByText('Seu usuário não tem empresa cadastrada.')).toBeInTheDocument();
+        expect(button('Novo orçamento')).toBeDisabled();
+    });
+
+    it.each([['manager', true], ['Manager', true], ['viewer', false]])('gestor %s decide: %s', async (role, decides) => {
+        mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
+        mockData.getContractManagers.mockResolvedValue([{ managerId: '1', role }]);
+        companyIs({ id: '8', name: 'Empresa Z' });
+        open();
+        await screen.findByText('Reforma da bomba');
+        if (decides) expect(await screen.findByRole('button', { name: 'Aprovar' })).toBeInTheDocument();
+        else {
+            await waitFor(() => expect(mockData.getContractManagers).toHaveBeenCalledWith('7'));
+            expect(button('Aprovar')).toBeNull();
+        }
+    });
+
+    it('super admin decide; decidido não tem ação nenhuma', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget({ id: '1', status: 'waiting' }), budget({ id: '2', ...approved })]);
+        open({ isAdminSuper: true });
+        await screen.findAllByText('Reforma da bomba');
+        expect(screen.getAllByRole('button', { name: 'Aprovar' })).toHaveLength(1);
+        expect(button('Editar')).toBeNull();
+    });
+
+    it('falha ao carregar gestores não esconde os orçamentos', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
+        mockData.getContractManagers.mockRejectedValue(new Error('rede'));
+        open();
+        expect(await screen.findByText('Reforma da bomba')).toBeInTheDocument();
+        expect(button('Aprovar')).toBeNull();
+    });
+});
+
+describe('ações', () => {
+    it('enviar pede confirmação e recarrega', async () => {
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Enviar para análise' }));
+        expect(screen.getByText('Depois do envio, os valores e os documentos não podem mais ser alterados.')).toBeInTheDocument();
+        expect(mockData.submitOrderBudget).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar envio' }));
+        await waitFor(() => expect(mockData.getOrderBudgets).toHaveBeenCalledTimes(2));
+        expect(mockData.submitOrderBudget).toHaveBeenCalledWith('4');
+    });
+
+    it('erro no envio aparece e a lista é recarregada', async () => {
+        mockData.submitOrderBudget.mockRejectedValue({ message: 'Informe ao menos um valor.' });
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Enviar para análise' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar envio' }));
+        await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Informe ao menos um valor.'));
+        await waitFor(() => expect(mockData.getOrderBudgets).toHaveBeenCalledTimes(2));
+    });
+
+    it('excluir confirma antes', async () => {
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Excluir' }));
+        expect(mockData.deleteOrderBudget).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'EXCLUIR' }));
+        await waitFor(() => expect(mockData.deleteOrderBudget).toHaveBeenCalledWith('4'));
+    });
+
+    it('abre o formulário com a empresa do usuário e a decisão', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
+        companyIs({ id: '8', name: 'Empresa Y' });
+        open({ isAdminSuper: true, companyName: 'Outra' });
+        await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
+        fireEvent.click(button('Novo orçamento')!);
+        expect(await screen.findByText('Empresa Y')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Rejeitar' }));
+        expect(screen.getByLabelText(/Motivo/)).toBeInTheDocument();
+    });
+
+    it('queda de conexão não perde o formulário preenchido', async () => {
+        const { setOnline } = open();
+        await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
+        fireEvent.click(button('Novo orçamento')!);
+        fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Digitado' } });
+        setOnline(false);
+        expect(screen.getByText('Os orçamentos exigem conexão com a internet.')).toBeInTheDocument();
+        setOnline(true);
+        expect(screen.getByLabelText(/Descrição/)).toHaveValue('Digitado');
+    });
+});

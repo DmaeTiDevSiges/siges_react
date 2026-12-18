@@ -1,0 +1,166 @@
+const mockFrom = jest.fn();
+const mockRpc = jest.fn();
+const mockUpload = jest.fn();
+
+jest.mock('../core/supabase', () => ({
+    supabase: { from: (table: string) => mockFrom(table), rpc: (...a: unknown[]) => mockRpc(...a) },
+}));
+jest.mock('../media/r2Service', () => ({ r2Service: { uploadFile: (...a: unknown[]) => mockUpload(...a) } }));
+
+import { orderBudgetsService } from './orderBudgetsService';
+
+/** Consulta encadeável que resolve no resultado dado. */
+const chain = (result: { data?: unknown; error?: unknown }) => {
+    const query: any = { then: (ok: any, fail: any) => Promise.resolve({ data: null, error: null, ...result }).then(ok, fail) };
+    for (const name of ['select', 'insert', 'update', 'eq', 'order', 'single']) query[name] = jest.fn(() => query);
+    return query;
+};
+const tables = (map: Record<string, any>) => mockFrom.mockImplementation((table: string) => map[table]);
+
+const row = (extra: Record<string, unknown> = {}) => ({
+    id: 4, order_id: 9, company_id: 3, cfg_companies: { description: 'Empresa X' }, description: 'Bomba', number: null,
+    budget_date: '2026-12-17', expires_at: null, notes: null, status: 'waiting',
+    initial_services: '7000.00', initial_materials: '3000.00', initial_vehicles: '0.00',
+    final_services: null, final_materials: null, final_vehicles: null, decision_comments: null,
+    submitted_at: '2026-12-17T10:00:00', submitted: { name_short: 'Ana' }, decided_at: null, decided: null,
+    orders_budgets_documents: [], ...extra,
+});
+const fields = {
+    description: ' Bomba ', number: ' ', budgetDate: '2026-12-17', expiresAt: '', notes: '',
+    initial: { services: 7000, materials: 3000, vehicles: 0 },
+};
+const columns = {
+    description: 'Bomba', number: null, budget_date: '2026-12-17', expires_at: null, notes: null,
+    initial_services: 7000, initial_materials: 3000, initial_vehicles: 0,
+};
+const budget = { id: '4', orderId: '9', companyId: '3' };
+const sheet = { name: 'Planilha_de custos.XLSX', type: '', size: 10 } as File;
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    mockUpload.mockResolvedValue({});
+    mockRpc.mockResolvedValue({ data: null, error: null });
+});
+
+describe('leitura', () => {
+    it('filtra a OS e os excluídos, do mais novo ao mais antigo', async () => {
+        const query = chain({ data: [row()] });
+        tables({ orders_budgets: query });
+        const [item] = await orderBudgetsService.getOrderBudgets('9');
+        expect(query.eq).toHaveBeenCalledWith('order_id', '9');
+        expect(query.eq).toHaveBeenCalledWith('is_deleted', false);
+        expect(query.order).toHaveBeenCalledWith('id', { ascending: false });
+        expect(item).toMatchObject({
+            id: '4', orderId: '9', companyId: '3', companyDescription: 'Empresa X', number: '', notes: '', status: 'waiting',
+            initial: { services: 7000, materials: 3000, vehicles: 0 }, final: null, submittedBy: 'Ana', decisionComments: '',
+        });
+        expect(item.decidedBy).toBeUndefined();
+    });
+
+    it('converte os valores finais e descarta documentos excluídos', async () => {
+        const doc = (id: number, is_deleted: boolean) =>
+            ({ id, title: 'p', file_path: 'pasta', file_name: 'a.pdf', original_file_name: 'p.pdf', file_size_bytes: '10', is_deleted });
+        tables({
+            orders_budgets: chain({
+                data: [row({
+                    status: 'approved', final_services: '6000.00', final_materials: '2500.00', final_vehicles: '0.00',
+                    orders_budgets_documents: [doc(2, false), doc(1, true)],
+                })],
+            }),
+        });
+        const [item] = await orderBudgetsService.getOrderBudgets('9');
+        expect(item.final).toEqual({ services: 6000, materials: 2500, vehicles: 0 });
+        expect(item.documents).toEqual([
+            { id: '2', title: 'p', filePath: 'pasta', fileName: 'a.pdf', originalFileName: 'p.pdf', fileSizeBytes: 10 },
+        ]);
+    });
+});
+
+describe('rascunho', () => {
+    it('cria só com as colunas liberadas e devolve a empresa definida pelo banco', async () => {
+        const query = chain({ data: { id: 4, order_id: 9, company_id: 3 } });
+        tables({ orders_budgets: query });
+        await expect(orderBudgetsService.createOrderBudget('9', fields)).resolves.toEqual(budget);
+        expect(query.insert).toHaveBeenCalledWith({ order_id: 9, ...columns });
+    });
+
+    it('atualiza os campos', async () => {
+        const query = chain({ data: [{ id: 4 }] });
+        tables({ orders_budgets: query });
+        await orderBudgetsService.updateOrderBudget('4', fields);
+        expect(query.update).toHaveBeenCalledWith(columns);
+    });
+
+    it('alteração que não casa linha é erro', async () => {
+        tables({ orders_budgets: chain({ data: [] }), orders_budgets_documents: chain({ data: [] }) });
+        const message = 'Nada foi alterado: o orçamento já foi enviado ou você não tem permissão.';
+        await expect(orderBudgetsService.updateOrderBudget('4', fields)).rejects.toThrow(message);
+        await expect(orderBudgetsService.deleteOrderBudget('4')).rejects.toThrow(message);
+        await expect(orderBudgetsService.deleteOrderBudgetDocument('2')).rejects.toThrow(message);
+    });
+});
+
+describe('anexos', () => {
+    it('envia para a pasta do orçamento e grava o registro', async () => {
+        const docs = chain({});
+        tables({ orders_budgets_documents: docs });
+        await orderBudgetsService.uploadOrderBudgetDocument(budget, sheet);
+        const path = mockUpload.mock.calls[0][1] as string;
+        expect(path).toMatch(/^companies\/3\/orders\/9\/budgets\/4\/\d+-[a-z0-9]{6}\.xlsx$/);
+        expect(docs.insert).toHaveBeenCalledWith({
+            budget_id: 4, title: 'Planilha de custos', file_path: 'companies/3/orders/9/budgets/4', file_name: path.split('/').pop(),
+            original_file_name: 'Planilha_de custos.XLSX', file_size_bytes: 10,
+        });
+    });
+
+    it('não grava o registro se o envio falhar', async () => {
+        const docs = chain({});
+        tables({ orders_budgets_documents: docs });
+        mockUpload.mockRejectedValue(new Error('rede'));
+        await expect(orderBudgetsService.uploadOrderBudgetDocument(budget, sheet)).rejects.toThrow('rede');
+        expect(docs.insert).not.toHaveBeenCalled();
+    });
+
+    it('nome só com separadores usa o nome do arquivo como título', async () => {
+        const docs = chain({});
+        tables({ orders_budgets_documents: docs });
+        await orderBudgetsService.uploadOrderBudgetDocument(budget, { ...sheet, name: '___.pdf' } as File);
+        expect(docs.insert).toHaveBeenCalledWith(expect.objectContaining({ title: '___.pdf' }));
+    });
+});
+
+describe('passagens de situação', () => {
+    it('chama as funções do banco', async () => {
+        await orderBudgetsService.submitOrderBudget('4');
+        await orderBudgetsService.approveOrderBudget('4', { services: 6000, materials: 2500, vehicles: 0 }, 'desconto');
+        await orderBudgetsService.rejectOrderBudget('4', 'caro');
+        expect(mockRpc.mock.calls).toEqual([
+            ['fn_order_budget_submit', { p_budget_id: 4 }],
+            ['fn_order_budget_approve', { p_budget_id: 4, p_services: 6000, p_materials: 2500, p_vehicles: 0, p_comments: 'desconto' }],
+            ['fn_order_budget_reject', { p_budget_id: 4, p_comments: 'caro' }],
+        ]);
+    });
+
+    it('erro do banco sobe com a mensagem', async () => {
+        mockRpc.mockResolvedValue({ data: null, error: { message: 'Este orçamento já foi decidido.' } });
+        await expect(orderBudgetsService.rejectOrderBudget('4', 'x')).rejects.toMatchObject({ message: 'Este orçamento já foi decidido.' });
+    });
+});
+
+describe('empresa do usuário', () => {
+    it('vem da mesma função que o banco usa para gravar', async () => {
+        mockRpc.mockResolvedValue({ data: [{ user_id: 1, company_id: 3, is_super: false }], error: null });
+        const companies = chain({ data: { description: 'Empresa X' } });
+        tables({ cfg_companies: companies });
+        await expect(orderBudgetsService.getOrderBudgetCompany()).resolves.toEqual({ id: '3', name: 'Empresa X' });
+        expect(mockRpc).toHaveBeenCalledWith('fc_order_budget_user');
+        expect(companies.eq).toHaveBeenCalledWith('id', 3);
+    });
+
+    it('sem empresa devolve null; erro sobe', async () => {
+        mockRpc.mockResolvedValue({ data: [{ user_id: 1, company_id: null, is_super: false }], error: null });
+        await expect(orderBudgetsService.getOrderBudgetCompany()).resolves.toBeNull();
+        mockRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+        await expect(orderBudgetsService.getOrderBudgetCompany()).rejects.toMatchObject({ message: 'x' });
+    });
+});

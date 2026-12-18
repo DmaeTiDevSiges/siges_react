@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
-import { Capacitor } from '@capacitor/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { UnitDocument } from '../../types';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { dataService } from '../../services/dataService';
-import { r2Service } from '../../services/media/r2Service';
-import { FileUtils } from '../../utils/FileUtils';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
+import { openStoredDocument, saveStoredDocument } from '../../utils/storedDocument';
 import { filterUnitDocuments, formatFileSize, isDocumentExpired } from '../../utils/unitDocuments';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { IconButton } from '../ui/IconButton';
@@ -22,39 +20,6 @@ const ROUTE = 'units_documents';
 const Message: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400 space-y-2">{children}</div>
 );
-
-const download = (doc: UnitDocument) => r2Service.downloadFile(`${doc.filePath}/${doc.fileName}`);
-
-const saveToDevice = async (doc: UnitDocument) => {
-    try {
-        await FileUtils.downloadFile(await download(doc), doc.originalFileName);
-    } catch (error) {
-        console.error('[UnitDocuments] Falha ao baixar', error);
-        toast.error('Não foi possível baixar o documento.');
-    }
-};
-
-/** No app nativo e no desktop não há aba do navegador: o arquivo é baixado. */
-const canOpenTab = () => !Capacitor.isNativePlatform() && !(window as any).electronAPI?.isElectron;
-
-const openDocument = async (doc: UnitDocument) => {
-    // A aba precisa ser aberta no próprio toque: depois do download o navegador bloqueia.
-    const tab = canOpenTab() ? window.open('', '_blank') : null;
-    try {
-        const blob = await download(doc);
-        if (!tab) {
-            await FileUtils.downloadFile(blob, doc.originalFileName);
-            return;
-        }
-        const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-        tab.location.href = url;
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch (error) {
-        console.error('[UnitDocuments] Falha ao abrir', error);
-        tab?.close();
-        toast.error('Não foi possível abrir o documento.');
-    }
-};
 
 /** Conteúdo da aba Documentos da unidade. Só funciona com internet. */
 export const UnitDocumentsSection: React.FC<{ unitId: string }> = ({ unitId }) => {
@@ -161,8 +126,8 @@ export const UnitDocumentsSection: React.FC<{ unitId: string }> = ({ unitId }) =
                                 ))}
                             </div>
                             <div className="flex items-center gap-1 ml-auto">
-                                <IconButton icon="open_in_new" size="sm" variant="ghost" ariaLabel="Abrir" onClick={() => void openDocument(doc)} />
-                                <IconButton icon="download" size="sm" variant="ghost" ariaLabel="Baixar" onClick={() => void saveToDevice(doc)} />
+                                <IconButton icon="open_in_new" size="sm" variant="ghost" ariaLabel="Abrir" onClick={() => void openStoredDocument(doc)} />
+                                <IconButton icon="download" size="sm" variant="ghost" ariaLabel="Baixar" onClick={() => void saveStoredDocument(doc)} />
                                 {canEdit(ROUTE) && (
                                     <IconButton icon="edit" size="sm" variant="ghost" ariaLabel="Editar" onClick={() => setForm({ document: doc })} />
                                 )}

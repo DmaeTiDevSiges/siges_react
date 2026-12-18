@@ -370,6 +370,51 @@ export interface UnitDocument extends UnitDocumentFields {
   createdAt: string;
 }
 
+export type OrderBudgetStatus = 'draft' | 'waiting' | 'approved' | 'rejected';
+
+export interface OrderBudgetValues {
+  services: number;
+  materials: number;
+  vehicles: number;
+}
+
+export interface OrderBudgetFields {
+  description: string;
+  number: string;
+  /** YYYY-MM-DD */
+  budgetDate: string;
+  /** YYYY-MM-DD */
+  expiresAt: string | null;
+  notes: string;
+  initial: OrderBudgetValues;
+}
+
+export interface OrderBudgetDocument {
+  id: string;
+  title: string;
+  /** Pasta no R2; o caminho completo é `filePath/fileName`. */
+  filePath: string;
+  fileName: string;
+  originalFileName: string;
+  fileSizeBytes: number;
+}
+
+/** Orçamento da OS. `final` só existe depois de aprovado. */
+export interface OrderBudget extends OrderBudgetFields {
+  id: string;
+  orderId: string;
+  companyId: string;
+  companyDescription: string;
+  status: OrderBudgetStatus;
+  final: OrderBudgetValues | null;
+  decisionComments: string;
+  submittedAt?: string;
+  submittedBy?: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  documents: OrderBudgetDocument[];
+}
+
 export interface UnitType {
   id: string;
   parentId?: string;
