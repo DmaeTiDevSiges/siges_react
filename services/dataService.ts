@@ -62,6 +62,7 @@ import { companyJobsService } from './companies/companyJobsService';
 import { evaluationService } from './companies/evaluationService';
 import { unitsService } from './core/unitsService';
 import { unitDocumentsService } from './units/unitDocumentsService';
+import { orderBudgetsService } from './orders/orderBudgetsService';
 import { visitChatService } from './orders/visitChatService';
 import { assetsService } from './assets/assetsService';
 import { assetConfigService } from './assets/assetConfigService';
@@ -1137,6 +1138,26 @@ export const dataService = {
     updateUnitDocument: (...args: Parameters<typeof unitDocumentsService.updateUnitDocument>): ReturnType<typeof unitDocumentsService.updateUnitDocument> => unitDocumentsService.updateUnitDocument(...args),
 
     deleteUnitDocument: (...args: Parameters<typeof unitDocumentsService.deleteUnitDocument>): ReturnType<typeof unitDocumentsService.deleteUnitDocument> => unitDocumentsService.deleteUnitDocument(...args),
+
+    getOrderBudgets: (...args: Parameters<typeof orderBudgetsService.getOrderBudgets>): ReturnType<typeof orderBudgetsService.getOrderBudgets> => orderBudgetsService.getOrderBudgets(...args),
+
+    getOrderBudgetCompany: (...args: Parameters<typeof orderBudgetsService.getOrderBudgetCompany>): ReturnType<typeof orderBudgetsService.getOrderBudgetCompany> => orderBudgetsService.getOrderBudgetCompany(...args),
+
+    createOrderBudget: (...args: Parameters<typeof orderBudgetsService.createOrderBudget>): ReturnType<typeof orderBudgetsService.createOrderBudget> => orderBudgetsService.createOrderBudget(...args),
+
+    updateOrderBudget: (...args: Parameters<typeof orderBudgetsService.updateOrderBudget>): ReturnType<typeof orderBudgetsService.updateOrderBudget> => orderBudgetsService.updateOrderBudget(...args),
+
+    deleteOrderBudget: (...args: Parameters<typeof orderBudgetsService.deleteOrderBudget>): ReturnType<typeof orderBudgetsService.deleteOrderBudget> => orderBudgetsService.deleteOrderBudget(...args),
+
+    uploadOrderBudgetDocument: (...args: Parameters<typeof orderBudgetsService.uploadOrderBudgetDocument>): ReturnType<typeof orderBudgetsService.uploadOrderBudgetDocument> => orderBudgetsService.uploadOrderBudgetDocument(...args),
+
+    deleteOrderBudgetDocument: (...args: Parameters<typeof orderBudgetsService.deleteOrderBudgetDocument>): ReturnType<typeof orderBudgetsService.deleteOrderBudgetDocument> => orderBudgetsService.deleteOrderBudgetDocument(...args),
+
+    submitOrderBudget: (...args: Parameters<typeof orderBudgetsService.submitOrderBudget>): ReturnType<typeof orderBudgetsService.submitOrderBudget> => orderBudgetsService.submitOrderBudget(...args),
+
+    approveOrderBudget: (...args: Parameters<typeof orderBudgetsService.approveOrderBudget>): ReturnType<typeof orderBudgetsService.approveOrderBudget> => orderBudgetsService.approveOrderBudget(...args),
+
+    rejectOrderBudget: (...args: Parameters<typeof orderBudgetsService.rejectOrderBudget>): ReturnType<typeof orderBudgetsService.rejectOrderBudget> => orderBudgetsService.rejectOrderBudget(...args),
 
     getUnits: (...args: Parameters<typeof unitsService.getUnits>): ReturnType<typeof unitsService.getUnits> => unitsService.getUnits(...args),
 

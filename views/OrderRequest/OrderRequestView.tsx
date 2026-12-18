@@ -25,6 +25,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { Loading } from '../../components/ui/Loading';
 import { BatchVisitReportPDFButton } from '../../components/reports/BatchVisitReportPDFButton';
 import { OrderVisitAssetCardListItem } from '../../components/ordersVisits/ordersVisitsAssets/OrderVisitAssetCardListItem';
+import { OrderBudgetsSection } from '../../components/orderBudgets/OrderBudgetsSection';
 import { OrderAssetAlerts } from './OrderAssetAlerts';
 import { OrderVisitAssetReport } from '../OrderVisit/OrderVisitAsset/OrderVisitAssetReport';
 import { OrderVisitAssetView } from '../../types';
@@ -185,7 +186,8 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
         }
     };
 
-    const tabs = ['SS', 'Visitas', 'Histórico', 'Alertas', 'Localização'];
+    const canViewBudgets = canView('orders_budgets');
+    const tabs = ['SS', 'Visitas', ...(canViewBudgets ? ['Orçamentos'] : []), 'Histórico', 'Alertas', 'Localização'];
 
 
     useEffect(() => {
@@ -727,6 +729,10 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
                                     </div>
                                 )}
                             </div>
+                        )}
+
+                        {activeTab === 'Orçamentos' && canViewBudgets && (
+                            <OrderBudgetsSection key={order.id} order={order} currentUser={currentUser} />
                         )}
 
                         {activeTab === 'Histórico' && (
