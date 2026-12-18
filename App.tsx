@@ -3313,7 +3313,7 @@ const AppContent: React.FC = () => {
       case 'material-details': return 'Material';
       case 'materials-dashboard': return 'Dashboard de Materiais';
       case 'material-suppliers': return 'Fornecedores';
-      case 'services-invoices': return 'NFs de serviço';
+      case 'services-invoices': return 'Serviços Terceiros';
       case 'evaluation-requirements': return 'Requisitos para Avaliações';
       case 'activity-form': return 'Nova Atividade';
       case 'activity-edit': return 'Editar Atividade';
