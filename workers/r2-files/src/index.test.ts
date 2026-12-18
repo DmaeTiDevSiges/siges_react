@@ -1,7 +1,10 @@
 import worker from './index';
 
-/** Documentos de unidade no R2: ninguém apaga nem troca pela API de arquivos. */
-const DOC = 'companies/1/units/9/documents/a.pdf';
+/** Documentos no R2 que ninguém apaga nem troca pela API de arquivos. */
+const IMMUTABLE = [
+    ['documentos de unidade', 'companies/1/units/9/documents/a.pdf'],
+    ['anexos de orçamento', 'companies/1/orders/9/budgets/4/a.pdf'],
+];
 
 let env: any;
 let token = 0;
@@ -37,8 +40,8 @@ const call = (method: 'PUT' | 'DELETE', key: string) =>
 const copy = (src: string, dest: string) =>
     worker.fetch(new Request('https://w/copy', { method: 'POST', headers: auth(), body: JSON.stringify({ src, dest }) }), env);
 
-describe('r2-files — documentos de unidade', () => {
-    it('não apaga documento de unidade', async () => {
+describe.each(IMMUTABLE)('r2-files — %s', (_name, DOC) => {
+    it('não apaga o documento', async () => {
         const res = await call('DELETE', DOC);
         expect(res.status).toBe(403);
         expect(env.BUCKET.delete).not.toHaveBeenCalled();
@@ -65,6 +68,7 @@ describe('r2-files — documentos de unidade', () => {
         env.BUCKET.head.mockResolvedValue({});
         expect((await call('DELETE', 'companies/1/assets/2/f.jpg')).status).toBe(200);
         expect((await call('PUT', 'companies/1/assets/2/f.jpg')).status).toBe(200);
+        expect((await call('DELETE', 'companies/1/orders/9/foto.jpg')).status).toBe(200);
     });
 });
 

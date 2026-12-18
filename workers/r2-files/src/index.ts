@@ -16,8 +16,9 @@
  *     `clients/`, `units_assets_tags/`, `signatures/visits/`, `materials/invoices/` e `checklist/`
  *   - sem `..`, `//`, barra inicial, caracteres de controle; até 512 caracteres
  *   - `users/<id>/...` só pode ser gravado/apagado pelo próprio usuário
- *   - documentos de unidade (`companies/<n>/units/<n>/documents/...`) só podem
- *     ser criados e lidos: não são apagados nem sobrescritos
+ *   - documentos de unidade (`companies/<n>/units/<n>/documents/...`) e anexos de
+ *     orçamento (`companies/<n>/orders/<n>/budgets/<n>/...`) só podem ser criados
+ *     e lidos: não são apagados nem sobrescritos
  *   (Restrição por empresa em `companies/<id>/` fica para uma 2ª etapa:
  *    prestadores trabalham em ativos de empresas clientes.)
  */
@@ -129,14 +130,15 @@ function assertCanWrite(key: string, user: AuthUser) {
     }
 }
 
-// Documentos de unidade: quem pode incluir e excluir é decidido no banco; aqui
-// o arquivo fica imutável para a regra não ser contornada pela API de arquivos.
-const UNIT_DOCUMENT_KEY = /^companies\/\d+\/units\/\d+\/documents\//;
+// Documentos de unidade e anexos de orçamento: quem pode incluir e excluir é
+// decidido no banco; aqui o arquivo fica imutável para a regra não ser
+// contornada pela API de arquivos.
+const IMMUTABLE_DOCUMENT_KEY = /^companies\/\d+\/(units\/\d+\/documents|orders\/\d+\/budgets\/\d+)\//;
 
-const isUnitDocumentKey = (key: string): boolean => UNIT_DOCUMENT_KEY.test(key);
+const isImmutableDocumentKey = (key: string): boolean => IMMUTABLE_DOCUMENT_KEY.test(key);
 
 async function assertCanOverwrite(key: string, env: Env): Promise<void> {
-    if (isUnitDocumentKey(key) && (await env.BUCKET.head(key))) {
+    if (isImmutableDocumentKey(key) && (await env.BUCKET.head(key))) {
         throw new HttpError(409, 'Documento já existe');
     }
 }
@@ -244,7 +246,7 @@ export default {
                 if (request.method === 'GET') return await handleDownload(env, key, cors);
                 if (request.method === 'DELETE') {
                     assertCanWrite(key, user);
-                    if (isUnitDocumentKey(key)) throw new HttpError(403, 'Documentos da unidade não podem ser apagados');
+                    if (isImmutableDocumentKey(key)) throw new HttpError(403, 'Este documento não pode ser apagado');
                     await env.BUCKET.delete(key);
                     return json({ ok: true }, 200, cors);
                 }
