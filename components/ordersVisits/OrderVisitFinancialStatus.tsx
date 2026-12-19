@@ -10,7 +10,17 @@ interface OrderVisitFinancialStatusProps {
   rejectedAt?: string | null;
   rejectionReason?: string | null;
   compact?: boolean;
+  /** Selo no mesmo formato do selo de processamento (OrderVisitProcessingButton sm com rótulo). */
+  variant?: 'default' | 'chip';
 }
+
+/** Ícone e cores do selo, no padrão do selo de processamento. */
+const CHIP_STYLE: Record<VisitCostsStatus, { icon: string; color: string; bgColor: string }> = {
+  pending: { icon: 'hourglass_empty', color: 'text-slate-500', bgColor: 'bg-slate-500/10' },
+  waiting: { icon: 'send_money', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
+  approved: { icon: 'paid', color: 'text-emerald-500', bgColor: 'bg-emerald-500/10' },
+  rejected: { icon: 'money_off', color: 'text-red-500', bgColor: 'bg-red-500/10' },
+};
 
 export const OrderVisitFinancialStatus: React.FC<OrderVisitFinancialStatusProps> = ({
   costsStatus,
@@ -18,7 +28,8 @@ export const OrderVisitFinancialStatus: React.FC<OrderVisitFinancialStatusProps>
   approvedAt,
   rejectedAt,
   rejectionReason,
-  compact = false
+  compact = false,
+  variant = 'default'
 }) => {
   // Se feature não está habilitada, não renderiza nada
   if (!isFinancialApprovalEnabled()) {
@@ -31,6 +42,23 @@ export const OrderVisitFinancialStatus: React.FC<OrderVisitFinancialStatusProps>
   }
 
   const config = VISIT_COSTS_STATUS_CONFIG[costsStatus];
+  if (!config) return null;
+
+  if (variant === 'chip') {
+    const chip = CHIP_STYLE[costsStatus];
+    const when = costsStatus === 'approved' ? approvedAt : costsStatus === 'rejected' ? rejectedAt : costsStatus === 'waiting' ? waitingAt : null;
+    const title = [
+      `Situação financeira: ${config.label}`,
+      when ? `em ${formatDateInBrazil(when, 'date', 'pt-BR')}` : '',
+      costsStatus === 'rejected' && rejectionReason ? `— Motivo: ${rejectionReason}` : '',
+    ].filter(Boolean).join(' ');
+    return (
+      <div className={`h-8 px-2.5 rounded-[16px] flex items-center justify-center shrink-0 gap-1.5 ${chip.bgColor}`} title={title}>
+        <span className={`material-symbols-outlined text-lg ${chip.color}`}>{chip.icon}</span>
+        <span className={`font-black uppercase tracking-widest text-[10px] ${chip.color}`}>{config.label}</span>
+      </div>
+    );
+  }
 
   if (compact) {
     return (

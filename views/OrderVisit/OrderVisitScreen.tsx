@@ -8,7 +8,8 @@ import { toast } from 'sonner';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { AccessDenied } from '../../components/permissions/AccessDenied';
 import { Card } from '../../components/ui/Card';
-import { OrderVisitProcessingButton } from '../../components/ordersVisits/OrderVisitProcessingButton';
+import { OrderVisitProcessingButton, PROCESSING_STATUSES } from '../../components/ordersVisits/OrderVisitProcessingButton';
+import { OrderVisitFinancialStatus } from '../../components/ordersVisits/OrderVisitFinancialStatus';
 import { useKeyboard } from '../../hooks/useKeyboard';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
@@ -678,11 +679,24 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                         {/* <AIContextualBar context={{ route: 'visits', entityType: 'visit', entityId: String(visitId) }} maxSuggestions={3} /> */}
 
                         <Card className="px-4 py-2.5 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-2xl shadow-lg">
-                            <OrderVisitProcessingButton
-                                processingId={visit.ovProcessingId}
-                                size="sm"
-                                showLabel={true}
-                            />
+                            <div className="flex items-center gap-2 flex-wrap min-w-0">
+                                <OrderVisitProcessingButton
+                                    processingId={visit.ovProcessingId}
+                                    size="sm"
+                                    showLabel={true}
+                                />
+                                {/* Depois de aprovada: situação financeira ao lado do processamento */}
+                                {visit.ovProcessingId === PROCESSING_STATUSES.APROVADAS.id && (
+                                    <OrderVisitFinancialStatus
+                                        variant="chip"
+                                        costsStatus={visit.ovCostsStatus}
+                                        waitingAt={visit.ovCostsWaitingAt}
+                                        approvedAt={visit.ovCostsApprovedAt}
+                                        rejectedAt={visit.ovCostsRejectedAt}
+                                        rejectionReason={visit.ovCostsRejectionReason}
+                                    />
+                                )}
+                            </div>
                             <VisitReportPDFButton
                                 visitId={visitId}
                                 visitMask={visit.ovMask}
