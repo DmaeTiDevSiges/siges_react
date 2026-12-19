@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { AnimatedCount, AnimatedValue } from './AnimatedValue';
+import { clearAnimatedNumberMemory } from '../../hooks/useAnimatedNumber';
 
 const fmt = (n: number) => `${Math.round(n)} Km`;
 
@@ -47,6 +48,32 @@ describe('AnimatedValue', () => {
     it('desligado troca direto, sem animar', () => {
         const { rerender } = render(<AnimatedValue value={100} format={fmt} animate={false} />);
         rerender(<AnimatedValue value={300} format={fmt} animate={false} />);
+        expect(screen.getByText('300 Km').className).not.toMatch(/animate-value-grow/);
+    });
+});
+
+describe('AnimatedValue — ao voltar para a tela (memoryKey)', () => {
+    beforeEach(() => clearAnimatedNumberMemory());
+
+    it('conta do valor que estava na tela até o novo', async () => {
+        const primeira = render(<AnimatedValue memoryKey="custos:1:aluguel" value={100} format={fmt} />);
+        primeira.unmount(); // saiu da tela
+
+        render(<AnimatedValue memoryKey="custos:1:aluguel" value={300} format={fmt} />);
+        // Começa no valor anterior, não no novo
+        expect(screen.getByText('100 Km').className).toMatch(/animate-value-grow/);
+        expect(await screen.findByText('300 Km')).toBeTruthy();
+    });
+
+    it('valor igual ao lembrado entra parado', () => {
+        render(<AnimatedValue memoryKey="custos:1:km" value={100} format={fmt} />).unmount();
+        render(<AnimatedValue memoryKey="custos:1:km" value={100} format={fmt} />);
+        expect(screen.getByText('100 Km').className).not.toMatch(/animate-value-grow/);
+    });
+
+    it('sem memoryKey, ao voltar mostra o novo valor direto', () => {
+        render(<AnimatedValue value={100} format={fmt} />).unmount();
+        render(<AnimatedValue value={300} format={fmt} />);
         expect(screen.getByText('300 Km').className).not.toMatch(/animate-value-grow/);
     });
 });

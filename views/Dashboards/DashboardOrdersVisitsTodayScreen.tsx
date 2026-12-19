@@ -87,9 +87,9 @@ interface VisitStats {
 }
 
 // Contador do card: rola até o número novo e pisca a cor (components/ui/AnimatedValue)
-const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string }> = ({ value, active, color }) => (
+const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string; memoryKey?: string }> = ({ value, active, color, memoryKey }) => (
     <span className={`text-base font-black ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`} style={color && !active ? { color } : undefined}>
-        <AnimatedValue value={value} format={formatCount} />
+        <AnimatedValue value={value} format={formatCount} memoryKey={memoryKey} />
     </span>
 );
 
@@ -120,13 +120,13 @@ const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, col
                 </div>
                 {totalValue !== undefined && (
                     <span className={`text-base font-black transition-all duration-300 ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`}>
-                        <AnimatedValue value={totalValue} format={formatCurrency} />
+                        <AnimatedValue memoryKey={`visitas-hoje:${label}:valor`} value={totalValue} format={formatCurrency} />
                     </span>
                 )}
             </div>
             <div className="flex justify-between items-center">
                 <p className={`text-[13px] font-bold ${active ? 'text-primary' : 'text-slate-500 dark:text-slate-300'}`}>{label}</p>
-                <AnimatedCount value={count} active={active} />
+                <AnimatedCount memoryKey={`visitas-hoje:${label}:contagem`} value={count} active={active} />
             </div>
         </div>
     );

@@ -704,6 +704,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                                 />
                                             )}
                                             <AnimatedCount
+                                                memoryKey={`costs:${month}:empresa:${comp.id}`}
                                                 value={comp.count}
                                                
                                                 resetKey={month}
@@ -884,44 +885,44 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                     <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Aluguel</p>
                                         <p className="font-black text-slate-900 dark:text-white text-sm">
-                                            <AnimatedValue value={rentalValue} format={formatCurrency} resetKey={month} />
+                                            <AnimatedValue memoryKey={`costs:${month}:${row.vehicleId}:aluguel`} value={rentalValue} format={formatCurrency} resetKey={month} />
                                         </p>
                                     </div>
                                     <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Despesas</p>
                                         <p className="font-black text-amber-600 dark:text-amber-400 text-sm">
-                                            <AnimatedValue value={row.variableValue} format={formatCurrency} resetKey={month} />
+                                            <AnimatedValue memoryKey={`costs:${month}:${row.vehicleId}:despesas`} value={row.variableValue} format={formatCurrency} resetKey={month} />
                                         </p>
                                     </div>
                                     <div className="col-span-2 bg-white dark:bg-slate-900" aria-hidden="true" />
                                     <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5" title="Valor do aluguel dividido pelos Km apropriados">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Aluguel/Km</p>
                                         <p className="font-black text-blue-600 dark:text-blue-400 text-sm">
-                                            {row.totalKm > 0 ? <AnimatedValue value={rentalPerKm} format={formatCurrency} resetKey={month} /> : '—'}
+                                            {row.totalKm > 0 ? <AnimatedValue memoryKey={`costs:${month}:${row.vehicleId}:aluguel-km`} value={rentalPerKm} format={formatCurrency} resetKey={month} /> : '—'}
                                         </p>
                                     </div>
                                     <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5" title="Despesas do mês divididas pelos Km apropriados">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Despesas/Km</p>
                                         <p className="font-black text-blue-600 dark:text-blue-400 text-sm">
-                                            {row.totalKm > 0 ? <AnimatedValue value={expensesPerKm} format={formatCurrency} resetKey={month} /> : '—'}
+                                            {row.totalKm > 0 ? <AnimatedValue memoryKey={`costs:${month}:${row.vehicleId}:despesas-km`} value={expensesPerKm} format={formatCurrency} resetKey={month} /> : '—'}
                                         </p>
                                     </div>
                                     <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5" title="Valor fixo por Km do contrato de veículo vigente">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Fixo/Km</p>
                                         <p className="font-black text-blue-600 dark:text-blue-400 text-sm">
-                                            {contractRate != null ? <AnimatedValue value={contractRate} format={formatCurrency} resetKey={month} /> : '—'}
+                                            {contractRate != null ? <AnimatedValue memoryKey={`costs:${month}:${row.vehicleId}:fixo-km`} value={contractRate} format={formatCurrency} resetKey={month} /> : '—'}
                                         </p>
                                     </div>
                                     <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Km não apropriados</p>
                                         <p className="font-black text-slate-900 dark:text-white text-sm">
-                                            <AnimatedValue value={unallocatedKm} format={formatKm} resetKey={month} />
+                                            <AnimatedValue memoryKey={`costs:${month}:${row.vehicleId}:km-nao-apropriados`} value={unallocatedKm} format={formatKm} resetKey={month} />
                                         </p>
                                     </div>
                                     <div className="col-span-2 bg-white dark:bg-slate-900 px-3 py-2.5">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Km apropriados</p>
                                         <p className="font-black text-slate-900 dark:text-white text-sm">
-                                            <AnimatedValue value={row.totalKm} format={formatKm} resetKey={month} />
+                                            <AnimatedValue memoryKey={`costs:${month}:${row.vehicleId}:km-apropriados`} value={row.totalKm} format={formatKm} resetKey={month} />
                                         </p>
                                     </div>
                                     <div
@@ -930,7 +931,7 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                     >
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">R$ Apropriados</p>
                                         <p className="font-black text-emerald-600 dark:text-emerald-400 text-sm">
-                                            <AnimatedValue value={allocatedAmount} format={formatCurrency} resetKey={month} />
+                                            <AnimatedValue memoryKey={`costs:${month}:${row.vehicleId}:apropriados`} value={allocatedAmount} format={formatCurrency} resetKey={month} />
                                         </p>
                                     </div>
                                 </div>
@@ -1518,15 +1519,15 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                         <div className="grid grid-cols-2 gap-3 text-sm">
                             <div>
                                 <p className="text-slate-400 text-xs">R$ Aluguel</p>
-                                <p className="font-black"><AnimatedValue value={totals.contractValue} format={formatCurrency} resetKey={month} /></p>
+                                <p className="font-black"><AnimatedValue memoryKey={`costs:${month}:totais:aluguel`} value={totals.contractValue} format={formatCurrency} resetKey={month} /></p>
                             </div>
                             <div>
                                 <p className="text-slate-400 text-xs">R$ Despesas</p>
-                                <p className="font-black text-amber-400"><AnimatedValue value={totals.variableValue} format={formatCurrency} resetKey={month} /></p>
+                                <p className="font-black text-amber-400"><AnimatedValue memoryKey={`costs:${month}:totais:despesas`} value={totals.variableValue} format={formatCurrency} resetKey={month} /></p>
                             </div>
                             <div>
                                 <p className="text-slate-400 text-xs">Km Apropriado</p>
-                                <p className="font-black"><AnimatedValue value={totals.totalKm} format={formatKm} resetKey={month} /></p>
+                                <p className="font-black"><AnimatedValue memoryKey={`costs:${month}:totais:km`} value={totals.totalKm} format={formatKm} resetKey={month} /></p>
                                 {totals.gapKm > 0 && (
                                     <p className="text-xs text-amber-400 font-bold mt-0.5">
                                         +{totals.gapKm.toLocaleString('pt-BR')} Km não apontados
@@ -1535,11 +1536,11 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                             </div>
                             <div>
                                 <p className="text-slate-400 text-xs">R$ Apropriado</p>
-                                <p className="font-black text-emerald-400"><AnimatedValue value={totals.allocatedValue} format={formatCurrency} resetKey={month} /></p>
+                                <p className="font-black text-emerald-400"><AnimatedValue memoryKey={`costs:${month}:totais:apropriado`} value={totals.allocatedValue} format={formatCurrency} resetKey={month} /></p>
                             </div>
                             <div>
                                 <p className="text-slate-400 text-xs">R$ Ociosidade</p>
-                                <p className="font-black text-amber-400"><AnimatedValue value={totals.idleValue} format={formatCurrency} resetKey={month} /></p>
+                                <p className="font-black text-amber-400"><AnimatedValue memoryKey={`costs:${month}:totais:ociosidade`} value={totals.idleValue} format={formatCurrency} resetKey={month} /></p>
                             </div>
                         </div>
                     </div>

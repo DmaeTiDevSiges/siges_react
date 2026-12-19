@@ -1673,7 +1673,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                         <p className={`text-[10px] font-bold truncate flex-1 ${isSelected ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`} title={item.label}>
                                                             {item.label}
                                                         </p>
-                                                        <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue value={Number(item.count) || 0} format={formatCount} /></span>
+                                                        <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue memoryKey={`ss-painel:0:${item.label}`} value={Number(item.count) || 0} format={formatCount} /></span>
                                                     </div>
                                                 );
                                             })}
@@ -1755,7 +1755,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                 `}>
                                                             <span className={`material-symbols-outlined text-[16px] ${selectedStatusId === item.id ? 'text-primary' : 'text-slate-400'} ${item.color || ''}`}>{item.icon}</span>
                                                             <p className={`text-[10px] font-bold ${selectedStatusId === item.id ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}>{item.label}</p>
-                                                            <span className={`text-[14px] leading-none font-black ${item.label === 'Execução' && item.count > 0 ? 'text-green-500' : 'text-slate-900 dark:text-white'}`}><AnimatedValue value={Number(item.count) || 0} format={formatCount} /></span>
+                                                            <span className={`text-[14px] leading-none font-black ${item.label === 'Execução' && item.count > 0 ? 'text-green-500' : 'text-slate-900 dark:text-white'}`}><AnimatedValue memoryKey={`ss-painel:1:${item.label}`} value={Number(item.count) || 0} format={formatCount} /></span>
                                                             {item.label === 'Execução' && item.count > 0 && (
                                                                 <span className="absolute -top-1 -right-1 flex h-3 w-3">
                                                                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
@@ -1824,7 +1824,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                                 <p className={`text-[10px] font-bold truncate flex-1 ${isSelected ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`} title={item.label}>
                                                                     {item.label}
                                                                 </p>
-                                                                <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue value={Number(item.count) || 0} format={formatCount} /></span>
+                                                                <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue memoryKey={`ss-painel:2:${item.label}`} value={Number(item.count) || 0} format={formatCount} /></span>
                                                             </div>
                                                         );
                                                     })}
@@ -1898,7 +1898,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                             <p className={`text-[10px] font-bold truncate flex-1 ${isSelected ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`} title={item.label}>
                                                                 {item.label}
                                                             </p>
-                                                            <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue value={Number(item.count) || 0} format={formatCount} /></span>
+                                                            <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue memoryKey={`ss-painel:3:${item.label}`} value={Number(item.count) || 0} format={formatCount} /></span>
                                                         </div>
                                                     );
                                                 })}
@@ -1990,7 +1990,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                             <p className={`text-[10px] font-bold truncate flex-1 ${isSelected ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`} title={item.label}>
                                                                 {item.label}
                                                             </p>
-                                                            <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue value={Number(item.count) || 0} format={formatCount} /></span>
+                                                            <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue memoryKey={`ss-painel:4:${item.label}`} value={Number(item.count) || 0} format={formatCount} /></span>
                                                         </div>
                                                     );
                                                 })}

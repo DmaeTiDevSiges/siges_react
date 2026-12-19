@@ -36,6 +36,10 @@ jest.mock('../../contexts/PermissionsContext', () => ({
 jest.mock('../../components/ui/CompanyAvatar', () => ({ CompanyAvatar: ({ name }: { name: string }) => <span data-testid="avatar">{name}</span> }));
 
 import { CostsPeriod } from './CostsPeriod';
+import { clearAnimatedNumberMemory } from '../../hooks/useAnimatedNumber';
+
+// Valores lembrados entre montagens (memoryKey) não podem vazar de um teste para outro
+beforeEach(() => clearAnimatedNumberMemory());
 import { dataService } from '../../services/dataService';
 
 const renderIt = () => render(<CostsPeriod selectedCompanyId={null} onCompanySelect={() => {}} />);

@@ -20,9 +20,9 @@ export interface StatCardProps {
     footerAction?: React.ReactNode;
 }
 
-export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string }> = ({ value, active, color }) => (
+export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string; memoryKey?: string }> = ({ value, active, color, memoryKey }) => (
     <span className={`text-base font-black ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`} style={color && !active ? { color } : undefined}>
-        <AnimatedValue value={value} format={formatCount} />
+        <AnimatedValue value={value} format={formatCount} memoryKey={memoryKey} />
     </span>
 );
 
@@ -57,7 +57,7 @@ export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalVal
                 <div className="flex flex-col items-end gap-2">
                     {totalValue !== undefined && (
                         <span className={`text-base font-black transition-all duration-300 ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`} style={color && !active ? { color } : undefined}>
-                            <AnimatedValue value={totalValue} format={formatCurrency} />
+                            <AnimatedValue memoryKey={`visitas-admin:${label}:valor`} value={totalValue} format={formatCurrency} />
                         </span>
                     )}
                     <div className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalVal
             </div>
             <div className="flex justify-between items-center gap-5 mt-4">
                 <p className={`text-[13px] font-bold ${active ? 'text-primary' : 'text-slate-500 dark:text-slate-300'}`}>{label}</p>
-                <AnimatedCount value={count} active={active} color={styleColor} />
+                <AnimatedCount memoryKey={`visitas-admin:${label}:contagem`} value={count} active={active} color={styleColor} />
             </div>
         </div>
     );

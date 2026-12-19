@@ -12,6 +12,8 @@ interface AnimatedValueProps {
     animate?: boolean;
     /** Troca de contexto (ex.: competência): entra direto, sem animar. */
     resetKey?: unknown;
+    /** Lembra o valor ao sair da tela: ao voltar, conta do valor anterior até o novo. */
+    memoryKey?: string;
     className?: string;
 }
 
@@ -19,8 +21,8 @@ interface AnimatedValueProps {
  * Valor de card que rola até o novo número quando muda, crescendo e voltando
  * ao tamanho original no fim. Sem mudança, nada se mexe.
  */
-export const AnimatedValue: React.FC<AnimatedValueProps> = ({ value, format, animate = true, resetKey, className = '' }) => {
-    const { display, changeTick } = useAnimatedNumber(value, { enabled: animate, resetKey });
+export const AnimatedValue: React.FC<AnimatedValueProps> = ({ value, format, animate = true, resetKey, memoryKey, className = '' }) => {
+    const { display, changeTick } = useAnimatedNumber(value, { enabled: animate, resetKey, memoryKey });
     const grow = animate && changeTick > 0 ? 'animate-value-grow' : '';
     return (
         <span
@@ -36,13 +38,14 @@ interface AnimatedCountProps {
     value: number;
     animate?: boolean;
     resetKey?: unknown;
+    memoryKey?: string;
     /** Estilo do contador (ex.: badge); a animação fica no número, por dentro. */
     className?: string;
 }
 
 /** Contador (badge): mesmo efeito dos valores — rola até o número novo crescendo e voltando. */
-export const AnimatedCount: React.FC<AnimatedCountProps> = ({ value, animate, resetKey, className = '' }) => (
+export const AnimatedCount: React.FC<AnimatedCountProps> = ({ value, animate, resetKey, memoryKey, className = '' }) => (
     <span className={className}>
-        <AnimatedValue value={value} format={formatCount} animate={animate} resetKey={resetKey} />
+        <AnimatedValue value={value} format={formatCount} animate={animate} resetKey={resetKey} memoryKey={memoryKey} />
     </span>
 );
