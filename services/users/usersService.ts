@@ -908,32 +908,18 @@ export const usersService = {
     async createUser(user: Partial<User>, password: string): Promise<void> {
         // Todo usuário precisa estar em uma equipe (também conferido no banco, 20261120).
         if (!user.teamId) throw new Error('Selecione a equipe do usuário.');
-        const { createClient } = await import('@supabase/supabase-js');
 
-        const tempSupabase = createClient(
-            import.meta.env.VITE_SUPABASE_URL,
-            import.meta.env.VITE_SUPABASE_ANON_KEY,
-            {
-                auth: {
-                    persistSession: false,
-                    autoRefreshToken: false,
-                    detectSessionInUrl: false
-                }
-            }
-        );
-
-        const { data: authData, error: authError } = await tempSupabase.auth.signUp({
-            email: user.email!,
-            password: password,
-            options: {
-                data: {
-                    name: user.nameFull
-                }
-            }
+        // O login é criado no banco, só por administrador (20261261). Não usa
+        // auth.signUp: o cadastro público do GoTrue fica fechado.
+        const { data: newUuid, error: authError } = await supabase.rpc('fc_admin_create_auth_user', {
+            p_email: user.email!,
+            p_password: password,
+            p_name: user.nameFull ?? null,
         });
 
-        if (authError) throw authError;
-        if (!authData.user) throw new Error("Usuário não criado no Auth");
+        if (authError) throw new Error(authError.message);
+        if (!newUuid) throw new Error("Usuário não criado no Auth");
+        const authData = { user: { id: newUuid as string } };
 
         const updateData = {
             name_full: user.nameFull,
