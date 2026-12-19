@@ -1,13 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ContractEvaluationRequirement, OrderVisitEvaluation, OrderVisit, User } from '../../types';
 import { dataService } from '../../services/dataService';
 import { toast } from 'sonner';
 import { SearchInput } from '../../components/ui/SearchInput';
-import { Card } from '../../components/ui/Card';
 import { Textarea } from '../../components/ui/Textarea';
 import { Loading } from '../../components/ui/Loading';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { AlertModal } from '../../components/ui/AlertModal';
+import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 
 interface EvaluationItem {
     contractEvaluationId: string;
@@ -33,12 +32,10 @@ export const VisitEvaluationInline: React.FC<VisitEvaluationInlineProps> = ({ vi
     const [evaluations, setEvaluations] = useState<EvaluationItem[]>([]);
     const [existingEvaluations, setExistingEvaluations] = useState<OrderVisitEvaluation[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [selectingId, setSelectingId] = useState<string | null>(null);
     const [pendingDelete, setPendingDelete] = useState<EvaluationItem | null>(null);
     const [canEvaluate, setCanEvaluate] = useState<boolean>(true);
     const [evaluationDeniedReason, setEvaluationDeniedReason] = useState<string>('');
-    const dropdownRef = useRef<HTMLDivElement>(null);
     const notesTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
@@ -48,14 +45,7 @@ export const VisitEvaluationInline: React.FC<VisitEvaluationInlineProps> = ({ vi
     }, [visitId]);
 
     useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setIsDropdownOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
         return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
             if (notesTimeoutRef.current) clearTimeout(notesTimeoutRef.current);
         };
     }, []);
@@ -199,113 +189,137 @@ export const VisitEvaluationInline: React.FC<VisitEvaluationInlineProps> = ({ vi
         );
     }
 
+    const pointsLabel = (n: number) => `${n} ${n === 1 ? 'ponto' : 'pontos'}`;
+    const showSearch = evaluations.length > 6;
+    const maxScore = evaluations.reduce((sum, e) => sum + e.weight, 0);
+
+    const handleRowClick = (item: EvaluationItem) => {
+        if (selectingId) return;
+        if (item.wasApplied) {
+            // Desmarcar remove a observação junto: pede confirmação
+            setPendingDelete(item);
+            return;
+        }
+        const evalIndex = evaluations.findIndex(e => e.contractEvaluationId === item.contractEvaluationId);
+        if (evalIndex >= 0) handleToggleEvaluation(evalIndex);
+    };
+
     return (
         <div className="space-y-4">
-            {/* Campo de busca / seleção */}
-            <div ref={dropdownRef} className="relative">
-                <SearchInput
-                    placeholder="Buscar e selecionar requisitos..."
-                    value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setIsDropdownOpen(true); }}
-                    onFocus={() => setIsDropdownOpen(true)}
-                    onClear={() => { setSearchTerm(''); setIsDropdownOpen(false); }}
-                    rightAction={selectingId ? <Loading size="xs" /> : undefined}
-                />
+            {/* Resumo */}
+            <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-slate-200 dark:border-white/5 bg-white dark:bg-card-dark px-4 py-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Não cumpridos
+                    </p>
+                    <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white leading-none">
+                        {selectedItems.length}
+                        <span className="ml-1 text-xs font-semibold text-slate-400">de {evaluations.length}</span>
+                    </p>
+                </div>
+                <div className={`rounded-2xl border px-4 py-3 ${
+                    totalScore > 0
+                        ? 'border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10'
+                        : 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10'
+                }`}>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Pontuação
+                    </p>
+                    <p className={`mt-1 text-2xl font-black leading-none ${
+                        totalScore > 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'
+                    }`}>
+                        {totalScore}
+                        <span className="ml-1 text-xs font-semibold text-slate-400">de {maxScore} {maxScore === 1 ? 'ponto' : 'pontos'}</span>
+                    </p>
+                </div>
+            </div>
 
-                {isDropdownOpen && (
-                    <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-800/40 rounded-[16px] border border-slate-100 dark:border-white/5 shadow-sm z-50 max-h-64 overflow-y-auto no-scrollbar">
-                        {filteredRequirements.length === 0 ? (
-                            <div className="p-4 text-center text-slate-400 text-sm">
-                                Nenhum requisito encontrado
-                            </div>
-                        ) : (
-                            filteredRequirements.map((item) => {
-                                const evalIndex = evaluations.findIndex(e => e.contractEvaluationId === item.contractEvaluationId);
-                                return (
-                                    <div
-                                        key={item.contractEvaluationId}
-                                        onClick={() => { handleToggleEvaluation(evalIndex); setIsDropdownOpen(false); setSearchTerm(''); }}
-                                        className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors border-b border-slate-100 dark:border-white/5 last:border-0 ${
-                                            item.wasApplied
-                                                ? 'bg-red-50 dark:bg-red-900/10'
-                                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+            {/* Checklist de requisitos */}
+            <section className="rounded-2xl border border-slate-200 dark:border-white/5 bg-white dark:bg-card-dark overflow-hidden">
+                <header className="px-4 pt-4 pb-3 border-b border-slate-100 dark:border-white/5">
+                    <div className="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Requisitos do contrato</h2>
+                            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                Marque os requisitos que <strong className="font-semibold text-slate-700 dark:text-slate-200">não foram cumpridos</strong> nesta visita.
+                            </p>
+                        </div>
+                        {(saving || selectingId) && (
+                            <span className="flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
+                                <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                                Salvando
+                            </span>
+                        )}
+                    </div>
+                    {showSearch && (
+                        <div className="mt-3">
+                            <SearchInput
+                                placeholder="Buscar requisito..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                onClear={() => setSearchTerm('')}
+                            />
+                        </div>
+                    )}
+                </header>
+
+                {filteredRequirements.length === 0 ? (
+                    <div className="flex flex-col items-center gap-1 p-8 text-center text-slate-400 text-sm">
+                        <span className="material-symbols-outlined text-3xl text-slate-300 dark:text-slate-600">search_off</span>
+                        Nenhum requisito encontrado
+                    </div>
+                ) : (
+                    <ul className="divide-y divide-slate-100 dark:divide-white/5">
+                        {filteredRequirements.map((item) => {
+                            const evalIndex = evaluations.findIndex(e => e.contractEvaluationId === item.contractEvaluationId);
+                            const isBusy = selectingId === item.contractEvaluationId;
+                            return (
+                                <li
+                                    key={item.contractEvaluationId}
+                                    className={`transition-colors ${item.wasApplied ? 'bg-red-50/70 dark:bg-red-500/[0.07]' : ''}`}
+                                >
+                                    <button
+                                        type="button"
+                                        role="checkbox"
+                                        aria-checked={item.wasApplied}
+                                        disabled={!!selectingId}
+                                        onClick={() => handleRowClick(item)}
+                                        className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors disabled:cursor-wait ${
+                                            item.wasApplied ? '' : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
                                         }`}
                                     >
-                                        <div className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center shrink-0 ${
+                                        <span className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${
                                             item.wasApplied
                                                 ? 'bg-red-500 border-red-500'
                                                 : 'border-slate-300 dark:border-slate-600'
                                         }`}>
-                                            {selectingId === item.contractEvaluationId ? (
+                                            {isBusy ? (
                                                 <span className="material-symbols-outlined text-white text-sm animate-spin">progress_activity</span>
                                             ) : item.wasApplied ? (
-                                                <span className="material-symbols-outlined text-white text-sm">check</span>
+                                                <span className="material-symbols-outlined text-white text-sm">close</span>
                                             ) : null}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className={`text-sm font-bold uppercase truncate ${
+                                        </span>
+                                        <span className="flex-1 min-w-0">
+                                            <span className={`block text-sm font-semibold leading-snug ${
                                                 item.wasApplied ? 'text-red-700 dark:text-red-400' : 'text-slate-900 dark:text-white'
                                             }`}>
                                                 {item.requirementDescription}
-                                            </p>
+                                            </span>
                                             {item.requirementCode && (
-                                                <span className="text-xs text-slate-400 font-mono">#{item.requirementCode}</span>
+                                                <span className="block mt-0.5 text-[11px] text-slate-400 font-mono">#{item.requirementCode}</span>
                                             )}
-                                        </div>
-                                        <span className={`text-xs font-black px-2 py-1 rounded-lg shrink-0 ${
-                                            item.wasApplied
-                                                ? 'bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400'
-                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                                        }`}>
-                                            {item.weight} {item.weight === 1 ? 'ponto' : 'pontos'}
                                         </span>
-                                    </div>
-                                );
-                            })
-                        )}
-                    </div>
-                )}
-            </div>
+                                        <span className={`text-[11px] font-bold px-2 py-1 rounded-full shrink-0 whitespace-nowrap ${
+                                            item.wasApplied
+                                                ? 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400'
+                                                : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'
+                                        }`}>
+                                            {pointsLabel(item.weight)}
+                                        </span>
+                                    </button>
 
-            {/* Requisitos selecionados (não cumpridos) */}
-            {selectedItems.length > 0 && (
-                <div className="space-y-3">
-                    {selectedItems.map((item) => {
-                        const evalIndex = evaluations.findIndex(e => e.contractEvaluationId === item.contractEvaluationId);
-                        return (
-                            <Card
-                                key={item.contractEvaluationId}
-                                className="border-2 border-red-300 dark:border-red-700 shadow-lg shadow-red-100 dark:shadow-red-900/20"
-                            >
-                                <div className="flex items-start gap-3">
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div className="flex-1 min-w-0">
-                                                <h3 className="text-sm font-bold uppercase text-red-700 dark:text-red-400">
-                                                    {item.requirementDescription}
-                                                </h3>
-                                                {item.requirementCode && (
-                                                    <span className="text-xs text-slate-400 font-mono">#{item.requirementCode}</span>
-                                                )}
-                                            </div>
-                                            <div className="flex items-center gap-2 shrink-0">
-                                                <span className="text-xs font-black px-2 py-1 rounded-lg bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400">
-                                                    {item.weight} {item.weight === 1 ? 'ponto' : 'pontos'}
-                                                </span>
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); setPendingDelete(item); }}
-                                                    disabled={selectingId === item.contractEvaluationId}
-                                                    className="w-8 h-8 rounded-lg flex items-center justify-center text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
-                                                >
-                                                    {selectingId === item.contractEvaluationId ? (
-                                                        <span className="material-symbols-outlined text-xl animate-spin">progress_activity</span>
-                                                    ) : (
-                                                        <span className="material-symbols-outlined text-xl">delete</span>
-                                                    )}
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div className="mt-3 -mx-4 px-4">
+                                    {item.wasApplied && (
+                                        <div className="px-4 pb-4 pl-12">
                                             <Textarea
                                                 placeholder="Descreva o problema observado (opcional)"
                                                 value={item.notes}
@@ -313,71 +327,39 @@ export const VisitEvaluationInline: React.FC<VisitEvaluationInlineProps> = ({ vi
                                                 rows={2}
                                             />
                                         </div>
-                                    </div>
-                                </div>
-                            </Card>
-                        );
-                    })}
-                </div>
-            )}
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
 
-            {/* Resumo */}
-            <Card>
-                <div className="flex items-center justify-between">
-                    <div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Requisitos não cumpridos
-                        </p>
-                        <p className="text-xl font-black text-slate-900 dark:text-white">
-                            {selectedItems.length} <span className="text-xs font-normal text-slate-400">de {evaluations.length}</span>
-                        </p>
-                    </div>
-                    <div className={`text-right px-4 py-3 rounded-xl ${
-                        totalScore > 0
-                            ? 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
-                            : 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
-                    }`}>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Pontuação
-                        </p>
-                        <p className={`text-2xl font-black ${
-                            totalScore > 0
-                                ? 'text-red-600 dark:text-red-400'
-                                : 'text-green-600 dark:text-green-400'
-                        }`}>
-                            {totalScore}
-                        </p>
-                    </div>
-                </div>
-            </Card>
+                <footer className="flex items-center gap-2 px-4 py-3 border-t border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-white/[0.02]">
+                    <span className={`material-symbols-outlined text-lg ${selectedItems.length === 0 ? 'text-emerald-500' : 'text-red-500'}`}>
+                        {selectedItems.length === 0 ? 'verified' : 'report'}
+                    </span>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {selectedItems.length === 0
+                            ? 'Nenhum requisito marcado: a visita cumpriu todos os requisitos.'
+                            : `${selectedItems.length} ${selectedItems.length === 1 ? 'requisito não cumprido' : 'requisitos não cumpridos'} · ${pointsLabel(totalScore)}`}
+                    </p>
+                </footer>
+            </section>
 
             {/* Modal de Confirmação de Exclusão */}
-            <AlertModal
+            <ConfirmDeleteModal
                 isOpen={!!pendingDelete}
                 onClose={() => setPendingDelete(null)}
-                icon="delete"
-                iconClassName="text-red-500"
-                iconBgClassName="bg-red-50 dark:bg-red-900/20"
-                iconRingClassName="ring-red-50/50 dark:ring-red-900/10"
-                title="Remover Avaliação"
-                description={`Deseja realmente remover o requisito "${pendingDelete?.requirementDescription}" da avaliação?`}
-                primaryAction={{
-                    label: selectingId ? 'REMOVENDO...' : 'Confirmar',
-                    icon: 'delete',
-                    onClick: () => {
-                        if (pendingDelete) {
-                            const evalIndex = evaluations.findIndex(e => e.contractEvaluationId === pendingDelete.contractEvaluationId);
-                            if (evalIndex >= 0) handleToggleEvaluation(evalIndex);
-                        }
-                        setPendingDelete(null);
-                    },
-                    variant: 'danger',
-                    disabled: !!selectingId
-                }}
-                secondaryAction={{
-                    label: 'Cancelar',
-                    onClick: () => setPendingDelete(null),
-                    variant: 'ghost'
+                title="Desmarcar requisito"
+                description={<>Desmarcar <strong>{pendingDelete?.requirementDescription}</strong>? Ele deixará de contar na pontuação da visita.</>}
+                confirmText="DESMARCAR"
+                isLoading={!!selectingId}
+                onConfirm={() => {
+                    if (pendingDelete) {
+                        const evalIndex = evaluations.findIndex(e => e.contractEvaluationId === pendingDelete.contractEvaluationId);
+                        if (evalIndex >= 0) handleToggleEvaluation(evalIndex);
+                    }
+                    setPendingDelete(null);
                 }}
             />
         </div>
