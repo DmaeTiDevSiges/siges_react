@@ -150,10 +150,7 @@ export const UserForm: React.FC<UserFormProps> = ({ companyId, onSave, onCancel 
 
         } catch (error: any) {
             console.error("Error creating user", error);
-            let msg = error.message || "Erro desconhecido";
-            if (msg.includes("Error sending confirmation email")) {
-                msg = "O Supabase falhou ao enviar o email de confirmação. Por favor, desative a opção 'Confirm Email' no painel do Supabase (Authentication -> Providers -> Email) ou configure um servidor SMTP.";
-            }
+            const msg = error.message || "Erro desconhecido";
             setModal({
                 isOpen: true,
                 title: 'Erro',

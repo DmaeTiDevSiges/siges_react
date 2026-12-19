@@ -12,13 +12,12 @@ jest.mock('../core/supabase', () => {
                     ? (data: unknown) => { mockUpdate(data); return { eq: async () => ({ error: null }) }; }
                     : empty,
             }),
+            rpc: (...args: unknown[]) => mockRpc(...args),
             auth: { getUser: async () => ({ data: { user: null } }) },
         },
     };
 });
-jest.mock('@supabase/supabase-js', () => ({
-    createClient: () => ({ auth: { signUp: async () => ({ data: { user: { id: 'uuid-1' } }, error: null }) } }),
-}));
+const mockRpc = jest.fn(async (..._args: unknown[]) => ({ data: 'uuid-1', error: null as null | { message: string } }));
 
 import { usersService } from './usersService';
 
@@ -39,6 +38,22 @@ describe('createUser — expediente', () => {
         expect(mockUpdate.mock.calls[0][0]).toMatchObject({
             shift_start: '08:00:00', shift_end: '18:00:00', work_regime: 'SEG_SEX', shift_reference_date: null,
         });
+    });
+});
+
+describe('createUser — login', () => {
+    it('cria o login pela RPC de administrador (sem auth.signUp)', async () => {
+        await usersService.createUser({ email: 'a@b.c', teamId: '1', nameFull: 'Ana' }, 'senha123');
+        expect(mockRpc).toHaveBeenCalledWith('fc_admin_create_auth_user', {
+            p_email: 'a@b.c', p_password: 'senha123', p_name: 'Ana',
+        });
+    });
+
+    it('recusa do banco não grava o perfil', async () => {
+        mockRpc.mockResolvedValueOnce({ data: null as any, error: { message: 'Somente administrador pode cadastrar usuários.' } });
+        await expect(usersService.createUser({ email: 'a@b.c', teamId: '1' }, 'senha123'))
+            .rejects.toThrow('Somente administrador');
+        expect(mockUpdate).not.toHaveBeenCalled();
     });
 });
 
