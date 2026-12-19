@@ -9,7 +9,7 @@ import {
     ReportPhotoSide,
     ReportSection,
     ReportSectionStatus,
-    reportTextareaClass,
+    ReportTextarea,
 } from './assetReportShared';
 
 interface ImageGridProps {
@@ -163,14 +163,14 @@ export const AssetReportConditionSection: React.FC<AssetReportConditionSectionPr
             status={status}
             summary={`${grid.photos.length} foto(s)${value.trim() ? ` · ${value.trim().slice(0, 40)}` : ''}`}
         >
-            <textarea
+            <ReportTextarea
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 onBlur={onBlur}
                 disabled={grid.isReadOnly}
                 aria-label={isBefore ? 'Condição antes' : 'Condição depois'}
                 placeholder={grid.isReadOnly ? 'Sem comentários' : isBefore ? 'Descreva como foi encontrado o ativo...' : 'Descreva a condição final (depois) do ativo...'}
-                className={`${reportTextareaClass} min-h-[100px]`}
+                minHeight={100}
             />
             <AssetReportImageGrid side={side} {...grid} />
         </ReportSection>

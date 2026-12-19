@@ -8,7 +8,7 @@ import { dataService } from '../../../../services/dataService';
 import { subLocationOptions } from '../../../../utils/assetSubLocation';
 import type { AssetTagSubLocation } from '../../../../types';
 import { Select } from '../../../ui/Select';
-import { ReportEmptyState, ReportSection, ReportSwitch, reportLabelClass, reportTextareaClass } from './assetReportShared';
+import { ReportEmptyState, ReportSection, ReportSwitch, reportLabelClass, ReportTextarea } from './assetReportShared';
 
 type Option = { value: string; label: string };
 
@@ -229,27 +229,27 @@ export const AssetReportMovementSection: React.FC<Props> = ({
 
                     <div>
                         <label className={reportLabelClass} htmlFor={`${id}-location`}>Complemento</label>
-                        <textarea
+                        <ReportTextarea
                             id={`${id}-location`}
                             value={values.location}
                             onChange={(e) => onLocationChange(e.target.value)}
                             onBlur={onTextBlur}
                             disabled={isReadOnly}
                             placeholder="Ex: Pavimento 2, Sala 104"
-                            className={`${reportTextareaClass} min-h-[56px]`}
+                            minHeight={56}
                         />
                     </div>
 
                     <div>
                         <label className={reportLabelClass} htmlFor={`${id}-comments`}>Observações</label>
-                        <textarea
+                        <ReportTextarea
                             id={`${id}-comments`}
                             value={values.comments}
                             onChange={(e) => onCommentsChange(e.target.value)}
                             onBlur={onTextBlur}
                             disabled={isReadOnly}
                             placeholder="Observações sobre a movimentação..."
-                            className={`${reportTextareaClass} min-h-[80px]`}
+                            minHeight={80}
                         />
                     </div>
                 </div>
