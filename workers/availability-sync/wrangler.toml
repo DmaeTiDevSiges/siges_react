@@ -27,7 +27,7 @@ USER_AGENT = "SIGES-AvailabilitySync/1.0"
 # somente após revisar execuções reais (Fase 2 → Fase 3 do plano).
 DRY_RUN = "false"
 # Origens do app que podem chamar POST /app/run (mesma lista do siges-files).
-ALLOWED_ORIGINS = "https://siges.app,https://www.siges.app,https://localhost,http://localhost:3000,http://localhost:5173"
+ALLOWED_ORIGINS = "https://siges-app.com.br,https://www.siges-app.com.br,https://siges.app,https://www.siges.app,https://localhost,http://localhost:3000,http://localhost:5173"
 # SUPABASE_ANON_KEY (pública) é definida como secret: npx wrangler secret put SUPABASE_ANON_KEY
 # Alerta por e-mail quando a execução agendada falha por inteiro (src/alert.ts).
 # Destinatários separados por vírgula. Remetente = secrets GMAIL_USER + GMAIL_APP_PASSWORD.
