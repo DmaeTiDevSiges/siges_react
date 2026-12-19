@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { AnimatedValue, formatCount } from '../../components/ui/AnimatedValue';
 import { Company, User, OrderVisit, OrderVisitTeam, OrderFilters, Asset, Order } from '../../types';
 import { dataService } from '../../services/dataService';
 import { Map as LeafletMap, Marker as LeafletMarker } from 'leaflet';
@@ -85,30 +86,12 @@ interface VisitStats {
     totalValue?: number;
 }
 
-// Helper Component for Animated Count
-const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string }> = ({ value, active, color }) => {
-    const [displayValue, setDisplayValue] = useState(value);
-    const [isAnimating, setIsAnimating] = useState(false);
-
-    useEffect(() => {
-        if (value !== displayValue) {
-            setIsAnimating(true);
-            const timer = setTimeout(() => {
-                setDisplayValue(value);
-                setIsAnimating(false);
-            }, 300);
-            return () => clearTimeout(timer);
-        }
-    }, [value, displayValue]);
-
-    return (
-        <span
-            className={`text-base font-black transition-all duration-300 ${isAnimating ? 'scale-125 text-primary brightness-150' : 'scale-100'} ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`}
-        >
-            {displayValue}
-        </span>
-    );
-};
+// Contador do card: rola até o número novo e pisca a cor (components/ui/AnimatedValue)
+const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string; memoryKey?: string }> = ({ value, active, color, memoryKey }) => (
+    <span className={`text-base font-black ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`} style={color && !active ? { color } : undefined}>
+        <AnimatedValue value={value} format={formatCount} memoryKey={memoryKey} />
+    </span>
+);
 
 interface StatCardProps {
     icon: string;
@@ -137,13 +120,13 @@ const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, col
                 </div>
                 {totalValue !== undefined && (
                     <span className={`text-base font-black transition-all duration-300 ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`}>
-                        {formatCurrency(totalValue)}
+                        <AnimatedValue memoryKey={`visitas-hoje:${label}:valor`} value={totalValue} format={formatCurrency} />
                     </span>
                 )}
             </div>
             <div className="flex justify-between items-center">
                 <p className={`text-[13px] font-bold ${active ? 'text-primary' : 'text-slate-500 dark:text-slate-300'}`}>{label}</p>
-                <AnimatedCount value={count} active={active} />
+                <AnimatedCount memoryKey={`visitas-hoje:${label}:contagem`} value={count} active={active} />
             </div>
         </div>
     );

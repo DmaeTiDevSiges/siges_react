@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { AnimatedValue, formatCount } from '../../components/ui/AnimatedValue';
 import { aggregateAppropriation } from '../../utils/aggregateAppropriation';
 import { formatDateInBrazil } from '../../utils/formatters';
 
@@ -265,31 +266,12 @@ interface StatCardProps {
     styleColor?: string;
 }
 
-// Helper Component for Animated Count
-const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string }> = ({ value, active, color }) => {
-    const [displayValue, setDisplayValue] = useState(value);
-    const [isAnimating, setIsAnimating] = useState(false);
-
-    useEffect(() => {
-        if (value !== displayValue) {
-            setIsAnimating(true);
-            const timer = setTimeout(() => {
-                setDisplayValue(value);
-                setIsAnimating(false);
-            }, 300);
-            return () => clearTimeout(timer);
-        }
-    }, [value, displayValue]);
-
-    return (
-        <span
-            className={`text-xl font-black transition-all duration-300 ${isAnimating ? 'scale-125 text-primary brightness-150' : 'scale-100'} ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`}
-            style={!isAnimating && color && !active ? { color } : undefined}
-        >
-            {displayValue}
-        </span>
-    );
-};
+// Contador do card: rola até o número novo e pisca a cor (components/ui/AnimatedValue)
+const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string; memoryKey?: string }> = ({ value, active, color, memoryKey }) => (
+    <span className={`text-xl font-black ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`} style={color && !active ? { color } : undefined}>
+        <AnimatedValue value={value} format={formatCount} memoryKey={memoryKey} />
+    </span>
+);
 
 const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, color, active, onClick, styleColor }) => {
     // Helper to get translucent background from HEX or tailwind
@@ -322,13 +304,13 @@ const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, col
                 </div>
                 {totalValue !== undefined && (
                     <span className={`text-xl font-black transition-all duration-300 ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`} style={color && !active ? { color } : undefined}>
-                        {formatCurrency(totalValue)}
+                        <AnimatedValue memoryKey={`unidades-energia:${label}:valor`} value={totalValue} format={formatCurrency} />
                     </span>
                 )}
             </div>
             <div className="flex justify-between items-center">
                 <p className={`text-[13px] font-bold ${active ? 'text-primary' : 'text-slate-500 dark:text-slate-300'}`}>{label}</p>
-                <AnimatedCount value={count} active={active} color={styleColor} />
+                <AnimatedCount memoryKey={`unidades-energia:${label}:contagem`} value={count} active={active} color={styleColor} />
             </div>
         </div>
     );
