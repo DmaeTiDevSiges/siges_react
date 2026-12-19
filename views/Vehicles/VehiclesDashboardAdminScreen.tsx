@@ -25,6 +25,8 @@ const VEHICLE_TABS: { id: VehicleTab; label: string; icon: string; permission?: 
     { id: 'vehicles', label: 'Veículos', icon: 'local_shipping', permission: 'dashboard_vehicles_crud', adminOnly: true }
 ];
 
+const SELECTED_COMPANY_KEY = 'vehicles_selected_company';
+
 interface VehiclesDashboardAdminScreenProps {
     onNavigate?: (screen: string) => void;
     onSelectVisit?: (visit: { id: string; [key: string]: any }, initialTab?: 'home' | 'transport' | 'assets' | 'services' | 'costs' | 'chat') => void;
@@ -53,7 +55,16 @@ export const VehiclesDashboardAdminScreen: React.FC<VehiclesDashboardAdminScreen
     }, [initialTab]);
 
     // Empresa selecionada compartilhada entre as abas (avatar/fluxo de filtro).
-    const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
+    // Guardada na sessão: ao voltar de uma visita, reabre com a mesma empresa.
+    const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(() => {
+        try { return sessionStorage.getItem(SELECTED_COMPANY_KEY); } catch { return null; }
+    });
+    useEffect(() => {
+        try {
+            if (selectedCompanyId) sessionStorage.setItem(SELECTED_COMPANY_KEY, selectedCompanyId);
+            else sessionStorage.removeItem(SELECTED_COMPANY_KEY);
+        } catch { /* ignore */ }
+    }, [selectedCompanyId]);
 
     // Anti-flicker: cada aba é montada apenas na primeira visita e permanece
     // montada (escondida) ao alternar — evita recarregar dados a cada clique.

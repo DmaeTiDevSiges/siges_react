@@ -93,6 +93,8 @@ const shortDate = (ts?: string | null): string => {    if (!ts) return '—';
     });
 };
 
+const COSTS_MONTH_KEY = 'vehicles_costs_month';
+
 export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVisit, selectedCompanyId: externalCompanyId, onCompanySelect }) => {
     // Usuário de outra empresa: só a própria empresa, sem filtro e sem ações de escrita (sem permissão de edição).
     const { isRestricted, scopedCompanyId } = useCompanyScope();
@@ -103,7 +105,17 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
     // Nunca usar a company do usuário logado: veículos podem ter outra.
     const [vehicleCompanies, setVehicleCompanies] = useState<Record<string, VehicleCompanyInfo>>({});
 
-    const [month, setMonth] = useState(() => getBrazilDateInputValue().slice(0, 7));
+    // Competência guardada na sessão: ao voltar de uma visita, reabre no mesmo mês.
+    const [month, setMonth] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem(COSTS_MONTH_KEY);
+            if (saved && /^\d{4}-\d{2}$/.test(saved)) return saved;
+        } catch { /* sem sessionStorage */ }
+        return getBrazilDateInputValue().slice(0, 7);
+    });
+    useEffect(() => {
+        try { sessionStorage.setItem(COSTS_MONTH_KEY, month); } catch { /* ignore */ }
+    }, [month]);
     const [search, setSearch] = useState('');
     const setSelectedCompanyId = onCompanySelect;
     const companiesScroll = useDraggableScroll();
