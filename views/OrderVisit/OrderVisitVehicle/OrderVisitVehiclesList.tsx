@@ -10,7 +10,7 @@ import { ButtonNew } from '../../../components/ui/ButtonNew';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { AlertModal } from '../../../components/ui/AlertModal';
 import { OdometerPhotoField } from '../../../components/vehicles/OdometerPhotoField';
-import { isKmJump, needsKmConfirmation } from '../../../utils/vehicleKm';
+import { isKmJump, needsKmConfirmation, parseKmInput } from '../../../utils/vehicleKm';
 import { toast } from 'sonner';
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
@@ -300,7 +300,8 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         if (!targetVehicle) return;
 
         // Use null instead of undefined to explicitly clear DB field
-        const numValue = value ? parseFloat(value) : null;
+        // Km com ponto de milhar ("119.681") vira 119681; outras unidades seguem parseFloat
+        const numValue = isKmUnit(targetVehicle.unit) ? parseKmInput(value) : (value ? parseFloat(value) : null);
         const saved = savedKmRef.current[visitVehicleId]?.[type];
         // Nada mudou: não valida, não pergunta e não grava
         if (numValue === (saved ?? null)) return;
@@ -329,7 +330,10 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                         targetVehicle.vehicleId, visitVehicleId, newStart ?? null, newEnd ?? null
                     );
                     if (conflict) {
-                        toast.error(`Faixa ocupada: ${conflict.start.toLocaleString('pt-BR')}–${conflict.end.toLocaleString('pt-BR')} (visita ${conflict.visitMask}). Para mover o lançamento para outro trecho, apague o Fim antes.`);
+                        const fmt = (n: number) => n.toLocaleString('pt-BR');
+                        const typed = [newStart, newEnd].filter((v): v is number => v != null && v > 0);
+                        const typedRange = typed.length === 2 ? `${fmt(Math.min(...typed))}–${fmt(Math.max(...typed))}` : fmt(typed[0]);
+                        toast.error(`A faixa ${typedRange} cruza a faixa ${fmt(conflict.start)}–${fmt(conflict.end)} já lançada para este veículo em outra visita (${conflict.visitMask}). Para mover o lançamento para outro trecho, apague o Fim antes.`);
                         restoreKm(visitVehicleId, type);
                         return;
                     }

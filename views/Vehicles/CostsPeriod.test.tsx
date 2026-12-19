@@ -109,3 +109,26 @@ describe('CostsPeriod — carga', () => {
         expect(screen.getAllByText('R$ 1.234,50').length).toBeGreaterThan(0);
     });
 });
+
+describe('CostsPeriod — competência guardada', () => {
+    beforeEach(() => {
+        mockScope = { isRestricted: false, scopedCompanyId: null };
+        sessionStorage.clear();
+    });
+
+    it('reabre na competência guardada na sessão', async () => {
+        sessionStorage.setItem('vehicles_costs_month', '2026-11');
+        renderIt();
+        await waitFor(() => expect(dataService.getRentalSummary).toHaveBeenLastCalledWith('2026-11-01'));
+    });
+
+    it('guarda a competência ao mudar de mês', async () => {
+        sessionStorage.setItem('vehicles_costs_month', '2026-11');
+        renderIt();
+        await screen.findByText('Carro1');
+        const prev = screen.getByTitle('Mês anterior') as HTMLButtonElement;
+        await waitFor(() => expect(prev.disabled).toBe(false));
+        fireEvent.click(prev);
+        await waitFor(() => expect(sessionStorage.getItem('vehicles_costs_month')).toBe('2026-10'));
+    });
+});
