@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { AnimatedValue, formatCount } from '../../ui/AnimatedValue';
 import { formatCurrency } from '../../../utils/formatters';
 import { BatchVisitReportPDFButton } from '../../../components/reports/BatchVisitReportPDFButton';
 import { OrderVisitExtended } from './visitTypes';
@@ -19,30 +20,11 @@ export interface StatCardProps {
     footerAction?: React.ReactNode;
 }
 
-export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string }> = ({ value, active, color }) => {
-    const [displayValue, setDisplayValue] = useState(value);
-    const [isAnimating, setIsAnimating] = useState(false);
-
-    useEffect(() => {
-        if (value !== displayValue) {
-            setIsAnimating(true);
-            const timer = setTimeout(() => {
-                setDisplayValue(value);
-                setIsAnimating(false);
-            }, 300);
-            return () => clearTimeout(timer);
-        }
-    }, [value, displayValue]);
-
-    return (
-        <span
-            className={`text-base font-black transition-all duration-300 ${isAnimating ? 'scale-125 text-primary brightness-150' : 'scale-100'} ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`}
-            style={!isAnimating && color && !active ? { color } : undefined}
-        >
-            {displayValue}
-        </span>
-    );
-};
+export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string }> = ({ value, active, color }) => (
+    <span className={`text-base font-black ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`} style={color && !active ? { color } : undefined}>
+        <AnimatedValue value={value} format={formatCount} />
+    </span>
+);
 
 export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, color, active, onClick, styleColor, visits, loadVisits, footerAction }) => {
     const getIconBgStyle = () => {
@@ -75,7 +57,7 @@ export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalVal
                 <div className="flex flex-col items-end gap-2">
                     {totalValue !== undefined && (
                         <span className={`text-base font-black transition-all duration-300 ${active ? 'text-primary' : 'text-slate-900 dark:text-white'}`} style={color && !active ? { color } : undefined}>
-                            {formatCurrency(totalValue)}
+                            <AnimatedValue value={totalValue} format={formatCurrency} />
                         </span>
                     )}
                     <div className="flex items-center gap-2">

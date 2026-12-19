@@ -1,11 +1,14 @@
 import React from 'react';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 
+/** Contagem inteira sem separador, como os contadores dos painéis já mostram. */
+export const formatCount = (n: number): string => String(Math.round(n));
+
 interface AnimatedValueProps {
     value: number;
     /** Formata o número exibido (recebe valores intermediários durante a contagem). */
     format: (n: number) => string;
-    /** Desligado: só o texto formatado, como antes. */
+    /** Desligado: só o texto formatado, sem contagem nem realce. */
     animate?: boolean;
     /** Troca de contexto (ex.: competência): entra direto, sem animar. */
     resetKey?: unknown;
@@ -35,15 +38,13 @@ interface AnimatedCountProps {
     value: number;
     animate?: boolean;
     resetKey?: unknown;
+    /** Estilo do contador (ex.: badge); o realce fica no número, por dentro. */
     className?: string;
 }
 
-/** Contador de badge: troca o número com um pulso rápido quando muda. */
-export const AnimatedCount: React.FC<AnimatedCountProps> = ({ value, animate = true, resetKey, className = '' }) => {
-    const { changeTick } = useAnimatedNumber(value, { enabled: animate, resetKey, duration: 0 });
-    return (
-        <span key={changeTick} className={`tabular-nums ${animate && changeTick > 0 ? 'animate-badge-pop' : ''} ${className}`}>
-            {value}
-        </span>
-    );
-};
+/** Contador (badge): mesmo efeito dos valores — rola até o número novo e pisca a cor. */
+export const AnimatedCount: React.FC<AnimatedCountProps> = ({ value, animate, resetKey, className = '' }) => (
+    <span className={className}>
+        <AnimatedValue value={value} format={formatCount} animate={animate} resetKey={resetKey} />
+    </span>
+);

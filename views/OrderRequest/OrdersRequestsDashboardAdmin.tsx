@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useTransition, useRef } from 'react';
+import { AnimatedValue, formatCount } from '../../components/ui/AnimatedValue';
 import { SearchModeToggle } from '../../components/dashboards/SearchModeToggle';
 import { User, OrderFilters, Order, Company } from '../../types';
 import { dataService } from '../../services/dataService';
@@ -1807,7 +1808,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                     `}>
                                                 <span className={`material-symbols-outlined text-[16px] ${selectedPeriod === item.label ? 'text-primary' : 'text-slate-400'} ${item.color}`}>{item.icon}</span>
                                                 <p className={`text-[10px] font-bold ${selectedPeriod === item.label ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}>{item.label}</p>
-                                                <span className={`text-[14px] leading-none font-black ${item.label === 'Hoje' && item.count > 0 ? 'text-red-500' : 'text-slate-900 dark:text-white'}`}>{item.count}</span>
+                                                <span className={`text-[14px] leading-none font-black ${item.label === 'Hoje' && item.count > 0 ? 'text-red-500' : 'text-slate-900 dark:text-white'}`}><AnimatedValue value={Number(item.count) || 0} format={formatCount} /></span>
                                                 {item.label === 'Hoje' && item.count > 0 && (
                                                     <span className="absolute -top-1 -right-1 flex h-3 w-3">
                                                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
@@ -1865,7 +1866,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                                         <p className={`text-[10px] font-bold truncate flex-1 ${isSelected ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`} title={item.label}>
                                                             {item.label}
                                                         </p>
-                                                        <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0">{item.count}</span>
+                                                        <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue value={Number(item.count) || 0} format={formatCount} /></span>
                                                     </div>
                                                 );
                                             })}
@@ -1945,7 +1946,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                                 `}>
                                                             <span className={`material-symbols-outlined text-[16px] ${selectedStatusId === item.id ? 'text-primary' : 'text-slate-400'} ${item.color || ''}`}>{item.icon}</span>
                                                             <p className={`text-[10px] font-bold ${selectedStatusId === item.id ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}>{item.label}</p>
-                                                            <span className={`text-[14px] leading-none font-black ${item.label === 'Execução' && item.count > 0 ? 'text-green-500' : 'text-slate-900 dark:text-white'}`}>{item.count}</span>
+                                                            <span className={`text-[14px] leading-none font-black ${item.label === 'Execução' && item.count > 0 ? 'text-green-500' : 'text-slate-900 dark:text-white'}`}><AnimatedValue value={Number(item.count) || 0} format={formatCount} /></span>
                                                             {item.label === 'Execução' && item.count > 0 && (
                                                                 <span className="absolute -top-1 -right-1 flex h-3 w-3">
                                                                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
@@ -2010,7 +2011,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                                                 <p className={`text-[10px] font-bold truncate flex-1 ${isSelected ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`} title={item.label}>
                                                                     {item.label}
                                                                 </p>
-                                                                <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0">{item.count}</span>
+                                                                <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue value={Number(item.count) || 0} format={formatCount} /></span>
                                                             </div>
                                                         );
                                                     })}
