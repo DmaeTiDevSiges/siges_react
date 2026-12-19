@@ -2,7 +2,7 @@
  * Peças compartilhadas do relatório do ativo (OrderVisitAssetReport):
  * tipos, constantes de status, cartão de seção, switch e estilos de campo.
  */
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /** orders_visits_assets.processing_id */
 export const OVA_PROCESSING = {
@@ -62,6 +62,61 @@ export const scrollToReportSection = (id: string) => {
 
 export const reportTextareaClass =
     'w-full p-4 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-2xl text-sm font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all disabled:opacity-70 disabled:cursor-not-allowed';
+
+/** Altura máxima de um campo de texto do relatório antes de passar a rolar. */
+const REPORT_TEXTAREA_MAX_HEIGHT = 360;
+
+type ReportTextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
+    /** Altura mínima em px (o campo cresce a partir dela conforme o texto). */
+    minHeight?: number;
+};
+
+/**
+ * Campo de texto do relatório que cresce com o conteúdo: mostra o texto inteiro
+ * sem barra de rolagem até REPORT_TEXTAREA_MAX_HEIGHT. Recalcula quando o valor
+ * muda e quando a largura muda (seção aberta, rotação da tela, grid responsivo).
+ */
+export const ReportTextarea: React.FC<ReportTextareaProps> = ({ minHeight = 80, className = '', value, style, 'aria-label': ariaLabel, ...props }) => {
+    const ref = useRef<HTMLTextAreaElement>(null);
+
+    const resize = useCallback(() => {
+        const el = ref.current;
+        if (!el || el.offsetParent === null) return; // escondido (seção recolhida): mede quando aparecer
+        el.style.height = 'auto';
+        const next = Math.max(minHeight, Math.min(el.scrollHeight + 2, REPORT_TEXTAREA_MAX_HEIGHT));
+        el.style.height = `${next}px`;
+        el.style.overflowY = el.scrollHeight + 2 > REPORT_TEXTAREA_MAX_HEIGHT ? 'auto' : 'hidden';
+    }, [minHeight]);
+
+    useLayoutEffect(() => { resize(); }, [value, resize]);
+
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || typeof ResizeObserver === 'undefined') return;
+        let lastWidth = el.clientWidth;
+        const ro = new ResizeObserver(() => {
+            if (el.clientWidth !== lastWidth) {
+                lastWidth = el.clientWidth;
+                resize();
+            }
+        });
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [resize]);
+
+    return (
+        <textarea
+            ref={ref}
+            value={value}
+            // Nome acessível vem de quem usa: aria-label aqui ou id + <label htmlFor>.
+            aria-label={ariaLabel}
+            rows={1}
+            style={{ minHeight, ...style }}
+            className={`${reportTextareaClass} resize-none leading-relaxed ${className}`}
+            {...props}
+        />
+    );
+};
 
 export const reportLabelClass =
     'block text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest ml-1 mb-1.5';
