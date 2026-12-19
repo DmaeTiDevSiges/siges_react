@@ -17,3 +17,8 @@ ALLOWED_ORIGINS = "https://siges-app.com.br,https://www.siges-app.com.br,https:/
 MAX_UPLOAD_MB = "25"
 
 # SUPABASE_ANON_KEY é definida como secret (npx wrangler secret put SUPABASE_ANON_KEY).
+
+# CORS do bucket (leitura pública das imagens pelo r2.dev): só GET/HEAD. Gravação,
+# cópia e exclusão passam por este Worker (binding), nunca direto no bucket.
+# Origem "*" porque o desktop (Electron, file://) e o iOS (capacitor://) também leem.
+#   npx wrangler r2 bucket cors set siges --file bucket-cors.json
