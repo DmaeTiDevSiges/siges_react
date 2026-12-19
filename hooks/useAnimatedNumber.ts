@@ -21,7 +21,8 @@ const prefersReducedMotion = (): boolean => {
     }
 };
 
-const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+// Acelera e desacelera: a contagem fica visível do começo ao fim (ease-out puro passava quase tudo nos primeiros quadros)
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /**
  * Número que "rola" do valor anterior até o novo quando muda de verdade.
@@ -31,7 +32,7 @@ const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
  * `changeTick` incrementa a cada mudança animada: use como `key` para reiniciar
  * a animação CSS de realce; `direction` diz se subiu ou desceu.
  */
-export const useAnimatedNumber = (value: number, { enabled = true, resetKey, duration = 500 }: Options = {}) => {
+export const useAnimatedNumber = (value: number, { enabled = true, resetKey, duration = 1000 }: Options = {}) => {
     const [display, setDisplay] = useState(value);
     const [changeTick, setChangeTick] = useState(0);
     const [direction, setDirection] = useState<ChangeDirection>(null);
@@ -75,7 +76,7 @@ export const useAnimatedNumber = (value: number, { enabled = true, resetKey, dur
         const startedAt = performance.now();
         const step = (now: number) => {
             const t = Math.min(1, (now - startedAt) / duration);
-            const current = t >= 1 ? value : start + (value - start) * easeOutCubic(t);
+            const current = t >= 1 ? value : start + (value - start) * easeInOutCubic(t);
             displayRef.current = current;
             setDisplay(current);
             frameRef.current = t < 1 ? requestAnimationFrame(step) : null;

@@ -16,18 +16,16 @@ interface AnimatedValueProps {
 }
 
 /**
- * Valor de card que rola até o novo número e pisca um realce quando muda:
- * verde se subiu, âmbar se desceu. Sem mudança, nada se mexe.
+ * Valor de card que rola até o novo número quando muda, crescendo e voltando
+ * ao tamanho original no fim. Sem mudança, nada se mexe.
  */
 export const AnimatedValue: React.FC<AnimatedValueProps> = ({ value, format, animate = true, resetKey, className = '' }) => {
-    const { display, direction, changeTick } = useAnimatedNumber(value, { enabled: animate, resetKey });
-    const flash = animate && changeTick > 0 && direction
-        ? (direction === 'up' ? 'animate-value-flash-up' : 'animate-value-flash-down')
-        : '';
+    const { display, changeTick } = useAnimatedNumber(value, { enabled: animate, resetKey });
+    const grow = animate && changeTick > 0 ? 'animate-value-grow' : '';
     return (
         <span
             key={changeTick}
-            className={`tabular-nums rounded-sm -mx-0.5 px-0.5 ${flash} ${className}`}
+            className={`inline-block tabular-nums rounded-sm -mx-0.5 px-0.5 ${grow} ${className}`}
         >
             {format(display)}
         </span>
@@ -38,11 +36,11 @@ interface AnimatedCountProps {
     value: number;
     animate?: boolean;
     resetKey?: unknown;
-    /** Estilo do contador (ex.: badge); o realce fica no número, por dentro. */
+    /** Estilo do contador (ex.: badge); a animação fica no número, por dentro. */
     className?: string;
 }
 
-/** Contador (badge): mesmo efeito dos valores — rola até o número novo e pisca a cor. */
+/** Contador (badge): mesmo efeito dos valores — rola até o número novo crescendo e voltando. */
 export const AnimatedCount: React.FC<AnimatedCountProps> = ({ value, animate, resetKey, className = '' }) => (
     <span className={className}>
         <AnimatedValue value={value} format={formatCount} animate={animate} resetKey={resetKey} />
