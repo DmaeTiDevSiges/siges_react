@@ -821,3 +821,27 @@
 @media (prefers-reduced-motion: reduce) {
     .click-pulse-ring { display: none; }
 }
+
+/* Valor de card atualizado (components/ui/AnimatedValue): realce que some em ~1s.
+   Verde quando sobe, âmbar quando desce. Só cor: vale também com "reduzir movimento". */
+@keyframes value-flash-up {
+    0%   { background-color: rgba(16, 185, 129, 0.22); }
+    100% { background-color: rgba(16, 185, 129, 0); }
+}
+@keyframes value-flash-down {
+    0%   { background-color: rgba(245, 158, 11, 0.24); }
+    100% { background-color: rgba(245, 158, 11, 0); }
+}
+.animate-value-flash-up { animation: value-flash-up 1.1s ease-out; }
+.animate-value-flash-down { animation: value-flash-down 1.1s ease-out; }
+
+/* Contador (badge) que mudou: cresce até 112% e volta. */
+@keyframes badge-pop {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+.animate-badge-pop { animation: badge-pop 0.22s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+    .animate-badge-pop { animation: none; }
+}
