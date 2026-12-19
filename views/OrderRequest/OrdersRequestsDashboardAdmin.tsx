@@ -854,12 +854,24 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         );
     }, [unscheduledSS, ssAssetTagId]);
 
+    // Filtro de setor do carrossel de OS's abertas feito no cliente: o clique num
+    // card de setor não recarrega a página. Sem setor clicado, vale o filtro de
+    // setor do painel avançado (mesma prioridade de osEffectiveFilters).
     const displayedOpenOS = React.useMemo(() => {
-        if (osAssetTagId.length === 0) return openOS;
+        const advancedAssetTagId = appliedFilters.assetTagId;
+        const activeAssetTagIds = (osAssetTagId.length > 0
+            ? osAssetTagId
+            : Array.isArray(advancedAssetTagId)
+                ? advancedAssetTagId
+                : advancedAssetTagId != null && advancedAssetTagId !== ''
+                    ? [advancedAssetTagId]
+                    : []
+        ).map(String);
+        if (activeAssetTagIds.length === 0) return openOS;
         return openOS.filter(os =>
-            os.assetTagId != null && osAssetTagId.includes(os.assetTagId.toString())
+            os.assetTagId != null && activeAssetTagIds.includes(os.assetTagId.toString())
         );
-    }, [openOS, osAssetTagId]);
+    }, [openOS, osAssetTagId, appliedFilters.assetTagId]);
 
     // Effective filters for reports - combining persisted filters with interactive dashboard filters
     const effectiveFilters = React.useMemo(() => {
@@ -956,9 +968,6 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         const ssAssetTagFromOverride = overrideFilters?.assetTagId !== undefined
             ? overrideFilters.assetTagId
             : appliedFilters.assetTagId;
-        const osAssetTagFromOverride = overrideFilters?.osAssetTagId !== undefined
-            ? overrideFilters.osAssetTagId
-            : osAssetTagId;
 
         const ordersListFilters: any = {
             ...appliedFilters,
@@ -1029,10 +1038,10 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                 ...(providerCompanyId ? { providerCompanyId } : {}),
             };
 
-            // openOSFilters: WITH assetTagId and assetTagSubId to filter the carousel by selected sector/position
+            // openOSFilters: sem assetTagId — o setor (cards ou filtro avançado) é aplicado
+            // no cliente em displayedOpenOS, para o clique no card não refazer a busca.
             const openOSFilters = {
                 ...statsOSFilters,
-                assetTagId: osAssetTagFromOverride?.length ? osAssetTagFromOverride : ordersListFilters.assetTagId,
                 assetTagSubId: ordersListFilters.assetTagSubId,
             };
 
@@ -1142,7 +1151,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
             setIsFiltering(false);
             isLoadingMoreRef.current = false;
         }
-    }, [searchQuery, appliedFilters, selectedStatusId, selectedPeriod, osAssetTagId, hasAppliedFilters, recentRequests.length, providerCompanyId]);
+    }, [searchQuery, appliedFilters, selectedStatusId, selectedPeriod, hasAppliedFilters, recentRequests.length, providerCompanyId]);
 
     useEffect(() => {
         if (!isOsTab || !shouldInitialLoad || !scopeReady) return;
@@ -1997,12 +2006,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                                                     const newOsAssetTagId = isSelected
                                                                         ? osAssetTagId.filter((id) => id !== item.id)
                                                                         : [...osAssetTagId, item.id];
+                                                                    // Só filtra o carrossel no cliente (displayedOpenOS); não recarrega a página.
                                                                     setOsAssetTagId(newOsAssetTagId);
-                                                                    fetchData(false, true, {
-                                                                        ...appliedFilters,
-                                                                        statusId: selectedStatusId,
-                                                                        osAssetTagId: newOsAssetTagId,
-                                                                    });
                                                                 }}
                                                                 className={`backdrop-blur-sm p-2 px-3 rounded-[12px] border shadow-sm hover:shadow-md transition-all group shrink-0 w-auto min-w-[110px] max-w-[200px] cursor-pointer flex items-center justify-between gap-3
                                                         ${isSelected ? 'bg-primary/5 border-primary ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900' : 'bg-white dark:bg-slate-800/40 border-slate-100 dark:border-white/5'}
