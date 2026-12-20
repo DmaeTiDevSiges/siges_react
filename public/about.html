@@ -85,6 +85,9 @@
   .hero h1 { font-weight:800; font-size:clamp(1.85rem, 4vw, 3rem); line-height:1.08; margin:0 0 18px; max-width:20ch; }
   .hero .lead { color:var(--muted); font-size:1.15rem; margin:0 0 32px; max-width:52ch; }
   .actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+  .downloads { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; }
+  .downloads .btn { padding:11px 18px; font-size:.95rem; }
+  .downloads[hidden], .downloads .btn[hidden] { display:none; }
 
   /* Prévia do app no celular */
   .phone { justify-self:center; width:min(100%, 300px); transform:rotate(2deg); filter:drop-shadow(0 28px 36px rgba(11,58,110,.35)); }
@@ -268,6 +271,7 @@
     .flow li + li { border-top:1px solid var(--line); }
     .btn { width:100%; justify-content:center; }
     .nav .btn { width:auto; }
+    .downloads .btn { width:auto; flex:1 1 130px; }
     .gantt-grid { grid-template-columns:76px repeat(24, minmax(0, 1fr)); padding-left:16px; padding-right:16px; }
     .gantt-grid .bar { font-size:0; padding:0; height:18px; }
     .today { left:calc(16px + 76px + (100% - 32px - 76px) * 16 / 24) !important; }
@@ -358,6 +362,10 @@
       <p class="lead">Solicitações, ordens de serviço, visitas técnicas, ativos e almoxarifado em um só sistema. Sua equipe trabalha no celular em campo, e a gestão acompanha tudo em tempo real.</p>
       <div class="actions">
         <a class="btn btn-primary" href="/app" data-login>Entrar no SIGES</a>
+      </div>
+      <div class="downloads" id="downloads" role="group" aria-label="Baixar o SIGES" hidden>
+        <a class="btn btn-ghost" id="download-android" aria-label="Baixar para Android" target="_blank" rel="noopener" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0z"/><path d="M7.5 10.2 5.5 6.5M16.5 10.2l2-3.7M8.5 14.5h.01M15.5 14.5h.01"/></svg>Android</a>
+        <a class="btn btn-ghost" id="download-windows" aria-label="Baixar para Windows" target="_blank" rel="noopener" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 2h9.5v9.5H2zM12.5 2H22v9.5h-9.5zM2 12.5h9.5V22H2zM12.5 12.5H22V22h-9.5z"/></svg>Windows</a>
       </div>
     </div>
 
@@ -727,6 +735,32 @@
         img.onload = function () { img.hidden = false; };
         img.onerror = function () { if (img.src !== logo.original) img.src = logo.original; };
         img.src = logo.thumb;
+      })
+      .catch(function () {});
+  })();
+
+  // Botões de instalação: os links vêm de cfg_app, então trocar de versão não exige deploy. Sem link, o botão não aparece.
+  // select=* para funcionar também antes de a coluna windows_url existir no banco.
+  // Só no navegador: no app Android/iOS (Capacitor) e no desktop (Electron) o SIGES já está instalado, e a Play Store
+  // proíbe oferecer APK por fora.
+  (function () {
+    var cap = window.Capacitor;
+    if ((cap && cap.isNativePlatform && cap.isNativePlatform()) || /Electron\//.test(navigator.userAgent)) return;
+    function show(id, url) {
+      if (!/^https:\/\//i.test(url || '')) return;
+      var link = document.getElementById(id);
+      link.href = url;
+      link.hidden = false;
+      document.getElementById('downloads').hidden = false;
+    }
+    fetch(SUPABASE_URL + '/rest/v1/cfg_app?select=*&limit=1', {
+      headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + ANON_KEY }
+    })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        var cfg = (rows && rows[0]) || {};
+        show('download-android', cfg.new_apk_url || cfg.apk_url);
+        show('download-windows', cfg.windows_url);
       })
       .catch(function () {});
   })();
