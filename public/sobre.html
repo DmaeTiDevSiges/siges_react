@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGES — Sistema Integrado de Gestão de Serviços</title>
+<meta name="description" content="O SIGES reúne solicitações, ordens de serviço, visitas técnicas, ativos, almoxarifado e equipes em um só lugar — no celular, no navegador e no computador.">
+<meta name="theme-color" content="#137fec">
+<link rel="icon" href="/pwa-icon-192.png">
+<style>
+  :root {
+    --bg:#f6f8fb; --card:#ffffff; --text:#0f172a; --muted:#475569; --line:#e2e8f0;
+    --primary:#137fec; --primary-dark:#0e5eb0; --soft:#e8f2fe; --on-primary:#ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0b1220; --card:#111a2e; --text:#e2e8f0; --muted:#94a3b8; --line:#1e293b;
+      --primary:#4a9df5; --primary-dark:#137fec; --soft:#13233d; --on-primary:#0b1220;
+    }
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  a { color:var(--primary); }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+
+  header.top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; }
+  header.top .brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:1.25rem; letter-spacing:.02em; color:var(--text); text-decoration:none; }
+  header.top img { height:48px; width:auto; }
+  header.top a.link { font-weight:600; text-decoration:none; }
+
+  .hero { padding:40px 0 56px; }
+  .hero h1 { font-size:clamp(1.9rem, 5vw, 3rem); line-height:1.15; margin:0 0 16px; letter-spacing:-.02em; }
+  .hero h1 span { color:var(--primary); }
+  .hero p { font-size:1.125rem; color:var(--muted); max-width:620px; margin:0 0 28px; }
+  .actions { display:flex; flex-wrap:wrap; gap:12px; }
+  .btn { display:inline-block; padding:14px 24px; border-radius:999px; font-weight:700; text-decoration:none; }
+  .btn-primary { background:var(--primary); color:var(--on-primary); }
+  .btn-primary:hover { background:var(--primary-dark); color:#fff; }
+  .btn-ghost { border:1px solid var(--line); color:var(--text); background:var(--card); }
+
+  section { padding:48px 0; }
+  section h2 { font-size:1.5rem; margin:0 0 6px; letter-spacing:-.01em; }
+  section > .wrap > p.lead { color:var(--muted); margin:0 0 24px; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; }
+  .card h3 { margin:10px 0 4px; font-size:1.05rem; }
+  .card p { margin:0; color:var(--muted); font-size:.95rem; }
+  .icon { width:44px; height:44px; border-radius:14px; background:var(--soft); color:var(--primary); display:flex; align-items:center; justify-content:center; }
+  .icon svg { width:24px; height:24px; }
+
+  .flow { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; list-style:none; padding:0; margin:0; }
+  .flow li { flex:1 1 160px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .flow b { display:block; color:var(--primary); font-size:1.1rem; }
+  .flow span { color:var(--muted); font-size:.9rem; }
+
+  .install ol { margin:8px 0 0; padding-left:1.2rem; color:var(--muted); font-size:.95rem; }
+  .install .btn { margin-top:14px; padding:10px 18px; }
+
+  footer { border-top:1px solid var(--line); padding:28px 0 40px; color:var(--muted); font-size:.9rem; }
+  footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/sobre.html"><img src="/siges_logo.png" alt="SIGES"><span aria-hidden="true">SIGES</span></a>
+    <a class="link" href="#instalar">Instalar o app</a>
+  </header>
+
+  <div class="hero">
+    <h1>Do chamado ao relatório, <span>tudo no SIGES</span>.</h1>
+    <p>Solicitações, ordens de serviço, visitas técnicas, ativos, materiais e equipes em um só lugar — no celular em campo, no navegador e no computador.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">Entrar no SIGES</a>
+      <a class="btn btn-ghost" href="#instalar">Como instalar</a>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>O que você faz no SIGES</h2>
+    <p class="lead">Cada área do trabalho tem o seu módulo.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H5l-1 4z"/><path d="M8 9h8M8 12h5"/></svg></div>
+        <h3>Solicitações</h3>
+        <p>Registre uma necessidade ou problema e acompanhe até o atendimento.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></div>
+        <h3>Ordens de serviço</h3>
+        <p>Planejamento, autorização e encaminhamento dos serviços às equipes.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+        <h3>Visitas técnicas</h3>
+        <p>Execução em campo com check-in e check-out, fotos, assinaturas e relatório.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h3v-3"/></svg></div>
+        <h3>Ativos</h3>
+        <p>Equipamentos cadastrados com etiqueta QR ou NFC e todo o histórico.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg></div>
+        <h3>Almoxarifado</h3>
+        <p>Estoque, requisições de material e o que está sob sua custódia.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg></div>
+        <h3>Equipes</h3>
+        <p>Departamentos, equipes e quem está disponível ou em atividade agora.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+        <h3>Relatórios</h3>
+        <p>Painel com indicadores, relatórios em PDF e exportação de dados.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Feito para o trabalho em campo</h2>
+    <p class="lead">O SIGES acompanha você onde o serviço acontece.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Funciona offline</h3>
+        <p>Sem sinal? Continue registrando visitas, fotos e materiais. Tudo sincroniza quando a conexão voltar.</p>
+      </div>
+      <div class="card">
+        <h3>Fotos e PDF</h3>
+        <p>Fotos ficam ligadas à visita e o relatório sai pronto em PDF.</p>
+      </div>
+      <div class="card">
+        <h3>QR e NFC</h3>
+        <p>Aponte o celular para a etiqueta do ativo e abra a ficha na hora.</p>
+      </div>
+      <div class="card">
+        <h3>Em qualquer tela</h3>
+        <p>Mesmo sistema no celular, no navegador e no computador.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Como o serviço anda</h2>
+    <p class="lead">Cada etapa gera a próxima, sem papel no meio do caminho.</p>
+    <ol class="flow">
+      <li><b>SS</b><span>Solicitação de serviço: o registro do que precisa ser feito.</span></li>
+      <li><b>OS</b><span>Ordem de serviço: planejada, autorizada e encaminhada à equipe.</span></li>
+      <li><b>Visita</b><span>A execução em campo, com fotos, materiais e assinaturas.</span></li>
+      <li><b>Relatório</b><span>Aprovação técnica e financeira, e o serviço está encerrado.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section id="instalar" class="install">
+  <div class="wrap">
+    <h2>Instale o SIGES</h2>
+    <p class="lead">Use o mesmo usuário e senha em todos os aparelhos.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Android</h3>
+        <p>Baixe o aplicativo na Play Store.</p>
+        <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=br.com.sigesapp" target="_blank" rel="noopener noreferrer">Abrir na Play Store</a>
+      </div>
+      <div class="card">
+        <h3>iPhone</h3>
+        <ol>
+          <li>Abra esta página no Safari.</li>
+          <li>Toque em <strong>Compartilhar</strong>.</li>
+          <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Computador</h3>
+        <ol>
+          <li>Entre no SIGES pelo Chrome ou Edge.</li>
+          <li>Clique no ícone <strong>Instalar</strong> na barra de endereço.</li>
+          <li>O SIGES abre como um programa, em janela própria.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Dúvidas ou problemas de acesso? Fale com o administrador do SIGES da sua equipe.</span>
+    <a href="/excluir-conta.html">Excluir minha conta</a>
+  </div>
+</footer>
+
+</body>
+</html>
