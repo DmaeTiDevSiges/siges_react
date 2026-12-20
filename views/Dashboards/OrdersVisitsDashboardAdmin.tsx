@@ -1388,7 +1388,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <span className="material-symbols-outlined text-primary text-xl">location_city</span>
                                 <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Maiores Gastos (Unidades)</h3>
                             </div>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">Top 3 unidades com maiores gastos</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">{cardItems.units.length >= 5 ? 'Top 5 unidades com maiores gastos' : 'Unidades com maiores gastos'}</p>
                             {cardItems.units.length > 0 ? (
                                 <InsightsBar data={cardItems.units} {...insightFilterProps('unitId')} />
                             ) : (

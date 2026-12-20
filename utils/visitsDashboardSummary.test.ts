@@ -114,10 +114,11 @@ describe('computeVisitsInsights', () => {
         expect(computeVisitsInsights(summary, []).trend).toEqual([{ label: '03/11', value: 2 }, { label: '04/11', value: 5 }]);
     });
 
-    it('units traz só as 3 primeiras; allUnits todas', () => {
-        const r = computeVisitsInsights(summary, []);
-        expect(r.units).toHaveLength(3);
-        expect(r.allUnits).toHaveLength(4);
+    it('units traz só as 5 primeiras; allUnits todas', () => {
+        const units = ['U1', 'U2', 'U3', 'U4', 'U5', 'U6'].map(label => ({ label, value: 1 }));
+        const r = computeVisitsInsights({ ...summary, units }, []);
+        expect(r.units.map(u => u.label)).toEqual(['U1', 'U2', 'U3', 'U4', 'U5']);
+        expect(r.allUnits).toHaveLength(6);
     });
 
     it('movimentações agrupam por tipo (N/A sem tipo) e ordenam do maior para o menor', () => {

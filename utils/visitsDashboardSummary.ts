@@ -196,7 +196,7 @@ export const INSIGHT_COLORS = ['#3b82f6', '#10b981', '#6366f1', '#f59e0b', '#647
 export interface VisitsInsights {
     composition: { label: string; value: number; color: string }[];
     trend: { label: string; value: number }[];
-    /** As 3 maiores unidades (cartão resumido). */
+    /** As 5 maiores unidades (cartão resumido). */
     units: { label: string; value: number }[];
     allUnits: { label: string; value: number }[];
     /** Custo por causa da OS, do maior para o menor. */
@@ -228,7 +228,7 @@ export function computeVisitsInsights(
 
     const causes = (summary.causes || []).map((c, i) => ({ ...c, color: INSIGHT_COLORS[i % INSIGHT_COLORS.length] }));
 
-    return { composition, trend, units: summary.units.slice(0, 3), allUnits: summary.units, causes, movements, totalComposition };
+    return { composition, trend, units: summary.units.slice(0, 5), allUnits: summary.units, causes, movements, totalComposition };
 }
 
 /** Soma `value_total` das apropriações de serviços, materiais e veículos. */
