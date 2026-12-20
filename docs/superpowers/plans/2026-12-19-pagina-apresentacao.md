@@ -8,7 +8,7 @@
 
 **Tech Stack:** HTML5 + CSS (variáveis, `prefers-color-scheme`, grid), Jest/ts-jest.
 
-**Spec:** `docs/superpowers/specs/2026-12-19-landing-page-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-19-pagina-apresentacao-design.md`
 
 ## Global Constraints
 
