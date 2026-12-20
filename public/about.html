@@ -10,18 +10,20 @@
 <style>
   :root {
     --bg:#f6f8fb; --card:#ffffff; --text:#0f172a; --muted:#475569; --line:#e2e8f0;
-    --primary:#137fec; --primary-dark:#0e5eb0; --soft:#e8f2fe; --on-primary:#ffffff;
+    --primary:#137fec; --soft:#e8f2fe;
+    --btn-bg:#0e5eb0; --btn-hover:#0b4a8c; --on-btn:#ffffff; --link:#0e5eb0;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg:#0b1220; --card:#111a2e; --text:#e2e8f0; --muted:#94a3b8; --line:#1e293b;
-      --primary:#4a9df5; --primary-dark:#137fec; --soft:#13233d; --on-primary:#0b1220;
+      --primary:#4a9df5; --soft:#13233d;
+      --btn-bg:#4a9df5; --btn-hover:#7ab8f8; --on-btn:#0b1220; --link:#4a9df5;
     }
   }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
   body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  a { color:var(--primary); }
+  a { color:var(--link); }
   .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
 
   header.top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; }
@@ -35,8 +37,8 @@
   .hero p { font-size:1.125rem; color:var(--muted); max-width:620px; margin:0 0 28px; }
   .actions { display:flex; flex-wrap:wrap; gap:12px; }
   .btn { display:inline-block; padding:14px 24px; border-radius:999px; font-weight:700; text-decoration:none; }
-  .btn-primary { background:var(--primary); color:var(--on-primary); }
-  .btn-primary:hover { background:var(--primary-dark); color:#fff; }
+  .btn-primary { background:var(--btn-bg); color:var(--on-btn); }
+  .btn-primary:hover { background:var(--btn-hover); color:var(--on-btn); }
   .btn-ghost { border:1px solid var(--line); color:var(--text); background:var(--card); }
 
   section { padding:48px 0; }
@@ -66,8 +68,8 @@
 
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/sobre.html"><img src="/siges_logo.png" alt="SIGES"><span aria-hidden="true">SIGES</span></a>
-    <a class="link" href="#instalar">Instalar o app</a>
+    <a class="brand" href="/about.html"><img src="/siges_logo.png" alt="SIGES"><span aria-hidden="true">SIGES</span></a>
+    <a class="link" href="#install">Instalar o app</a>
   </header>
 
   <div class="hero">
@@ -75,7 +77,7 @@
     <p>Solicitações, ordens de serviço, visitas técnicas, ativos, materiais e equipes em um só lugar — no celular em campo, no navegador e no computador.</p>
     <div class="actions">
       <a class="btn btn-primary" href="/">Entrar no SIGES</a>
-      <a class="btn btn-ghost" href="#instalar">Como instalar</a>
+      <a class="btn btn-ghost" href="#install">Como instalar</a>
     </div>
   </div>
 </div>
@@ -162,7 +164,7 @@
   </div>
 </section>
 
-<section id="instalar" class="install">
+<section id="install" class="install">
   <div class="wrap">
     <h2>Instale o SIGES</h2>
     <p class="lead">Use o mesmo usuário e senha em todos os aparelhos.</p>
@@ -175,7 +177,7 @@
       <div class="card">
         <h3>iPhone</h3>
         <ol>
-          <li>Abra esta página no Safari.</li>
+          <li>No Safari, toque em <a href="/">Entrar no SIGES</a> para abrir o sistema.</li>
           <li>Toque em <strong>Compartilhar</strong>.</li>
           <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
         </ol>

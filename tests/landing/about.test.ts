@@ -1,9 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const html = fs.readFileSync(path.join(__dirname, '../../public/sobre.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../../public/about.html'), 'utf8');
 
-describe('landing page /sobre.html', () => {
+describe('landing page /about.html', () => {
     it('é pt-BR, responsiva e tem título SIGES', () => {
         expect(html).toContain('lang="pt-BR"');
         expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
@@ -39,6 +39,22 @@ describe('landing page /sobre.html', () => {
         expect(play).toMatch(/rel="[^"]*noopener[^"]*"/);
         expect(html).toContain('Adicionar à Tela de Início');
         expect(html).toContain('Instalar');
+    });
+
+    it('no iPhone manda abrir o sistema (/) antes de adicionar à Tela de Início', () => {
+        const iphone = html.match(/<h3>iPhone<\/h3>[\s\S]*?<\/div>/)![0];
+        expect(iphone).toMatch(/href="\/"[\s\S]*Adicionar à Tela de Início/);
+        expect(iphone).not.toContain('Abra esta página');
+    });
+
+    it('botões e links do modo claro têm contraste AA (texto branco sobre #0e5eb0)', () => {
+        const light = html.match(/:root\s*\{([^}]*)\}/)![1];
+        expect(light).toContain('--btn-bg:#0e5eb0');
+        expect(light).toContain('--on-btn:#ffffff');
+        expect(light).toContain('--link:#0e5eb0');
+        expect(html).toMatch(/\.btn-primary\s*\{[^}]*background:var\(--btn-bg\)[^}]*color:var\(--on-btn\)/);
+        expect(html).toMatch(/\.btn-primary:hover\s*\{[^}]*background:var\(--btn-hover\)[^}]*color:var\(--on-btn\)/);
+        expect(html).toMatch(/\ba\s*\{\s*color:var\(--link\)/);
     });
 
     it('tem link para exclusão de conta', () => {

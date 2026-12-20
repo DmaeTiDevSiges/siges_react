@@ -18,7 +18,7 @@ venda — não tem "fale conosco" comercial.
 3. Mover o app para `/app` e landing na raiz — mexe em PWA, deep links e Capacitor; risco alto.
 
 ## Desenho
-- Arquivo: `public/sobre.html` (URL `/sobre.html`), CSS inline, sem JS de terceiros, sem fontes externas.
+- Arquivo: `public/about.html` (URL `/about.html`), CSS inline, sem JS de terceiros, sem fontes externas.
 - Seções:
   1. **Topo**: logo (`/siges_logo.png`), frase do que o SIGES resolve, botão "Entrar no SIGES" (`/`).
   2. **Módulos** em cartões: Solicitações, Ordens de serviço, Visitas técnicas, Ativos,
