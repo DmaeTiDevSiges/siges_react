@@ -93,7 +93,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                         <span className="text-[20px] font-black leading-none tracking-tight">{visit.ovMask}</span>
                         <div className="flex justify-between items-center w-full mt-1">
                             <span className="text-[9px] font-bold opacity-90 uppercase tracking-tighter">
-                                {visit.processingDescription || 'OS ELE/COR/SRV'}
+                                {[visit.typeCode, visit.typeSubCode, visit.objectCode].filter(Boolean).join('/') || 'OS'}
                             </span>
                             <span className="text-[9px] font-black opacity-80 uppercase">
                                 {visit.priorityCode || 'AT'}

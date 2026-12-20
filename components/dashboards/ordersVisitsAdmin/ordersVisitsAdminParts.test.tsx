@@ -27,6 +27,11 @@ describe('mapVisitRow', () => {
         expect(v.materialsValue).toBe(0);
     });
 
+    it('leva os códigos de tipo, subtipo e finalidade da OS', () => {
+        expect(mapVisitRow({ ...row, o_type_code: 'ELE', o_type_sub_code: 'COR', o_object_code: 'SRV' }))
+            .toMatchObject({ typeCode: 'ELE', typeSubCode: 'COR', objectCode: 'SRV' });
+    });
+
     it('progresso vira percentual inteiro; sem valor, 0', () => {
         expect(mapVisitRow(row).progress).toBe(50);
         expect(mapVisitRow({ ...row, ov_o_progress: null }).progress).toBe(0);

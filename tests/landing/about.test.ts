@@ -32,6 +32,11 @@ describe('landing page /about.html', () => {
         expect(html).toMatch(/<img src="\/siges_logo\.png" alt="SIGES"/);
     });
 
+    it('mostra a tela do app no celular, com texto alternativo', () => {
+        expect(html).toMatch(/<div class="phone"><img src="\/landing-phone\.webp" alt="[^"]+" width="648" height="1328">/);
+        expect(fs.existsSync(path.join(__dirname, '../../public/landing-phone.webp'))).toBe(true);
+    });
+
     it('leva ao login pelo botão "Entrar no SIGES"', () => {
         expect(html).toMatch(/<a [^>]*href="\/app"[^>]*>\s*Entrar no SIGES\s*<\/a>/);
     });
@@ -283,8 +288,8 @@ describe('landing page /about.html', () => {
         expect(html).toContain('prefers-color-scheme: dark');
     });
 
-    it('scripts: o /open-app.js no <head> e o do avatar da empresa 1 (view pública v_companies); nada externo', () => {
-        expect(html.match(/<script src="[^"]*"><\/script>/g)).toEqual(['<script src="/open-app.js"></script>']);
+    it('scripts: /open-app.js e /seasonal.js no <head> e o do avatar da empresa 1 (view pública v_companies); nada externo', () => {
+        expect(html.match(/<script src="[^"]*"><\/script>/g)).toEqual(['<script src="/open-app.js"></script>', '<script src="/seasonal.js"></script>']);
         const scripts = [...html.matchAll(/<script\b(?![^>]*src=)([^>]*)>([\s\S]*?)<\/script>/gi)];
         expect(scripts).toHaveLength(1);
         expect(scripts[0][1]).not.toMatch(/src=/i);
