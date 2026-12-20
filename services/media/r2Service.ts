@@ -160,24 +160,13 @@ export const uploadFile = async (file: File | Blob, path: string, onProgress?: (
 };
 
 /**
- * Remove um arquivo do Cloudflare R2
+ * "Remove" um arquivo do Cloudflare R2: nada é apagado em definitivo — o
+ * arquivo vai para a lixeira do bucket (trash/<caminho>), esvaziada por regra
+ * de ciclo de vida do R2. Arquivo inexistente é ignorado.
  * @param path - Caminho completo do arquivo no bucket
  */
 export const deleteFile = async (path: string): Promise<void> => {
-    const bucketName = import.meta.env.VITE_R2_BUCKET_NAME;
-
-    if (!bucketName) {
-        throw new Error('Nome do bucket R2 não configurado.');
-    }
-
-    try {
-        requireWorker();
-        const response = await workerRequest('DELETE', `/objects/${encodeKey(path)}`);
-        if (!response.ok && response.status !== 404) throw await workerError(response, 'deletar');
-    } catch (error) {
-        console.error('Erro ao deletar arquivo do R2:', error);
-        throw new Error(`Falha ao deletar: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
-    }
+    await trashFiles([path]);
 };
 
 /**
@@ -239,22 +228,12 @@ export const isR2Configured = (): boolean =>
     !!(WORKER_URL && import.meta.env.VITE_R2_BUCKET_NAME && import.meta.env.VITE_R2_PUBLIC_URL);
 
 /**
- * Remove múltiplos arquivos do Cloudflare R2
+ * "Remove" vários arquivos do Cloudflare R2: vão para a lixeira (trash/),
+ * como em deleteFile.
  * @param paths - Lista de caminhos completos dos arquivos no bucket
  */
 export const deleteFiles = async (paths: string[]): Promise<void> => {
-    if (!paths || paths.length === 0) return;
-
-    const bucketName = import.meta.env.VITE_R2_BUCKET_NAME;
-    if (!bucketName) throw new Error('Nome do bucket R2 não configurado.');
-
-    try {
-        requireWorker();
-        await Promise.all(paths.map(path => deleteFile(path)));
-    } catch (error) {
-        console.error('Erro ao deletar arquivos do R2:', error);
-        throw new Error(`Falha ao deletar arquivos: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
-    }
+    await trashFiles(paths);
 };
 
 export interface UploadFileInput {
@@ -365,6 +344,28 @@ export const copyFile = async (srcKey: string, destKey: string): Promise<void> =
     }
 };
 
+/**
+ * Move arquivos para a lixeira do bucket (trash/<caminho>) em vez de apagar.
+ * O worker copia e só então apaga o original; arquivo inexistente é ignorado.
+ * @param paths - Caminhos completos (original e variantes)
+ */
+export const trashFiles = async (paths: string[]): Promise<void> => {
+    if (!paths || paths.length === 0) return;
+    const bucketName = import.meta.env.VITE_R2_BUCKET_NAME;
+    if (!bucketName) throw new Error('Nome do bucket R2 não configurado.');
+
+    try {
+        requireWorker();
+        for (let i = 0; i < paths.length; i += 30) {
+            const response = await workerRequest('POST', '/trash', { keys: paths.slice(i, i + 30) });
+            if (!response.ok) throw await workerError(response, 'mover para a lixeira');
+        }
+    } catch (error) {
+        console.error('Erro ao mover arquivos para a lixeira do R2:', error);
+        throw new Error(`Falha ao mover para a lixeira: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
+    }
+};
+
 export const r2Service = {
     uploadFile,
     uploadFiles,
@@ -372,6 +373,7 @@ export const r2Service = {
     copyFile,
     deleteFile,
     deleteFiles,
+    trashFiles,
     downloadFile,
     getPublicUrl,
     isR2Configured,

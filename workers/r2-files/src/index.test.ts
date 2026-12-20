@@ -107,3 +107,42 @@ describe('r2-files — notas fiscais de materiais', () => {
         expect(env.BUCKET.put).toHaveBeenCalled();
     });
 });
+
+describe('r2-files — lixeira (POST /trash)', () => {
+    const trash = (keys: unknown) =>
+        worker.fetch(new Request('https://w/trash', { method: 'POST', headers: auth(), body: JSON.stringify({ keys }) }), env);
+
+    it('copia para trash/<caminho> e só então apaga o original', async () => {
+        const res = await trash(['companies/3/assets/9/a.webp']);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ moved: ['companies/3/assets/9/a.webp'], missing: [] });
+        const [destKey, , options] = env.BUCKET.put.mock.calls[0];
+        expect(destKey).toBe('trash/companies/3/assets/9/a.webp');
+        expect(options.customMetadata.trashedBy).toBe('1');
+        expect(env.BUCKET.delete).toHaveBeenCalledWith('companies/3/assets/9/a.webp');
+        expect(env.BUCKET.put.mock.invocationCallOrder[0]).toBeLessThan(env.BUCKET.delete.mock.invocationCallOrder[0]);
+    });
+
+    it('arquivo inexistente é ignorado', async () => {
+        env.BUCKET.get.mockResolvedValue(null);
+        expect(await (await trash(['companies/3/assets/9/x.webp'])).json()).toEqual({ moved: [], missing: ['companies/3/assets/9/x.webp'] });
+        expect(env.BUCKET.delete).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['caminho fora das áreas', ['trash/companies/3/a.webp'], 403],
+        ['documento imutável', ['companies/1/units/9/documents/a.pdf'], 403],
+        ['arquivo de outro usuário', ['users/2/a.webp'], 403],
+        ['lista vazia', [], 400],
+        ['lote grande demais', Array.from({ length: 31 }, (_, i) => `companies/1/a${i}.webp`), 400],
+    ])('recusa %s sem mover nada', async (_n, keys, status) => {
+        expect((await trash(keys)).status).toBe(status);
+        expect(env.BUCKET.put).not.toHaveBeenCalled();
+        expect(env.BUCKET.delete).not.toHaveBeenCalled();
+    });
+
+    it('a lixeira não é lida pela rota de download', async () => {
+        const res = await worker.fetch(new Request('https://w/objects/trash/companies/3/a.webp', { headers: auth() }), env);
+        expect(res.status).toBe(403);
+    });
+});

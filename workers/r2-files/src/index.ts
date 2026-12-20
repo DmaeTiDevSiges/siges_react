@@ -8,8 +8,12 @@
  * Rotas (todas exigem `Authorization: Bearer <access_token do Supabase>`):
  *   PUT    /objects/<caminho>   upload (corpo = arquivo)
  *   GET    /objects/<caminho>   download
- *   DELETE /objects/<caminho>   exclusão
+ *   DELETE /objects/<caminho>   exclusão definitiva (o app não usa: r2Service.deleteFile
+ *                                move para a lixeira via /trash)
  *   POST   /copy                cópia  { "src": "<caminho>", "dest": "<caminho>" }
+ *   POST   /trash               move para a lixeira { "keys": ["<caminho>", ...] }
+ *                                (vai para trash/<caminho>; a lixeira não é lida
+ *                                 nem gravada pelas outras rotas)
  *
  * Regras de caminho:
  *   - só estas áreas, sempre seguidas de um id numérico: `companies/`, `users/`,
@@ -39,7 +43,7 @@ interface R2ObjectBody {
 interface R2Bucket {
     head(key: string): Promise<unknown | null>;
     get(key: string): Promise<R2ObjectBody | null>;
-    put(key: string, value: ReadableStream | ArrayBuffer | null, options?: { httpMetadata?: R2HttpMetadata }): Promise<unknown>;
+    put(key: string, value: ReadableStream | ArrayBuffer | null, options?: { httpMetadata?: R2HttpMetadata; customMetadata?: Record<string, string> }): Promise<unknown>;
     delete(key: string): Promise<void>;
 }
 
@@ -226,6 +230,40 @@ async function handleCopy(request: Request, env: Env, user: AuthUser) {
     return { path: body.dest };
 }
 
+/** Prefixo da lixeira: fora de KEY_PREFIX, então nenhuma outra rota alcança. */
+export const TRASH_PREFIX = 'trash/';
+const MAX_TRASH_KEYS = 30;
+
+/**
+ * Move arquivos para trash/<caminho> (cópia + exclusão do original). Mesmas
+ * permissões da exclusão. Arquivo que já não existe é ignorado.
+ * Uma regra de ciclo de vida do bucket no prefixo trash/ esvazia a lixeira.
+ */
+async function handleTrash(request: Request, env: Env, user: AuthUser) {
+    const body = (await request.json().catch(() => null)) as { keys?: unknown } | null;
+    const keys = Array.isArray(body?.keys) ? body!.keys.filter((k): k is string => typeof k === 'string') : [];
+    if (keys.length === 0) throw new HttpError(400, 'Informe keys');
+    if (keys.length > MAX_TRASH_KEYS) throw new HttpError(400, `No máximo ${MAX_TRASH_KEYS} arquivos por vez`);
+    for (const key of keys) {
+        assertCanWrite(key, user);
+        if (isImmutableDocumentKey(key)) throw new HttpError(403, 'Este documento não pode ser apagado');
+    }
+
+    const moved: string[] = [];
+    const missing: string[] = [];
+    for (const key of keys) {
+        const source = await env.BUCKET.get(key);
+        if (!source) { missing.push(key); continue; }
+        await env.BUCKET.put(`${TRASH_PREFIX}${key}`, await source.arrayBuffer(), {
+            httpMetadata: source.httpMetadata,
+            customMetadata: { trashedAt: new Date().toISOString(), trashedBy: user.userId || user.uuid },
+        });
+        await env.BUCKET.delete(key);
+        moved.push(key);
+    }
+    return { moved, missing };
+}
+
 export default {
     async fetch(request: Request, env: Env): Promise<Response> {
         const cors = corsHeaders(request, env);
@@ -239,6 +277,9 @@ export default {
 
             if (url.pathname === '/copy' && request.method === 'POST') {
                 return json(await handleCopy(request, env, user), 200, cors);
+            }
+            if (url.pathname === '/trash' && request.method === 'POST') {
+                return json(await handleTrash(request, env, user), 200, cors);
             }
             if (url.pathname.startsWith('/objects/')) {
                 const key = keyFromPath(url.pathname);

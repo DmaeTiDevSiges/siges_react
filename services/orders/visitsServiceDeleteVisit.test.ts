@@ -27,10 +27,10 @@ jest.mock('../core/supabase', () => {
 });
 jest.mock('../media/r2Service', () => ({
     r2Service: {
-        deleteFile: async (path: string) => {
+        trashFiles: async (paths: string[]) => {
             await r2Gate;
             if (failR2) throw new Error('negado');
-            deleted.push(path);
+            deleted.push(...paths);
         },
     },
 }));
