@@ -38,7 +38,8 @@ describe('landing page /about.html', () => {
         expect(play).toContain('target="_blank"');
         expect(play).toMatch(/rel="[^"]*noopener[^"]*"/);
         expect(html).toContain('Adicionar à Tela de Início');
-        expect(html).toContain('Instalar');
+        const pc = html.match(/<h3>Computador<\/h3>[\s\S]*?<\/div>/)![0];
+        expect(pc).toMatch(/ícone <strong>Instalar<\/strong>/);
     });
 
     it('no iPhone manda abrir o sistema (/) antes de adicionar à Tela de Início', () => {
@@ -55,6 +56,28 @@ describe('landing page /about.html', () => {
         expect(html).toMatch(/\.btn-primary\s*\{[^}]*background:var\(--btn-bg\)[^}]*color:var\(--on-btn\)/);
         expect(html).toMatch(/\.btn-primary:hover\s*\{[^}]*background:var\(--btn-hover\)[^}]*color:var\(--on-btn\)/);
         expect(html).toMatch(/\ba\s*\{\s*color:var\(--link\)/);
+    });
+
+    it('cartões viram uma coluna em tela de 360px, sem largura fixa maior', () => {
+        expect(html).toMatch(/\.grid\s*\{[^}]*grid-template-columns:repeat\(auto-fit, minmax\(220px, 1fr\)\)/);
+        const fixed = [...html.matchAll(/(?<![-\w])(?:min-)?width:\s*(\d+)px/g)].map((m) => Number(m[1]));
+        expect(fixed.every((px) => px <= 320)).toBe(true);
+    });
+
+    it('logo reserva espaço (width/height) para não pular ao carregar', () => {
+        expect(html).toMatch(/<img src="\/siges_logo\.png" alt="SIGES" width="48" height="48"/);
+    });
+
+    it('usa o mesmo nome e theme-color do manifest do app', () => {
+        const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../../public/manifest.json'), 'utf8'));
+        expect(html).toContain(`<title>${manifest.name.replace(' - ', ' — ')}</title>`);
+        expect(html).toContain(`<meta name="theme-color" content="${manifest.theme_color}">`);
+    });
+
+    it('service worker guarda /about.html para abrir sem internet', () => {
+        const sw = fs.readFileSync(path.join(__dirname, '../../public/sw.js'), 'utf8');
+        const precache = sw.match(/const PRECACHE_URLS = \[([^\]]*)\]/)![1];
+        expect(precache).toContain("'/about.html'");
     });
 
     it('tem link para exclusão de conta', () => {
