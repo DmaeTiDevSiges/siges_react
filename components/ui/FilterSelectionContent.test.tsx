@@ -46,14 +46,16 @@ describe('FilterSelectionContent — grupos', () => {
 });
 
 describe('FilterSelectionContent — avatar da empresa', () => {
-    it('mostra a logo só nas opções que têm avatar', () => {
+    it('mostra a logo à esquerda do nome da empresa no cabeçalho, e não nos contratos; "Sem empresa" fica sem logo', () => {
         const { container } = render(<FilterSelectionContent label="CONTRATO" onConfirm={jest.fn()} initialValue={[]} options={[
-            { value: '1', label: 'Contrato A', avatar: { src: 'https://x/logo.png', name: 'Empresa A' } },
-            { value: '2', label: 'Contrato B', avatar: { name: 'Empresa Beta' } },
-            { value: '3', label: 'Contrato C' },
+            { value: '1', label: 'Contrato A', group: 'Bonella', avatar: { name: 'Bonella' } },
+            { value: '2', label: 'Contrato B', group: 'Bonella', avatar: { src: 'https://x/logo.png', name: 'Bonella' } },
+            { value: '3', label: 'Contrato C', group: 'Sem empresa', avatar: { name: 'Contrato C' } },
         ]} />);
+        const header = screen.getByText('Bonella').parentElement!;
+        expect(header.firstElementChild!.querySelector('img')).toBeTruthy();
         expect(container.querySelectorAll('img')).toHaveLength(1);
-        expect(screen.getByText('EB')).toBeTruthy();
-        expect(screen.getByText('Contrato C')).toBeTruthy();
+        expect(screen.getByText('Contrato B').closest('label')!.querySelector('img')).toBeNull();
+        expect(screen.getByText('Sem empresa').parentElement!.children).toHaveLength(1);
     });
 });

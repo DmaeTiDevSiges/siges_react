@@ -18,7 +18,6 @@ import { useClientScope } from '../../hooks/useClientScope';
 import { systemsScopeOption, pruneSystemFilterOutsideOptions } from '../../utils/clientScope';
 import { OrderFilters } from '../../types';
 import { contractFilterOptions, type FilterOption } from '../../utils/contractFilterOption';
-import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 import { FilterGroupHeader } from '../../components/ui/FilterSelectionContent';
 
 interface DashboardOrdersAdminCalendarScreenProps {
@@ -1586,7 +1585,7 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                                     <React.Fragment key={opt.value}>
                                     <FilterGroupHeader options={visible} index={index} />
                                     <label
-                                        className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800/50 ${isSelected ? 'bg-primary/5' : ''}`}
+                                        className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800/50 ${isSelected ? 'bg-primary/5' : ''} ${opt.group ? 'ml-4' : ''}`}
                                     >
                                         <div className={`shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${isSelected ? 'bg-primary border-primary' : 'border-slate-300 dark:border-slate-600'}`}>
                                             {isSelected && <span className="material-symbols-outlined text-white text-[16px] font-bold">check</span>}
@@ -1602,11 +1601,6 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                                                 setSelectionModal((prev: any) => ({ ...prev, currentValue: newVal }));
                                             }}
                                         />
-                                        {opt.avatar && (
-                                            <span aria-hidden="true" className="shrink-0">
-                                                <CompanyAvatar src={opt.avatar.src} name={opt.avatar.name} size="xs" />
-                                            </span>
-                                        )}
                                         <span className={`text-sm font-medium ${isSelected ? 'text-primary' : 'text-slate-700 dark:text-slate-300'}`}>{opt.label}</span>
                                     </label>
                                     </React.Fragment>

@@ -1,6 +1,6 @@
 import type { Contract } from '../types';
 
-/** Opção das listas de filtro; com `avatar`, a logo da empresa aparece à esquerda do nome. */
+/** Opção das listas de filtro; com `avatar`, a logo da empresa aparece no cabeçalho do grupo. */
 export interface FilterOption {
     value: string;
     label: string;
