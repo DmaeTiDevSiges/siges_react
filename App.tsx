@@ -33,6 +33,7 @@ import { Sidebar } from './components/shell/Sidebar';
 import { DashboardTabs } from './components/dashboards/DashboardTabs';
 import { SettingsRouter, SETTINGS_SCREENS } from './views/Settings/SettingsRouter';
 import { LoginScreen } from './views/Users/LoginScreen';
+import { LandingLoginRedirect } from './views/Users/LandingLoginRedirect';
 import { Toaster, toast } from 'sonner';
 import { consumeReloadNotice, markReload, setDiagnosticsScreen } from './services/core/clientDiagnosticsService';
 import { queryClient } from './services/core/queryClient';
@@ -3617,6 +3618,9 @@ const AppContent: React.FC = () => {
     if (authScreen === 'forgot-password') {
       return <ForgotPasswordScreen onBack={() => setAuthScreen('login')} />;
     }
+    // Navegador: o login é o modal da landing. A LoginScreen fica só no app Android/iOS e no desktop.
+    const isElectron = Boolean((window as Window & { electronAPI?: { isElectron?: boolean } }).electronAPI?.isElectron);
+    if (!Capacitor.isNativePlatform() && !isElectron) return <LandingLoginRedirect />;
     return (
       <LoginScreen
         onLoginSuccess={() => {

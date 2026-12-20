@@ -315,3 +315,29 @@ describe('Select — acessibilidade (teclado e leitor de tela)', () => {
         expect(trigger()).toHaveFocus();
     });
 });
+
+describe('Select — ícone por opção', () => {
+    const WITH_ICONS = [
+        { value: '', label: 'Todos' },
+        { value: 'a', label: 'Alfa', icon: <span data-testid="icon-a" /> },
+        { value: 'b', label: 'Beta', icon: <span data-testid="icon-b" /> },
+    ];
+
+    it('mostra o ícone de cada opção na lista e o da escolhida no campo', () => {
+        render(<Harness options={WITH_ICONS} initial="b" />);
+        expect(within(trigger()).getByTestId('icon-b')).toBeInTheDocument();
+        fireEvent.click(trigger());
+        const list = screen.getByRole('listbox');
+        expect(within(list).getByTestId('icon-a')).toBeInTheDocument();
+        expect(within(list).getByTestId('icon-b')).toBeInTheDocument();
+    });
+
+    it('a busca continua filtrando pelo texto do rótulo', () => {
+        render(<Harness options={WITH_ICONS} />);
+        fireEvent.click(trigger());
+        fireEvent.change(search(), { target: { value: 'bet' } });
+        const list = screen.getByRole('listbox');
+        expect(within(list).queryByTestId('icon-a')).not.toBeInTheDocument();
+        expect(within(list).getByTestId('icon-b')).toBeInTheDocument();
+    });
+});

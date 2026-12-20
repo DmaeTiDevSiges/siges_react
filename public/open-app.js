@@ -4,11 +4,12 @@
 // - links do próprio sistema que chegam na raiz: recuperação de senha (?code=, ?token_hash=, #access_token=...,
 //   ?auth=forgot) e telas abertas por parâmetro (?screen=).
 // Âncoras da página (#modulos) e parâmetros de campanha (?utm_...) continuam na landing.
+// #entrar (app sem sessão válida, utils/landingLogin.ts) também fica, mesmo com sessão guardada: evita ida e volta sem fim.
 // Só age na raiz: em /about.html (ambiente local) a landing abre sempre.
 (function (w) {
   try {
     var loc = w.location;
-    if (loc.pathname !== '/') return;
+    if (loc.pathname !== '/' || loc.hash === '#entrar') return;
     var app = function () { loc.replace('/app' + loc.search + loc.hash); };
     if (/[#&](access_token|type|error|error_description)=/.test(loc.hash)) return app();
     if (/[?&](code|token_hash|type|auth|screen|error)=/.test(loc.search)) return app();

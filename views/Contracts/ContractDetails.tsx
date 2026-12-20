@@ -11,6 +11,7 @@ import { ContractServicesList } from './Services/ContractServicesList';
 import { ContractEvaluationsTab } from './Evaluations/ContractEvaluationsTab';
 import { ContractExecutionTab } from './ContractExecutionTab';
 import { Loading } from '../../components/ui/Loading';
+import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { TabsBar } from '../../components/ui/TabsBar';
 import { AIContextualBar } from '../../components/ai/AIContextualBar';
 
@@ -83,6 +84,8 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(false);
+    const [managerToRemove, setManagerToRemove] = useState<string | null>(null);
+    const [removingManager, setRemovingManager] = useState(false);
 
     // Load managers when tab changes to gestores
     useEffect(() => {
@@ -136,15 +139,18 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
         }
     };
 
-    const handleRemoveManager = async (userId: string) => {
-        if (!confirm('Deseja remover este gestor do contrato?')) return;
-
+    const handleRemoveManager = async () => {
+        if (!managerToRemove) return;
+        setRemovingManager(true);
         try {
-            await dataService.removeContractManager(contract.id, userId);
+            await dataService.removeContractManager(contract.id, managerToRemove);
             await loadManagers();
+            setManagerToRemove(null);
         } catch (error) {
             console.error('Error removing manager:', error);
             toast.error('Erro ao remover gestor');
+        } finally {
+            setRemovingManager(false);
         }
     };
 
@@ -398,7 +404,7 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
                                                 </div>
                                         </div>
                                         <button aria-label="Remover gestor"
-                                            onClick={() => handleRemoveManager(manager.managerId)}
+                                            onClick={() => setManagerToRemove(manager.managerId)}
                                             className="w-9 h-9 flex items-center justify-center rounded-full border border-red-500/30 text-red-500 hover:bg-red-500/10 hover:border-red-500 transition-all"
                                         >
                                             <span className="material-symbols-outlined text-[20px]">delete</span>
@@ -414,6 +420,16 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
                     </div>
                 </div>
             )}
+
+            <ConfirmDeleteModal
+                isOpen={managerToRemove !== null}
+                onClose={() => setManagerToRemove(null)}
+                onConfirm={handleRemoveManager}
+                title="Remover gestor"
+                description="Deseja remover este gestor do contrato?"
+                confirmText="REMOVER"
+                isLoading={removingManager}
+            />
         </div>
     );
 };

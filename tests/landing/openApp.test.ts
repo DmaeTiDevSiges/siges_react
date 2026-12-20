@@ -27,6 +27,10 @@ describe('open-app.js (landing na raiz do site)', () => {
         expect(run({ storage: session })).toHaveBeenCalledWith('/app');
     });
 
+    it('#entrar fica na landing mesmo com sessão guardada (evita ida e volta sem fim)', () => {
+        expect(run({ url: 'https://siges-app.com.br/#entrar', storage: session })).not.toHaveBeenCalled();
+    });
+
     it('sessão de outra chave ou inválida não conta', () => {
         expect(run({ storage: { 'outra-chave': 'x', 'sb-vps-auth-token': '{' } })).not.toHaveBeenCalled();
     });
