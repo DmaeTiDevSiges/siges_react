@@ -165,7 +165,7 @@ describe('landing page /about.html', () => {
         expect(scripts).toHaveLength(1);
         expect(scripts[0][1]).not.toMatch(/src=/i);
         expect(scripts[0][2]).toContain('/rest/v1/v_companies?id=eq.1');
-        expect(html).toMatch(/<img class="company" id="company-avatar"[^>]*width="50" height="50"[^>]*hidden>/);
+        expect(html).toMatch(/<img class="company" id="company-avatar"[^>]*width="46" height="46"[^>]*hidden>/);
         expect(html).not.toMatch(/src="https?:/i);
         expect(html).not.toMatch(/<link [^>]*href="https?:/i);
     });
