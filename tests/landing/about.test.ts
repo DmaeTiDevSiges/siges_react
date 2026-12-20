@@ -92,21 +92,45 @@ describe('landing page /about.html', () => {
         expect(html).toMatch(/SS[\s\S]*OS[\s\S]*Visita/);
     });
 
-    it('ensina a usar no Android, no navegador e no computador', () => {
-        expect(html).toMatch(
-            /<a [^>]*href="https:\/\/play\.google\.com\/store\/apps\/details\?id=br\.com\.sigesapp"[^>]*>/,
-        );
-        const play = html.match(/<a [^>]*play\.google\.com[^>]*>/)![0];
-        expect(play).toContain('target="_blank"');
-        expect(play).toMatch(/rel="[^"]*noopener[^"]*"/);
-        expect(html).not.toMatch(/iPhone/);
-        const pc = html.match(/<h3>Computador<\/h3>[\s\S]*?<\/div>/)![0];
-        expect(pc).toMatch(/ícone <strong>Instalar<\/strong>/);
+    it('apresenta os dados técnicos customizáveis por tipo de ativo', () => {
+        const specs = html.match(/<section id="dados-tecnicos"[\s\S]*?<\/section>/)![0];
+        expect(specs).toMatch(/Campos por tipo de ativo/);
+        expect(specs).toMatch(/número com unidade e casas decimais[^<]*data[^<]*sim ou não[^<]*lista de opções/i);
+        expect(specs).toMatch(/obrigatório/);
+        expect(specs).toMatch(/Nome gerado sozinho/);
+        expect(html).toContain('href="#dados-tecnicos"');
     });
 
-    it('no navegador leva direto ao sistema (/), sem instalar', () => {
-        const browser = html.match(/<h3>Navegador<\/h3>[\s\S]*?<\/div>/)![0];
-        expect(browser).toMatch(/<a [^>]*href="\/"[^>]*>/);
+    it('apresenta o Meu Painel com demandas em andamento e relatórios de visita pendentes', () => {
+        const panel = html.match(/<section id="meu-painel"[\s\S]*?<\/section>/)![0];
+        expect(panel).toMatch(/Programação de hoje, na ordem/);
+        expect(panel).toMatch(/Demandas em andamento<\/b>[^<]*autorizados[^<]*agendados[^<]*suspensos/);
+        expect(panel).toMatch(/Relatórios de visita pendentes<\/b>[^<]*rascunho[^<]*rejeitadas/);
+        expect(html).toContain('href="#meu-painel"');
+    });
+
+    it('apresenta o registro de disponibilidade do equipamento com imagem anexada', () => {
+        const sec = html.match(/<section id="disponibilidade"[\s\S]*?<\/section>/)![0];
+        expect(sec).toMatch(/Foto anexada e marcada<\/b>[^<]*galeria[^<]*caneta, seta, círculo ou texto/);
+        expect(sec).toMatch(/indisponível, o motivo é obrigatório/);
+        expect(sec).toMatch(/distância até a unidade/);
+        expect(html).toContain('href="#disponibilidade"');
+    });
+
+    it('apresenta favoritar a SS para receber o atendimento em tempo real', () => {
+        const sec = html.match(/<section id="seguir-ss"[\s\S]*?<\/section>/)![0];
+        expect(sec).toMatch(/favoritá-la[^<]*tempo real/);
+        expect(sec).toMatch(/Aviso quando o técnico começa/);
+        expect(sec).toMatch(/Aviso quando a visita termina/);
+        expect(sec).toMatch(/OS em atendimento/);
+        expect(sec).toMatch(/Visita encerrada/);
+    });
+
+    it('não tem a seção de instalação do app', () => {
+        expect(html).not.toContain('id="install"');
+        expect(html).not.toContain('href="#install"');
+        expect(html).not.toMatch(/play\.google\.com/);
+        expect(html).not.toMatch(/iPhone/);
     });
 
     it.each(['claro', 'escuro'])('texto, links e botões têm contraste AA no modo %s', (modo) => {
@@ -144,7 +168,7 @@ describe('landing page /about.html', () => {
         const small = html.match(/@media \(max-width: 560px\)\s*\{([\s\S]*?)\n  \}/)![1];
         expect(small).toMatch(/\.flow\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
         const tablet = html.match(/@media \(max-width: 960px\)\s*\{([\s\S]*?)\n  \}/)![1];
-        expect(tablet).toMatch(/\.features, \.install\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
+        expect(tablet).toMatch(/\.features\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
         expect(html).toMatch(/@media \(max-width: 600px\)\s*\{\s*\.modules\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
         const fixed = [...html.matchAll(/(?<![-\w])(?:min-)?width:\s*(\d+)px/g)].map((m) => Number(m[1]));
         expect(fixed.every((px) => px <= 320)).toBe(true);

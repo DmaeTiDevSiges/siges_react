@@ -60,7 +60,7 @@
   .nav .btn { padding:10px 18px; color:var(--on-btn); box-shadow:none; }
   .company { display:block; width:46px; height:46px; border-radius:10px; object-fit:cover; }
   .company[hidden] { display:none; }
-  @media (max-width: 760px) { .nav a:not(.btn) { display:none; } }
+  @media (max-width: 1180px) { .nav a:not(.btn) { display:none; } }
 
   /* Hero */
   .hero { position:relative; overflow:hidden; padding:clamp(36px, 6vw, 72px) 0 clamp(48px, 7vw, 96px); }
@@ -137,6 +137,95 @@
   @media (max-width: 960px) { .modules { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 600px) { .modules { grid-template-columns:minmax(0, 1fr); } .modules .featured { grid-column:auto; } }
 
+  /* Dados técnicos: texto à esquerda, ficha de exemplo à direita. */
+  .specs .wrap { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:56px; align-items:center; }
+  .specs .head { margin-bottom:28px; }
+  .specs-list { list-style:none; margin:0; padding:0; display:grid; gap:16px; }
+  .specs-list li { display:grid; grid-template-columns:28px minmax(0, 1fr); gap:12px; color:var(--muted); }
+  .specs-list li::before { content:""; width:28px; height:28px; border-radius:8px; background:var(--brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23137fec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; }
+  .specs-list b { display:block; color:var(--text); font-weight:600; }
+  .sheet { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
+  .sheet-head { padding:20px 24px; border-bottom:1px solid var(--line); }
+  .sheet-head small { display:block; color:var(--muted); font-weight:600; font-size:.85rem; }
+  .sheet-head b { display:block; font-size:1.2rem; font-weight:800; letter-spacing:-.02em; }
+  .sheet-head .chip { margin-top:8px; background:var(--brand-soft); color:var(--link); }
+  .sheet-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:1px; background:var(--line); margin:0; }
+  .sheet-grid > div { background:var(--surface); padding:14px 24px; }
+  .sheet-grid .wide { grid-column:span 2; }
+  .sheet-grid dt { color:var(--muted); font-size:.82rem; font-weight:600; }
+  .sheet-grid dd { margin:2px 0 0; font-weight:600; font-variant-numeric:tabular-nums; }
+  .sheet-grid dd span { color:var(--muted); font-weight:400; }
+  .sheet-grid .req::after { content:" *"; color:var(--brand); }
+  .sheet-foot { display:flex; flex-wrap:wrap; gap:6px; padding:16px 24px; border-top:1px solid var(--line); }
+  .sheet-foot span { padding:3px 10px; border-radius:99px; background:var(--bg); color:var(--muted); font-size:.75rem; font-weight:600; }
+
+  /* Meu Painel: painel de exemplo à esquerda, texto à direita (no celular o texto vem primeiro). */
+  .mypanel .wrap { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:56px; align-items:center; }
+  .mypanel .text { order:2; }
+  .mypanel .head { margin-bottom:28px; }
+  .board { order:1; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
+  .board-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 22px; border-bottom:1px solid var(--line); }
+  .board-head b { font-size:1.15rem; font-weight:800; letter-spacing:-.02em; }
+  .board-head .chip { background:var(--ok-soft); color:var(--ok); }
+  .resume { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:16px 22px 4px; padding:12px 16px; border-radius:var(--radius); background:#dc2626; color:#fff; }
+  .resume small { display:block; opacity:.85; font-size:.78rem; font-weight:600; }
+  .resume b { font-variant-numeric:tabular-nums; }
+  .board h4 { margin:16px 22px 8px; color:var(--muted); font-size:.82rem; font-weight:600; }
+  .counts { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin:0 22px; padding:0; list-style:none; }
+  .counts.five { grid-template-columns:repeat(5, minmax(0, 1fr)); }
+  .counts li { padding:10px 10px 9px; border-radius:var(--radius-sm); background:var(--bg); font-size:.74rem; font-weight:600; color:var(--muted); line-height:1.25; }
+  .counts li b { display:block; color:var(--text); font-size:1.3rem; font-weight:800; font-variant-numeric:tabular-nums; }
+  .counts li.on { background:var(--brand-soft); color:var(--link); }
+  .counts li.on b { color:var(--link); }
+  .counts li.due { background:var(--warn-soft); color:var(--warn); }
+  .counts li.due b { color:var(--warn); }
+  .queue { list-style:none; margin:16px 0 0; padding:0; border-top:1px solid var(--line); counter-reset:q; }
+  .queue li { counter-increment:q; display:grid; grid-template-columns:28px minmax(0, 1fr) auto; gap:12px; align-items:center; padding:12px 22px; border-bottom:1px solid var(--line); font-size:.9rem; }
+  .queue li:last-child { border-bottom:0; }
+  .queue li::before { content:counter(q); display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--brand-soft); color:var(--link); font-weight:800; font-size:.8rem; }
+  .queue code { font:inherit; font-weight:800; font-variant-numeric:tabular-nums; }
+  .queue small { color:var(--muted); font-size:.78rem; font-weight:600; }
+
+  /* Registro de disponibilidade: texto à esquerda, informe de exemplo à direita. */
+  .report { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
+  .report-head { padding:18px 22px; border-bottom:1px solid var(--line); }
+  .report-head small { display:block; color:var(--muted); font-weight:600; font-size:.82rem; }
+  .report-head b { display:block; font-size:1.1rem; font-weight:800; letter-spacing:-.02em; }
+  .report-body { display:grid; gap:14px; padding:18px 22px; }
+  .toggle { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .toggle span { padding:10px; border-radius:var(--radius-sm); border:2px solid var(--line); text-align:center; font-weight:600; font-size:.9rem; color:var(--muted); }
+  .toggle .off { border-color:#dc2626; background:#fef2f2; color:#b91c1c; }
+  .fld small { display:block; color:var(--muted); font-size:.78rem; font-weight:600; margin-bottom:4px; }
+  .fld div { padding:9px 12px; border-radius:var(--radius-sm); background:var(--bg); font-size:.9rem; }
+  .photo { position:relative; aspect-ratio:16 / 9; border-radius:var(--radius); overflow:hidden; background:linear-gradient(160deg, #64748b, #334155 55%, #1e293b); }
+  .photo svg { position:absolute; inset:0; width:100%; height:100%; }
+  .photo .tools { position:absolute; left:10px; bottom:10px; display:flex; gap:6px; }
+  .photo .tools span { padding:3px 9px; border-radius:99px; background:rgba(15,23,42,.75); color:#fff; font-size:.7rem; font-weight:600; }
+  .report-meta { display:flex; flex-wrap:wrap; gap:6px; padding:0 22px 18px; }
+  .report-meta span { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:99px; background:var(--bg); color:var(--muted); font-size:.75rem; font-weight:600; }
+  .report-meta span.sent { background:var(--ok-soft); color:var(--ok); }
+
+  /* Seguir SS: SS e avisos de exemplo à esquerda, texto à direita. */
+  .feed { order:1; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
+  .feed-ss { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:18px 22px; border-bottom:1px solid var(--line); }
+  .feed-ss small { display:block; color:var(--muted); font-weight:600; font-size:.82rem; }
+  .feed-ss b { display:block; font-size:1.1rem; font-weight:800; letter-spacing:-.02em; }
+  .feed-ss p { margin:2px 0 0; color:var(--muted); font-size:.88rem; }
+  .follow { display:inline-flex; align-items:center; gap:6px; flex:none; padding:6px 12px; border-radius:99px; background:#fef9c3; color:#854d0e; font-weight:600; font-size:.8rem; }
+  .follow svg { width:16px; height:16px; color:#facc15; }
+  .notes { list-style:none; margin:0; padding:8px 0; }
+  .notes li { display:grid; grid-template-columns:36px minmax(0, 1fr); gap:12px; padding:12px 22px; }
+  .notes .dot { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:var(--brand-soft); color:var(--link); }
+  .notes .dot svg { width:18px; height:18px; }
+  .notes li.done .dot { background:var(--ok-soft); color:var(--ok); }
+  .notes header { display:flex; justify-content:space-between; gap:8px; }
+  .notes header b { font-size:.95rem; }
+  .notes header small { color:var(--muted); font-size:.78rem; font-weight:600; font-variant-numeric:tabular-nums; }
+  .notes p { margin:2px 0 0; color:var(--muted); font-size:.86rem; line-height:1.5; }
+  .notes p strong { color:var(--text); font-weight:600; }
+  .feed-foot { display:flex; flex-wrap:wrap; gap:6px; padding:0 22px 18px; }
+  .feed-foot span { padding:4px 10px; border-radius:99px; background:var(--bg); color:var(--muted); font-size:.75rem; font-weight:600; }
+
   /* Faixa escura: recursos de campo */
   .band { background:var(--deep); color:var(--on-deep); background-image:radial-gradient(circle at 85% 0%, rgba(19,127,236,.45), transparent 45%), radial-gradient(circle at 0% 100%, rgba(19,127,236,.25), transparent 40%); }
   .band .head p { color:var(--on-deep-muted); }
@@ -145,19 +234,8 @@
   .features b { display:flex; align-items:center; gap:10px; color:var(--on-deep); font-weight:600; font-size:1.1rem; margin-bottom:6px; }
   .features svg { width:22px; height:22px; color:#6cb2f7; }
 
-  /* Instalação */
-  .install { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:20px; }
-  .install > div { display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); padding:28px; }
-  .install .primary { border:2px solid var(--brand); box-shadow:0 24px 48px -28px rgba(19,127,236,.6); }
-  .install h3 { display:flex; align-items:center; gap:10px; margin:0 0 10px; font-weight:800; font-size:1.3rem; }
-  .install p, .install ol { margin:0; color:var(--muted); }
-  .install ol { padding-left:1.15rem; display:grid; gap:6px; }
-  .install .btn { margin-top:auto; align-self:flex-start; }
-  .install p + .btn { margin-top:22px; }
-  .rec { display:inline-block; margin-left:auto; padding:3px 10px; border-radius:99px; background:var(--brand-soft); color:var(--link); font-size:.75rem; font-weight:600; letter-spacing:0; }
-
   /* Chamada final */
-  .cta { padding:0 0 clamp(56px, 8vw, 96px); }
+  .cta { padding:clamp(56px, 8vw, 96px) 0; }
   .cta-box { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:24px 40px; padding:clamp(32px, 5vw, 56px); border-radius:28px; color:var(--on-deep);
     background:linear-gradient(120deg, var(--deep-2), #1a6fd1); }
   .cta-box h2 { margin:0 0 8px; font-weight:800; font-size:clamp(1.6rem, 3vw, 2.25rem); line-height:1.15; }
@@ -174,7 +252,10 @@
     .flow { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .flow li:nth-child(3) { border-left:0; }
     .flow li:nth-child(n+3) { border-top:1px solid var(--line); }
-    .features, .install { grid-template-columns:minmax(0, 1fr); }
+    .features { grid-template-columns:minmax(0, 1fr); }
+    .specs .wrap { grid-template-columns:minmax(0, 1fr); gap:36px; }
+    .mypanel .wrap { grid-template-columns:minmax(0, 1fr); gap:36px; }
+    .mypanel .text { order:0; }
     .features { gap:28px; }
   }
   @media (max-width: 560px) {
@@ -183,6 +264,10 @@
     .flow li + li { border-top:1px solid var(--line); }
     .btn { width:100%; justify-content:center; }
     .nav .btn { width:auto; }
+    .counts { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .counts.five { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    .resume, .board h4, .counts { margin-left:16px; margin-right:16px; }
+    .queue li { padding-left:16px; padding-right:16px; }
   }
   /* Modal de login */
   .login { width:min(100% - 32px, 420px); padding:0; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); color:var(--text); box-shadow:0 30px 80px -20px rgba(15,23,42,.45); }
@@ -246,7 +331,9 @@
     <nav class="nav" aria-label="Seções">
       <a href="#como-funciona">Como funciona</a>
       <a href="#modulos">Módulos</a>
-      <a href="#install">Instalar</a>
+      <a href="#dados-tecnicos">Dados técnicos</a>
+      <a href="#meu-painel">Meu Painel</a>
+      <a href="#disponibilidade">Disponibilidade</a>
       <a class="btn btn-primary" href="/" data-login>Entrar</a>
     </nav>
   </div>
@@ -263,7 +350,6 @@
       <p class="lead">Solicitações, ordens de serviço, visitas técnicas, ativos e almoxarifado em um só sistema. Sua equipe trabalha no celular em campo, e a gestão acompanha tudo em tempo real.</p>
       <div class="actions">
         <a class="btn btn-primary" href="/" data-login>Entrar no SIGES</a>
-        <a class="btn btn-ghost" href="#install">Instalar o app</a>
       </div>
       <ul class="platforms" aria-label="Disponível em">
         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Android</li>
@@ -334,6 +420,175 @@
   </div>
 </section>
 
+<section id="dados-tecnicos" class="specs" style="padding-top:0">
+  <div class="wrap">
+    <div>
+      <div class="head">
+        <h2>Dados técnicos do jeito que cada equipamento pede</h2>
+        <p>Uma bomba não tem os mesmos dados de um quadro elétrico. No SIGES, cada tipo de ativo ganha a própria ficha técnica, montada por vocês, sem depender de programação.</p>
+      </div>
+      <ul class="specs-list">
+        <li><div><b>Campos por tipo de ativo</b>Crie os campos de cada tipo: potência, vazão, tensão, número de série, o que a operação precisar.</div></li>
+        <li><div><b>Formato certo para cada dado</b>Texto, número com unidade e casas decimais, data, sim ou não, ou uma lista de opções para escolher.</div></li>
+        <li><div><b>Ficha do seu jeito</b>Defina o que é obrigatório, a ordem dos campos e a largura de cada um na tela.</div></li>
+        <li><div><b>Nome gerado sozinho</b>Monte um padrão com tipo, marca, modelo e outros campos, e o nome do ativo se preenche a partir da ficha.</div></li>
+      </ul>
+    </div>
+
+    <div class="sheet" aria-hidden="true">
+      <div class="sheet-head">
+        <small>Ficha técnica · Bomba centrífuga</small>
+        <b>Bomba centrífuga Hidromec HM 80-250</b>
+        <span class="chip">Nome gerado pelo padrão {tipo} {marca} {modelo}</span>
+      </div>
+      <dl class="sheet-grid">
+        <div><dt class="req">Marca</dt><dd>Hidromec</dd></div>
+        <div><dt class="req">Modelo</dt><dd>HM 80-250</dd></div>
+        <div><dt class="req">Potência</dt><dd>75,0 <span>cv</span></dd></div>
+        <div><dt>Vazão nominal</dt><dd>320 <span>m³/h</span></dd></div>
+        <div><dt class="req">Tensão</dt><dd>380 <span>V</span></dd></div>
+        <div><dt>Instalação</dt><dd>14/03/2024</dd></div>
+        <div><dt>Possui inversor de frequência</dt><dd>Sim</dd></div>
+        <div><dt>Rotação</dt><dd>1.750 <span>rpm</span></dd></div>
+        <div class="wide"><dt>Observações</dt><dd>Selo mecânico trocado na última preventiva.</dd></div>
+      </dl>
+      <div class="sheet-foot"><span>Texto</span><span>Número com unidade</span><span>Data</span><span>Sim ou não</span><span>Lista de opções</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="meu-painel" class="mypanel" style="padding-top:0">
+  <div class="wrap">
+    <div class="text">
+      <div class="head">
+        <h2>Meu Painel: o dia do técnico em uma tela</h2>
+        <p>Ao abrir o SIGES, cada técnico vê só o que é dele: as demandas em andamento e as visitas que ainda esperam relatório.</p>
+      </div>
+      <ul class="specs-list">
+        <li><div><b>Programação de hoje, na ordem</b>As ordens programadas para a equipe aparecem na sequência de execução definida na programação diária.</div></li>
+        <li><div><b>Demandas em andamento</b>Serviços autorizados, agendados e suspensos, cada grupo com a sua contagem e a lista a um toque.</div></li>
+        <li><div><b>Relatórios de visita pendentes</b>Visitas em rascunho e rejeitadas ficam à vista, para o técnico completar e enviar o relatório.</div></li>
+        <li><div><b>Visita em andamento sempre à mão</b>Um atalho no topo do painel retoma a visita aberta, e as conversas pendentes têm o próprio contador.</div></li>
+      </ul>
+    </div>
+
+    <div class="board" aria-hidden="true">
+      <div class="board-head"><b>Meu Painel</b><span class="chip ok">Atualizado agora</span></div>
+      <div class="resume"><div><small>Visita em andamento</small><b>42.1.2026.01</b></div><span>Retomar</span></div>
+      <h4>Serviços</h4>
+      <ul class="counts">
+        <li class="on"><b>3</b>Programadas hoje</li>
+        <li><b>7</b>Autorizados</li>
+        <li><b>2</b>Agendados</li>
+        <li><b>1</b>Suspensos</li>
+      </ul>
+      <h4>Visitas</h4>
+      <ul class="counts five">
+        <li class="due"><b>2</b>Rascunho</li>
+        <li class="due"><b>1</b>Rejeitada</li>
+        <li><b>5</b>Reportada</li>
+        <li><b>12</b>Revisada</li>
+        <li><b>1</b>Chats</li>
+      </ul>
+      <ol class="queue">
+        <li><span><code>42.1</code> Troca do contator da bomba 2</span><small>08:00</small></li>
+        <li><span><code>57.1</code> Preventiva do quadro de comando</span><small>10:30</small></li>
+        <li><span><code>61.2</code> Vazamento no registro de entrada</span><small>14:00</small></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="disponibilidade" class="specs" style="padding-top:0">
+  <div class="wrap">
+    <div>
+      <div class="head">
+        <h2>Disponibilidade do equipamento registrada com foto</h2>
+        <p>Quem está na unidade informa se o equipamento está disponível e mostra o porquê. A gestão recebe o informe com a imagem, o motivo e o local de onde ele foi feito.</p>
+      </div>
+      <ul class="specs-list">
+        <li><div><b>Disponível ou indisponível em um toque</b>O informe é feito por setor ou posição da unidade. Quando está indisponível, o motivo é obrigatório.</div></li>
+        <li><div><b>Foto anexada e marcada</b>Tire a foto na hora ou escolha da galeria, e destaque o problema com caneta, seta, círculo ou texto.</div></li>
+        <li><div><b>Local e horário garantidos</b>O SIGES guarda quando e de onde o informe foi feito, e a distância até a unidade.</div></li>
+        <li><div><b>Todos ficam sabendo</b>O painel de disponibilidade atualiza na hora e o grupo de WhatsApp do sistema recebe o aviso. Sem sinal, o informe é enviado quando a conexão voltar.</div></li>
+      </ul>
+    </div>
+
+    <div class="report" aria-hidden="true">
+      <div class="report-head">
+        <small>Disponibilidade</small>
+        <b>Estação Vila Nova · Bomba 2</b>
+      </div>
+      <div class="report-body">
+        <div class="toggle"><span>Disponível</span><span class="off">Indisponível</span></div>
+        <div class="fld"><small>Motivo</small><div>Manutenção corretiva</div></div>
+        <div class="fld"><small>Observações</small><div>Vazamento no selo mecânico. Bomba parada até a troca.</div></div>
+        <div class="photo">
+          <svg viewBox="0 0 320 180" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="70" y="58" width="150" height="74" rx="10" fill="#94a3b8" opacity=".55"/>
+            <rect x="220" y="80" width="54" height="30" rx="6" fill="#94a3b8" opacity=".45"/>
+            <circle cx="176" cy="104" r="26" stroke="#ef4444" stroke-width="4"/>
+            <path d="M262 30 L206 84" stroke="#ef4444" stroke-width="4"/>
+            <path d="M206 84 l4 -16 M206 84 l16 -4" stroke="#ef4444" stroke-width="4"/>
+            <text x="190" y="26" fill="#fff" font-family="Inter, sans-serif" font-size="14" font-weight="800">vazamento</text>
+          </svg>
+          <div class="tools"><span>Caneta</span><span>Seta</span><span>Círculo</span><span>Texto</span></div>
+        </div>
+      </div>
+      <div class="report-meta">
+        <span>Hoje, 09:42</span>
+        <span>A 12 m da unidade</span>
+        <span class="sent">Aviso enviado ao grupo</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="seguir-ss" class="mypanel" style="padding-top:0">
+  <div class="wrap">
+    <div class="text">
+      <div class="head">
+        <h2>Siga uma solicitação e saiba na hora o que acontece</h2>
+        <p>Quem abriu ou precisa acompanhar uma SS não precisa ligar para perguntar. Basta favoritá-la para receber cada passo do atendimento em tempo real.</p>
+      </div>
+      <ul class="specs-list">
+        <li><div><b>Favorite com uma estrela</b>Em qualquer solicitação, toque na estrela para seguir o atendimento. Toque de novo para deixar de seguir.</div></li>
+        <li><div><b>Aviso quando o técnico começa</b>Assim que a visita é iniciada, você recebe quem está atendendo, a OS e o status, a unidade, o setor e os serviços a realizar.</div></li>
+        <li><div><b>Aviso quando a visita termina</b>No encerramento, chega o status em que a ordem ficou, para saber se o problema foi resolvido.</div></li>
+        <li><div><b>No app e no WhatsApp</b>Os avisos aparecem nas notificações do SIGES e também no WhatsApp cadastrado de quem segue a SS.</div></li>
+      </ul>
+    </div>
+
+    <div class="feed" aria-hidden="true">
+      <div class="feed-ss">
+        <div>
+          <small>Solicitação de serviço</small>
+          <b>SS 42</b>
+          <p>Bomba 2 com vazamento no selo</p>
+        </div>
+        <span class="follow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.1 6.4 20l1.1-6.2L2.9 9.4l6.3-.9z"/></svg>Seguindo</span>
+      </div>
+      <ul class="notes">
+        <li>
+          <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span>
+          <div>
+            <header><b>OS em atendimento</b><small>08:12</small></header>
+            <p><strong>Carlos iniciou a visita.</strong> OS 42.1: Em execução. Estação Vila Nova, setor Recalque, posição Bomba 2. Serviços: troca do selo mecânico.</p>
+          </div>
+        </li>
+        <li class="done">
+          <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <div>
+            <header><b>Visita encerrada</b><small>10:47</small></header>
+            <p><strong>Carlos encerrou a visita.</strong> OS 42.1: Concluída. Bomba 2 de volta à operação.</p>
+          </div>
+        </li>
+      </ul>
+      <div class="feed-foot"><span>Notificação no app</span><span>WhatsApp</span></div>
+    </div>
+  </div>
+</section>
+
 <section class="band">
   <div class="wrap">
     <div class="head">
@@ -348,35 +603,6 @@
       <li><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filtros de pesquisa</b>Encontre ordens por contrato, unidade, setor, sistema, tipo de OS, equipe, causa, plano ou número do documento.</li>
       <li><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Mesmo login em tudo</b>Use o mesmo usuário e senha no celular, no navegador e no computador.</li>
     </ul>
-  </div>
-</section>
-
-<section id="install">
-  <div class="wrap">
-    <div class="head">
-      <h2>Use o SIGES onde preferir</h2>
-      <p>O aplicativo no Android, o navegador em qualquer aparelho ou o programa no computador. O login é o mesmo.</p>
-    </div>
-    <div class="install">
-      <div class="primary">
-        <h3>Android <span class="rec">Na Play Store</span></h3>
-        <p>Baixe o aplicativo na Play Store e entre com o seu usuário.</p>
-        <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=br.com.sigesapp" target="_blank" rel="noopener noreferrer">Abrir na Play Store</a>
-      </div>
-      <div>
-        <h3>Navegador</h3>
-        <p>Use o SIGES no navegador de qualquer aparelho, sem instalar nada. Basta entrar com o seu usuário.</p>
-        <a class="btn btn-ghost" href="/">Abrir no navegador</a>
-      </div>
-      <div>
-        <h3>Computador</h3>
-        <ol>
-          <li>Entre no SIGES pelo Chrome ou Edge.</li>
-          <li>Clique no ícone <strong>Instalar</strong> na barra de endereço.</li>
-          <li>O SIGES abre como um programa, em janela própria.</li>
-        </ol>
-      </div>
-    </div>
   </div>
 </section>
 
