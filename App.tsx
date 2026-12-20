@@ -454,6 +454,8 @@ const AppContent: React.FC = () => {
     // PKCE code from GoTrue — supabase-js will auto-exchange it and fire PASSWORD_RECOVERY
     // Show reset screen immediately so the user doesn't see a flash of the login screen
     if (params.has('code')) return 'reset-password';
+    // Link "Esqueci minha senha" do modal de login da landing (/app?auth=forgot)
+    if (params.get('auth') === 'forgot') return 'forgot-password';
     return 'login';
   });
 

@@ -1766,6 +1766,7 @@ export const usersService = {
             if (savedTheme) {
                 localStorage.setItem('app_theme', savedTheme);
             }
+            // Raiz: no navegador é a landing (página inicial do site); no app e no desktop, o login.
             window.location.href = '/';
         }
     },

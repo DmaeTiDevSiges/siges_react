@@ -41,8 +41,23 @@ export default defineConfig(({ mode, command }) => {
     console.warn('Could not copy MediaPipe wasm to public/mediapipe/wasm', e);
   }
 
+  // Landing na raiz também no dev/preview (em produção quem faz isso é o nginx.conf):
+  // "/" serve public/about.html e o app fica em /app (fallback de SPA do Vite).
+  const landingAtRoot: PluginOption = (() => {
+    const rewrite = (req: { url?: string }, _res: unknown, next: () => void) => {
+      if (req.url === '/' || req.url?.startsWith('/?')) req.url = '/about.html' + req.url.slice(1);
+      next();
+    };
+    return {
+      name: 'siges-landing-at-root',
+      configureServer(server) { server.middlewares.use(rewrite); },
+      configurePreviewServer(server) { server.middlewares.use(rewrite); },
+    };
+  })();
+
   // Only use Electron plugins for explicit Electron builds.
   const plugins: PluginOption[] = [
+    landingAtRoot,
     react(),
     nodePolyfills({
       globals: {

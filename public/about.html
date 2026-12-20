@@ -7,6 +7,7 @@
 <meta name="description" content="O SIGES reúne solicitações, ordens de serviço, visitas técnicas, ativos, almoxarifado e equipes em um só lugar, no celular, no navegador e no computador.">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="/pwa-icon-192.png">
+<script src="/open-app.js"></script>
 <link rel="preload" href="/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   @font-face { font-family:'Inter'; font-weight:400; font-style:normal; font-display:swap; src:url('/fonts/inter-latin-400-normal.woff2') format('woff2'); }
@@ -60,7 +61,7 @@
   .nav .btn { padding:10px 18px; color:var(--on-btn); box-shadow:none; }
   .company { display:block; width:46px; height:46px; border-radius:10px; object-fit:cover; }
   .company[hidden] { display:none; }
-  @media (max-width: 760px) { .nav a:not(.btn) { display:none; } }
+  @media (max-width: 900px) { .nav a:not(.btn) { display:none; } }
 
   /* Hero */
   .hero { position:relative; overflow:hidden; padding:clamp(36px, 6vw, 72px) 0 clamp(48px, 7vw, 96px); }
@@ -137,6 +138,126 @@
   @media (max-width: 960px) { .modules { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 600px) { .modules { grid-template-columns:minmax(0, 1fr); } .modules .featured { grid-column:auto; } }
 
+  /* Telas reais do app (dados pessoais trocados por fictícios). */
+  .shots { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) minmax(0, .58fr); gap:24px; }
+  .shots figure { margin:0; }
+  .shots img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); box-shadow:0 1px 2px rgba(15, 23, 42, .06), 0 12px 32px -18px rgba(15, 23, 42, .25); }
+  .shots figcaption { margin-top:10px; color:var(--muted); font-size:.92rem; }
+  .shot-main { grid-column:1 / span 2; }
+  .shot-phone { grid-column:3; grid-row:1 / span 2; }
+  .shot-phone img { border-radius:var(--radius-lg); }
+  @media (max-width: 760px) { .shots { grid-template-columns:minmax(0, 1fr); } .shot-main, .shot-phone { grid-column:auto; grid-row:auto; } .shot-phone { max-width:280px; } }
+
+  /* Dados técnicos: texto à esquerda, ficha de exemplo à direita. */
+  .feature { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:56px; align-items:center; }
+  .feature + .feature { margin-top:clamp(64px, 9vw, 120px); padding-top:clamp(64px, 9vw, 120px); border-top:1px solid var(--line); }
+  .feature .head { margin-bottom:28px; }
+  .feature .head h3 { margin:0 0 12px; font-weight:800; font-size:clamp(1.5rem, 2.8vw, 2.1rem); line-height:1.15; }
+  .feature .head p { margin:0; color:var(--muted); font-size:1.05rem; }
+  .features-intro { margin-bottom:clamp(48px, 7vw, 80px); }
+  .specs-list { list-style:none; margin:0; padding:0; display:grid; gap:16px; }
+  .specs-list li { display:grid; grid-template-columns:28px minmax(0, 1fr); gap:12px; color:var(--muted); }
+  .specs-list li::before { content:""; width:28px; height:28px; border-radius:8px; background:var(--brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23137fec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; }
+  .specs-list b { display:block; color:var(--text); font-weight:600; }
+  .sheet { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
+  .sheet-head { padding:20px 24px; border-bottom:1px solid var(--line); }
+  .sheet-head small { display:block; color:var(--muted); font-weight:600; font-size:.85rem; }
+  .sheet-head b { display:block; font-size:1.2rem; font-weight:800; letter-spacing:-.02em; }
+  .sheet-head .chip { margin-top:8px; background:var(--brand-soft); color:var(--link); }
+  .sheet-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:1px; background:var(--line); margin:0; }
+  .sheet-grid > div { background:var(--surface); padding:14px 24px; }
+  .sheet-grid .wide { grid-column:span 2; }
+  .sheet-grid dt { color:var(--muted); font-size:.82rem; font-weight:600; }
+  .sheet-grid dd { margin:2px 0 0; font-weight:600; font-variant-numeric:tabular-nums; }
+  .sheet-grid dd span { color:var(--muted); font-weight:400; }
+  .sheet-grid .req::after { content:" *"; color:var(--brand); }
+  .sheet-foot { display:flex; flex-wrap:wrap; gap:6px; padding:16px 24px; border-top:1px solid var(--line); }
+  .sheet-foot span { padding:3px 10px; border-radius:99px; background:var(--bg); color:var(--muted); font-size:.75rem; font-weight:600; }
+
+  /* Meu Painel: painel de exemplo à esquerda, texto à direita (no celular o texto vem primeiro). */
+  .mypanel .text { order:2; }
+  .board { order:1; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
+  .board-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 22px; border-bottom:1px solid var(--line); }
+  .board-head b { font-size:1.15rem; font-weight:800; letter-spacing:-.02em; }
+  .board-head .chip { background:var(--ok-soft); color:var(--ok); }
+  .resume { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:16px 22px 4px; padding:12px 16px; border-radius:var(--radius); background:#dc2626; color:#fff; }
+  .resume small { display:block; opacity:.85; font-size:.78rem; font-weight:600; }
+  .resume b { font-variant-numeric:tabular-nums; }
+  .board h4 { margin:16px 22px 8px; color:var(--muted); font-size:.82rem; font-weight:600; }
+  .counts { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin:0 22px; padding:0; list-style:none; }
+  .counts.five { grid-template-columns:repeat(5, minmax(0, 1fr)); }
+  .counts li { padding:10px 10px 9px; border-radius:var(--radius-sm); background:var(--bg); font-size:.74rem; font-weight:600; color:var(--muted); line-height:1.25; }
+  .counts li b { display:block; color:var(--text); font-size:1.3rem; font-weight:800; font-variant-numeric:tabular-nums; }
+  .counts li.on { background:var(--brand-soft); color:var(--link); }
+  .counts li.on b { color:var(--link); }
+  .counts li.due { background:var(--warn-soft); color:var(--warn); }
+  .counts li.due b { color:var(--warn); }
+  .queue { list-style:none; margin:16px 0 0; padding:0; border-top:1px solid var(--line); counter-reset:q; }
+  .queue li { counter-increment:q; display:grid; grid-template-columns:28px minmax(0, 1fr) auto; gap:12px; align-items:center; padding:12px 22px; border-bottom:1px solid var(--line); font-size:.9rem; }
+  .queue li:last-child { border-bottom:0; }
+  .queue li::before { content:counter(q); display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--brand-soft); color:var(--link); font-weight:800; font-size:.8rem; }
+  .queue code { font:inherit; font-weight:800; font-variant-numeric:tabular-nums; }
+  .queue small { color:var(--muted); font-size:.78rem; font-weight:600; }
+
+  /* Registro de disponibilidade: texto à esquerda, informe de exemplo à direita. */
+  .report { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
+  .report-head { padding:18px 22px; border-bottom:1px solid var(--line); }
+  .report-head small { display:block; color:var(--muted); font-weight:600; font-size:.82rem; }
+  .report-head b { display:block; font-size:1.1rem; font-weight:800; letter-spacing:-.02em; }
+  .report-body { display:grid; gap:14px; padding:18px 22px; }
+  .toggle { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .toggle span { padding:10px; border-radius:var(--radius-sm); border:2px solid var(--line); text-align:center; font-weight:600; font-size:.9rem; color:var(--muted); }
+  .toggle .off { border-color:#dc2626; background:#fef2f2; color:#b91c1c; }
+  .fld small { display:block; color:var(--muted); font-size:.78rem; font-weight:600; margin-bottom:4px; }
+  .fld div { padding:9px 12px; border-radius:var(--radius-sm); background:var(--bg); font-size:.9rem; }
+  .photo { position:relative; aspect-ratio:16 / 9; border-radius:var(--radius); overflow:hidden; background:linear-gradient(160deg, #64748b, #334155 55%, #1e293b); }
+  .photo svg { position:absolute; inset:0; width:100%; height:100%; }
+  .photo .tools { position:absolute; left:10px; bottom:10px; display:flex; gap:6px; }
+  .photo .tools span { padding:3px 9px; border-radius:99px; background:rgba(15,23,42,.75); color:#fff; font-size:.7rem; font-weight:600; }
+  .report-meta { display:flex; flex-wrap:wrap; gap:6px; padding:0 22px 18px; }
+  .report-meta span { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:99px; background:var(--bg); color:var(--muted); font-size:.75rem; font-weight:600; }
+  .report-meta span.sent { background:var(--ok-soft); color:var(--ok); }
+
+  /* Seguir SS: SS e avisos de exemplo à esquerda, texto à direita. */
+  .feed { order:1; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
+  .feed-ss { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:18px 22px; border-bottom:1px solid var(--line); }
+  .feed-ss small { display:block; color:var(--muted); font-weight:600; font-size:.82rem; }
+  .feed-ss b { display:block; font-size:1.1rem; font-weight:800; letter-spacing:-.02em; }
+  .feed-ss p { margin:2px 0 0; color:var(--muted); font-size:.88rem; }
+  .follow { display:inline-flex; align-items:center; gap:6px; flex:none; padding:6px 12px; border-radius:99px; background:#fef9c3; color:#854d0e; font-weight:600; font-size:.8rem; }
+  .follow svg { width:16px; height:16px; color:#facc15; }
+  .notes { list-style:none; margin:0; padding:8px 0; }
+  .notes li { display:grid; grid-template-columns:36px minmax(0, 1fr); gap:12px; padding:12px 22px; }
+  .notes .dot { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:var(--brand-soft); color:var(--link); }
+  .notes .dot svg { width:18px; height:18px; }
+  .notes li.done .dot { background:var(--ok-soft); color:var(--ok); }
+  .notes header { display:flex; justify-content:space-between; gap:8px; }
+  .notes header b { font-size:.95rem; }
+  .notes header small { color:var(--muted); font-size:.78rem; font-weight:600; font-variant-numeric:tabular-nums; }
+  .notes p { margin:2px 0 0; color:var(--muted); font-size:.86rem; line-height:1.5; }
+  .notes p strong { color:var(--text); font-weight:600; }
+  .feed-foot { display:flex; flex-wrap:wrap; gap:6px; padding:0 22px 18px; }
+  .feed-foot span { padding:4px 10px; border-radius:99px; background:var(--bg); color:var(--muted); font-size:.75rem; font-weight:600; }
+
+  /* Preventivas: texto à esquerda, cronograma de exemplo à direita. */
+  .gantt { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
+  .gantt-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:18px 22px; border-bottom:1px solid var(--line); }
+  .gantt-head b { font-size:1.1rem; font-weight:800; letter-spacing:-.02em; }
+  .gantt-head small { color:var(--muted); font-weight:600; font-size:.8rem; }
+  .gantt-grid { position:relative; display:grid; grid-template-columns:96px repeat(24, minmax(0, 1fr)); row-gap:10px; padding:14px 22px 30px; font-size:.75rem; }
+  .gantt-grid .m { grid-column:span 4; color:var(--muted); font-weight:600; padding-bottom:4px; border-bottom:1px solid var(--line); }
+  .gantt-grid .row { grid-column:1; color:var(--text); font-weight:600; align-self:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gantt-grid .bar { height:24px; border-radius:99px; display:flex; align-items:center; padding:0 8px; font-weight:800; font-size:.68rem; color:#fff; white-space:nowrap; overflow:hidden; position:relative; z-index:1; }
+  .bar.done { background:#16a34a; }
+  .bar.run { background:#0891b2; }
+  .bar.open { background:transparent; border:2px solid #d97706; color:#b45309; }
+  .bar.late { background:linear-gradient(90deg, #f97316, #dc2626); }
+  .today { position:absolute; top:36px; bottom:22px; width:2px; background:var(--brand); }
+  .today span { position:absolute; bottom:-18px; left:50%; transform:translateX(-50%); color:var(--link); font-size:.68rem; font-weight:800; }
+  .gantt-legend { display:flex; flex-wrap:wrap; gap:6px 14px; padding:0 22px 18px; color:var(--muted); font-size:.75rem; font-weight:600; }
+  .gantt-legend span { display:inline-flex; align-items:center; gap:6px; }
+  .gantt-legend i { width:14px; height:8px; border-radius:99px; }
+
   /* Faixa escura: recursos de campo */
   .band { background:var(--deep); color:var(--on-deep); background-image:radial-gradient(circle at 85% 0%, rgba(19,127,236,.45), transparent 45%), radial-gradient(circle at 0% 100%, rgba(19,127,236,.25), transparent 40%); }
   .band .head p { color:var(--on-deep-muted); }
@@ -145,19 +266,8 @@
   .features b { display:flex; align-items:center; gap:10px; color:var(--on-deep); font-weight:600; font-size:1.1rem; margin-bottom:6px; }
   .features svg { width:22px; height:22px; color:#6cb2f7; }
 
-  /* Instalação */
-  .install { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:20px; }
-  .install > div { display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); padding:28px; }
-  .install .primary { border:2px solid var(--brand); box-shadow:0 24px 48px -28px rgba(19,127,236,.6); }
-  .install h3 { display:flex; align-items:center; gap:10px; margin:0 0 10px; font-weight:800; font-size:1.3rem; }
-  .install p, .install ol { margin:0; color:var(--muted); }
-  .install ol { padding-left:1.15rem; display:grid; gap:6px; }
-  .install .btn { margin-top:auto; align-self:flex-start; }
-  .install p + .btn { margin-top:22px; }
-  .rec { display:inline-block; margin-left:auto; padding:3px 10px; border-radius:99px; background:var(--brand-soft); color:var(--link); font-size:.75rem; font-weight:600; letter-spacing:0; }
-
   /* Chamada final */
-  .cta { padding:0 0 clamp(56px, 8vw, 96px); }
+  .cta { padding:clamp(56px, 8vw, 96px) 0; }
   .cta-box { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:24px 40px; padding:clamp(32px, 5vw, 56px); border-radius:28px; color:var(--on-deep);
     background:linear-gradient(120deg, var(--deep-2), #1a6fd1); }
   .cta-box h2 { margin:0 0 8px; font-weight:800; font-size:clamp(1.6rem, 3vw, 2.25rem); line-height:1.15; }
@@ -174,7 +284,9 @@
     .flow { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .flow li:nth-child(3) { border-left:0; }
     .flow li:nth-child(n+3) { border-top:1px solid var(--line); }
-    .features, .install { grid-template-columns:minmax(0, 1fr); }
+    .features { grid-template-columns:minmax(0, 1fr); }
+    .feature { grid-template-columns:minmax(0, 1fr); gap:36px; }
+    .mypanel .text { order:0; }
     .features { gap:28px; }
   }
   @media (max-width: 560px) {
@@ -183,8 +295,60 @@
     .flow li + li { border-top:1px solid var(--line); }
     .btn { width:100%; justify-content:center; }
     .nav .btn { width:auto; }
+    .gantt-grid { grid-template-columns:76px repeat(24, minmax(0, 1fr)); padding-left:16px; padding-right:16px; }
+    .gantt-grid .bar { font-size:0; padding:0; height:18px; }
+    .today { left:calc(16px + 76px + (100% - 32px - 76px) * 16 / 24) !important; }
+    .counts { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .counts.five { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    .resume, .board h4, .counts { margin-left:16px; margin-right:16px; }
+    .queue li { padding-left:16px; padding-right:16px; }
   }
+  /* Modal de login */
+  .login { width:min(100% - 32px, 420px); padding:0; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); color:var(--text); box-shadow:0 30px 80px -20px rgba(15,23,42,.45); }
+  .login::backdrop { background:rgba(15,23,42,.55); backdrop-filter:blur(4px); }
+  .login[open] { animation:pop .2s ease-out; }
+  @keyframes pop { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:none; } }
+  .login form { display:grid; gap:18px; padding:28px; }
+  .login-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .login-head div { display:flex; align-items:center; gap:14px; }
+  .login h2 { margin:0; font-size:1.35rem; }
+  .login .close { display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--muted); cursor:pointer; }
+  .login .close:hover { background:var(--bg); color:var(--text); }
+  .field { display:grid; gap:6px; }
+  .field label { font-weight:600; font-size:.9rem; }
+  .field select, .field input { width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--bg); color:var(--text); font:inherit; }
+  .field select:focus, .field input:focus { outline:2px solid var(--focus); outline-offset:0; border-color:transparent; }
+  .field .label { font-weight:600; font-size:.9rem; }
+  .picker { position:relative; }
+  .picker > button { display:flex; align-items:center; gap:10px; width:100%; padding:8px 12px; min-height:48px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--bg); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+  .picker > button:focus-visible, .picker > button[aria-expanded="true"] { outline:2px solid var(--focus); outline-offset:0; border-color:transparent; }
+  .picker-value { flex:1; min-width:0; display:flex; align-items:center; gap:10px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .picker-value.empty { color:var(--muted); }
+  .picker > button > svg { color:var(--muted); }
+  .picker ul { position:absolute; z-index:2; top:calc(100% + 6px); left:0; right:0; max-height:240px; overflow:auto; margin:0; padding:6px; list-style:none; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface); box-shadow:0 18px 40px -16px rgba(15,23,42,.35); }
+  .picker ul:focus { outline:none; }
+  .picker li { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; cursor:pointer; }
+  .picker li.active { background:var(--brand-soft); }
+  .picker li[aria-selected="true"] { font-weight:600; }
+  .avatar { flex:none; display:grid; place-items:center; width:32px; height:32px; overflow:hidden; border:1px solid #f1f5f9; border-radius:8px; background:#fff; color:#334155; font-weight:800; font-size:.75rem; }
+  .avatar img { width:100%; height:100%; object-fit:contain; padding:2px; }
+  .pass { position:relative; }
+  .pass input { padding-right:48px; }
+  .pass button { position:absolute; right:6px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:8px; background:transparent; color:var(--muted); cursor:pointer; }
+  .login-error { margin:0; padding:10px 14px; border-radius:var(--radius-sm); background:var(--warn-soft); color:var(--warn); font-weight:600; font-size:.9rem; }
+  .login-error:empty { display:none; }
+  .login .btn-primary { justify-content:center; width:100%; border:0; cursor:pointer; font-family:inherit; }
+  .login .btn-primary[disabled] { opacity:.7; cursor:progress; }
+  .login .forgot { justify-self:center; padding:0; border:0; background:none; color:var(--link); font:inherit; font-weight:600; font-size:.9rem; text-decoration:underline; text-underline-offset:.2em; cursor:pointer; }
+  .login-intro { margin:-6px 0 0; color:var(--muted); font-size:.95rem; }
+  .login-done { display:grid; justify-items:center; gap:10px; text-align:center; }
+  .login-done .icon { display:grid; place-items:center; width:64px; height:64px; border-radius:50%; background:var(--ok-soft); color:var(--ok); }
+  .login-done h3 { margin:4px 0 0; font-size:1.2rem; }
+  .login-done p { margin:0; color:var(--muted); }
+  .login [hidden] { display:none !important; }
+
   @media (prefers-reduced-motion: reduce) {
+    .login[open] { animation:none; }
     html { scroll-behavior:auto; }
     .seg, .seg .tag, .sep, .chip.ok::before { animation:none; }
   }
@@ -195,14 +359,15 @@
 <header class="top">
   <div class="wrap">
     <div class="brand-group">
-      <a class="brand" href="/about.html"><img src="/siges_logo.png" alt="SIGES" width="50" height="50"><span aria-hidden="true">SIGES</span></a>
-      <img class="company" id="company-avatar" alt="" width="46" height="46" hidden>
+      <a class="brand" href="/"><img src="/siges_logo.png" alt="SIGES" width="50" height="50"><span aria-hidden="true">SIGES</span></a>
     </div>
     <nav class="nav" aria-label="Seções">
       <a href="#como-funciona">Como funciona</a>
       <a href="#modulos">Módulos</a>
-      <a href="#install">Instalar</a>
-      <a class="btn btn-primary" href="/">Entrar</a>
+      <a href="#screens">Telas</a>
+      <a href="#funcionalidades">Funcionalidades</a>
+      <a class="btn btn-primary" href="/app" data-login>Entrar</a>
+      <img class="company" id="company-avatar" alt="" width="46" height="46" hidden>
     </nav>
   </div>
 </header>
@@ -217,8 +382,7 @@
       <h1>Do pedido à visita, cada serviço tem um número e um histórico.</h1>
       <p class="lead">Solicitações, ordens de serviço, visitas técnicas, ativos e almoxarifado em um só sistema. Sua equipe trabalha no celular em campo, e a gestão acompanha tudo em tempo real.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="/">Entrar no SIGES</a>
-        <a class="btn btn-ghost" href="#install">Instalar o app</a>
+        <a class="btn btn-primary" href="/app" data-login>Entrar no SIGES</a>
       </div>
       <ul class="platforms" aria-label="Disponível em">
         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Android</li>
@@ -289,6 +453,236 @@
   </div>
 </section>
 
+<section id="screens" style="padding-top:0">
+  <div class="wrap">
+    <div class="head">
+      <h2>Veja o SIGES por dentro</h2>
+      <p>Telas reais do sistema. Nomes, telefones e fotos foram trocados por dados fictícios.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot-main">
+        <img src="/screenshots/programacao.webp" alt="Tela de programação diária com as ordens abertas, a fila de prioridade e as colunas dos líderes de equipe" width="1600" height="1000" loading="lazy">
+        <figcaption>Programação diária: arraste as ordens para a fila de prioridade e para as equipes.</figcaption>
+      </figure>
+      <figure class="shot-phone">
+        <img src="/screenshots/celular.webp" alt="SIGES no celular mostrando uma solicitação não programada com unidade, descrição e solicitante" width="585" height="1266" loading="lazy">
+        <figcaption>No celular, a equipe de campo acompanha e registra tudo.</figcaption>
+      </figure>
+      <figure>
+        <img src="/screenshots/solicitacoes.webp" alt="Lista de solicitações com filtros por sistema, unidade, setor, tipo de OS, causa e período" width="1600" height="1000" loading="lazy">
+        <figcaption>Solicitações com filtros por sistema, unidade, setor, causa e período.</figcaption>
+      </figure>
+      <figure>
+        <img src="/screenshots/disponibilidade.webp" alt="Painel de disponibilidade das estações de bombeamento, com o percentual de cada estação e a situação de cada grupo motor-bomba" width="1600" height="1000" loading="lazy">
+        <figcaption>Disponibilidade das estações de bombeamento, atualizada em tempo real.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="funcionalidades" style="padding-top:0">
+  <div class="wrap">
+    <div class="head features-intro">
+      <h2>Funcionalidades que fazem diferença no dia a dia</h2>
+      <p>Para o técnico em campo, para a gestão e para quem pediu o serviço: cada um acompanha o que importa, na hora.</p>
+    </div>
+
+    <article id="dados-tecnicos" class="feature specs">
+    <div>
+      <div class="head">
+        <h3>Dados técnicos do jeito que cada equipamento pede</h3>
+        <p>Uma bomba não tem os mesmos dados de um quadro elétrico. No SIGES, cada tipo de ativo ganha a própria ficha técnica, montada por vocês, sem depender de programação.</p>
+      </div>
+      <ul class="specs-list">
+        <li><div><b>Campos por tipo de ativo</b>Crie os campos de cada tipo: potência, vazão, tensão, número de série, o que a operação precisar.</div></li>
+        <li><div><b>Formato certo para cada dado</b>Texto, número com unidade e casas decimais, data, sim ou não, ou uma lista de opções para escolher.</div></li>
+        <li><div><b>Ficha do seu jeito</b>Defina o que é obrigatório, a ordem dos campos e a largura de cada um na tela.</div></li>
+        <li><div><b>Nome gerado sozinho</b>Monte um padrão com tipo, marca, modelo e outros campos, e o nome do ativo se preenche a partir da ficha.</div></li>
+      </ul>
+    </div>
+
+    <div class="sheet" aria-hidden="true">
+      <div class="sheet-head">
+        <small>Ficha técnica · Bomba centrífuga</small>
+        <b>Bomba centrífuga Hidromec HM 80-250</b>
+        <span class="chip">Nome gerado pelo padrão {tipo} {marca} {modelo}</span>
+      </div>
+      <dl class="sheet-grid">
+        <div><dt class="req">Marca</dt><dd>Hidromec</dd></div>
+        <div><dt class="req">Modelo</dt><dd>HM 80-250</dd></div>
+        <div><dt class="req">Potência</dt><dd>75,0 <span>cv</span></dd></div>
+        <div><dt>Vazão nominal</dt><dd>320 <span>m³/h</span></dd></div>
+        <div><dt class="req">Tensão</dt><dd>380 <span>V</span></dd></div>
+        <div><dt>Instalação</dt><dd>14/03/2024</dd></div>
+        <div><dt>Possui inversor de frequência</dt><dd>Sim</dd></div>
+        <div><dt>Rotação</dt><dd>1.750 <span>rpm</span></dd></div>
+        <div class="wide"><dt>Observações</dt><dd>Selo mecânico trocado na última preventiva.</dd></div>
+      </dl>
+      <div class="sheet-foot"><span>Texto</span><span>Número com unidade</span><span>Data</span><span>Sim ou não</span><span>Lista de opções</span></div>
+    </div>
+    </article>
+
+    <article id="meu-painel" class="feature mypanel">
+    <div class="text">
+      <div class="head">
+        <h3>Meu Painel: o dia do técnico em uma tela</h3>
+        <p>Ao abrir o SIGES, cada técnico vê só o que é dele: as demandas em andamento e as visitas que ainda esperam relatório.</p>
+      </div>
+      <ul class="specs-list">
+        <li><div><b>Programação de hoje, na ordem</b>As ordens programadas para a equipe aparecem na sequência de execução definida na programação diária.</div></li>
+        <li><div><b>Demandas em andamento</b>Serviços autorizados, agendados e suspensos, cada grupo com a sua contagem e a lista a um toque.</div></li>
+        <li><div><b>Relatórios de visita pendentes</b>Visitas em rascunho e rejeitadas ficam à vista, para o técnico completar e enviar o relatório.</div></li>
+        <li><div><b>Visita em andamento sempre à mão</b>Um atalho no topo do painel retoma a visita aberta, e as conversas pendentes têm o próprio contador.</div></li>
+      </ul>
+    </div>
+
+    <div class="board" aria-hidden="true">
+      <div class="board-head"><b>Meu Painel</b><span class="chip ok">Atualizado agora</span></div>
+      <div class="resume"><div><small>Visita em andamento</small><b>42.1.2026.01</b></div><span>Retomar</span></div>
+      <h4>Serviços</h4>
+      <ul class="counts">
+        <li class="on"><b>3</b>Programadas hoje</li>
+        <li><b>7</b>Autorizados</li>
+        <li><b>2</b>Agendados</li>
+        <li><b>1</b>Suspensos</li>
+      </ul>
+      <h4>Visitas</h4>
+      <ul class="counts five">
+        <li class="due"><b>2</b>Rascunho</li>
+        <li class="due"><b>1</b>Rejeitada</li>
+        <li><b>5</b>Reportada</li>
+        <li><b>12</b>Revisada</li>
+        <li><b>1</b>Chats</li>
+      </ul>
+      <ol class="queue">
+        <li><span><code>42.1</code> Troca do contator da bomba 2</span><small>08:00</small></li>
+        <li><span><code>57.1</code> Preventiva do quadro de comando</span><small>10:30</small></li>
+        <li><span><code>61.2</code> Vazamento no registro de entrada</span><small>14:00</small></li>
+      </ol>
+    </div>
+    </article>
+
+    <article id="disponibilidade" class="feature specs">
+    <div>
+      <div class="head">
+        <h3>Disponibilidade do equipamento registrada com foto</h3>
+        <p>Quem está na unidade informa se o equipamento está disponível e mostra o porquê. A gestão recebe o informe com a imagem, o motivo e o local de onde ele foi feito.</p>
+      </div>
+      <ul class="specs-list">
+        <li><div><b>Disponível ou indisponível em um toque</b>O informe é feito por setor ou posição da unidade. Quando está indisponível, o motivo é obrigatório.</div></li>
+        <li><div><b>Foto anexada e marcada</b>Tire a foto na hora ou escolha da galeria, e destaque o problema com caneta, seta, círculo ou texto.</div></li>
+        <li><div><b>Local e horário garantidos</b>O SIGES guarda quando e de onde o informe foi feito, e a distância até a unidade.</div></li>
+        <li><div><b>Todos ficam sabendo</b>O painel de disponibilidade atualiza na hora e o grupo de WhatsApp do sistema recebe o aviso. Sem sinal, o informe é enviado quando a conexão voltar.</div></li>
+      </ul>
+    </div>
+
+    <div class="report" aria-hidden="true">
+      <div class="report-head">
+        <small>Disponibilidade</small>
+        <b>Estação Vila Nova · Bomba 2</b>
+      </div>
+      <div class="report-body">
+        <div class="toggle"><span>Disponível</span><span class="off">Indisponível</span></div>
+        <div class="fld"><small>Motivo</small><div>Manutenção corretiva</div></div>
+        <div class="fld"><small>Observações</small><div>Vazamento no selo mecânico. Bomba parada até a troca.</div></div>
+        <div class="photo">
+          <svg viewBox="0 0 320 180" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="70" y="58" width="150" height="74" rx="10" fill="#94a3b8" opacity=".55"/>
+            <rect x="220" y="80" width="54" height="30" rx="6" fill="#94a3b8" opacity=".45"/>
+            <circle cx="176" cy="104" r="26" stroke="#ef4444" stroke-width="4"/>
+            <path d="M262 30 L206 84" stroke="#ef4444" stroke-width="4"/>
+            <path d="M206 84 l4 -16 M206 84 l16 -4" stroke="#ef4444" stroke-width="4"/>
+            <text x="190" y="26" fill="#fff" font-family="Inter, sans-serif" font-size="14" font-weight="800">vazamento</text>
+          </svg>
+          <div class="tools"><span>Caneta</span><span>Seta</span><span>Círculo</span><span>Texto</span></div>
+        </div>
+      </div>
+      <div class="report-meta">
+        <span>Hoje, 09:42</span>
+        <span>A 12 m da unidade</span>
+        <span class="sent">Aviso enviado ao grupo</span>
+      </div>
+    </div>
+    </article>
+
+    <article id="seguir-ss" class="feature mypanel">
+    <div class="text">
+      <div class="head">
+        <h3>Siga uma solicitação e saiba na hora o que acontece</h3>
+        <p>Quem abriu ou precisa acompanhar uma SS não precisa ligar para perguntar. Basta favoritá-la para receber cada passo do atendimento em tempo real.</p>
+      </div>
+      <ul class="specs-list">
+        <li><div><b>Favorite com uma estrela</b>Em qualquer solicitação, toque na estrela para seguir o atendimento. Toque de novo para deixar de seguir.</div></li>
+        <li><div><b>Aviso quando o técnico começa</b>Assim que a visita é iniciada, você recebe quem está atendendo, a OS e o status, a unidade, o setor e os serviços a realizar.</div></li>
+        <li><div><b>Aviso quando a visita termina</b>No encerramento, chega o status em que a ordem ficou, para saber se o problema foi resolvido.</div></li>
+        <li><div><b>No app e no WhatsApp</b>Os avisos aparecem nas notificações do SIGES e também no WhatsApp cadastrado de quem segue a SS.</div></li>
+      </ul>
+    </div>
+
+    <div class="feed" aria-hidden="true">
+      <div class="feed-ss">
+        <div>
+          <small>Solicitação de serviço</small>
+          <b>SS 42</b>
+          <p>Bomba 2 com vazamento no selo</p>
+        </div>
+        <span class="follow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.1 6.4 20l1.1-6.2L2.9 9.4l6.3-.9z"/></svg>Seguindo</span>
+      </div>
+      <ul class="notes">
+        <li>
+          <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span>
+          <div>
+            <header><b>OS em atendimento</b><small>08:12</small></header>
+            <p><strong>Carlos iniciou a visita.</strong> OS 42.1: Em execução. Estação Vila Nova, setor Recalque, posição Bomba 2. Serviços: troca do selo mecânico.</p>
+          </div>
+        </li>
+        <li class="done">
+          <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <div>
+            <header><b>Visita encerrada</b><small>10:47</small></header>
+            <p><strong>Carlos encerrou a visita.</strong> OS 42.1: Concluída. Bomba 2 de volta à operação.</p>
+          </div>
+        </li>
+      </ul>
+      <div class="feed-foot"><span>Notificação no app</span><span>WhatsApp</span></div>
+    </div>
+    </article>
+
+    <article id="preventivas" class="feature specs">
+      <div>
+        <div class="head">
+          <h3>Planeje as preventivas e acompanhe tudo no cronograma</h3>
+          <p>Monte os planos de manutenção uma vez e veja o ano inteiro de ordens em uma linha do tempo, com a situação de cada uma.</p>
+        </div>
+        <ul class="specs-list">
+          <li><div><b>Planos de manutenção por tipo de ativo</b>Organize o plano em seções e atividades. Elas viram o checklist da visita, com as observações padrão já preenchidas.</div></li>
+          <li><div><b>O ano inteiro em um cronograma</b>Cada ordem aparece como uma barra, da semana de início à de término, agrupada por setor.</div></li>
+          <li><div><b>Desempenho à vista</b>As cores mostram o que está concluído, em andamento, aberto ou suspenso e em alerta, com o percentual de cada ordem.</div></li>
+          <li><div><b>Filtre e aprofunde</b>Escolha o contrato e o ano, busque uma ordem e toque na barra para abrir os detalhes.</div></li>
+        </ul>
+      </div>
+
+      <div class="gantt" aria-hidden="true">
+        <div class="gantt-head"><b>Cronograma 2026</b><small>Contrato de manutenção · 1º semestre</small></div>
+        <div class="gantt-grid">
+          <span></span><span class="m">Jan</span><span class="m">Fev</span><span class="m">Mar</span><span class="m">Abr</span><span class="m">Mai</span><span class="m">Jun</span>
+          <span class="row">Recalque</span><span class="bar done" style="grid-column:2 / 6">OS 12.1</span><span class="bar done" style="grid-column:10 / 14">OS 31.1</span><span class="bar open" style="grid-column:20 / 24">OS 58.1</span>
+          <span class="row">Elétrica</span><span class="bar done" style="grid-column:3 / 9">OS 15.1</span><span class="bar run" style="grid-column:13 / 20">OS 40.1 · 60%</span>
+          <span class="row">Reservação</span><span class="bar done" style="grid-column:4 / 9">OS 18.1</span><span class="bar late" style="grid-column:10 / 17">OS 33.1 · Alerta</span>
+          <span class="row">Tratamento</span><span class="bar done" style="grid-column:2 / 6">OS 10.1</span><span class="bar done" style="grid-column:7 / 11">OS 26.1</span><span class="bar run" style="grid-column:14 / 21">OS 44.1 · 35%</span>
+          <span class="today" style="left:calc(22px + 96px + (100% - 44px - 96px) * 16 / 24)"><span>Hoje</span></span>
+        </div>
+        <div class="gantt-legend">
+          <span><i style="background:#16a34a"></i>Concluída</span>
+          <span><i style="background:#0891b2"></i>Em andamento</span>
+          <span><i style="border:2px solid #d97706"></i>Aberta</span>
+          <span><i style="background:linear-gradient(90deg, #f97316, #dc2626)"></i>Suspensa ou em alerta</span>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
 <section class="band">
   <div class="wrap">
     <div class="head">
@@ -306,35 +700,6 @@
   </div>
 </section>
 
-<section id="install">
-  <div class="wrap">
-    <div class="head">
-      <h2>Use o SIGES onde preferir</h2>
-      <p>O aplicativo no Android, o navegador em qualquer aparelho ou o programa no computador. O login é o mesmo.</p>
-    </div>
-    <div class="install">
-      <div class="primary">
-        <h3>Android <span class="rec">Na Play Store</span></h3>
-        <p>Baixe o aplicativo na Play Store e entre com o seu usuário.</p>
-        <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=br.com.sigesapp" target="_blank" rel="noopener noreferrer">Abrir na Play Store</a>
-      </div>
-      <div>
-        <h3>Navegador</h3>
-        <p>Use o SIGES no navegador de qualquer aparelho, sem instalar nada. Basta entrar com o seu usuário.</p>
-        <a class="btn btn-ghost" href="/">Abrir no navegador</a>
-      </div>
-      <div>
-        <h3>Computador</h3>
-        <ol>
-          <li>Entre no SIGES pelo Chrome ou Edge.</li>
-          <li>Clique no ícone <strong>Instalar</strong> na barra de endereço.</li>
-          <li>O SIGES abre como um programa, em janela própria.</li>
-        </ol>
-      </div>
-    </div>
-  </div>
-</section>
-
 <div class="cta">
   <div class="wrap">
     <div class="cta-box">
@@ -342,7 +707,7 @@
         <h2>Sua equipe já tem acesso?</h2>
         <p>Entre com o usuário e a senha que o administrador do SIGES enviou.</p>
       </div>
-      <a class="btn btn-light" href="/">Entrar no SIGES</a>
+      <a class="btn btn-light" href="/app" data-login>Entrar no SIGES</a>
     </div>
   </div>
 </div>
@@ -350,19 +715,66 @@
 
 <footer>
   <div class="wrap"><div class="foot">
-    <a class="brand" href="/about.html"><img src="/siges_logo.png" alt="" width="28" height="28">SIGES</a>
+    <a class="brand" href="/"><img src="/siges_logo.png" alt="" width="28" height="28">SIGES</a>
     <span>Dúvidas ou problemas de acesso? Fale com o administrador do SIGES da sua equipe.</span>
     <a href="/excluir-conta.html">Excluir minha conta</a>
   </div></div>
 </footer>
 
+<dialog class="login" id="login-dialog" aria-labelledby="login-title">
+  <form id="login-form" novalidate>
+    <div class="login-head">
+      <div><img src="/siges_logo.png" alt="" width="56" height="56"><h2 id="login-title">Bem-vindo de novo!</h2></div>
+      <button type="button" class="close" id="login-close" aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <p class="login-intro" id="forgot-intro" hidden>Informe sua empresa e seu usuário. Enviaremos um e-mail com o link para criar uma nova senha.</p>
+    <div class="field" data-step="form">
+      <span class="label" id="login-company-label">Sua Empresa</span>
+      <div class="picker">
+        <button type="button" id="login-company" aria-haspopup="listbox" aria-expanded="false" aria-controls="login-company-list" aria-labelledby="login-company-label login-company"><span class="picker-value empty">Carregando empresas…</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <ul id="login-company-list" role="listbox" aria-labelledby="login-company-label" tabindex="-1" hidden></ul>
+      </div>
+    </div>
+    <div class="field" data-step="form">
+      <label for="login-user">Seu Usuário</label>
+      <input id="login-user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nome de usuário" required>
+    </div>
+    <div class="field" data-mode="login">
+      <label for="login-password">Sua Senha</label>
+      <div class="pass">
+        <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        <button type="button" id="login-toggle" aria-label="Mostrar senha" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <p class="login-error" id="login-error" role="alert"></p>
+    <button type="submit" class="btn btn-primary" id="login-submit" data-step="form">Entrar</button>
+    <a class="forgot" id="login-forgot" href="/app?auth=forgot" data-mode="login">Esqueci minha senha</a>
+    <div class="login-done" id="forgot-done" role="status" hidden>
+      <span class="icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+      <h3>E-mail enviado!</h3>
+      <p>Se o usuário existir, enviamos um link de recuperação para o e-mail cadastrado. Abra o e-mail e siga as instruções.</p>
+    </div>
+    <button type="button" class="forgot" id="forgot-back" data-mode="forgot" hidden>Voltar para o login</button>
+  </form>
+</dialog>
+
 <script>
-  // Avatar da empresa id 1 no cabeçalho. Lê a view pública v_companies (liberada para anon, a mesma da tela de login).
-  // A chave é a anon key pública do app; a URL da imagem segue getPublicImageUrl (services/media/imageUtils.ts) com R2.
+  // A chave é a anon key pública do app (a mesma do bundle); as views lidas aqui são liberadas para anon.
+  var SUPABASE_URL = 'https://vps.supabase.siges-app.com.br';
+  var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ewogICJyb2xlIjogImFub24iLAogICJpc3MiOiAic3VwYWJhc2UiLAogICJpYXQiOiAxNzE1MDUwODAwLAogICJleHAiOiAxODcyODE3MjAwCn0.vlOy4XAytmdKQZGBvbSbAHsDLVn5au_sRty10rBJweo';
+  var R2_PUBLIC_URL = 'https://pub-65a3dae60a744c578d82c8b807243e1e.r2.dev';
+
+  // Logo da empresa no R2, como getPublicImageUrl (services/media/imageUtils.ts): tenta a miniatura e cai no original.
+  function companyLogo(c) {
+    if (!c || !c.img_file_name) return null;
+    var path = String(c.img_file_path || '').replace(/^\/+|\/+$/g, '').replace(/^(siges\/stub\/siges\/|stub\/siges\/|siges\/)/, '');
+    var name = String(c.img_file_name).replace(/^\/+|\/+$/g, '');
+    var original = R2_PUBLIC_URL + '/' + (path ? path + '/' : '') + name;
+    return { thumb: original.replace(/(\.[^./?]+)$/, '.thumb$1'), original: original };
+  }
+
+  // Avatar da empresa id 1 no cabeçalho, da view pública v_companies (a mesma da tela de login).
   (function () {
-    var SUPABASE_URL = 'https://vps.supabase.siges-app.com.br';
-    var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ewogICJyb2xlIjogImFub24iLAogICJpc3MiOiAic3VwYWJhc2UiLAogICJpYXQiOiAxNzE1MDUwODAwLAogICJleHAiOiAxODcyODE3MjAwCn0.vlOy4XAytmdKQZGBvbSbAHsDLVn5au_sRty10rBJweo';
-    var R2_PUBLIC_URL = 'https://pub-65a3dae60a744c578d82c8b807243e1e.r2.dev';
     var img = document.getElementById('company-avatar');
     fetch(SUPABASE_URL + '/rest/v1/v_companies?id=eq.1&select=description,img_file_path,img_file_name', {
       headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + ANON_KEY }
@@ -370,18 +782,264 @@
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
         var c = rows && rows[0];
-        if (!c || !c.img_file_name) return;
-        var path = String(c.img_file_path || '').replace(/^\/+|\/+$/g, '').replace(/^(siges\/stub\/siges\/|stub\/siges\/|siges\/)/, '');
-        var name = String(c.img_file_name).replace(/^\/+|\/+$/g, '');
-        var original = R2_PUBLIC_URL + '/' + (path ? path + '/' : '') + name;
-        var thumb = original.replace(/(\.[^./?]+)$/, '.thumb$1');
+        var logo = companyLogo(c);
+        if (!logo) return;
         img.alt = c.description || 'Empresa';
         img.title = c.description || '';
         img.onload = function () { img.hidden = false; };
-        img.onerror = function () { if (img.src !== original) img.src = original; };
-        img.src = thumb;
+        img.onerror = function () { if (img.src !== logo.original) img.src = logo.original; };
+        img.src = logo.thumb;
       })
       .catch(function () {});
+  })();
+
+  // Modal de login: mesmo fluxo da LoginScreen (empresa + usuário → e-mail com o sufixo da empresa) e mesmo
+  // efeito do usersService.signIn. A sessão vai para a chave padrão do supabase-js (localStorage), então o app
+  // em "/app" já abre logado. Sem <dialog> ou sem JavaScript, os botões seguem o href="/app".
+  (function () {
+    var dialog = document.getElementById('login-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    var STORAGE_KEY = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
+    var form = document.getElementById('login-form');
+    var company = document.getElementById('login-company');
+    var list = document.getElementById('login-company-list');
+    var companyValue = company.querySelector('.picker-value');
+    var selectedId = '';
+    var activeIndex = -1;
+    var user = document.getElementById('login-user');
+    var pass = document.getElementById('login-password');
+    var toggle = document.getElementById('login-toggle');
+    var error = document.getElementById('login-error');
+    var submit = document.getElementById('login-submit');
+    var companies = null;
+    var title = document.getElementById('login-title');
+    var mode = 'login';
+
+    // Login e recuperação de senha no mesmo modal: empresa e usuário ficam preenchidos ao trocar.
+    function setMode(next, done) {
+      mode = next;
+      error.textContent = '';
+      title.textContent = next === 'forgot' ? 'Recuperar senha' : 'Bem-vindo de novo!';
+      document.getElementById('forgot-intro').hidden = next !== 'forgot' || !!done;
+      form.querySelectorAll('[data-mode]').forEach(function (el) { el.hidden = el.dataset.mode !== next; });
+      form.querySelectorAll('[data-step="form"]').forEach(function (el) { el.hidden = !!done; });
+      document.getElementById('forgot-done').hidden = !done;
+      submit.disabled = false;
+      submit.textContent = next === 'forgot' ? 'Enviar link' : 'Entrar';
+    }
+
+    function hasSession() {
+      try { var s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); return !!(s && s.refresh_token); }
+      catch (e) { return false; }
+    }
+    function api(path, opts, token) {
+      opts = opts || {};
+      opts.headers = Object.assign({ apikey: ANON_KEY, Authorization: 'Bearer ' + (token || ANON_KEY), 'Content-Type': 'application/json' }, opts.headers || {});
+      return fetch(SUPABASE_URL + path, opts);
+    }
+    // Avatar como o CompanyAvatar do app: logo em fundo branco ou, sem logo, as iniciais.
+    function avatar(c) {
+      var box = document.createElement('span');
+      box.className = 'avatar';
+      box.setAttribute('aria-hidden', 'true');
+      var initials = String(c.description || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase();
+      var logo = companyLogo(c);
+      if (!logo) { box.textContent = initials; return box; }
+      var img = document.createElement('img');
+      img.alt = ''; img.loading = 'lazy'; img.width = 32; img.height = 32;
+      img.onerror = function () {
+        if (img.src !== logo.original) img.src = logo.original;
+        else { box.textContent = initials; }
+      };
+      img.src = logo.thumb;
+      box.appendChild(img);
+      return box;
+    }
+    function selected() {
+      return (companies || []).filter(function (x) { return String(x.id) === selectedId; })[0];
+    }
+    function select(id) {
+      selectedId = id;
+      var c = selected();
+      companyValue.textContent = '';
+      companyValue.classList.toggle('empty', !c);
+      if (c) { companyValue.appendChild(avatar(c)); companyValue.appendChild(document.createTextNode(c.description)); }
+      else companyValue.textContent = 'Selecione a empresa';
+      [].forEach.call(list.children, function (li) { li.setAttribute('aria-selected', String(li.dataset.id === id)); });
+    }
+    function setActive(i) {
+      var items = list.children;
+      if (!items.length) return;
+      activeIndex = Math.max(0, Math.min(items.length - 1, i));
+      [].forEach.call(items, function (li, n) { li.classList.toggle('active', n === activeIndex); });
+      list.setAttribute('aria-activedescendant', items[activeIndex].id);
+      items[activeIndex].scrollIntoView({ block: 'nearest' });
+    }
+    function openList() {
+      if (!companies || !companies.length) return;
+      list.hidden = false;
+      company.setAttribute('aria-expanded', 'true');
+      var i = companies.findIndex(function (c) { return String(c.id) === selectedId; });
+      setActive(i < 0 ? 0 : i);
+      list.focus();
+    }
+    function closeList(focusButton) {
+      if (list.hidden) return;
+      list.hidden = true;
+      company.setAttribute('aria-expanded', 'false');
+      if (focusButton) company.focus();
+    }
+    function choose(i) {
+      var li = list.children[i];
+      if (!li) return;
+      select(li.dataset.id);
+      error.textContent = '';
+      closeList(false);
+      user.focus();
+    }
+    function loadCompanies() {
+      if (companies) return;
+      api('/rest/v1/v_companies?select=id,description,email_sufix,is_available,img_file_path,img_file_name&order=description')
+        .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+        .then(function (rows) {
+          companies = rows.filter(function (c) { return c.is_available; });
+          list.textContent = '';
+          companies.forEach(function (c, i) {
+            var li = document.createElement('li');
+            li.id = 'login-company-' + c.id;
+            li.dataset.id = String(c.id);
+            li.setAttribute('role', 'option');
+            li.appendChild(avatar(c));
+            li.appendChild(document.createTextNode(c.description));
+            li.addEventListener('click', function () { choose(i); });
+            li.addEventListener('mousemove', function () { if (activeIndex !== i) setActive(i); });
+            list.appendChild(li);
+          });
+          var last = localStorage.getItem('last_company_id');
+          if (last && companies.some(function (c) { return String(c.id) === last; })) select(last);
+          else select(companies.length === 1 ? String(companies[0].id) : '');
+          if (selectedId && document.activeElement === company) user.focus();
+        })
+        .catch(function () {
+          companies = null;
+          companyValue.textContent = 'Não foi possível carregar';
+          error.textContent = 'Sem conexão com o servidor. Tente de novo em instantes.';
+        });
+    }
+
+    company.addEventListener('click', function () { if (list.hidden) openList(); else closeList(true); });
+    company.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openList(); }
+    });
+    list.addEventListener('keydown', function (e) {
+      var n = list.children.length;
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIndex + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIndex - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
+      else if (e.key === 'End') { e.preventDefault(); setActive(n - 1); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(activeIndex); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeList(true); }
+      else if (e.key === 'Tab') { closeList(false); }
+      else if (e.key.length === 1) {
+        // Digitar a inicial pula para a próxima empresa que começa com ela.
+        var k = e.key.toLowerCase();
+        for (var step = 1; step <= n; step++) {
+          var j = (activeIndex + step) % n;
+          if (list.children[j].textContent.trim().toLowerCase().charAt(0) === k) { setActive(j); break; }
+        }
+      }
+    });
+    list.addEventListener('blur', function (e) { if (!list.contains(e.relatedTarget) && e.relatedTarget !== company) closeList(false); });
+    // Esc com a lista aberta fecha só a lista, não o modal.
+    dialog.addEventListener('cancel', function (e) { if (!list.hidden) { e.preventDefault(); closeList(true); } });
+    dialog.addEventListener('close', function () { closeList(false); if (mode !== 'login') setMode('login'); });
+    document.getElementById('login-forgot').addEventListener('click', function (e) {
+      e.preventDefault();
+      setMode('forgot');
+      (selectedId ? user : company).focus();
+    });
+    document.getElementById('forgot-back').addEventListener('click', function () {
+      setMode('login');
+      (user.value.trim() ? pass : user).focus();
+    });
+
+    // Igual à ForgotPasswordScreen. O e-mail (dev/recovery_template.html) leva ?token_hash=…&type=recovery e o
+    // App.tsx confirma com verifyOtp, então não há PKCE a guardar aqui. O SMTP do Supabase costuma demorar e
+    // responder 504 mesmo enviando: depois de 5 s, ou com 504, mostramos o aviso de enviado.
+    function requestReset(email) {
+      submit.disabled = true; submit.textContent = 'Enviando…';
+      var timeout = new Promise(function (resolve) { setTimeout(resolve, 5000); });
+      // Falha de rede conta como enviado, como o AuthRetryableFetchError na ForgotPasswordScreen: o 504 do proxy
+      // pode vir sem cabeçalho CORS e o navegador só enxerga "falha de rede".
+      var request = api('/auth/v1/recover', { method: 'POST', body: JSON.stringify({ email: email }) })
+        .then(function (r) { if (!r.ok && r.status !== 504) throw new Error('reset'); }, function () {});
+      Promise.race([request, timeout])
+        .then(function () { setMode('forgot', true); document.getElementById('forgot-back').focus(); })
+        .catch(function () {
+          submit.disabled = false; submit.textContent = 'Enviar link';
+          error.textContent = 'Não foi possível enviar o e-mail de recuperação. Confira a empresa e o usuário.';
+        });
+    }
+    function open(e) {
+      if (hasSession()) return; // já logado: segue para o app
+      e.preventDefault();
+      error.textContent = '';
+      dialog.showModal();
+      loadCompanies();
+      (selectedId ? user : company).focus();
+    }
+
+    document.querySelectorAll('[data-login]').forEach(function (a) { a.addEventListener('click', open); });
+    document.getElementById('login-close').addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    toggle.addEventListener('click', function () {
+      var show = pass.type === 'password';
+      pass.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(show));
+      toggle.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      error.textContent = '';
+      if (!selectedId) { error.textContent = 'Selecione uma empresa.'; company.focus(); return; }
+      if (mode === 'forgot' && !user.value.trim()) { error.textContent = 'Informe seu usuário.'; user.focus(); return; }
+      if (mode === 'login' && (!user.value.trim() || !pass.value)) { error.textContent = 'Informe usuário e senha.'; (user.value.trim() ? pass : user).focus(); return; }
+      var c = selected() || {};
+      var suffix = c.email_sufix ? (c.email_sufix.charAt(0) === '@' ? c.email_sufix : '@' + c.email_sufix) : '';
+      var name = user.value.trim();
+      var email = name.indexOf('@') >= 0 ? name : name + suffix;
+      if (mode === 'forgot') { requestReset(email); return; }
+      submit.disabled = true; submit.textContent = 'Entrando…';
+
+      api('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email, password: pass.value }) })
+        .then(function (r) {
+          if (!r.ok) { var err = new Error(r.status >= 500 ? 'server' : 'auth'); throw err; }
+          return r.json();
+        })
+        .then(function (data) {
+          var session = Object.assign({ expires_at: Math.round(Date.now() / 1000) + data.expires_in }, data);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+          localStorage.setItem('last_company_id', selectedId);
+          var token = data.access_token, uid = data.user && data.user.id;
+          var q = '/rest/v1/users?email=eq.' + encodeURIComponent(email);
+          // Igual ao usersService.signIn: limpa a marca de saída com visita aberta e alinha o uuid do cadastro.
+          return Promise.all([
+            api('/rest/v1/users?uuid=eq.' + encodeURIComponent(uid), { method: 'PATCH', body: JSON.stringify({ is_logged_out_with_visit: false }) }, token),
+            api(q + '&select=uuid', {}, token)
+              .then(function (r) { return r.ok ? r.json() : []; })
+              .then(function (rows) {
+                if (rows[0] && rows[0].uuid !== uid) return api(q, { method: 'PATCH', body: JSON.stringify({ uuid: uid }) }, token);
+              })
+          ]).catch(function () {});
+        })
+        .then(function () { location.assign('/app'); })
+        .catch(function (err) {
+          submit.disabled = false; submit.textContent = 'Entrar';
+          error.textContent = err && err.message === 'auth' ? 'Usuário ou senha inválidos.' : 'Não foi possível entrar agora. Verifique a conexão e tente de novo.';
+          if (err && err.message === 'auth') { pass.select(); pass.focus(); }
+        });
+    });
   })();
 </script>
 </body>

@@ -32,7 +32,52 @@ describe('landing page /about.html', () => {
     });
 
     it('leva ao login pelo botão "Entrar no SIGES"', () => {
-        expect(html).toMatch(/<a [^>]*href="\/"[^>]*>\s*Entrar no SIGES\s*<\/a>/);
+        expect(html).toMatch(/<a [^>]*href="\/app"[^>]*>\s*Entrar no SIGES\s*<\/a>/);
+    });
+
+    it('botões "Entrar" abrem o modal de login e mantêm href="/app" sem JavaScript', () => {
+        const entrar = [...html.matchAll(/<a [^>]*>\s*Entrar(?: no SIGES)?\s*<\/a>/g)].map((m) => m[0]);
+        expect(entrar.length).toBeGreaterThanOrEqual(3);
+        entrar.forEach((a) => {
+            expect(a).toContain('href="/app"');
+            expect(a).toContain('data-login');
+        });
+    });
+
+    it('modal de login tem empresa, usuário, senha e esqueci a senha', () => {
+        const dialog = html.match(/<dialog [^>]*id="login-dialog"[\s\S]*?<\/dialog>/)![0];
+        expect(dialog).toMatch(/aria-labelledby="login-title"/);
+        expect(dialog).toMatch(/<button [^>]*id="login-company"[^>]*aria-haspopup="listbox"/);
+        expect(dialog).toMatch(/<ul [^>]*id="login-company-list"[^>]*role="listbox"/);
+        expect(dialog).toMatch(/<input [^>]*id="login-user"[^>]*autocomplete="username"[^>]*required/);
+        expect(dialog).toMatch(/<input [^>]*id="login-password"[^>]*type="password"[^>]*autocomplete="current-password"[^>]*required/);
+        expect(dialog).toMatch(/aria-label="Mostrar senha"/);
+        expect(dialog).toMatch(/<a [^>]*href="\/app\?auth=forgot"[^>]*>Esqueci minha senha<\/a>/);
+        expect(dialog).toMatch(/role="alert"/);
+        expect(dialog).toMatch(/aria-label="Fechar"/);
+    });
+
+    it('recuperação de senha acontece no mesmo modal, sem sair da landing', () => {
+        const dialog = html.match(/<dialog [^>]*id="login-dialog"[\s\S]*?<\/dialog>/)![0];
+        expect(dialog).toMatch(/<a [^>]*id="login-forgot"[^>]*>Esqueci minha senha<\/a>/);
+        expect(dialog).toMatch(/<button [^>]*id="forgot-back"[^>]*>Voltar para o login<\/button>/);
+        expect(dialog).toMatch(/id="forgot-done"[^>]*role="status"[\s\S]*E-mail enviado!/);
+        const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+        expect(script).toContain("'/auth/v1/recover'");
+        expect(script).toContain("'Recuperar senha'");
+        expect(script).toContain("'Enviar link'");
+    });
+
+    it('login do modal grava a sessão na chave do supabase-js e abre o app', () => {
+        const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+        expect(script).toContain("/auth/v1/token?grant_type=password");
+        expect(script).toMatch(/'sb-' \+ new URL\(SUPABASE_URL\)\.hostname\.split\('\.'\)\[0\] \+ '-auth-token'/);
+        expect(script).toContain("localStorage.setItem('last_company_id'");
+        expect(script).toContain('is_logged_out_with_visit');
+        expect(script).toContain("email_sufix");
+        expect(script).toMatch(/v_companies\?select=[^']*img_file_path,img_file_name/);
+        expect(script).toMatch(/li\.appendChild\(avatar\(c\)\)/);
+        expect(script).toMatch(/location\.(assign|replace)\('\/app'\)/);
     });
 
     it.each(['Solicitações', 'Ordens de serviço', 'Visitas técnicas', 'Ativos', 'Almoxarifado', 'Equipes', 'Relatórios'])(
@@ -47,21 +92,57 @@ describe('landing page /about.html', () => {
         expect(html).toMatch(/SS[\s\S]*OS[\s\S]*Visita/);
     });
 
-    it('ensina a usar no Android, no navegador e no computador', () => {
-        expect(html).toMatch(
-            /<a [^>]*href="https:\/\/play\.google\.com\/store\/apps\/details\?id=br\.com\.sigesapp"[^>]*>/,
-        );
-        const play = html.match(/<a [^>]*play\.google\.com[^>]*>/)![0];
-        expect(play).toContain('target="_blank"');
-        expect(play).toMatch(/rel="[^"]*noopener[^"]*"/);
-        expect(html).not.toMatch(/iPhone/);
-        const pc = html.match(/<h3>Computador<\/h3>[\s\S]*?<\/div>/)![0];
-        expect(pc).toMatch(/ícone <strong>Instalar<\/strong>/);
+    it('agrupa as funcionalidades em uma seção, com link no menu', () => {
+        const sec = html.match(/<section id="funcionalidades"[\s\S]*?\n<\/section>/)![0];
+        for (const id of ['dados-tecnicos', 'meu-painel', 'disponibilidade', 'seguir-ss', 'preventivas']) {
+            expect(sec).toContain(`<article id="${id}"`);
+        }
+        expect(html).toContain('href="#funcionalidades"');
     });
 
-    it('no navegador leva direto ao sistema (/), sem instalar', () => {
-        const browser = html.match(/<h3>Navegador<\/h3>[\s\S]*?<\/div>/)![0];
-        expect(browser).toMatch(/<a [^>]*href="\/"[^>]*>/);
+    it('apresenta os dados técnicos customizáveis por tipo de ativo', () => {
+        const specs = html.match(/<article id="dados-tecnicos"[\s\S]*?<\/article>/)![0];
+        expect(specs).toMatch(/Campos por tipo de ativo/);
+        expect(specs).toMatch(/número com unidade e casas decimais[^<]*data[^<]*sim ou não[^<]*lista de opções/i);
+        expect(specs).toMatch(/obrigatório/);
+        expect(specs).toMatch(/Nome gerado sozinho/);
+    });
+
+    it('apresenta o Meu Painel com demandas em andamento e relatórios de visita pendentes', () => {
+        const panel = html.match(/<article id="meu-painel"[\s\S]*?<\/article>/)![0];
+        expect(panel).toMatch(/Programação de hoje, na ordem/);
+        expect(panel).toMatch(/Demandas em andamento<\/b>[^<]*autorizados[^<]*agendados[^<]*suspensos/);
+        expect(panel).toMatch(/Relatórios de visita pendentes<\/b>[^<]*rascunho[^<]*rejeitadas/);
+    });
+
+    it('apresenta o registro de disponibilidade do equipamento com imagem anexada', () => {
+        const sec = html.match(/<article id="disponibilidade"[\s\S]*?<\/article>/)![0];
+        expect(sec).toMatch(/Foto anexada e marcada<\/b>[^<]*galeria[^<]*caneta, seta, círculo ou texto/);
+        expect(sec).toMatch(/indisponível, o motivo é obrigatório/);
+        expect(sec).toMatch(/distância até a unidade/);
+    });
+
+    it('apresenta favoritar a SS para receber o atendimento em tempo real', () => {
+        const sec = html.match(/<article id="seguir-ss"[\s\S]*?<\/article>/)![0];
+        expect(sec).toMatch(/favoritá-la[^<]*tempo real/);
+        expect(sec).toMatch(/Aviso quando o técnico começa/);
+        expect(sec).toMatch(/Aviso quando a visita termina/);
+        expect(sec).toMatch(/OS em atendimento/);
+        expect(sec).toMatch(/Visita encerrada/);
+    });
+
+    it('apresenta o planejamento das preventivas e o cronograma', () => {
+        const sec = html.match(/<article id="preventivas"[\s\S]*?<\/article>/)![0];
+        expect(sec).toMatch(/Planos de manutenção por tipo de ativo<\/b>[^<]*seções e atividades[^<]*checklist/);
+        expect(sec).toMatch(/O ano inteiro em um cronograma/);
+        expect(sec).toMatch(/concluído, em andamento, aberto ou suspenso/);
+    });
+
+    it('não tem a seção de instalação do app', () => {
+        expect(html).not.toContain('id="install"');
+        expect(html).not.toContain('href="#install"');
+        expect(html).not.toMatch(/play\.google\.com/);
+        expect(html).not.toMatch(/iPhone/);
     });
 
     it.each(['claro', 'escuro'])('texto, links e botões têm contraste AA no modo %s', (modo) => {
@@ -99,7 +180,7 @@ describe('landing page /about.html', () => {
         const small = html.match(/@media \(max-width: 560px\)\s*\{([\s\S]*?)\n  \}/)![1];
         expect(small).toMatch(/\.flow\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
         const tablet = html.match(/@media \(max-width: 960px\)\s*\{([\s\S]*?)\n  \}/)![1];
-        expect(tablet).toMatch(/\.features, \.install\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
+        expect(tablet).toMatch(/\.features\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
         expect(html).toMatch(/@media \(max-width: 600px\)\s*\{\s*\.modules\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
         const fixed = [...html.matchAll(/(?<![-\w])(?:min-)?width:\s*(\d+)px/g)].map((m) => Number(m[1]));
         expect(fixed.every((px) => px <= 320)).toBe(true);
@@ -115,10 +196,14 @@ describe('landing page /about.html', () => {
         expect(html).toContain(`<meta name="theme-color" content="${manifest.theme_color}">`);
     });
 
-    it('service worker guarda /about.html para abrir sem internet', () => {
+    it('depois de entrar pelo modal, abre o app em /app', () => {
+        expect(html).toContain("location.assign('/app')");
+    });
+
+    it('service worker guarda a página inicial (landing) para abrir sem internet', () => {
         const sw = fs.readFileSync(path.join(__dirname, '../../public/sw.js'), 'utf8');
         const precache = sw.match(/const PRECACHE_URLS = \[([^\]]*)\]/)![1];
-        expect(precache).toContain("'/about.html'");
+        expect(precache).toContain("'/'");
     });
 
     it('apresenta a atualização em tempo real (ordens, visitas, equipe e avisos)', () => {
@@ -146,6 +231,27 @@ describe('landing page /about.html', () => {
         expect(field).toMatch(/Filtros de pesquisa<\/b>[^<]*contrato[^<]*unidade[^<]*setor/);
     });
 
+    it('avatar da empresa fica na margem direita do cabeçalho, depois do botão Entrar', () => {
+        const header = html.match(/<header class="top">[\s\S]*?<\/header>/)![0];
+        const brand = header.match(/<div class="brand-group">[\s\S]*?<\/div>/)![0];
+        expect(brand).not.toContain('company-avatar');
+        expect(header).toMatch(/data-login>Entrar<\/a>\s*<img class="company" id="company-avatar"[^>]*>\s*<\/nav>/);
+    });
+
+    it('mostra capturas de tela do app, leves e com texto alternativo', () => {
+        const section = html.match(/<section id="screens"[\s\S]*?<\/section>/)![0];
+        const imgs = [...section.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+        expect(imgs).toHaveLength(4);
+        for (const img of imgs) {
+            const src = /src="(\/screenshots\/[a-z-]+\.webp)"/.exec(img)![1];
+            expect(fs.existsSync(path.join(__dirname, '../../public', src))).toBe(true);
+            expect(img).toMatch(/alt="[^"]{15,}"/);
+            expect(img).toMatch(/width="\d+" height="\d+"/);
+            expect(img).toContain('loading="lazy"');
+        }
+        expect(section.match(/<figcaption>/g)).toHaveLength(4);
+    });
+
     it('tem link para exclusão de conta', () => {
         expect(html).toContain('href="/excluir-conta.html"');
     });
@@ -160,8 +266,9 @@ describe('landing page /about.html', () => {
         expect(html).toContain('prefers-color-scheme: dark');
     });
 
-    it('o único script é o do avatar da empresa 1 (view pública v_companies); nada externo no HTML', () => {
-        const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+    it('scripts: o /open-app.js no <head> e o do avatar da empresa 1 (view pública v_companies); nada externo', () => {
+        expect(html.match(/<script src="[^"]*"><\/script>/g)).toEqual(['<script src="/open-app.js"></script>']);
+        const scripts = [...html.matchAll(/<script\b(?![^>]*src=)([^>]*)>([\s\S]*?)<\/script>/gi)];
         expect(scripts).toHaveLength(1);
         expect(scripts[0][1]).not.toMatch(/src=/i);
         expect(scripts[0][2]).toContain('/rest/v1/v_companies?id=eq.1');
