@@ -701,6 +701,18 @@
         <button type="button" id="login-toggle" aria-label="Mostrar senha" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
     </div>
+    <p class="login-intro" data-mode="reset" hidden>Crie uma nova senha forte para acessar sua conta. Use pelo menos 6 caracteres.</p>
+    <div class="field" data-mode="reset" hidden>
+      <label for="reset-password">Nova senha</label>
+      <div class="pass">
+        <input id="reset-password" name="new-password" type="password" autocomplete="new-password" placeholder="••••••••" required>
+        <button type="button" id="reset-toggle" aria-label="Mostrar senha" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <div class="field" data-mode="reset" hidden>
+      <label for="reset-confirm">Confirmar nova senha</label>
+      <div class="pass"><input id="reset-confirm" name="confirm-password" type="password" autocomplete="new-password" placeholder="••••••••" required></div>
+    </div>
     <p class="login-error" id="login-error" role="alert"></p>
     <button type="submit" class="btn btn-primary" id="login-submit" data-step="form">Entrar</button>
     <a class="forgot" id="login-forgot" href="/app?auth=forgot" data-mode="login">Esqueci minha senha</a>
@@ -708,6 +720,11 @@
       <span class="icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
       <h3>E-mail enviado!</h3>
       <p>Se o usuário existir, enviamos um link de recuperação para o e-mail cadastrado. Abra o e-mail e siga as instruções.</p>
+    </div>
+    <div class="login-done" id="reset-done" role="status" hidden>
+      <span class="icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>
+      <h3>Senha alterada!</h3>
+      <p>Abrindo o SIGES…</p>
     </div>
     <button type="button" class="forgot" id="forgot-back" data-mode="forgot" hidden>Voltar para o login</button>
   </form>
@@ -753,7 +770,13 @@
   // em "/app" já abre logado. Sem <dialog> ou sem JavaScript, os botões seguem o href="/app".
   (function () {
     var dialog = document.getElementById('login-dialog');
-    if (!dialog || typeof dialog.showModal !== 'function') return;
+    // Link do e-mail de nova senha (public/email-templates/reset-password.html): /reset-password?token_hash=…&type=recovery.
+    var params = new URLSearchParams(location.search);
+    var recoveryToken = params.get('type') === 'recovery' ? params.get('token_hash') : null;
+    if (!dialog || typeof dialog.showModal !== 'function') {
+      if (recoveryToken) location.replace('/app' + location.search); // navegador antigo: usa a tela do app
+      return;
+    }
     var STORAGE_KEY = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
     // Dentro do app Android/iOS a ponte do Capacitor também existe aqui. Lá a sessão mora no Preferences: fica nesta
     // chave temporária e o app a move ao abrir (services/core/nativeLoginHandoff.ts).
@@ -775,17 +798,24 @@
     var title = document.getElementById('login-title');
     var mode = 'login';
 
-    // Login e recuperação de senha no mesmo modal: empresa e usuário ficam preenchidos ao trocar.
+    var newPass = document.getElementById('reset-password');
+    var confirmPass = document.getElementById('reset-confirm');
+    var recovery = null; // sessão do link; só vai para o navegador depois que a senha muda
+    var TITLES = { login: 'Bem-vindo de novo!', forgot: 'Recuperar senha', reset: 'Nova senha' };
+    var ACTIONS = { login: 'Entrar', forgot: 'Enviar link', reset: 'Redefinir senha' };
+
+    // Login, recuperação e nova senha no mesmo modal: empresa e usuário ficam preenchidos ao trocar.
     function setMode(next, done) {
       mode = next;
       error.textContent = '';
-      title.textContent = next === 'forgot' ? 'Recuperar senha' : 'Bem-vindo de novo!';
+      title.textContent = TITLES[next];
+      form.querySelectorAll('[data-mode]').forEach(function (el) { el.hidden = el.dataset.mode !== next || (next === 'reset' && !!done); });
+      form.querySelectorAll('[data-step="form"]').forEach(function (el) { el.hidden = !!done || (next === 'reset' && el !== submit); });
       document.getElementById('forgot-intro').hidden = next !== 'forgot' || !!done;
-      form.querySelectorAll('[data-mode]').forEach(function (el) { el.hidden = el.dataset.mode !== next; });
-      form.querySelectorAll('[data-step="form"]').forEach(function (el) { el.hidden = !!done; });
-      document.getElementById('forgot-done').hidden = !done;
+      document.getElementById('forgot-done').hidden = next !== 'forgot' || !done;
+      document.getElementById('reset-done').hidden = next !== 'reset' || !done;
       submit.disabled = false;
-      submit.textContent = next === 'forgot' ? 'Enviar link' : 'Entrar';
+      submit.textContent = ACTIONS[next];
     }
 
     function hasSession() {
@@ -923,8 +953,8 @@
       (user.value.trim() ? pass : user).focus();
     });
 
-    // Igual à ForgotPasswordScreen. O e-mail (dev/recovery_template.html) leva ?token_hash=…&type=recovery e o
-    // App.tsx confirma com verifyOtp, então não há PKCE a guardar aqui. O SMTP do Supabase costuma demorar e
+    // Igual à ForgotPasswordScreen. O e-mail (public/email-templates/reset-password.html) leva
+    // ?token_hash=…&type=recovery e é confirmado abaixo, em confirmLink, então não há PKCE a guardar aqui. O SMTP do Supabase costuma demorar e
     // responder 504 mesmo enviando: depois de 5 s, ou com 504, mostramos o aviso de enviado.
     function requestReset(email) {
       submit.disabled = true; submit.textContent = 'Enviando…';
@@ -940,6 +970,67 @@
           error.textContent = 'Não foi possível enviar o e-mail de recuperação. Confira a empresa e o usuário.';
         });
     }
+
+    function saveSession(data) {
+      var session = Object.assign({ expires_at: Math.round(Date.now() / 1000) + data.expires_in }, data);
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    }
+    // Erro com o código do GoTrue; sem resposta ou 5xx vira 'server' (dá para tentar de novo).
+    function fail(r) {
+      if (r.status >= 500) throw new Error('server');
+      return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error_code || 'auth'); });
+    }
+    // Troca o token do link pela sessão de recuperação. O token só vale uma vez: sai da URL assim que é usado.
+    var confirming = null;
+    function confirmLink() {
+      if (recovery) return Promise.resolve(recovery);
+      if (confirming) return confirming;
+      confirming = api('/auth/v1/verify', { method: 'POST', body: JSON.stringify({ type: 'recovery', token_hash: recoveryToken }) })
+        .then(function (r) {
+          if (r.status === 429) throw new Error('server');
+          if (!r.ok && r.status < 500) throw new Error('link');
+          return r.ok ? r.json() : fail(r);
+        })
+        .then(function (data) { recovery = data; cleanUrl(); return data; })
+        .finally(function () { confirming = null; });
+      return confirming;
+    }
+    function cleanUrl() {
+      if (native) localStorage.setItem('siges_recovery_used', recoveryToken); // utils/landingLogin.ts
+      history.replaceState(null, '', location.pathname === '/reset-password' ? '/' : location.pathname);
+    }
+    function resetFailed(err) {
+      if (mode !== 'reset') return;
+      var code = err && err.message;
+      if (code === 'link' || code === 'session_not_found' || code === 'session_expired' || code === 'bad_jwt') {
+        recovery = null;
+        cleanUrl();
+        setMode('forgot');
+        error.textContent = 'Este link venceu ou já foi usado. Peça um novo.';
+        loadCompanies();
+        return;
+      }
+      submit.disabled = false; submit.textContent = ACTIONS.reset;
+      if (code === 'same_password') error.textContent = 'A nova senha deve ser diferente da senha atual.';
+      else if (code === 'weak_password') error.textContent = 'Senha fraca. Use uma senha mais longa, com letras e números.';
+      else error.textContent = 'Não foi possível falar com o servidor. Verifique a conexão e tente de novo.';
+    }
+    function saveNewPassword() {
+      if (newPass.value.length < 6) { error.textContent = 'A senha deve ter pelo menos 6 caracteres.'; newPass.focus(); return; }
+      if (newPass.value !== confirmPass.value) { error.textContent = 'As senhas não coincidem.'; confirmPass.focus(); return; }
+      submit.disabled = true; submit.textContent = 'Salvando…';
+      confirmLink()
+        .then(function (data) {
+          return api('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password: newPass.value }) }, data.access_token)
+            .then(function (r) { if (!r.ok) return fail(r); });
+        })
+        .then(function () {
+          saveSession(recovery);
+          setMode('reset', true);
+          setTimeout(function () { location.replace(native ? '/' : '/app'); }, 1500);
+        })
+        .catch(resetFailed);
+    }
     // #entrar: o app mandou para cá por não ter sessão válida, então o modal abre mesmo com sessão guardada.
     var forced = location.hash === '#entrar';
     function open(e) {
@@ -953,17 +1044,25 @@
 
     document.querySelectorAll('[data-login]').forEach(function (a) { a.addEventListener('click', open); });
     document.getElementById('login-close').addEventListener('click', function () { dialog.close(); });
-    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
-    toggle.addEventListener('click', function () {
-      var show = pass.type === 'password';
-      pass.type = show ? 'text' : 'password';
-      toggle.setAttribute('aria-pressed', String(show));
-      toggle.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+    dialog.addEventListener('click', function (e) {
+      // Nova senha: clique fora não fecha, porque o link do e-mail só vale uma vez.
+      if (e.target === dialog && mode !== 'reset') dialog.close();
     });
+    function bindToggle(button, inputs) {
+      button.addEventListener('click', function () {
+        var show = inputs[0].type === 'password';
+        inputs.forEach(function (i) { i.type = show ? 'text' : 'password'; });
+        button.setAttribute('aria-pressed', String(show));
+        button.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+      });
+    }
+    bindToggle(toggle, [pass]);
+    bindToggle(document.getElementById('reset-toggle'), [newPass, confirmPass]);
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       error.textContent = '';
+      if (mode === 'reset') { saveNewPassword(); return; }
       if (!selectedId) { error.textContent = 'Selecione uma empresa.'; company.focus(); return; }
       if (mode === 'forgot' && !user.value.trim()) { error.textContent = 'Informe seu usuário.'; user.focus(); return; }
       if (mode === 'login' && (!user.value.trim() || !pass.value)) { error.textContent = 'Informe usuário e senha.'; (user.value.trim() ? pass : user).focus(); return; }
@@ -980,8 +1079,7 @@
           return r.json();
         })
         .then(function (data) {
-          var session = Object.assign({ expires_at: Math.round(Date.now() / 1000) + data.expires_in }, data);
-          localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+          saveSession(data);
           localStorage.setItem('last_company_id', selectedId);
           var token = data.access_token, uid = data.user && data.user.id;
           var q = '/rest/v1/users?email=eq.' + encodeURIComponent(email);
@@ -1017,9 +1115,22 @@
         else if (dialog.open) dialog.close();
         else cap.nativeCallback('App', 'exitApp', {});
       });
+      // Link do e-mail de nova senha com o app parado na landing (com o app aberto, quem trata é o App.tsx).
+      cap.addListener('App', 'appUrlOpen', function (data) {
+        var q;
+        try { q = new URL(data.url).searchParams; } catch (e) { return; }
+        var token = q.get('token_hash');
+        if (!token || q.get('type') !== 'recovery' || token === localStorage.getItem('siges_recovery_used')) return;
+        location.replace('/about.html?token_hash=' + encodeURIComponent(token) + '&type=recovery');
+      });
     }
 
-    if (forced) {
+    if (recoveryToken) {
+      setMode('reset');
+      dialog.showModal();
+      newPass.focus();
+      confirmLink().catch(function (err) { if (!submit.disabled) resetFailed(err); });
+    } else if (forced) {
       history.replaceState(null, '', location.pathname + location.search);
       open();
     }

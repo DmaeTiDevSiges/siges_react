@@ -12,6 +12,21 @@ export const NATIVE_LANDING_URL = '/about.html';
 /** Tela pedida antes do login; a landing volta para ela depois de entrar. */
 export const AFTER_LOGIN_KEY = 'siges_after_login';
 
+/** Último token de nova senha já usado (gravado pela landing): o Android reentrega o link ao reabrir o app. */
+export const USED_RECOVERY_KEY = 'siges_recovery_used';
+
+/**
+ * Link do e-mail de nova senha aberto dentro do app Android/iOS: endereço da landing do pacote que mostra o modal
+ * "Nova senha". null se não for esse link; '' se for um link já usado, a ignorar.
+ */
+export function nativeRecoveryUrl(link: string, usedToken: string | null): string | null {
+    const params = new URL(link).searchParams;
+    const token = params.get('token_hash');
+    if (!token || params.get('type') !== 'recovery') return null;
+    if (token === usedToken) return '';
+    return `${NATIVE_LANDING_URL}?token_hash=${encodeURIComponent(token)}&type=recovery`;
+}
+
 type LandingWindow = {
     location: Pick<Location, 'pathname' | 'search' | 'replace' | 'reload'>;
     history: Pick<History, 'replaceState'>;

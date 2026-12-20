@@ -34,6 +34,7 @@ import { DashboardTabs } from './components/dashboards/DashboardTabs';
 import { SettingsRouter, SETTINGS_SCREENS } from './views/Settings/SettingsRouter';
 import { LoginScreen } from './views/Users/LoginScreen';
 import { LandingLoginRedirect } from './views/Users/LandingLoginRedirect';
+import { nativeRecoveryUrl, USED_RECOVERY_KEY } from './utils/landingLogin';
 import { Toaster, toast } from 'sonner';
 import { consumeReloadNotice, markReload, setDiagnosticsScreen } from './services/core/clientDiagnosticsService';
 import { queryClient } from './services/core/queryClient';
@@ -250,6 +251,13 @@ const AppContent: React.FC = () => {
         const path = url.pathname;
         const hash = url.hash;
         const search = url.search;
+
+        // Nova senha (link do e-mail): modal da landing dentro do pacote.
+        const recoveryUrl = nativeRecoveryUrl(data.url, localStorage.getItem(USED_RECOVERY_KEY));
+        if (recoveryUrl !== null) {
+          if (recoveryUrl) window.location.replace(recoveryUrl);
+          return;
+        }
 
         // Password recovery deep link: siges://reset-password#... or siges://?code=...
         if (path.includes('/reset-password') || hash.includes('type=recovery') || search.includes('type=recovery') || search.includes('code=')) {

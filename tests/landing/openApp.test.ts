@@ -31,13 +31,17 @@ describe('open-app.js (landing na raiz do site)', () => {
         expect(run({ url: 'https://siges-app.com.br/#entrar', storage: session })).not.toHaveBeenCalled();
     });
 
+    it('link do e-mail de nova senha fica na landing, que abre o modal, mesmo com sessão guardada', () => {
+        expect(run({ url: 'https://siges-app.com.br/?token_hash=t&type=recovery', storage: session })).not.toHaveBeenCalled();
+    });
+
     it('sessão de outra chave ou inválida não conta', () => {
         expect(run({ storage: { 'outra-chave': 'x', 'sb-vps-auth-token': '{' } })).not.toHaveBeenCalled();
     });
 
     it.each([
         ['recuperação de senha (?code=)', '?code=abc', ''],
-        ['recuperação de senha (?token_hash=)', '?token_hash=t&type=recovery', ''],
+        ['token_hash de outro tipo', '?token_hash=t&type=invite', ''],
         ['recuperação de senha (hash)', '', '#access_token=x&type=recovery'],
         ['"Esqueci minha senha"', '?auth=forgot', ''],
         ['tela aberta por parâmetro', '?screen=users-tracker', ''],

@@ -28,6 +28,15 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="siges" />
             </intent-filter>
+
+            <!-- Link do e-mail de nova senha: abre direto no app. O domínio autoriza este
+                 pacote em public/.well-known/assetlinks.json (certificado de assinatura). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="siges-app.com.br" android:path="/reset-password" />
+            </intent-filter>
         </activity>
 
         <provider
