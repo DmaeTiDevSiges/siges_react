@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
-import { Client, Unit, OrderType, OrderSubType, OrderObject, OrderPlan, Contract, Team, Priority, Order, AssetTag, AssetAlert } from '../../types';
+import { Client, Unit, OrderType, OrderSubType, OrderObject, OrderPlan, Contract, Team, Priority, Order, AssetTag, AssetAlert, CauseReason } from '../../types';
 import { dataService } from '../../services/dataService';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
@@ -31,6 +31,8 @@ export interface OrderRequestFormRef {
 export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestFormProps>(({ onBack, onSubmit, initialData, mode, showCardHeader, hideFooter }, ref) => {
     // Detect edit mode — only respect the explicit mode prop
     const isEdit = mode === 'edit';
+    // Na aprovação (showCardHeader) a tela já tem o próprio campo "Causa da OS".
+    const showCause = isEdit && !showCardHeader;
 
     // Captura o parentId no momento em que o form abre, para evitar que
     // selectedOrder mude durante o preenchimento e gere parent_id errado
@@ -50,6 +52,7 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
     const [orderSubTypes, setOrderSubTypes] = useState<OrderSubType[]>([]);
     const [orderObjects, setOrderObjects] = useState<OrderObject[]>([]);
     const [orderPlans, setOrderPlans] = useState<OrderPlan[]>([]);
+    const [causeReasons, setCauseReasons] = useState<CauseReason[]>([]);
     const [contracts, setContracts] = useState<Contract[]>([]);
     // Contratos em que o usuário atual é viewer ou manager (contracts_managers).
     // null = ainda carregando.
@@ -66,6 +69,7 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
         orderTypeSubId: initialData?.typeSubId ? String(initialData.typeSubId) : '',
         orderObjectId: initialData?.objectId ? String(initialData.objectId) : '',
         orderPlanId: initialData?.planId ? String(initialData.planId) : '',
+        causeReasonId: initialData?.causeReasonId ? String(initialData.causeReasonId) : '',
         contractId: initialData?.contractId ? String(initialData.contractId) : '',
         teamId: initialData?.teamId ? String(initialData.teamId) : '',
         priorityId: initialData?.priorityId ? String(initialData.priorityId) : '',
@@ -73,6 +77,8 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
         requestedServices: isCreateFromSS ? '' : (initialData?.requestedServices || ''),
     });
     const planWasEdited = useRef(false);
+    // Só grava a causa se o usuário mexeu nela: nunca apaga a que veio do encerramento da visita.
+    const causeWasEdited = useRef(false);
 
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [previewUrls, setPreviewUrls] = useState<string[]>([]);
@@ -92,14 +98,14 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
         const loadLists = async () => {
             try {
                 let currentInitialData = initialData;
-                if (initialData?.id && (!initialData.typeId || !initialData.contractId)) {
+                if (initialData?.id && (!initialData.typeId || !initialData.contractId || (showCause && !initialData.causeReasonId))) {
                     const fullOrder = await dataService.getOrderById(initialData.id);
                     if (fullOrder) {
                         currentInitialData = { ...initialData, ...fullOrder };
                     }
                 }
 
-                const [clientsList, typesList, prioritiesList, objectsList, plansList, teamsList, siblingOrders] = await Promise.all([
+                const [clientsList, typesList, prioritiesList, objectsList, plansList, teamsList, siblingOrders, causesList] = await Promise.all([
                     dataService.getClients(),
                     dataService.getOrderTypes('active'),
                     dataService.getPriorities('active'),
@@ -110,6 +116,7 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
                     isCreateFromSS
                         ? dataService.getChildOrders(capturedParentIdRef.current!).catch(() => [])
                         : Promise.resolve([]),
+                    showCause ? dataService.getOrderCauseReasons() : Promise.resolve([]),
                 ]);
                 const skipRequestedServices = isCreateFromSS && hasActiveChildOrder(siblingOrders);
 
@@ -118,6 +125,11 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
                 setPriorities(prioritiesList);
                 setOrderObjects(objectsList);
                 setOrderPlans(plansList);
+                // Causa atual desativada no cadastro: continua aparecendo na OS.
+                const currentCauseId = currentInitialData?.causeReasonId;
+                setCauseReasons(currentCauseId && !causesList.some(c => Number(c.id) === Number(currentCauseId))
+                    ? [...causesList, { id: Number(currentCauseId), description: currentInitialData?.causeReasonDescription || 'N/I' }]
+                    : causesList);
                 setTeams(teamsList);
 
                 if (currentInitialData) {
@@ -133,6 +145,9 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
                         orderPlanId: planWasEdited.current
                             ? prev.orderPlanId
                             : currentInitialData.planId ? String(currentInitialData.planId) : '',
+                        causeReasonId: causeWasEdited.current
+                            ? prev.causeReasonId
+                            : currentInitialData.causeReasonId ? String(currentInitialData.causeReasonId) : '',
                         contractId: currentInitialData.contractId ? String(currentInitialData.contractId) : prev.contractId,
                         teamId: currentInitialData.teamId ? String(currentInitialData.teamId) : prev.teamId,
                         priorityId: currentInitialData.priorityId ? String(currentInitialData.priorityId) : prev.priorityId,
@@ -408,6 +423,9 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
                 assetTagSubId: selectedAsset?.asset_tag_sub_id?.toString() || initialData?.assetTagSubId,
                 requestedServices: formData.requestedServices,
                 images: existingImages,
+                ...(showCause && causeWasEdited.current
+                    ? { causeReasonId: formData.causeReasonId ? Number(formData.causeReasonId) : null }
+                    : {}),
             };
 
             let resultOrder: Order;
@@ -507,7 +525,8 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
         <Textarea
             label="Serviços a serem realizados"
             required
-            rows={4}
+            autoGrow
+            rows={1}
             value={formData.requestedServices}
             onChange={e => setFormData(prev => ({ ...prev, requestedServices: e.target.value }))}
             placeholder="Detalhamento do que deve ser executado..."
@@ -744,6 +763,20 @@ export const OrderRequestForm = forwardRef<OrderRequestFormRef, OrderRequestForm
                                     options={orderPlans.map(p => ({ value: p.id, label: p.description }))}
                                     placeholder="Nenhum plano selecionado"
                                 />
+
+                                {showCause && (
+                                    <Select
+                                        label="Causa"
+                                        clearable
+                                        value={formData.causeReasonId}
+                                        onChange={(e) => {
+                                            causeWasEdited.current = true;
+                                            setFormData(prev => ({ ...prev, causeReasonId: e.target.value }));
+                                        }}
+                                        options={causeReasons.map(c => ({ value: String(c.id), label: c.description }))}
+                                        placeholder="Nenhuma causa selecionada"
+                                    />
+                                )}
 
                                 {!hideFooter && (
                                     <div className="flex gap-4 py-4 pt-2">

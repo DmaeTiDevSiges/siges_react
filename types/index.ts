@@ -1103,7 +1103,7 @@ export interface Order {
 
   teamCode?: string;
   causeReasonDescription?: string;
-  causeReasonId?: number;
+  causeReasonId?: number | null;
   cancelReasonId?: string;
   cancelReasonDescription?: string;
   cancelComments?: string;
