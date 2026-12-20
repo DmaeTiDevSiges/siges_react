@@ -2405,11 +2405,12 @@ export const visitsService = {
     },
 
     async removeOrderVisitAssetPhoto(ovAssetId: string, type: 'before' | 'after', fileName: string): Promise<void> {
-        // 1. Fetch current list
+        // 1. Fetch current list (e a pasta no R2, antes de o update zerá-la)
         const column = type === 'before' ? 'before_img_files_names' : 'after_img_files_names';
+        const pathColumn = type === 'before' ? 'before_img_file_path' : 'after_img_file_path';
         const { data: current, error: fetchError } = await supabase
             .from('orders_visits_assets')
-            .select(column)
+            .select(`${column}, ${pathColumn}`)
             .eq('id', parseInt(ovAssetId))
             .single();
 
@@ -2418,9 +2419,9 @@ export const visitsService = {
         // 2. Filter out the specific file
         const currentList: string[] = (current as any)[column] || [];
         const newList = currentList.filter(f => f !== fileName);
+        const folderPath: string | null = (current as any)[pathColumn] || null;
 
         // 3. Update DB
-        const pathColumn = type === 'before' ? 'before_img_file_path' : 'after_img_file_path';
 
         const { error: dbError } = await supabase
             .from('orders_visits_assets')
@@ -2434,6 +2435,14 @@ export const visitsService = {
         if (dbError) {
             console.error('Error removing asset photo from list:', dbError);
             throw dbError;
+        }
+
+        // 4. Apaga do R2 (original + thumb/medium) só depois do banco: se o R2
+        //    falhar, a foto já saiu do relatório e o arquivo fica só órfão.
+        //    Só apaga se o arquivo estava mesmo na lista deste relatório.
+        if (folderPath && currentList.includes(fileName)) {
+            await deleteImageWithVariants(`${folderPath}/${fileName}`)
+                .catch((e: unknown) => console.warn('Não foi possível excluir a foto do ativo no R2:', e));
         }
     },
 
@@ -2593,7 +2602,7 @@ export const visitsService = {
         // 1. Fetch current record to get metadata for storage deletion AND visitId
         const { data: ova, error: fetchError } = await supabase
             .from('v_orders_visits_assets')
-            .select('o_company_id, asset_id, before_img_files_names, after_img_files_names, ov_id')
+            .select('o_company_id, asset_id, before_img_files_names, after_img_files_names, before_img_file_path, after_img_file_path, ov_id')
             .eq('id', parseInt(ovaId))
             .single();
 
@@ -2602,9 +2611,11 @@ export const visitsService = {
             throw fetchError || new Error('Asset record not found');
         }
 
-        const folderPath = `companies/${ova.o_company_id}/${ova.asset_id}`;
+        // Pasta gravada no upload (companies/{empresa}/assets/{ativo}); o caminho
+        // montado antes ficava sem "/assets" e não apagava nada.
+        const fallbackFolder = `companies/${ova.o_company_id}/assets/${ova.asset_id}`;
         const { addVariantToPath } = await import('../media/imageUtils');
-        const expandWithVariants = (names: string[]) =>
+        const expandWithVariants = (names: string[], folderPath: string) =>
             names.flatMap((name) => {
                 const base = `${folderPath}/${name}`;
                 return [base, addVariantToPath(base, 'thumb'), addVariantToPath(base, 'medium')];
@@ -2614,7 +2625,7 @@ export const visitsService = {
         const beforePhotos = ova.before_img_files_names || [];
         if (beforePhotos.length > 0) {
             try {
-                await r2Service.deleteFiles(expandWithVariants(beforePhotos));
+                await r2Service.deleteFiles(expandWithVariants(beforePhotos, ova.before_img_file_path || fallbackFolder));
             } catch (e) {
                 console.warn('Could not delete before photos from R2:', e);
             }
@@ -2624,7 +2635,7 @@ export const visitsService = {
         const afterPhotos = ova.after_img_files_names || [];
         if (afterPhotos.length > 0) {
             try {
-                await r2Service.deleteFiles(expandWithVariants(afterPhotos));
+                await r2Service.deleteFiles(expandWithVariants(afterPhotos, ova.after_img_file_path || fallbackFolder));
             } catch (e) {
                 console.warn('Could not delete after photos from R2:', e);
             }
