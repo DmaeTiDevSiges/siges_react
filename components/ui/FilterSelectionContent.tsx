@@ -1,4 +1,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { FilterSelectAll } from './FilterSelectAll';
+import type { FilterOption } from '../../utils/contractFilterOption';
+import { CompanyAvatar } from './CompanyAvatar';
 
 export const getFilterSelectionValue = (
     options: { value: string; label: string }[],
@@ -11,7 +14,7 @@ const FilterOptionItem = React.memo(({
     onToggle,
     single = false
 }: {
-    opt: { value: string; label: string };
+    opt: FilterOption;
     isSelected: boolean;
     onToggle: (value: string) => void;
     single?: boolean;
@@ -20,7 +23,7 @@ const FilterOptionItem = React.memo(({
         <label
             className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800/50 ${isSelected ? 'bg-primary/5' : ''}`}
         >
-            <div className={`w-5 h-5 ${single ? 'rounded-full' : 'rounded'} border-2 flex items-center justify-center transition-all ${isSelected ? 'bg-primary border-primary' : 'border-slate-300 dark:border-slate-600'}`}>
+            <div className={`shrink-0 w-5 h-5 ${single ? 'rounded-full' : 'rounded'} border-2 flex items-center justify-center transition-all ${isSelected ? 'bg-primary border-primary' : 'border-slate-300 dark:border-slate-600'}`}>
                 {isSelected && (single
                     ? <span className="w-2 h-2 rounded-full bg-white" />
                     : <span className="material-symbols-outlined text-white text-[16px] font-bold">check</span>)}
@@ -31,14 +34,30 @@ const FilterOptionItem = React.memo(({
                 checked={isSelected}
                 onChange={() => onToggle(opt.value)}
             />
+            {opt.avatar && (
+                <span aria-hidden="true" className="shrink-0">
+                    <CompanyAvatar src={opt.avatar.src} name={opt.avatar.name} size="xs" />
+                </span>
+            )}
             <span className={`text-sm font-medium ${isSelected ? 'text-primary' : 'text-slate-700 dark:text-slate-300'}`}>{opt.label}</span>
         </label>
     );
 });
 
+/** Cabeçalho do grupo, mostrado na primeira opção de cada grupo da lista visível. */
+export const FilterGroupHeader: React.FC<{ options: FilterOption[]; index: number }> = ({ options, index }) => {
+    const group = options[index].group;
+    if (!group || group === options[index - 1]?.group) return null;
+    return (
+        <div className="px-3 pt-3 pb-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            {group}
+        </div>
+    );
+};
+
 export const FilterSelectionContent: React.FC<{
     label: string;
-    options: { value: string; label: string }[];
+    options: FilterOption[];
     initialValue: string[];
     onConfirm: (value: string[]) => void;
     /** Seleção de um único item: sem "selecionar todas"; escolher uma opção já confirma. */
@@ -110,28 +129,25 @@ export const FilterSelectionContent: React.FC<{
                 </div>
             )}
 
-            {!single && !explicit && <label className="flex items-center gap-2 px-1 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                <input
-                    type="checkbox"
-                    aria-label={`Selecionar ou desmarcar todas as opções de ${label.toLowerCase()}`}
-                    checked={allOptionsSelected}
-                    disabled={options.length === 0}
-                    onChange={handleToggleAll}
-                    className="h-4 w-4 accent-primary cursor-pointer disabled:cursor-not-allowed"
-                />
-                <span>Selecionar todas as opções</span>
-            </label>}
+            {!single && !explicit && <FilterSelectAll
+                ariaLabel={`Selecionar ou desmarcar todas as opções de ${label.toLowerCase()}`}
+                checked={allOptionsSelected}
+                disabled={options.length === 0}
+                onChange={handleToggleAll}
+            />}
 
             <div className="max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar flex flex-col gap-1">
                 {filteredOptions.length > 0 ? (
-                    filteredOptions.map(opt => (
-                        <FilterOptionItem
-                            key={opt.value}
-                            opt={opt}
-                            isSelected={selectedSet.has(opt.value)}
-                            onToggle={handleToggle}
-                            single={single}
-                        />
+                    filteredOptions.map((opt, index) => (
+                        <React.Fragment key={opt.value}>
+                            <FilterGroupHeader options={filteredOptions} index={index} />
+                            <FilterOptionItem
+                                opt={opt}
+                                isSelected={selectedSet.has(opt.value)}
+                                onToggle={handleToggle}
+                                single={single}
+                            />
+                        </React.Fragment>
                     ))
                 ) : (
                     <div className="py-10 text-center flex flex-col items-center gap-2">

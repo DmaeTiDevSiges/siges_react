@@ -292,6 +292,7 @@ export const ContractsManagement: React.FC<ContractsManagementProps> = ({ onSele
                 onClose={() => setOpenFilter(null)}
                 title={openFilter === 'deadline' ? 'Filtrar por PRAZO' : 'Filtrar por SITUAÇÃO'}
                 maxWidth="md"
+                compact
             >
                 {openFilter && (
                     <FilterSelectionContent

@@ -31,6 +31,8 @@ interface ModalProps {
     fullScreenMobile?: boolean;
     hideHeader?: boolean;
     noPadding?: boolean;
+    /** Menos espaço entre o título e o conteúdo (modais de filtro, que começam pela pesquisa). */
+    compact?: boolean;
     loading?: boolean;
     confirmLoading?: boolean;
     confirmLoadingLabel?: string;
@@ -55,6 +57,7 @@ export const Modal: React.FC<ModalProps> = ({
     fullScreenMobile = false,
     hideHeader = false,
     noPadding = false,
+    compact = false,
     confirmLoading = false,
     confirmLoadingLabel,
     draggable = false,
@@ -277,7 +280,7 @@ export const Modal: React.FC<ModalProps> = ({
                                 )}
 
                                 {/* Title + Close row */}
-                                <div className="px-[24px] pb-[24px] pt-[24px] flex items-center justify-between gap-2">
+                                <div className={`px-[24px] ${compact ? 'py-3' : 'py-[24px]'} flex items-center justify-between gap-2`}>
                                     <h3 className="flex-1 flex items-center gap-2">
                                         {typeof title === 'string' ? (
                                             <span className="text-lg font-black text-slate-900 dark:text-white uppercase leading-none">{title}</span>
@@ -316,7 +319,7 @@ export const Modal: React.FC<ModalProps> = ({
                             </div>
                         )}
 
-                        <div className={`${noPadding ? 'p-0' : 'p-[24px]'} flex-1 overflow-auto`}>
+                        <div className={`${noPadding ? 'p-0' : compact ? 'px-[24px] pt-3 pb-[24px]' : 'p-[24px]'} flex-1 overflow-auto`}>
                             {children}
                         </div>
 

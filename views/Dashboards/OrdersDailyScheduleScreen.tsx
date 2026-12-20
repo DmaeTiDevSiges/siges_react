@@ -67,6 +67,7 @@ import { useShiftThenRun } from '../../hooks/useShiftThenRun';
 import { isShiftRuleRejection, removesLastShiftWithOrders } from '../../services/orders/dailyScheduleShiftRule';
 import { useJobDirectory } from '../../hooks/useJobDirectory';
 import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
+import { contractFilterOptions } from '../../utils/contractFilterOption';
 
 const PRIORITY = 'priority';
 const OPEN = 'open';
@@ -998,7 +999,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     };
 
     // Opções do filtro: só a descrição (sem o código); sem descrição, cai no rótulo completo.
-    const contractOptions = contracts.map(c => ({ value: c.id, label: c.description || contractLabel(c) }));
+    const contractOptions = contractFilterOptions(contracts.map(c => ({ ...c, description: c.description || contractLabel(c) })));
 
     const teamFilterOptions = (board?.teams || []).map(t => ({
         value: t.id,
@@ -1415,7 +1416,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 </DndContext>
             ) : null}
 
-            <Modal isOpen={contractModalOpen} onClose={() => setContractModalOpen(false)} title="Filtrar por CONTRATO" maxWidth="md">
+            <Modal isOpen={contractModalOpen} onClose={() => setContractModalOpen(false)} title="Filtrar por CONTRATO" maxWidth="md" compact>
                 <FilterSelectionContent
                     single
                     label="CONTRATO"
@@ -1433,6 +1434,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 onClose={() => setStripFilterModal(null)}
                 title={`Filtrar por ${stripFilterModal?.field === 'unit' ? 'UNIDADE' : 'SETOR'}`}
                 maxWidth="md"
+                compact
             >
                 {stripFilterModal && (
                     <FilterSelectionContent
