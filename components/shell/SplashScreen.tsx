@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SigesLogo } from '../ui/SigesLogo';
 import { seasonGreetingAt, seasonNow, useSeason, type Season } from '../../utils/season';
 import { SeasonSky } from './SeasonSky';
 
@@ -65,10 +66,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode: isDarkTh
             {/* Main Content Container */}
             <div className="relative z-10 flex flex-col items-center">
                 {/* Logo */}
-                <img
-                    src="/siges_logo.png"
+                <SigesLogo
                     alt="SIGES Logo"
-                    className={`w-48 h-48 md:w-56 md:h-56 mx-auto object-contain filter ${isDarkMode ? 'drop-shadow-[0_0_40px_rgba(19,127,236,0.6)]' : 'drop-shadow-[0_0_20px_rgba(19,127,236,0.3)]'}`}
+                    className={`w-48 h-48 md:w-56 md:h-56 mx-auto filter ${isDarkMode ? 'drop-shadow-[0_0_40px_rgba(19,127,236,0.6)]' : 'drop-shadow-[0_0_20px_rgba(19,127,236,0.3)]'}`}
                     style={{
                         animation: 'splash-entrance 1s cubic-bezier(0.16, 1, 0.3, 1) forwards',
                     }}

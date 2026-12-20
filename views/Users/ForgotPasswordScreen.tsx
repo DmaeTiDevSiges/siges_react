@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SigesLogo } from '../../components/ui/SigesLogo';
 import { dataService } from '../../services/dataService';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
@@ -89,7 +90,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onBa
                 {/* Header Area */}
                 <div className="flex flex-col items-center space-y-6">
                     <div className="w-48 h-24 flex items-center justify-center">
-                        <img src="/siges_logo.png" alt="Siges Logo" className="max-w-full max-h-full object-contain" />
+                        <SigesLogo className="w-24 h-24" alt="Siges Logo" />
                     </div>
 
                     <div className="text-center space-y-2">
