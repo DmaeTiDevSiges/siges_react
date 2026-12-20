@@ -231,6 +231,13 @@ describe('landing page /about.html', () => {
         expect(field).toMatch(/Filtros de pesquisa<\/b>[^<]*contrato[^<]*unidade[^<]*setor/);
     });
 
+    it('avatar da empresa fica na margem direita do cabeçalho, depois do botão Entrar', () => {
+        const header = html.match(/<header class="top">[\s\S]*?<\/header>/)![0];
+        const brand = header.match(/<div class="brand-group">[\s\S]*?<\/div>/)![0];
+        expect(brand).not.toContain('company-avatar');
+        expect(header).toMatch(/data-login>Entrar<\/a>\s*<img class="company" id="company-avatar"[^>]*>\s*<\/nav>/);
+    });
+
     it('mostra capturas de tela do app, leves e com texto alternativo', () => {
         const section = html.match(/<section id="screens"[\s\S]*?<\/section>/)![0];
         const imgs = [...section.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
