@@ -755,6 +755,11 @@
     var dialog = document.getElementById('login-dialog');
     if (!dialog || typeof dialog.showModal !== 'function') return;
     var STORAGE_KEY = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
+    // Dentro do app Android/iOS a ponte do Capacitor também existe aqui. Lá a sessão mora no Preferences: fica nesta
+    // chave temporária e o app a move ao abrir (services/core/nativeLoginHandoff.ts).
+    var cap = window.Capacitor;
+    var native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+    var SESSION_KEY = native ? 'siges_native_login' : STORAGE_KEY;
     var form = document.getElementById('login-form');
     var company = document.getElementById('login-company');
     var list = document.getElementById('login-company-list');
@@ -976,7 +981,7 @@
         })
         .then(function (data) {
           var session = Object.assign({ expires_at: Math.round(Date.now() / 1000) + data.expires_in }, data);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+          localStorage.setItem(SESSION_KEY, JSON.stringify(session));
           localStorage.setItem('last_company_id', selectedId);
           var token = data.access_token, uid = data.user && data.user.id;
           var q = '/rest/v1/users?email=eq.' + encodeURIComponent(email);
@@ -991,6 +996,7 @@
           ]).catch(function () {});
         })
         .then(function () {
+          if (native) { location.replace('/'); return; } // no pacote, a raiz é o app
           // Tela pedida antes do login (utils/landingLogin.ts); só caminhos deste site.
           var next = null;
           try { next = sessionStorage.getItem('siges_after_login'); sessionStorage.removeItem('siges_after_login'); } catch (e) {}
@@ -1003,6 +1009,15 @@
           if (err && err.message === 'auth') { pass.select(); pass.focus(); }
         });
     });
+
+    // Voltar do Android: fecha a lista, depois o modal; na landing, sai do app.
+    if (native && cap.addListener) {
+      cap.addListener('App', 'backButton', function () {
+        if (!list.hidden) closeList(true);
+        else if (dialog.open) dialog.close();
+        else cap.nativeCallback('App', 'exitApp', {});
+      });
+    }
 
     if (forced) {
       history.replaceState(null, '', location.pathname + location.search);

@@ -3618,9 +3618,9 @@ const AppContent: React.FC = () => {
     if (authScreen === 'forgot-password') {
       return <ForgotPasswordScreen onBack={() => setAuthScreen('login')} />;
     }
-    // Navegador: o login é o modal da landing. A LoginScreen fica só no app Android/iOS e no desktop.
+    // Navegador e app Android/iOS: o login é o modal da landing. A LoginScreen fica só no desktop.
     const isElectron = Boolean((window as Window & { electronAPI?: { isElectron?: boolean } }).electronAPI?.isElectron);
-    if (!Capacitor.isNativePlatform() && !isElectron) return <LandingLoginRedirect />;
+    if (!isElectron) return <LandingLoginRedirect />;
     return (
       <LoginScreen
         onLoginSuccess={() => {

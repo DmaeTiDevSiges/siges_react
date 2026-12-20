@@ -1,12 +1,12 @@
-import { AFTER_LOGIN_KEY, goToLandingLogin } from './landingLogin';
+import { AFTER_LOGIN_KEY, goToLandingLogin, NATIVE_LANDING_URL } from './landingLogin';
 
-const run = (pathname: string, search = '') => {
+const run = (pathname: string, search = '', native = false) => {
     const w = {
         location: { pathname, search, replace: jest.fn(), reload: jest.fn() },
         history: { replaceState: jest.fn() },
         sessionStorage: { setItem: jest.fn(), removeItem: jest.fn() },
     };
-    goToLandingLogin(w);
+    goToLandingLogin(w, native);
     return w;
 };
 
@@ -24,6 +24,12 @@ describe('goToLandingLogin', () => {
 
     it('não guarda links de recuperação de senha', () => {
         expect(run('/app', '?auth=forgot').sessionStorage.setItem).not.toHaveBeenCalled();
+    });
+
+    it.each(['/', '/app'])('no app Android/iOS, %s abre a landing do pacote', (pathname) => {
+        const w = run(pathname, '', true);
+        expect(w.location.replace).toHaveBeenCalledWith(NATIVE_LANDING_URL);
+        expect(w.location.reload).not.toHaveBeenCalled();
     });
 
     it('na raiz, recarrega a página (só a âncora não navegaria)', () => {

@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { NATIVE_LOGIN_HANDOFF_KEY } from '../../services/core/nativeLoginHandoff';
 
 const html = fs.readFileSync(path.join(__dirname, '../../public/about.html'), 'utf8');
 
@@ -215,6 +216,11 @@ describe('landing page /about.html', () => {
 
     it('depois de entrar pelo modal, abre o app em /app', () => {
         expect(html).toContain("location.assign('/app')");
+    });
+
+    it('no app Android/iOS, entrega a sessão na chave que o app lê e abre a raiz do pacote', () => {
+        expect(html).toContain(`native ? '${NATIVE_LOGIN_HANDOFF_KEY}' : STORAGE_KEY`);
+        expect(html).toContain("if (native) { location.replace('/'); return; }");
     });
 
     it('service worker guarda a página inicial (landing) para abrir sem internet', () => {
