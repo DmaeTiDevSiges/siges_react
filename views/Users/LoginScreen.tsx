@@ -20,6 +20,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onForg
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const isElectron = Boolean((window as Window & { electronAPI?: { isElectron?: boolean } }).electronAPI?.isElectron);
 
     useEffect(() => {
         dataService.getCompanies().then(data => {
@@ -148,6 +149,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onForg
                         Entrar
                     </Button>
                 </form>
+
+                {/* Landing estática (public/about.html); no Electron o app abre por file:// e o caminho não existe. */}
+                {!isElectron && (
+                    <div className="text-center">
+                        <a
+                            href="/about.html"
+                            className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-blue-400 transition-colors"
+                        >
+                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
+                            Conheça o SIGES
+                        </a>
+                    </div>
+                )}
             </div>
         </div>
     );
