@@ -136,16 +136,6 @@
   @media (max-width: 960px) { .modules { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 600px) { .modules { grid-template-columns:minmax(0, 1fr); } .modules .featured { grid-column:auto; } }
 
-  /* Telas reais do app (dados pessoais trocados por fictícios). */
-  .shots { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) minmax(0, .58fr); gap:24px; }
-  .shots figure { margin:0; }
-  .shots img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); box-shadow:0 1px 2px rgba(15, 23, 42, .06), 0 12px 32px -18px rgba(15, 23, 42, .25); }
-  .shots figcaption { margin-top:10px; color:var(--muted); font-size:.92rem; }
-  .shot-main { grid-column:1 / span 2; }
-  .shot-phone { grid-column:3; grid-row:1 / span 2; }
-  .shot-phone img { border-radius:var(--radius-lg); }
-  @media (max-width: 760px) { .shots { grid-template-columns:minmax(0, 1fr); } .shot-main, .shot-phone { grid-column:auto; grid-row:auto; } .shot-phone { max-width:280px; } }
-
   /* Dados técnicos: texto à esquerda, ficha de exemplo à direita. */
   .feature { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:56px; align-items:center; }
   .feature + .feature { margin-top:clamp(64px, 9vw, 120px); padding-top:clamp(64px, 9vw, 120px); border-top:1px solid var(--line); }
@@ -362,7 +352,6 @@
     <nav class="nav" aria-label="Seções">
       <a href="#como-funciona">Como funciona</a>
       <a href="#modulos">Módulos</a>
-      <a href="#screens">Telas</a>
       <a href="#funcionalidades">Funcionalidades</a>
       <a class="btn btn-primary" href="/app" data-login>Entrar</a>
       <img class="company" id="company-avatar" alt="" width="46" height="46" hidden>
@@ -443,33 +432,6 @@
       <div><dt><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.4.2 4 1.9 4.5 4.5"/></svg></span>Equipes</dt><dd>Departamentos, equipes e quem está disponível ou em atividade agora.</dd></div>
       <div><dt><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Relatórios</dt><dd>Painel com indicadores, relatórios em PDF e exportação de dados.</dd></div>
     </dl>
-  </div>
-</section>
-
-<section id="screens" style="padding-top:0">
-  <div class="wrap">
-    <div class="head">
-      <h2>Veja o SIGES por dentro</h2>
-      <p>Telas reais do sistema. Nomes, telefones e fotos foram trocados por dados fictícios.</p>
-    </div>
-    <div class="shots">
-      <figure class="shot-main">
-        <img src="/screenshots/programacao.webp" alt="Tela de programação diária com as ordens abertas, a fila de prioridade e as colunas dos líderes de equipe" width="1600" height="1000" loading="lazy">
-        <figcaption>Programação diária: arraste as ordens para a fila de prioridade e para as equipes.</figcaption>
-      </figure>
-      <figure class="shot-phone">
-        <img src="/screenshots/celular.webp" alt="SIGES no celular mostrando uma solicitação não programada com unidade, descrição e solicitante" width="585" height="1266" loading="lazy">
-        <figcaption>No celular, a equipe de campo acompanha e registra tudo.</figcaption>
-      </figure>
-      <figure>
-        <img src="/screenshots/solicitacoes.webp" alt="Lista de solicitações com filtros por sistema, unidade, setor, tipo de OS, causa e período" width="1600" height="1000" loading="lazy">
-        <figcaption>Solicitações com filtros por sistema, unidade, setor, causa e período.</figcaption>
-      </figure>
-      <figure>
-        <img src="/screenshots/disponibilidade.webp" alt="Painel de disponibilidade das estações de bombeamento, com o percentual de cada estação e a situação de cada grupo motor-bomba" width="1600" height="1000" loading="lazy">
-        <figcaption>Disponibilidade das estações de bombeamento, atualizada em tempo real.</figcaption>
-      </figure>
-    </div>
   </div>
 </section>
 
