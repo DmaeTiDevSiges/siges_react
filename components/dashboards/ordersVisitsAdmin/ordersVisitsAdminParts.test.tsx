@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 jest.mock('../../reports/BatchVisitReportPDFButton', () => ({ BatchVisitReportPDFButton: () => <span>pdf-lote</span> }));
 
 import { mapVisitRow } from './mapVisitRow';
-import { InsightsBar, InsightsDoughnut } from './InsightsCharts';
+import { InsightsBar, InsightsDoughnut, InsightsStageAging } from './InsightsCharts';
 import { StatCard } from './StatCard';
 import { VisitsDashboardSkeleton } from './VisitsDashboardSkeleton';
 
@@ -41,6 +41,23 @@ describe('mapVisitRow', () => {
 });
 
 describe('gráficos de insights', () => {
+    it('InsightsStageAging mostra quantidade e valor; barra proporcional; clique informa a faixa', () => {
+        const extra = { ids: [], services: 0, materials: 0, vehicles: 0 };
+        const onToggle = jest.fn();
+        const { container } = render(<InsightsStageAging activeId="d16" onToggle={onToggle} data={[
+            { id: 'd0_3', label: '0 a 3 dias', count: 4, total: 100, ...extra },
+            { id: 'd4_7', label: '4 a 7 dias', count: 0, total: 0, ...extra },
+            { id: 'd16', label: 'Mais de 15 dias', count: 1, total: 900, ...extra },
+        ]} />);
+        expect(screen.getByText('4 visitas')).toBeInTheDocument();
+        expect(screen.getByText('1 visita')).toBeInTheDocument();
+        expect(container.querySelector<HTMLElement>('.bg-rose-600')?.style.width).toBe('25%');
+        fireEvent.click(screen.getByRole('button', { name: /0 a 3 dias/ }));
+        expect(onToggle).toHaveBeenCalledWith('d0_3');
+        expect(screen.getByRole('button', { name: /4 a 7 dias/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Mais de 15 dias/ })).toHaveAttribute('aria-pressed', 'true');
+    });
+
     it('InsightsBar lista cada item com o valor em moeda', () => {
         render(<InsightsBar data={[{ label: 'Mão de obra', value: 1500 }, { label: 'Materiais', value: 500 }]} />);
         expect(screen.getByText('Mão de obra')).toBeInTheDocument();

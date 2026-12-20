@@ -353,6 +353,12 @@ export const dashboardService = {
         sortAscending?: boolean;
         /** Posição inicial explícita (sobrepõe page * pageSize). */
         offset?: number;
+        /** Restringe a estas visitas, além dos demais filtros. */
+        visitIds?: string[];
+        /** Colunas a buscar (padrão: todas). */
+        columns?: string;
+        /** true: lança o erro da consulta em vez de devolver lista vazia. */
+        throwOnError?: boolean;
     }) {
         const pageSize = filters?.pageSize ?? 100;
         const page = filters?.page ?? 0;
@@ -361,7 +367,7 @@ export const dashboardService = {
 
         let query = supabase
             .from('v_orders_visits')
-            .select('*', filters?.withCount === false ? undefined : { count: 'exact' });
+            .select((filters?.columns ?? '*') as '*', filters?.withCount === false ? undefined : { count: 'exact' });
         if (filters?.sortAscending === undefined) {
             // Ordem de sempre (outras telas, ex.: visitas de hoje).
             query = query.order('ov_started_at', { ascending: false });
@@ -430,6 +436,8 @@ export const dashboardService = {
         applyFilter('o_team_id', filters?.responsibleTeamId);
         applyFilter('o_provider_company_id', filters?.providerCompanyId);
 
+        if (filters?.visitIds) query = query.in('id', filters.visitIds);
+
         if (filters?.searchQuery) {
             const search = `%${filters.searchQuery}%`;
             query = query.or(`ov_mask.ilike.${search},o_unit_description.ilike.${search},client_name.ilike.${search},o_mask.ilike.${search},ov_team_leader_name_short.ilike.${search}`);
@@ -462,6 +470,7 @@ export const dashboardService = {
 
         if (error) {
             console.error('Error fetching visits view:', error);
+            if (filters?.throwOnError) throw error;
             return { data: [], count: 0 };
         }
 
