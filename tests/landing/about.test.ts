@@ -255,18 +255,12 @@ describe('landing page /about.html', () => {
         expect(header).toMatch(/data-login>Entrar<\/a>\s*<img class="company" id="company-avatar"[^>]*>\s*<\/nav>/);
     });
 
-    it('mostra capturas de tela do app, leves e com texto alternativo', () => {
-        const section = html.match(/<section id="screens"[\s\S]*?<\/section>/)![0];
-        const imgs = [...section.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
-        expect(imgs).toHaveLength(4);
-        for (const img of imgs) {
-            const src = /src="(\/screenshots\/[a-z-]+\.webp)"/.exec(img)![1];
-            expect(fs.existsSync(path.join(__dirname, '../../public', src))).toBe(true);
-            expect(img).toMatch(/alt="[^"]{15,}"/);
-            expect(img).toMatch(/width="\d+" height="\d+"/);
-            expect(img).toContain('loading="lazy"');
-        }
-        expect(section.match(/<figcaption>/g)).toHaveLength(4);
+    it('não tem a seção de telas do app (nem link no menu nem imagens)', () => {
+        expect(html).not.toContain('id="screens"');
+        expect(html).not.toContain('href="#screens"');
+        expect(html).not.toContain('/screenshots/');
+        expect(html).not.toMatch(/\.shots?\b/);
+        expect(fs.existsSync(path.join(__dirname, '../../public/screenshots'))).toBe(false);
     });
 
     it('tem link para exclusão de conta', () => {
