@@ -47,7 +47,8 @@ describe('landing page /about.html', () => {
     it('modal de login tem empresa, usuário, senha e esqueci a senha', () => {
         const dialog = html.match(/<dialog [^>]*id="login-dialog"[\s\S]*?<\/dialog>/)![0];
         expect(dialog).toMatch(/aria-labelledby="login-title"/);
-        expect(dialog).toMatch(/<select [^>]*id="login-company"[^>]*required/);
+        expect(dialog).toMatch(/<button [^>]*id="login-company"[^>]*aria-haspopup="listbox"/);
+        expect(dialog).toMatch(/<ul [^>]*id="login-company-list"[^>]*role="listbox"/);
         expect(dialog).toMatch(/<input [^>]*id="login-user"[^>]*autocomplete="username"[^>]*required/);
         expect(dialog).toMatch(/<input [^>]*id="login-password"[^>]*type="password"[^>]*autocomplete="current-password"[^>]*required/);
         expect(dialog).toMatch(/aria-label="Mostrar senha"/);
@@ -63,6 +64,8 @@ describe('landing page /about.html', () => {
         expect(script).toContain("localStorage.setItem('last_company_id'");
         expect(script).toContain('is_logged_out_with_visit');
         expect(script).toContain("email_sufix");
+        expect(script).toMatch(/v_companies\?select=[^']*img_file_path,img_file_name/);
+        expect(script).toMatch(/li\.appendChild\(avatar\(c\)\)/);
         expect(script).toMatch(/location\.(assign|replace)\('\/'\)/);
     });
 
