@@ -12,6 +12,7 @@ import DashboardOrdersVisitsAdminListItem from '../../components/dashboards/orde
 import { toast } from 'sonner';
 import { Loading } from '../../components/ui/Loading';
 import { formatCurrency } from '../../utils/formatters';
+import { contractFilterOptions, type FilterOption } from '../../utils/contractFilterOption';
 import { Calendar } from '../../components/ui/Calendar';
 import { TreeFilterSelect } from '../../components/ui/TreeFilterSelect';
 
@@ -70,7 +71,7 @@ const FilterBarSection = React.memo(({
         isOpen: boolean;
         filterKey: keyof OrderFilters;
         label: string;
-        options: { value: string; label: string }[];
+        options: FilterOption[];
         currentValue: string[];
     }>({
         isOpen: false,
@@ -89,12 +90,12 @@ const FilterBarSection = React.memo(({
         orderObjects: (rawFilterOptions?.orderObjects || []).map((opt: any) => ({ value: String(opt.id), label: opt.description })),
         orderTypes: (rawFilterOptions?.orderTypes || []).map((opt: any) => ({ value: String(opt.id), label: opt.description })),
         orderSubTypes: (orderSubTypes || []).map((opt: any) => ({ value: String(opt.id), label: opt.description })),
-        contracts: (rawFilterOptions?.contracts || []).map((opt: any) => ({ value: String(opt.id), label: opt.description || opt.code || 'S/N' })),
+        contracts: contractFilterOptions(rawFilterOptions?.contracts || []),
         plans: (rawFilterOptions?.plans || []).map((opt: any) => ({ value: String(opt.id), label: opt.description })),
         teams: (rawFilterOptions?.teams || []).map((opt: any) => ({ value: String(opt.id), label: opt.name || opt.description, parentId: opt.parentId }))
     }), [rawFilterOptions, unitSubTypes, orderSubTypes]);
 
-    const openSelectionModal = useCallback((key: keyof OrderFilters, label: string, options: { value: string; label: string }[]) => {
+    const openSelectionModal = useCallback((key: keyof OrderFilters, label: string, options: FilterOption[]) => {
         const value = advancedFilters[key];
         const currentValue = Array.isArray(value)
             ? (value as any[]).map(String)
@@ -136,7 +137,7 @@ const FilterBarSection = React.memo(({
             <FilterSelect label="PLANO" value={advancedFilters.orderPlanId || []} onClick={() => openSelectionModal('orderPlanId', 'PLANO', filterOptions.plans)} onClear={() => setAdvancedFilters(prev => ({ ...prev, orderPlanId: [] }))} />
             <TreeFilterSelect label="EQ.RESPONSAVEL" value={advancedFilters.orderTeamId || []} options={filterOptions.teams} onChange={(vals) => setAdvancedFilters(prev => ({ ...prev, orderTeamId: vals }))} onClear={() => setAdvancedFilters(prev => ({ ...prev, orderTeamId: [] }))} />
 
-            <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md">
+            <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md" compact>
                 <FilterSelectionContent label={selectionModal.label} options={selectionModal.options} initialValue={selectionModal.currentValue} onConfirm={handleModalConfirm} />
             </Modal>
         </div>
@@ -174,7 +175,7 @@ const FilterOptionItem = React.memo(({
 // Modal Content Component for Filters
 const FilterSelectionContent: React.FC<{
     label: string;
-    options: { value: string; label: string }[];
+    options: FilterOption[];
     initialValue: string[];
     onConfirm: (value: string[]) => void;
 }> = ({ label, options, initialValue, onConfirm }) => {

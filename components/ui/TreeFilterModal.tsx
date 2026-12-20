@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { FilterSelectAll } from './FilterSelectAll';
 import { Modal } from './Modal';
 
 export interface TreeFilterOption {
@@ -270,7 +271,7 @@ export const TreeFilterModal: React.FC<{
     }, [confirming, onClose]);
 
     return (
-        <Modal isOpen={isOpen} onClose={safeClose} title={title || `Filtrar por ${label}`} maxWidth="md">
+        <Modal isOpen={isOpen} onClose={safeClose} title={title || `Filtrar por ${label}`} maxWidth="md" compact>
             <div className="flex flex-col gap-4">
                 <div className="relative">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
@@ -284,17 +285,12 @@ export const TreeFilterModal: React.FC<{
                     />
                 </div>
 
-                <label className="flex items-center gap-2 px-1 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <input
-                        type="checkbox"
-                        aria-label="Selecionar ou desmarcar todas as opções"
-                        checked={allOptionsSelected}
-                        disabled={options.length === 0 || confirming}
-                        onChange={handleToggleAll}
-                        className="h-4 w-4 accent-primary cursor-pointer disabled:cursor-not-allowed"
-                    />
-                    <span>Selecionar todas as opções</span>
-                </label>
+                <FilterSelectAll
+                    ariaLabel="Selecionar ou desmarcar todas as opções"
+                    checked={allOptionsSelected}
+                    disabled={options.length === 0 || confirming}
+                    onChange={handleToggleAll}
+                />
 
                 <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar flex flex-col gap-0.5">
                     {visibleRows.length > 0 ? (

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { FilterSelectAll } from '../../components/ui/FilterSelectAll';
 import { Asset, User } from '../../types';
 import { dataService } from '../../services/dataService';
 import { SearchInput } from '../../components/ui/SearchInput';
@@ -513,7 +514,7 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
                 )}
             </div>
 
-            <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md">
+            <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md" compact>
                 <FilterSelectionContent label={selectionModal.label} options={selectionModal.options} initialValue={selectionModal.currentValue} onConfirm={handleModalConfirm} />
             </Modal>
 
@@ -673,17 +674,12 @@ const FilterSelectionContent: React.FC<{
                 />
             </div>
 
-            <label className="flex items-center gap-2 px-1 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                <input
-                    type="checkbox"
-                    aria-label={`Selecionar ou desmarcar todas as opções de ${label.toLowerCase()}`}
-                    checked={allOptionsSelected}
-                    disabled={options.length === 0}
-                    onChange={handleToggleAll}
-                    className="h-4 w-4 accent-primary cursor-pointer disabled:cursor-not-allowed"
-                />
-                <span>Selecionar todas as opções</span>
-            </label>
+            <FilterSelectAll
+                ariaLabel={`Selecionar ou desmarcar todas as opções de ${label.toLowerCase()}`}
+                checked={allOptionsSelected}
+                disabled={options.length === 0}
+                onChange={handleToggleAll}
+            />
 
             <div className="max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar flex flex-col gap-1">
                 {filteredOptions.length > 0 ? (

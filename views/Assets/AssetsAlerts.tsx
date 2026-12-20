@@ -307,6 +307,7 @@ export const AssetsAlerts: React.FC<AssetsAlertsProps> = ({ onSelectAsset, onSel
                 onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))}
                 title={`Filtrar por ${selectionModal.label}`}
                 maxWidth="md"
+                compact
             >
                 <div className="flex flex-col gap-4">
                     <div className="relative">

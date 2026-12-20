@@ -1184,7 +1184,7 @@ export const DashboardAdminContractsEvaluationsRequirements: React.FC<DashboardA
                 </div>
 
             {/* Client Filter Modal */}
-            <Modal isOpen={clientFilterModal.isOpen} onClose={() => setClientFilterModal(prev => ({ ...prev, isOpen: false }))} title="Filtrar por CLIENTE" maxWidth="md">
+            <Modal isOpen={clientFilterModal.isOpen} onClose={() => setClientFilterModal(prev => ({ ...prev, isOpen: false }))} title="Filtrar por CLIENTE" maxWidth="md" compact>
                 <FilterSelectionContent
                     label="CLIENTE"
                     options={clientFilterModal.options}

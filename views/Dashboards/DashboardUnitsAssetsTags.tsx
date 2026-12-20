@@ -1134,6 +1134,7 @@ highlightedIds={recentlyChangedIds}
                 onClose={() => setFilterModal(null)}
                 title="Filtrar por SISTEMA"
                 maxWidth="md"
+                compact
             >
                 <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar flex flex-col gap-1 text-slate-800 dark:text-gray-100">
                     {systemOptions.map(opt => {
@@ -1161,6 +1162,7 @@ highlightedIds={recentlyChangedIds}
                 onClose={() => setFilterModal(null)}
                 title="Filtrar por TIPO UNIDADE"
                 maxWidth="md"
+                compact
             >
                 {filterModal === 'unitType' && (
                     <FilterSelectionContent

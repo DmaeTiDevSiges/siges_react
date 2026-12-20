@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatCurrency } from '../../../utils/formatters';
+import { StageAgingBucket } from '../../../utils/visitsStageAging';
 
 export const InsightsDoughnut: React.FC<{ data: { label: string, value: number, color: string }[] }> = ({ data }) => {
     const total = data.reduce((acc, d) => acc + d.value, 0);
@@ -60,79 +61,48 @@ export const InsightsBar: React.FC<{ data: { label: string, value: number }[] }>
     );
 };
 
-export const InsightsTrend: React.FC<{ data: { label: string, value: number }[] }> = ({ data }) => {
-    const maxVal = Math.max(...data.map(d => d.value), 1);
-    if (data.length === 0) return null;
+const AGING_BAR_COLOR: Record<StageAgingBucket['id'], string> = {
+    d0_3: 'bg-primary',
+    d4_7: 'bg-primary',
+    d8_15: 'bg-amber-500',
+    d16: 'bg-rose-600',
+    unknown: 'bg-slate-400',
+};
 
-    const width = 300;
-    const height = 100;
-    const paddingX = 12;
-    const paddingY = 22;
+interface InsightsStageAgingProps {
+    data: StageAgingBucket[];
+    activeId: StageAgingBucket['id'] | null;
+    onToggle: (id: StageAgingBucket['id']) => void;
+}
 
-    const chartWidth = width - (paddingX * 2);
-    const chartHeight = height - paddingY;
-
-    const stepX = chartWidth / (data.length - 1 || 1);
-    const points = data.map((d, i) => `${paddingX + (i * stepX)},${height - (d.value / maxVal) * chartHeight}`).join(' ');
-
-    const areaPath = `M ${paddingX},${height} L ${points} L ${width - paddingX},${height} Z`;
-    const linePath = `M ${points}`;
-
+/** Visitas por tempo parado na etapa atual; a barra mede a quantidade e o clique filtra a lista. */
+export const InsightsStageAging: React.FC<InsightsStageAgingProps> = ({ data, activeId, onToggle }) => {
+    const maxCount = Math.max(...data.map(d => d.count), 1);
     return (
-        <div className="w-full flex flex-col gap-2">
-            <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-24 overflow-visible">
-                <defs>
-                    <linearGradient id="trendGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.3" />
-                        <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
-                    </linearGradient>
-                </defs>
-
-                <path d={areaPath} fill="url(#trendGradient)" className="transition-all duration-700" />
-
-                <path
-                    d={linePath}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    className="text-primary transition-all duration-700"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-
-                {data.map((d, i) => {
-                    const x = paddingX + (i * stepX);
-                    const y = height - (d.value / maxVal) * chartHeight;
-
-                    return (
-                        <g key={i} className="group/point">
-                            <text
-                                x={x}
-                                y={y - 10}
-                                textAnchor="middle"
-                                className="text-[10px] font-black fill-slate-900 dark:fill-white select-none pointer-events-none transition-all duration-300 group-hover/point:scale-125"
-                                stroke="currentColor"
-                                strokeWidth="3"
-                                style={{ stroke: 'white', paintOrder: 'stroke', strokeOpacity: 0.9 }}
-                            >
-                                {d.value}
-                            </text>
-
-                            <circle
-                                cx={x}
-                                cy={y}
-                                r={i === data.length - 1 ? 4.5 : 2.5}
-                                className="fill-primary transition-all duration-300 group-hover/point:r-5"
-                            />
-                        </g>
-                    );
-                })}
-            </svg>
-            <div className="flex justify-between text-[8px] font-black text-slate-400 uppercase tracking-widest pt-1 px-1 border-t border-slate-100 dark:border-slate-800/50">
-                <span>{data[0]?.label}</span>
-                <span>{data[Math.floor(data.length / 2)]?.label}</span>
-                <span>{data[data.length - 1]?.label}</span>
-            </div>
+        <div className="flex flex-col gap-1 w-full">
+            {data.filter(item => item.count > 0).map(item => (
+                <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={activeId === item.id}
+                    onClick={() => onToggle(item.id)}
+                    className={`flex flex-col gap-1.5 w-full text-left rounded-lg px-2 py-1 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700/50 ${activeId === item.id ? 'bg-primary/10 ring-1 ring-primary' : ''}`}
+                >
+                    <div className="flex justify-between items-end gap-3">
+                        <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase truncate min-w-0">{item.label}</span>
+                        <span className="text-[10px] font-black text-slate-400 font-mono shrink-0">
+                            <span className="text-slate-900 dark:text-white">{item.count} {item.count === 1 ? 'visita' : 'visitas'}</span>
+                            {' · '}{formatCurrency(item.total)}
+                        </span>
+                    </div>
+                    <div className="h-2 bg-slate-100 dark:bg-slate-800/50 rounded-full overflow-hidden">
+                        <div
+                            className={`h-full rounded-full transition-all duration-1000 ${AGING_BAR_COLOR[item.id]}`}
+                            style={{ width: `${(item.count / maxCount) * 100}%` }}
+                        />
+                    </div>
+                </button>
+            ))}
         </div>
     );
 };

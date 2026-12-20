@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { computeStageAging, STAGE_AGING_COLUMNS, StageAgingBucket, StageAgingRow } from '../../utils/visitsStageAging';
 import { labelIdleLines } from '../../utils/vehicleCompetence';
 import { aggregateAppropriation } from '../../utils/aggregateAppropriation';
 import { formatDateInBrazil } from '../../utils/formatters';
@@ -34,7 +36,7 @@ import { VisitsDashboardSkeleton } from '../../components/dashboards/ordersVisit
 import { mapVisitRow } from '../../components/dashboards/ordersVisitsAdmin/mapVisitRow';
 import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
 import { AppropriationSection, AppropriationVisitBrief } from '../../components/dashboards/ordersVisitsAdmin/AppropriationSection';
-import { InsightsBar, InsightsTrend, InsightsMovementsBar } from '../../components/dashboards/ordersVisitsAdmin/InsightsCharts';
+import { InsightsBar, InsightsStageAging, InsightsMovementsBar } from '../../components/dashboards/ordersVisitsAdmin/InsightsCharts';
 
 
 interface OrdersVisitsDashboardAdminProps {
@@ -634,6 +636,91 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         return rows;
     }, [processingStages, listParams, sortOrder, fetchAllVisitsUnfiltered, sortVisits]);
 
+    // ── Tempo parado na etapa: mesmos filtros e etapas da lista, só as colunas de data ──
+    const queryClient = useQueryClient();
+    const agingParams = { ...listParams(), processingSelection: getSelection(processingStages) };
+    const stageAging = useQuery({
+        queryKey: ['visits-stage-aging', agingParams],
+        enabled: !isProviderMode && !loading && contractIds.length > 0,
+        queryFn: async () => {
+            const rows: StageAgingRow[] = [];
+            for (let page = 0; ; page++) {
+                const { data } = await dataService.getOrdersVisitsView({
+                    ...agingParams,
+                    page,
+                    pageSize: EXPORT_PAGE_SIZE,
+                    withCount: false,
+                    sortAscending: true,
+                    columns: STAGE_AGING_COLUMNS,
+                    throwOnError: true,
+                });
+                rows.push(...(data as StageAgingRow[]));
+                if (data.length < EXPORT_PAGE_SIZE) break;
+            }
+            return computeStageAging(rows);
+        },
+    });
+    // Nomes dos cards marcados, na ordem em que aparecem na tela.
+    const selectedProcessingLabel = agingParams.processingSelection.isAll
+        ? 'Todos'
+        : processingStages
+            .flatMap(st => [
+                ...(st.id === 5 ? [
+                    { id: 'costs-pending', label: 'Custos a Enviar' },
+                    { id: 'costs-waiting', label: 'Custos em Análise' },
+                    { id: 'costs-rejected', label: 'Custos Rejeitados' },
+                ] : []),
+                { id: String(st.id), label: st.description },
+            ])
+            .filter(o => agingParams.processingSelection.selection.includes(o.id))
+            .map(o => o.label)
+            .join(', ') || 'Nenhum';
+
+    // Faixa clicada no card: a lista passa a mostrar só as visitas dela.
+    const [agingFilter, setAgingFilter] = useState<StageAgingBucket['id'] | null>(null);
+    const agingBucket = agingFilter ? stageAging.data?.find(b => b.id === agingFilter) : undefined;
+    // Faixa esvaziou (troca de etapa/filtro): ela some do card, então o filtro sai junto.
+    const agingBucketEmpty = !!agingFilter && !!stageAging.data && !agingBucket?.count;
+    useEffect(() => {
+        if (agingBucketEmpty) setAgingFilter(null);
+    }, [agingBucketEmpty]);
+    const agingIds = useMemo(() => {
+        const ids = agingBucket?.ids ?? [];
+        return sortOrder === 'asc' ? ids : [...ids].reverse();
+    }, [agingBucket, sortOrder]);
+    const agingList = useInfiniteQuery({
+        queryKey: ['visits-stage-aging', 'list', agingIds, agingParams, sortOrder],
+        enabled: agingIds.length > 0,
+        initialPageParam: 0,
+        queryFn: async ({ pageParam }) => {
+            const { data } = await dataService.getOrdersVisitsView({
+                ...agingParams,
+                visitIds: agingIds.slice(pageParam, pageParam + LIST_PAGE_SIZE),
+                pageSize: LIST_PAGE_SIZE,
+                withCount: false,
+                sortAscending: sortOrder === 'asc',
+                throwOnError: true,
+            });
+            return data.map(mapVisitRow);
+        },
+        getNextPageParam: (_last, _pages, offset) =>
+            offset + LIST_PAGE_SIZE < agingIds.length ? offset + LIST_PAGE_SIZE : undefined,
+    });
+    const { fetchNextPage: fetchMoreAging } = agingList;
+    const agingVisits = useMemo(() => agingList.data?.pages.flat() ?? [], [agingList.data]);
+    const visitsListRef = useRef<HTMLDivElement>(null);
+    const toggleAgingFilter = (id: StageAgingBucket['id']) => {
+        const next = agingFilter === id ? null : id;
+        setAgingFilter(next);
+        // A lista fica bem abaixo do card: leva o usuário até o resultado.
+        if (next) visitsListRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // Acompanha as recargas da tela (tempo real, polling, arquivamento em lote).
+    useEffect(() => {
+        void queryClient.invalidateQueries({ queryKey: ['visits-stage-aging'] });
+    }, [summary, queryClient]);
+
     // ── Arquivamento em lote (Aprovadas do contrato selecionado) ──
     const selectedContractId = contractId ?? '';
     const currentUserId = currentUser.id;
@@ -900,15 +987,31 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         [appropriationData.services, appropriationData.materials, appropriationData.vehicles]
     );
 
-    const totalSumValue = financialTotals.services + financialTotals.materials + financialTotals.vehicles;
-
     const insightData = useMemo(
         () => computeVisitsInsights(summary, appropriationData.movedAssets),
         [summary, appropriationData.movedAssets]
     );
 
+    // Os cards mostram só itens com valor; os modais "Ver todos" seguem completos.
+    const cardItems = useMemo(() => {
+        const withValue = <T extends { value: number }>(items: T[]) => items.filter(i => i.value > 0);
+        return {
+            composition: withValue(insightData.composition),
+            units: withValue(insightData.units),
+            causes: withValue(insightData.causes),
+        };
+    }, [insightData]);
+
     // Linhas já carregadas (páginas do servidor).
-    const displayedVisits = visits;
+    const displayedVisits = agingFilter ? agingVisits : visits;
+    const listCount = agingFilter ? agingIds.length : selectedTotalCount;
+    const hasMoreVisits = agingFilter ? agingList.hasNextPage : visits.length < selectedTotalCount;
+    const agingListError = !!agingFilter && (stageAging.isError || agingList.isError);
+    const agingListLoading = !!agingFilter && !agingListError && (stageAging.isPending || (agingIds.length > 0 && agingList.isPending));
+    const listTotals = agingFilter
+        ? { services: agingBucket?.services ?? 0, materials: agingBucket?.materials ?? 0, vehicles: agingBucket?.vehicles ?? 0 }
+        : financialTotals;
+    const totalSumValue = listTotals.services + listTotals.materials + listTotals.vehicles;
     const visitCards = displayedVisits;
 
     useEffect(() => {
@@ -919,7 +1022,9 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
     /** Lista das etapas selecionadas para PDF/Excel — buscada só no clique. */
     const loadPdfVisitsData = React.useCallback(async () => {
-        const rows = await loadAllVisitsFor(activeOrderVisitProcessingIdSelected);
+        const allRows = await loadAllVisitsFor(activeOrderVisitProcessingIdSelected);
+        const onlyIds = agingFilter ? new Set(agingIds) : null;
+        const rows = onlyIds ? allRows.filter(v => onlyIds.has(String(v.id))) : allRows;
         return rows.map(v => ({
             ovMask: v.ovMask,
             ovStartedAt: v.ovStartedAt,
@@ -937,7 +1042,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             servicesValue: v.servicesValue,
             totalValue: v.totalValue,
         }));
-    }, [loadAllVisitsFor, activeOrderVisitProcessingIdSelected]);
+    }, [loadAllVisitsFor, activeOrderVisitProcessingIdSelected, agingFilter, agingIds]);
 
     const fetchDebounceRef = useRef<any>(null);
 
@@ -995,12 +1100,12 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             (entries) => {
                 if (
                     entries[0].isIntersecting &&
-                    visits.length < selectedTotalCount &&
+                    hasMoreVisits &&
                     !isLoadingMoreRef.current
                 ) {
                     isLoadingMoreRef.current = true;
                     setIsLoadingMore(true);
-                    loadMoreVisits()
+                    (agingFilter ? fetchMoreAging() : loadMoreVisits())
                         .catch(err => console.error('Error loading more visits:', err))
                         .finally(() => {
                             setIsLoadingMore(false);
@@ -1014,7 +1119,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         const currentRef = loadMoreRef.current;
         if (currentRef) observer.observe(currentRef);
         return () => { if (currentRef) observer.unobserve(currentRef); };
-    }, [visits.length, selectedTotalCount, loadMoreVisits]);
+    }, [displayedVisits.length, hasMoreVisits, agingFilter, fetchMoreAging, loadMoreVisits]);
 
     // A barra enxerga o contrato local; mudanças do filtro Contrato ficam aqui e as demais vão ao estado compartilhado.
     const barFilters: OrderFilters = { ...advancedFilters, contractId: contractIds };
@@ -1237,10 +1342,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Maiores Gastos por Plano</h3>
                             </div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">
-                                {insightData.composition.length > 5 ? 'Top 5 planos com maiores gastos' : 'Gastos por plano de manutenção'}
+                                {cardItems.composition.length > 5 ? 'Top 5 planos com maiores gastos' : 'Gastos por plano de manutenção'}
                             </p>
-                            {insightData.composition.length > 0 ? (
-                                <InsightsBar data={insightData.composition} />
+                            {cardItems.composition.length > 0 ? (
+                                <InsightsBar data={cardItems.composition} />
                             ) : (
                                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
                             )}
@@ -1248,13 +1353,17 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
                         <div className="flex flex-col bg-white dark:bg-slate-800/50 p-6 rounded-[16px] border border-slate-200 dark:border-slate-700/50 shadow-sm transition-all hover:shadow-md">
                             <div className="flex items-center gap-3 mb-2">
-                                <span className="material-symbols-outlined text-primary text-xl">trending_up</span>
-                                <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Tendência Diária</h3>
+                                <span className="material-symbols-outlined text-primary text-xl">hourglass_bottom</span>
+                                <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Tempo Parado por Processamento</h3>
                             </div>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">Visitas iniciadas nos últimos dias</p>
-                            <div className="flex-1 flex items-center">
-                                <InsightsTrend data={insightData.trend} />
-                            </div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1 truncate" title={selectedProcessingLabel}>{selectedProcessingLabel}</p>
+                            {stageAging.data?.some(b => b.count > 0) ? (
+                                <InsightsStageAging data={stageAging.data} activeId={agingFilter} onToggle={toggleAgingFilter} />
+                            ) : (
+                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">
+                                    {stageAging.isError ? 'Não foi possível carregar' : stageAging.data ? 'Nenhuma visita parada' : 'Carregando...'}
+                                </p>
+                            )}
                         </div>
 
                         <div className="flex flex-col bg-white dark:bg-slate-800/50 p-6 rounded-[16px] border border-slate-200 dark:border-slate-700/50 shadow-sm transition-all hover:shadow-md">
@@ -1263,7 +1372,11 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Maiores Gastos (Unidades)</h3>
                             </div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">Top 3 unidades com maiores gastos</p>
-                            <InsightsBar data={insightData.units} />
+                            {cardItems.units.length > 0 ? (
+                                <InsightsBar data={cardItems.units} />
+                            ) : (
+                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
+                            )}
                             
                             <button 
                                 onClick={() => setIsAllUnitsModalOpen(true)}
@@ -1280,10 +1393,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Custos por Causa</h3>
                             </div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">
-                                {insightData.causes.length > 5 ? 'Top 5 causas das OS’s' : 'Gastos por causa das OS’s'}
+                                {cardItems.causes.length > 5 ? 'Top 5 causas das OS’s' : 'Gastos por causa das OS’s'}
                             </p>
-                            {insightData.causes.length > 0 ? (
-                                <InsightsBar data={insightData.causes} />
+                            {cardItems.causes.length > 0 ? (
+                                <InsightsBar data={cardItems.causes} />
                             ) : (
                                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
                             )}
@@ -1355,7 +1468,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                         />
                     </div>
 
-                    <div className="p-4">
+                    <div ref={visitsListRef} className="p-4">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                             <div className="flex flex-col gap-1">
                                 <h2 className="text-xl font-black flex items-center gap-2 text-slate-900 dark:text-white">
@@ -1363,11 +1476,22 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                     Visitas
                                 </h2>
                                 <p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest pl-8">
-                                    {selectedTotalCount} registros encontrados
+                                    {listCount} registros encontrados
                                     {isFetchingAll && (
                                         <span className="ml-2 text-primary animate-pulse">· sincronizando...</span>
                                     )}
                                 </p>
+                                {agingFilter && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setAgingFilter(null)}
+                                        aria-label="Remover filtro de tempo parado"
+                                        className="self-start ml-8 mt-1 flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 text-primary text-[11px] font-black uppercase tracking-wide hover:bg-primary/20"
+                                    >
+                                        Tempo parado: {agingBucket?.label ?? '...'}
+                                        <span className="material-symbols-outlined text-[14px]">close</span>
+                                    </button>
+                                )}
                             </div>
 
                             <div className="flex flex-col items-end md:flex-row md:items-center justify-end gap-3 md:gap-5 w-full md:w-auto">
@@ -1404,14 +1528,14 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <VisitsListPDFButton
                                     className="shrink-0"
                                     loadVisits={loadPdfVisitsData}
-                                    totalCount={selectedTotalCount}
+                                    totalCount={listCount}
                                     filename="relatorio-visitas"
                                 />
 
                                 <VisitsListExcelButton
                                     className="shrink-0"
                                     loadVisits={loadPdfVisitsData}
-                                    totalCount={selectedTotalCount}
+                                    totalCount={listCount}
                                     filename="relatorio-visitas"
                                 />
 
@@ -1421,7 +1545,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                             <div className="flex items-center gap-1.5">
                                                 <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
                                                 <span className="text-xs font-black text-slate-700 dark:text-slate-300">
-                                                    {totalSumValue > 0 ? ((financialTotals.services / totalSumValue) * 100).toFixed(0) : 0}%
+                                                    {totalSumValue > 0 ? ((listTotals.services / totalSumValue) * 100).toFixed(0) : 0}%
                                                 </span>
                                             </div>
                                         </div>
@@ -1431,7 +1555,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                             <div className="flex items-center gap-1.5">
                                                 <div className="w-1.5 h-1.5 rounded-full bg-slate-500"></div>
                                                 <span className="text-xs font-black text-slate-700 dark:text-slate-300">
-                                                    {totalSumValue > 0 ? ((financialTotals.materials / totalSumValue) * 100).toFixed(0) : 0}%
+                                                    {totalSumValue > 0 ? ((listTotals.materials / totalSumValue) * 100).toFixed(0) : 0}%
                                                 </span>
                                             </div>
                                         </div>
@@ -1441,7 +1565,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                             <div className="flex items-center gap-1.5">
                                                 <div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div>
                                                 <span className="text-xs font-black text-slate-700 dark:text-slate-300">
-                                                    {totalSumValue > 0 ? ((financialTotals.vehicles / totalSumValue) * 100).toFixed(0) : 0}%
+                                                    {totalSumValue > 0 ? ((listTotals.vehicles / totalSumValue) * 100).toFixed(0) : 0}%
                                                 </span>
                                             </div>
                                         </div>
@@ -1472,7 +1596,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                     </div>
 
                     {/* Infinite scroll sentinel */}
-                    {visits.length < selectedTotalCount && (
+                    {hasMoreVisits && (
                         <div ref={loadMoreRef} className="py-8 flex flex-col items-center justify-center gap-3">
                             {isLoadingMore ? (
                                 <>
@@ -1482,7 +1606,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                         <div className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms' }} />
                                     </div>
                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                                        {selectedTotalCount - visits.length} visitas restantes
+                                        {listCount - displayedVisits.length} visitas restantes
                                     </span>
                                 </>
                             ) : (
@@ -1491,7 +1615,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                         </div>
                     )}
 
-                    {selectedTotalCount === 0 && (
+                    {(agingListLoading || agingListError) && (
+                        <p className="text-center py-10 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                            {agingListError ? 'Não foi possível carregar as visitas' : 'Carregando...'}
+                        </p>
+                    )}
+
+                    {listCount === 0 && !agingListLoading && !agingListError && (
                         <div className="text-center py-16 text-slate-500 bg-white dark:bg-slate-800/40 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 shadow-sm">
                             <span className="material-symbols-outlined text-5xl mb-3 opacity-50">inbox</span>
                             <p className="text-lg font-medium text-slate-900 dark:text-white">Nenhuma visita encontrada</p>

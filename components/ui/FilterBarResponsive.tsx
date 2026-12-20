@@ -4,6 +4,7 @@ import { TreeFilterSelect } from './TreeFilterSelect';
 import { FilterSelectionContent } from './FilterSelectionContent';
 import { Modal } from './Modal';
 import { Input } from './Input';
+import { contractFilterOptions, type FilterOption } from '../../utils/contractFilterOption';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
 
@@ -66,7 +67,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
         isOpen: boolean;
         filterKey: string;
         label: string;
-        options: { value: string; label: string }[];
+        options: FilterOption[];
         currentValue: string[];
     }>({
         isOpen: false,
@@ -76,7 +77,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
         currentValue: []
     });
 
-    const openSelectionModal = useCallback((key: string, label: string, options: { value: string; label: string }[]) => {
+    const openSelectionModal = useCallback((key: string, label: string, options: FilterOption[]) => {
         const value = advancedFilters[key];
         const currentValue = Array.isArray(value)
             ? (value as any[]).map(String)
@@ -112,7 +113,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
     }, [documentModal.draft, setAdvancedFilters]);
 
     const documentModalElement = showDocumentFilter ? (
-        <Modal isOpen={documentModal.isOpen} onClose={() => setDocumentModal(prev => ({ ...prev, isOpen: false }))} title="Filtrar por Documento" maxWidth="md">
+        <Modal isOpen={documentModal.isOpen} onClose={() => setDocumentModal(prev => ({ ...prev, isOpen: false }))} title="Filtrar por Documento" maxWidth="md" compact>
             <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); confirmDocumentModal(); }}>
                 <Input
                     label="Documento"
@@ -148,7 +149,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
         }, 0);
     }, [advancedFilters, hiddenFilters, showMaintenancePlanFilter, showDocumentFilter]);
 
-    const openMobileFilter = useCallback((key: string, label: string, options: { value: string; label: string }[]) => {
+    const openMobileFilter = useCallback((key: string, label: string, options: FilterOption[]) => {
         openSelectionModal(key, label, options);
     }, [openSelectionModal]);
 
@@ -184,7 +185,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
                 <FilterSelect label="FINALIDADE" value={advancedFilters.orderObjectId || []} onClick={() => openSelectionModal('orderObjectId', 'FINALIDADE', filterSelectOptions.orderObjects.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderObjectId: [] }))} hidden={hiddenFilters.includes('orderObjectId')} />
                 <FilterSelect label="TIPO OS" value={advancedFilters.orderTypeId || []} onClick={() => openSelectionModal('orderTypeId', 'TIPO OS', filterSelectOptions.orderTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => handleOrderTypeChange([])} />
                 <FilterSelect label="SUB-TIPO OS" value={advancedFilters.orderTypeSubId || []} onClick={() => openSelectionModal('orderTypeSubId', 'SUB-TIPO OS', orderSubTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderTypeSubId: [] }))} hidden={!advancedFilters.orderTypeId || (Array.isArray(advancedFilters.orderTypeId) && advancedFilters.orderTypeId.length === 0)} />
-                <FilterSelect label="CONTRATO" value={advancedFilters.contractId || []} onClick={() => openSelectionModal('contractId', 'CONTRATO', filterSelectOptions.contracts.map((opt: any) => ({ value: String(opt.id), label: opt.description || opt.code || 'S/N' })))} onClear={singleContract ? undefined : () => setAdvancedFilters((prev: any) => ({ ...prev, contractId: [] }))} hidden={hiddenFilters.includes('contractId')} />
+                <FilterSelect label="CONTRATO" value={advancedFilters.contractId || []} onClick={() => openSelectionModal('contractId', 'CONTRATO', contractFilterOptions(filterSelectOptions.contracts))} onClear={singleContract ? undefined : () => setAdvancedFilters((prev: any) => ({ ...prev, contractId: [] }))} hidden={hiddenFilters.includes('contractId')} />
                 <FilterSelect label="CAUSA" value={advancedFilters.causeReasonId || []} onClick={() => openSelectionModal('causeReasonId', 'CAUSA', filterSelectOptions.causeReasons.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, causeReasonId: [] }))} hidden={hiddenFilters.includes('causeReasonId')} />
                 <FilterSelect label="PLANO" value={advancedFilters.orderPlanId || []} onClick={() => openSelectionModal('orderPlanId', 'PLANO', filterSelectOptions.plans.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderPlanId: [] }))} hidden={hiddenFilters.includes('orderPlanId')} />
                 {showMaintenancePlanFilter && <FilterSelect label="PMP" value={advancedFilters.maintenancePlanId || []} onClick={() => openSelectionModal('maintenancePlanId', 'PMP', filterSelectOptions.maintenancePlans.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, maintenancePlanId: [] }))} />}
@@ -196,7 +197,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
                 {children}
 
                 {documentModalElement}
-                <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md">
+                <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md" compact>
                     <FilterSelectionContent label={selectionModal.label} options={selectionModal.options} initialValue={selectionModal.currentValue} onConfirm={handleModalConfirm} keepFullSelection={requireContract && selectionModal.filterKey === 'contractId'} single={singleContract && selectionModal.filterKey === 'contractId'} />
                 </Modal>
             </div>
@@ -225,7 +226,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
                     <FilterSelect variant="vertical" label="FINALIDADE" value={advancedFilters.orderObjectId || []} onClick={() => openMobileFilter('orderObjectId', 'FINALIDADE', filterSelectOptions.orderObjects.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderObjectId: [] }))} hidden={hiddenFilters.includes('orderObjectId')} />
                     <FilterSelect variant="vertical" label="TIPO OS" value={advancedFilters.orderTypeId || []} onClick={() => openMobileFilter('orderTypeId', 'TIPO OS', filterSelectOptions.orderTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => handleOrderTypeChange([])} />
                     <FilterSelect variant="vertical" label="SUB-TIPO OS" value={advancedFilters.orderTypeSubId || []} onClick={() => openMobileFilter('orderTypeSubId', 'SUB-TIPO OS', orderSubTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderTypeSubId: [] }))} hidden={!advancedFilters.orderTypeId || (Array.isArray(advancedFilters.orderTypeId) && advancedFilters.orderTypeId.length === 0)} />
-                    <FilterSelect variant="vertical" label="CONTRATO" value={advancedFilters.contractId || []} onClick={() => openMobileFilter('contractId', 'CONTRATO', filterSelectOptions.contracts.map((opt: any) => ({ value: String(opt.id), label: opt.description || opt.code || 'S/N' })))} onClear={singleContract ? undefined : () => setAdvancedFilters((prev: any) => ({ ...prev, contractId: [] }))} hidden={hiddenFilters.includes('contractId')} />
+                    <FilterSelect variant="vertical" label="CONTRATO" value={advancedFilters.contractId || []} onClick={() => openMobileFilter('contractId', 'CONTRATO', contractFilterOptions(filterSelectOptions.contracts))} onClear={singleContract ? undefined : () => setAdvancedFilters((prev: any) => ({ ...prev, contractId: [] }))} hidden={hiddenFilters.includes('contractId')} />
                     <FilterSelect variant="vertical" label="CAUSA" value={advancedFilters.causeReasonId || []} onClick={() => openMobileFilter('causeReasonId', 'CAUSA', filterSelectOptions.causeReasons.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, causeReasonId: [] }))} hidden={hiddenFilters.includes('causeReasonId')} />
                     <FilterSelect variant="vertical" label="PLANO" value={advancedFilters.orderPlanId || []} onClick={() => openMobileFilter('orderPlanId', 'PLANO', filterSelectOptions.plans.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderPlanId: [] }))} hidden={hiddenFilters.includes('orderPlanId')} />
                     {showMaintenancePlanFilter && <FilterSelect variant="vertical" label="PMP" value={advancedFilters.maintenancePlanId || []} onClick={() => openMobileFilter('maintenancePlanId', 'PMP', filterSelectOptions.maintenancePlans.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, maintenancePlanId: [] }))} />}
@@ -248,7 +249,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
             </Modal>
 
             {documentModalElement}
-            <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md">
+            <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md" compact>
                 <FilterSelectionContent label={selectionModal.label} options={selectionModal.options} initialValue={selectionModal.currentValue} onConfirm={handleModalConfirm} keepFullSelection={requireContract && selectionModal.filterKey === 'contractId'} single={singleContract && selectionModal.filterKey === 'contractId'} />
             </Modal>
         </>
