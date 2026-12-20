@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vm from 'vm';
+import { seasonAt as appSeasonAt, seasonGreetingAt, simulatedOffset } from '../../utils/season';
 
 const read = (file: string) => fs.readFileSync(path.join(__dirname, '../../public', file), 'utf8');
 
@@ -35,6 +36,24 @@ describe('seasonal.js (temas de fim de ano da landing)', () => {
         expect(noteAt(at('2026-12-31T23:59:59'))).toBe('Que venha 2027!');
         expect(noteAt(at('2027-01-01T00:00:00'))).toBe('Feliz 2027!');
         expect(noteAt(at('2027-01-02T00:00:00'))).toBe('');
+    });
+
+    it('o app (utils/season.ts) troca nas mesmas datas e com a mesma saudação', () => {
+        const start = at('2026-12-18T00:00:00');
+        for (let ms = start; ms < at('2027-01-05T00:00:00'); ms += 30 * 60 * 1000) {
+            for (const t of [ms - 1, ms]) {
+                expect(appSeasonAt(t)).toBe(seasonAt(t));
+                expect(seasonGreetingAt(t)).toBe(noteAt(t));
+            }
+        }
+    });
+
+    it('?data= simula outra data no app; valor inválido é ignorado', () => {
+        const now = at('2026-12-21T12:00:00');
+        expect(now + simulatedOffset('?data=2026-12-31T23:59:50', now)).toBe(at('2026-12-31T23:59:50'));
+        expect(now + simulatedOffset('?data=2027-01-02', now)).toBe(at('2027-01-02T12:00:00'));
+        expect(simulatedOffset('?data=ontem', now)).toBe(0);
+        expect(simulatedOffset('', now)).toBe(0);
     });
 
     it('a landing carrega o tema e marca todos os anos de exemplo', () => {

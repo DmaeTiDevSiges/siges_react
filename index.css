@@ -835,3 +835,92 @@
     .animate-value-grow { animation: none; }
 }
 
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Temas de fim de ano — <html data-season>, marcado por utils/season.ts conforme a data.
+   Só muda a cor da marca: status, prioridades, gráficos e vermelho (excluir/PDF) ficam iguais.
+   Precisa continuar no fim do arquivo, depois dos blocos .dark e .ui-v2.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Natal: verde-pinheiro */
+:root[data-season="christmas"] {
+    --color-primary: #14664a;
+    --color-primary-dark: #0e4a36;
+    --color-brand: #14664a;
+    --color-brand-strong: #0e4a36;
+    --color-brand-soft: #e3f1ea;
+    --color-on-brand: #ffffff;
+    --color-hero: #14513d;
+    --season-trim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='12'%3E%3Cpath d='M0 1Q24 6 48 1Q72 6 96 1' fill='none' stroke='%233c7a60' stroke-width='1.3'/%3E%3Cellipse cx='12' cy='6.8' rx='2.3' ry='3.2' fill='%23e5484d'/%3E%3Cellipse cx='36' cy='6.8' rx='2.3' ry='3.2' fill='%23f0b429'/%3E%3Cellipse cx='60' cy='6.8' rx='2.3' ry='3.2' fill='%233fae79'/%3E%3Cellipse cx='84' cy='6.8' rx='2.3' ry='3.2' fill='%234a9be8'/%3E%3C/svg%3E");
+}
+/* Ano Novo: azul-noite */
+:root[data-season="new-year"] {
+    --color-primary: #2b3a9b;
+    --color-primary-dark: #1c2660;
+    --color-brand: #2b3a9b;
+    --color-brand-strong: #1c2660;
+    --color-brand-soft: #e6e9f8;
+    --color-on-brand: #ffffff;
+    --color-hero: #1c2660;
+    --season-trim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12'%3E%3Cpath d='M0 1H120' stroke='%23d9a441' stroke-width='2'/%3E%3Cg fill='%23e0a93b'%3E%3Cpath d='M20 2l1.2 3.3L24.5 6.500l-3.300 1.200L20 11l-1.200-3.300L15.500 6.500l3.300-1.200z'/%3E%3Ccircle cx='52' cy='5.500' r='1.300'/%3E%3Cpath d='M84 2l.9 2.400 2.400.9-2.400.9L84 8.600l-.9-2.400-2.400-.9 2.400-.9z'/%3E%3Ccircle cx='106' cy='5' r='1'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* Escuro: tons mais claros, que servem de texto no fundo escuro e de fundo para texto branco */
+:root[data-season="christmas"].dark {
+    --color-primary: #21875f;
+    --color-primary-dark: #14664a;
+    --color-brand: #21875f;
+    --color-brand-strong: #35a878;
+    --color-brand-soft: #143528;
+}
+:root[data-season="new-year"].dark {
+    --color-primary: #5a6ee0;
+    --color-primary-dark: #4254c4;
+    --color-brand: #5a6ee0;
+    --color-brand-strong: #8c9bf0;
+    --color-brand-soft: #1f2750;
+}
+/* Visual novo no escuro: marca clara com texto escuro por cima, como no azul */
+:root[data-season="christmas"].ui-v2.dark { --color-brand: #3fae79; --color-brand-strong: #5cc492; --color-on-brand: #0e0e10; }
+:root[data-season="new-year"].ui-v2.dark { --color-brand: #8c9bf0; --color-brand-strong: #a9b5f5; --color-on-brand: #0e0e10; }
+
+/* Botões primários com hover azul fixo acompanham o tema */
+:root[data-season] .bg-primary[class*="hover:bg-blue-"]:hover { background-color: var(--color-primary-dark); }
+
+/* Enfeite na borda de baixo do cabeçalho: parado e sem ocupar espaço nem receber toque */
+:root[data-season] .season-trim::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 12px;
+    background: var(--season-trim) repeat-x left top;
+    pointer-events: none;
+}
+
+/* Tela de abertura */
+.season-flake {
+    position: absolute;
+    top: -12px;
+    border-radius: 9999px;
+    background: #fff;
+    animation: season-fall linear infinite;
+}
+@keyframes season-fall {
+    to { transform: translate3d(24px, calc(100vh + 24px), 0); }
+}
+.season-burst {
+    position: absolute;
+    translate: -50% -50%;
+    opacity: 0;
+    animation: season-burst 2.2s cubic-bezier(.1, .7, .3, 1) infinite;
+}
+@keyframes season-burst {
+    0% { transform: scale(.1); opacity: 0; }
+    12% { opacity: .85; }
+    70%, 100% { transform: scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .season-flake { display: none; }
+    .season-burst { animation: none; opacity: .3; }
+}

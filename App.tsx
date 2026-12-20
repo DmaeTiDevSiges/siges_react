@@ -13,6 +13,7 @@ import { BottomNav } from './components/shell/BottomNav';
 import { isOfflineSupported, isOnline } from './services/offline/offlineConfig';
 import { Button } from './components/ui/Button';
 import { SplashScreen } from './components/shell/SplashScreen';
+import { useSeason } from './utils/season';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import UpdateNotifier from './components/shell/UpdateNotifier';
 import { LegacyAppMigrationScreen } from './components/shell/LegacyAppMigrationScreen';
@@ -928,6 +929,7 @@ const AppContent: React.FC = () => {
   // Visual novo (beta): barra de status acompanha o topo — cor da marca na home ("hero"),
   // superfície neutra nas demais. Ao desligar a chave, volta às cores do efeito acima.
   const isHeroScreen = isUiV2 && currentScreen === 'dashboard';
+  const season = useSeason(); // muda --color-hero
   const uiV2StatusBarInit = useRef(false);
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -951,7 +953,7 @@ const AppContent: React.FC = () => {
       }).catch(() => {});
     });
     return () => cancelAnimationFrame(raf);
-  }, [theme, isUiV2, isHeroScreen]);
+  }, [theme, isUiV2, isHeroScreen, season]);
 
   // Request native permissions on startup
   useEffect(() => {

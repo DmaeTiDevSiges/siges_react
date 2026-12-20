@@ -71,7 +71,7 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
     const iconBtn = 'relative w-11 h-11 flex items-center justify-center rounded-full text-on-hero hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
 
     return (
-        <header className="sticky top-0 z-20 bg-hero text-on-hero">
+        <header className="season-trim sticky top-0 z-20 bg-hero text-on-hero">
             <div className="px-4 pt-3 pb-5">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">

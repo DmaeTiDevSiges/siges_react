@@ -1,10 +1,20 @@
 import React, { useState, useEffect } from 'react';
+import { seasonGreetingAt, seasonNow, useSeason, type Season } from '../../utils/season';
+import { SeasonSky } from './SeasonSky';
 
 interface SplashScreenProps {
     isDarkMode?: boolean;
 }
 
-export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode = true }) => {
+/** Céu da noite no Natal e no Ano Novo, igual nos modos claro e escuro (como na landing). */
+const SEASON_SKY: Record<Season, { color: string; gradient: string }> = {
+    christmas: { color: '#0b2e24', gradient: 'linear-gradient(180deg, #0b2e24 0%, #14513d 100%)' },
+    'new-year': { color: '#0a1030', gradient: 'linear-gradient(180deg, #0a1030 0%, #1c2660 100%)' },
+};
+
+export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode: isDarkTheme = true }) => {
+    const season = useSeason();
+    const isDarkMode = isDarkTheme || season !== null;
     const [progress, setProgress] = useState(0);
 
     useEffect(() => {
@@ -35,19 +45,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode = true })
         <div
             className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden safe-area-top safe-area-bottom"
             style={{
-                backgroundColor: bgColor,
-                backgroundImage: isDarkMode ? darkGradient : lightGradient,
+                backgroundColor: season ? SEASON_SKY[season].color : bgColor,
+                backgroundImage: season ? SEASON_SKY[season].gradient : isDarkMode ? darkGradient : lightGradient,
             }}
         >
+            {season && <SeasonSky season={season} />}
+
             {/* Animated Grid Background */}
-            <div 
+            {!season && <div 
                 className="absolute inset-0 opacity-10"
                 style={{
                     backgroundImage: `linear-gradient(rgba(19, 127, 236, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(19, 127, 236, 0.2) 1px, transparent 1px)`,
                     backgroundSize: '40px 40px',
                     maskImage: 'radial-gradient(circle at 50% 50%, black, transparent 80%)',
                 }}
-            />
+            />}
 
 
             {/* Main Content Container */}
@@ -73,10 +85,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode = true })
                         SIGES
                     </h1>
                     <div className="h-[1px] w-12 bg-primary/50 mb-4" />
-                    <p className={`px-6 text-center text-[10px] md:text-xs font-medium tracking-[0.22em] md:tracking-[0.4em] uppercase ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <p className={`px-6 text-center text-[10px] md:text-xs font-medium tracking-[0.22em] md:tracking-[0.4em] uppercase ${season ? 'text-white/80' : isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                         Sistema Integrado de Gestão de Serviços
                     </p>
-                    <span className={`text-xs font-medium tracking-[0.2em] mt-3 ${isDarkMode ? 'text-slate-600' : 'text-slate-400'}`}>
+                    {season && (
+                        <p className="mt-5 text-xl font-bold text-[#ffd27a]">{seasonGreetingAt(seasonNow())}</p>
+                    )}
+                    <span className={`text-xs font-medium tracking-[0.2em] mt-3 ${season ? 'text-white/70' : isDarkMode ? 'text-slate-600' : 'text-slate-400'}`}>
                         v{__BUILD_ID__}
                     </span>
                 </div>
@@ -89,14 +104,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode = true })
                     }}
                 >
                     {/* Loading Text */}
-                    <span className={`text-xs font-medium tracking-[0.3em] uppercase animate-pulse ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <span className={`text-xs font-medium tracking-[0.3em] uppercase animate-pulse ${season ? 'text-white/80' : isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                         Carregando...
                     </span>
 
                     {/* Progress Bar Container */}
                     <div className={`w-full h-[2px] rounded-full overflow-hidden ${isDarkMode ? 'bg-white/5' : 'bg-slate-300/50'}`}>
                         <div 
-                            className="h-full bg-primary transition-all duration-300 ease-out shadow-[0_0_10px_#137fec]"
+                            className={`h-full transition-all duration-300 ease-out ${season ? 'bg-[#ffd27a]' : 'bg-primary shadow-[0_0_10px_#137fec]'}`}
                             style={{ width: `${progress}%` }}
                         />
                     </div>
