@@ -5,6 +5,8 @@ import { getVisibleBottom, watchKeyboard } from '../../utils/visibleViewport';
 interface Option {
     value: string;
     label: string | React.ReactNode;
+    /** Imagem/ícone antes do rótulo, na lista e no campo (ex.: logo da empresa). Decorativo: o nome vem do rótulo. */
+    icon?: React.ReactNode;
 }
 
 interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange'> {
@@ -350,6 +352,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                             onKeyDown={onTriggerKeyDown}
                             className="flex-1 min-w-0 h-full flex items-center outline-none"
                         >
+                            {!multiple && hasSelection && selectedOption?.icon && (
+                                <span className="shrink-0 mr-3 flex items-center" aria-hidden="true">{selectedOption.icon}</span>
+                            )}
                             <span className={`block flex-1 text-sm ${selectedOptions.length === 0 || (selectedOptions.length === 1 && selectedOptions[0].value === "") ? 'text-slate-400 dark:text-slate-500 truncate' : 'font-medium whitespace-pre-line'}`}>
                                 {displayText}
                             </span>
@@ -469,6 +474,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                                                                 <span className="material-symbols-outlined text-white text-[12px] font-bold" aria-hidden="true">check</span>
                                                             )}
                                                         </div>
+                                                    )}
+                                                    {opt.icon && (
+                                                        <span className="shrink-0 flex items-center" aria-hidden="true">{opt.icon}</span>
                                                     )}
                                                     <span className="whitespace-pre-line">{opt.label}</span>
                                                 </div>

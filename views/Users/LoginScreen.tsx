@@ -3,7 +3,11 @@ import { dataService } from '../../services/dataService';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
+import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 import { Company } from '../../types';
+
+/** O serviço devolve um placeholder externo quando a empresa não tem logo: sem ele, o avatar mostra as iniciais. */
+const companyLogoSrc = (url?: string) => (url && !url.includes('via.placeholder.com') ? url : undefined);
 
 interface LoginScreenProps {
     onLoginSuccess: () => void;
@@ -20,6 +24,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onForg
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const selectedCompany = companies.find(cc => cc.id === companyId);
+    const companyOptions = companies.map(c => ({
+        value: c.id,
+        label: c.name,
+        icon: <CompanyAvatar src={companyLogoSrc(c.logoUrl)} name={c.name} size="xs" />,
+    }));
+
     const isElectron = Boolean((window as Window & { electronAPI?: { isElectron?: boolean } }).electronAPI?.isElectron);
 
     useEffect(() => {
@@ -88,14 +99,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onForg
                         label="Empresa"
                         value={companyId}
                         onChange={(e) => setCompanyId(e.target.value)}
-                        leftIcon={<span className="material-symbols-outlined text-[22px]">business</span>}
+                        // Com empresa escolhida, o logo dela ocupa o lugar do ícone genérico.
+                        leftIcon={selectedCompany ? undefined : <span className="material-symbols-outlined text-[22px]">business</span>}
+                        placeholder="Selecione a empresa"
+                        options={companyOptions}
                         required
-                    >
-                        <option value="" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white">Selecione a empresa</option>
-                        {companies.map(c => (
-                            <option key={c.id} value={c.id} className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white">{c.name}</option>
-                        ))}
-                    </Select>
+                    />
 
                     <Input
                         label="Usuário"
@@ -150,7 +159,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onForg
                     </Button>
                 </form>
 
-                {/* Landing estática (public/about.html); no Electron o app abre por file:// e o caminho não existe. */}
+                {/* Landing estática (public/about.html; na web o nginx redireciona para "/", no app Android/iOS abre o arquivo do pacote); no Electron o app abre por file:// e o caminho não existe. */}
                 {!isElectron && (
                     <div className="text-center">
                         <a

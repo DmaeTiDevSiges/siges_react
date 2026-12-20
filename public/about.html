@@ -935,9 +935,11 @@
           error.textContent = 'Não foi possível enviar o e-mail de recuperação. Confira a empresa e o usuário.';
         });
     }
+    // #entrar: o app mandou para cá por não ter sessão válida, então o modal abre mesmo com sessão guardada.
+    var forced = location.hash === '#entrar';
     function open(e) {
-      if (hasSession()) return; // já logado: segue para o app
-      e.preventDefault();
+      if (!forced && hasSession()) return; // já logado: segue para o app
+      if (e) e.preventDefault();
       error.textContent = '';
       dialog.showModal();
       loadCompanies();
@@ -988,13 +990,24 @@
               })
           ]).catch(function () {});
         })
-        .then(function () { location.assign('/app'); })
+        .then(function () {
+          // Tela pedida antes do login (utils/landingLogin.ts); só caminhos deste site.
+          var next = null;
+          try { next = sessionStorage.getItem('siges_after_login'); sessionStorage.removeItem('siges_after_login'); } catch (e) {}
+          if (next && /^\/(?![\/\\])/.test(next)) location.assign(next);
+          else location.assign('/app');
+        })
         .catch(function (err) {
           submit.disabled = false; submit.textContent = 'Entrar';
           error.textContent = err && err.message === 'auth' ? 'Usuário ou senha inválidos.' : 'Não foi possível entrar agora. Verifique a conexão e tente de novo.';
           if (err && err.message === 'auth') { pass.select(); pass.focus(); }
         });
     });
+
+    if (forced) {
+      history.replaceState(null, '', location.pathname + location.search);
+      open();
+    }
   })();
 </script>
 </body>
