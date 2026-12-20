@@ -4,6 +4,7 @@ import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { IconButton } from './IconButton';
 import { OptimizedImage } from './OptimizedImage';
 import { FileUtils } from '../../utils/FileUtils';
+import { fetchImageAsJpeg } from '../../services/media/imageDownload';
 
 interface PhotoViewerProps {
     src?: string;
@@ -124,11 +125,9 @@ export const PhotoViewer: React.FC<PhotoViewerProps> = ({ src, images, initialIn
     const handleDownload = async (e?: React.MouseEvent) => {
         e?.stopPropagation();
         try {
-            const response = await fetch(currentSrc);
-            if (!response.ok) throw new Error('Falha ao buscar imagem');
-            const blob = await response.blob();
-            const filename = currentSrc.split('/').pop()?.split('?')[0] || `imagem-${Date.now()}.jpg`;
-            await FileUtils.downloadFile(blob, filename);
+            // Guardada em WebP no R2; o download sai em JPG (mais compatível)
+            const { blob, fileName } = await fetchImageAsJpeg(currentSrc);
+            await FileUtils.downloadFile(blob, fileName);
         } catch (error) {
             console.error('Erro ao baixar imagem:', error);
             // Fallback: abrir em nova guia em caso de erro CORS/Network
