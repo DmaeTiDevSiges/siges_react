@@ -60,3 +60,6 @@ public/mediapipe/wasm/
 # Worktrees do Claude Code (cada um é um checkout próprio)
 .claude/worktrees/
 scripts/r2-orphans/out/
+
+# Build web copiado pelo "cap sync" (leva chaves VITE_* embutidas; no Android já é ignorado)
+ios/App/App/public/
