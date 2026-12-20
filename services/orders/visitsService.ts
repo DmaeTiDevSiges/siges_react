@@ -69,6 +69,38 @@ const deleteImageWithVariants = async (path: string): Promise<void> => {
     await r2Service.deleteFiles([path, addVariantToPath(path, 'thumb'), addVariantToPath(path, 'medium')]);
 };
 
+/**
+ * Fotos do relatório que viraram capa de algum ativo ("usar como capa" não
+ * copia o arquivo: assets.img_file_path/img_file_name apontam para ele).
+ * Essas não podem ser apagadas do R2. Se a consulta falhar, considera todas
+ * em uso (melhor sobrar arquivo do que apagar a capa).
+ */
+const reportPhotosUsedAsCover = async (folderPath: string, names: string[]): Promise<Set<string>> => {
+    if (names.length === 0) return new Set();
+    const { data, error } = await supabase
+        .from('assets')
+        .select('img_file_name')
+        .eq('img_file_path', folderPath)
+        .in('img_file_name', names);
+    if (error) {
+        console.warn('Não foi possível conferir as capas dos ativos; fotos mantidas no R2:', error);
+        return new Set(names);
+    }
+    return new Set((data || []).map((a: any) => String(a.img_file_name)));
+};
+
+/** Move para a lixeira do R2 (trash/) as fotos (com variantes) que não são capa de nenhum ativo. */
+const trashReportPhotosNotUsedAsCover = async (folderPath: string, names: string[]): Promise<void> => {
+    const used = await reportPhotosUsedAsCover(folderPath, names);
+    const toDelete = names.filter(n => !used.has(n));
+    if (toDelete.length === 0) return;
+    const { addVariantToPath } = await import('../media/imageUtils');
+    await r2Service.trashFiles(toDelete.flatMap(name => {
+        const base = `${folderPath}/${name}`;
+        return [base, addVariantToPath(base, 'thumb'), addVariantToPath(base, 'medium')];
+    }));
+};
+
 export const visitsService = {
 
     // -------------------------------------------------------------------------
@@ -2437,11 +2469,12 @@ export const visitsService = {
             throw dbError;
         }
 
-        // 4. Apaga do R2 (original + thumb/medium) só depois do banco: se o R2
+        // 4. Move para a lixeira do R2 (original + thumb/medium) só depois do banco: se o R2
         //    falhar, a foto já saiu do relatório e o arquivo fica só órfão.
-        //    Só apaga se o arquivo estava mesmo na lista deste relatório.
+        //    Só apaga se o arquivo estava mesmo na lista deste relatório e não
+        //    é a capa de algum ativo.
         if (folderPath && currentList.includes(fileName)) {
-            await deleteImageWithVariants(`${folderPath}/${fileName}`)
+            await trashReportPhotosNotUsedAsCover(folderPath, [fileName])
                 .catch((e: unknown) => console.warn('Não foi possível excluir a foto do ativo no R2:', e));
         }
     },
@@ -2614,18 +2647,12 @@ export const visitsService = {
         // Pasta gravada no upload (companies/{empresa}/assets/{ativo}); o caminho
         // montado antes ficava sem "/assets" e não apagava nada.
         const fallbackFolder = `companies/${ova.o_company_id}/assets/${ova.asset_id}`;
-        const { addVariantToPath } = await import('../media/imageUtils');
-        const expandWithVariants = (names: string[], folderPath: string) =>
-            names.flatMap((name) => {
-                const base = `${folderPath}/${name}`;
-                return [base, addVariantToPath(base, 'thumb'), addVariantToPath(base, 'medium')];
-            });
 
         // 2. Storage Cleanup R2: before_img_files_names
         const beforePhotos = ova.before_img_files_names || [];
         if (beforePhotos.length > 0) {
             try {
-                await r2Service.deleteFiles(expandWithVariants(beforePhotos, ova.before_img_file_path || fallbackFolder));
+                await trashReportPhotosNotUsedAsCover(ova.before_img_file_path || fallbackFolder, beforePhotos);
             } catch (e) {
                 console.warn('Could not delete before photos from R2:', e);
             }
@@ -2635,7 +2662,7 @@ export const visitsService = {
         const afterPhotos = ova.after_img_files_names || [];
         if (afterPhotos.length > 0) {
             try {
-                await r2Service.deleteFiles(expandWithVariants(afterPhotos, ova.after_img_file_path || fallbackFolder));
+                await trashReportPhotosNotUsedAsCover(ova.after_img_file_path || fallbackFolder, afterPhotos);
             } catch (e) {
                 console.warn('Could not delete after photos from R2:', e);
             }
@@ -5542,9 +5569,12 @@ export const visitsService = {
     async deleteVisitFiles(ovId: number, assetIds: Array<number | string>): Promise<number> {
         try {
             const paths = await visitsService.collectVisitFilePaths(ovId, assetIds);
-            const outcomes = await Promise.allSettled(paths.map(path => r2Service.deleteFile(path)));
-            const failed = outcomes.filter(o => o.status === 'rejected').length;
-            if (failed > 0) console.warn(`[visitsService] Visita excluída, mas ${failed} arquivo(s) não foram apagados do R2.`);
+            // Vai para a lixeira do R2 (trash/), em lotes de 30 (limite do worker).
+            const batches: string[][] = [];
+            for (let i = 0; i < paths.length; i += 30) batches.push(paths.slice(i, i + 30));
+            const outcomes = await Promise.allSettled(batches.map(batch => r2Service.trashFiles(batch)));
+            const failed = outcomes.reduce((acc, o, i) => acc + (o.status === 'rejected' ? batches[i].length : 0), 0);
+            if (failed > 0) console.warn(`[visitsService] Visita excluída, mas ${failed} arquivo(s) não foram para a lixeira do R2.`);
             return failed;
         } catch (e) {
             // Não deu nem para listar os arquivos: o total é desconhecido (conta como 1 falha).
@@ -5649,10 +5679,13 @@ export const visitsService = {
             walk(value);
             return out;
         };
+        // Fotos que são capa de ativo ("usar como capa" aponta para o arquivo do relatório).
+        const covers = new Set<string>();
         const addPhotos = (folder: unknown, names: unknown) => {
             const dir = typeof folder === 'string' ? folder.replace(/\/+$/, '') : '';
             if (!dir) return;
             for (const name of toNames(names)) {
+                if (covers.has(`${dir}/${name}`)) continue;
                 const full = `${dir}/${name}`.replace(/\/+/g, '/');
                 paths.add(full);
                 paths.add(addVariantToPath(full, 'thumb'));
@@ -5686,6 +5719,21 @@ export const visitsService = {
             const folder = visit[`ov_signature_${kind}_path`];
             const name = visit[`ov_signature_${kind}_name`];
             if (folder && name) paths.add(`${String(folder).replace(/\/+$/, '')}/${name}`.replace(/\/+/g, '/'));
+        }
+        const reportFolders = Array.from(new Set((assetsRes.data || [])
+            .flatMap((a: any) => [a.before_img_file_path, a.after_img_file_path])
+            .filter((f: unknown): f is string => typeof f === 'string' && f.trim() !== '')
+            .map(f => f.replace(/\/+$/, ''))));
+        if (reportFolders.length > 0) {
+            // Erro aqui interrompe a limpeza inteira: melhor sobrar arquivo do que apagar a capa.
+            const { data: coverRows, error: coverErr } = await supabase
+                .from('assets')
+                .select('img_file_path, img_file_name')
+                .in('img_file_path', reportFolders);
+            if (coverErr) throw coverErr;
+            for (const c of (coverRows as any[]) || []) {
+                if (c.img_file_path && c.img_file_name) covers.add(`${String(c.img_file_path).replace(/\/+$/, '')}/${c.img_file_name}`);
+            }
         }
         for (const a of assetsRes.data || []) {
             addPhotos(a.before_img_file_path, a.before_img_files_names);
