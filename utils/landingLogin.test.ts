@@ -1,4 +1,4 @@
-import { AFTER_LOGIN_KEY, goToLandingLogin, NATIVE_LANDING_URL } from './landingLogin';
+import { AFTER_LOGIN_KEY, goToLandingLogin, NATIVE_LANDING_URL, nativeRecoveryUrl } from './landingLogin';
 
 const run = (pathname: string, search = '', native = false) => {
     const w = {
@@ -37,5 +37,20 @@ describe('goToLandingLogin', () => {
         expect(w.history.replaceState).toHaveBeenCalledWith(null, '', '/#entrar');
         expect(w.location.reload).toHaveBeenCalled();
         expect(w.location.replace).not.toHaveBeenCalled();
+    });
+});
+
+describe('nativeRecoveryUrl (link do e-mail aberto no app Android/iOS)', () => {
+    const link = 'https://siges-app.com.br/reset-password?token_hash=abc&type=recovery';
+
+    it('abre o modal "Nova senha" na landing do pacote', () => {
+        expect(nativeRecoveryUrl(link, null)).toBe('/about.html?token_hash=abc&type=recovery');
+        expect(nativeRecoveryUrl('siges://reset-password?token_hash=abc&type=recovery', 'outro')).toBe('/about.html?token_hash=abc&type=recovery');
+    });
+
+    it('ignora link já usado e não trata outros links', () => {
+        expect(nativeRecoveryUrl(link, 'abc')).toBe('');
+        expect(nativeRecoveryUrl('siges://reset-password?code=abc&type=recovery', null)).toBeNull();
+        expect(nativeRecoveryUrl('siges://app/orders', null)).toBeNull();
     });
 });

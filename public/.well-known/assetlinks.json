@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.sigesapp",
+      "sha256_cert_fingerprints": [
+        "48:F4:36:FE:83:FF:D0:BB:C6:26:C8:CE:1B:CC:E0:6B:BB:CE:4F:99:03:30:1D:C0:DA:90:47:40:69:F4:4D:C7"
+      ]
+    }
+  }
+]

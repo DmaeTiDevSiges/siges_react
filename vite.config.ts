@@ -46,6 +46,7 @@ export default defineConfig(({ mode, command }) => {
   const landingAtRoot: PluginOption = (() => {
     const rewrite = (req: { url?: string }, _res: unknown, next: () => void) => {
       if (req.url === '/' || req.url?.startsWith('/?')) req.url = '/about.html' + req.url.slice(1);
+      else if (req.url?.split('?')[0] === '/reset-password') req.url = req.url.replace('/reset-password', '/about.html');
       next();
     };
     return {
