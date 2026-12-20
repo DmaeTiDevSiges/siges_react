@@ -212,54 +212,66 @@ export const AssetsAlerts: React.FC<AssetsAlertsProps> = ({ onSelectAsset, onSel
                                 { value: 'abertos', label: 'Abertos' },
                                 { value: 'resolvidos', label: 'Resolvidos' }
                             ])}
+                            options={() => [
+                                { value: 'abertos', label: 'Abertos' },
+                                { value: 'resolvidos', label: 'Resolvidos' }
+                            ]}
                             onClear={() => setAlertFilter('abertos')}
                         />
                         <FilterSelect
                             label="CLIENTE"
                             value={advancedFilters.clientName || []}
                             onClick={() => openSelectionModal('clientName', 'CLIENTE', uniqueOptions.clients)}
+                            options={uniqueOptions.clients}
                             onClear={() => setAdvancedFilters(prev => ({ ...prev, clientName: [] }))}
                         />
                         <FilterSelect
                             label="SISTEMA"
                             value={advancedFilters.systemParentName || []}
                             onClick={() => openSelectionModal('systemParentName', 'SISTEMA', uniqueOptions.systems)}
+                            options={uniqueOptions.systems}
                             onClear={() => setAdvancedFilters(prev => ({ ...prev, systemParentName: [] }))}
                         />
                         <FilterSelect
                             label="UNIDADE"
                             value={advancedFilters.unitDescription || []}
                             onClick={() => openSelectionModal('unitDescription', 'UNIDADE', uniqueOptions.units)}
+                            options={uniqueOptions.units}
                             onClear={() => setAdvancedFilters(prev => ({ ...prev, unitDescription: [] }))}
                         />
                         <FilterSelect
                             label="SETOR"
                             value={advancedFilters.tagName || []}
                             onClick={() => openSelectionModal('tagName', 'SETOR', uniqueOptions.sectors)}
+                            options={uniqueOptions.sectors}
                             onClear={() => setAdvancedFilters(prev => ({ ...prev, tagName: [] }))}
                         />
                         <FilterSelect
                             label="POSIÇÃO"
                             value={advancedFilters.tagSubName || []}
                             onClick={() => openSelectionModal('tagSubName', 'POSIÇÃO', uniqueOptions.positions)}
+                            options={uniqueOptions.positions}
                             onClear={() => setAdvancedFilters(prev => ({ ...prev, tagSubName: [] }))}
                         />
                         <FilterSelect
                             label="TIPO OS"
                             value={advancedFilters.orderTypeName || []}
                             onClick={() => openSelectionModal('orderTypeName', 'TIPO OS', uniqueOptions.orderTypes)}
+                            options={uniqueOptions.orderTypes}
                             onClear={() => setAdvancedFilters(prev => ({ ...prev, orderTypeName: [] }))}
                         />
                         <FilterSelect
                             label="PRIORIDADE"
                             value={advancedFilters.priorityName || []}
                             onClick={() => openSelectionModal('priorityName', 'PRIORIDADE', uniqueOptions.priorities)}
+                            options={uniqueOptions.priorities}
                             onClear={() => setAdvancedFilters(prev => ({ ...prev, priorityName: [] }))}
                         />
                         <FilterSelect
                             label="TIPO ATIVO"
                             value={advancedFilters.assetTypeName || []}
                             onClick={() => openSelectionModal('assetTypeName', 'TIPO ATIVO', uniqueOptions.assetTypes)}
+                            options={uniqueOptions.assetTypes}
                             onClear={() => setAdvancedFilters(prev => ({ ...prev, assetTypeName: [] }))}
                         />
                     </div>

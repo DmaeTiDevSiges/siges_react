@@ -579,6 +579,7 @@ export const DashboardAdminContractsEvaluationsRequirements: React.FC<DashboardA
                     <FilterSelect
                         label="CLIENTE"
                         value={selectedClientIds}
+                        options={() => clients.map(c => ({ value: c.id, label: c.name || 'S/N' }))}
                         onClick={() => {
                             const options = clients.map(c => ({ value: c.id, label: c.name || 'S/N' }));
                             setClientFilterModal({ isOpen: true, options, currentValue: selectedClientIds });

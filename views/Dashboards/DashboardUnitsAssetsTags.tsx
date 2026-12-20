@@ -599,6 +599,7 @@ highlightedIds={recentlyChangedIds}
                             <FilterSelect
                                 label="TIPO UNIDADE"
                                 value={unitTypeFilterValue}
+                                options={unitTypeOptions}
                                 onClick={() => setFilterModal('unitType')}
                                 onClear={() => setSelectedUnitTypeIds([])}
                                 hidden={unitTypeOptions.length === 0}

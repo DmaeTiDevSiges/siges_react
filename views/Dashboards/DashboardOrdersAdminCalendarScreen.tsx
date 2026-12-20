@@ -1147,12 +1147,14 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                             label="SISTEMA"
                             value={advancedFilters.systemParentId || []}
                             onClick={() => openSelectionModal('systemParentId', 'SISTEMA', filterOptions.systems.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => filterOptions.systems.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => handleSystemChange([])}
                         />
                         <FilterSelect
                             label="SUB-SISTEMA"
                             value={advancedFilters.systemId || []}
                             onClick={() => openSelectionModal('systemId', 'SUB-SISTEMA', filterOptions.subSystems.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => filterOptions.subSystems.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => setAdvancedFilters((prev: OrderFilters) => ({ ...prev, systemId: [] }))}
                             hidden={!advancedFilters.systemParentId || (Array.isArray(advancedFilters.systemParentId) && advancedFilters.systemParentId.length === 0)}
                         />
@@ -1160,12 +1162,14 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                             label="TIPO UNIDADE"
                             value={advancedFilters.unitTypeParentId || []}
                             onClick={() => openSelectionModal('unitTypeParentId', 'TIPO UNIDADE', filterOptions.unitTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => filterOptions.unitTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => handleParentUnitTypeChange([])}
                         />
                         <FilterSelect
                             label="SUB-TIPO UNIDADE"
                             value={advancedFilters.unitTypeId || []}
                             onClick={() => openSelectionModal('unitTypeId', 'SUB-TIPO UNIDADE', unitSubTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => unitSubTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => setAdvancedFilters((prev: OrderFilters) => ({ ...prev, unitTypeId: [] }))}
                             hidden={!advancedFilters.unitTypeParentId || (Array.isArray(advancedFilters.unitTypeParentId) && advancedFilters.unitTypeParentId.length === 0)}
                         />
@@ -1173,18 +1177,21 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                             label="UNIDADES"
                             value={advancedFilters.unitId || []}
                             onClick={() => openSelectionModal('unitId', 'UNIDADES', filterOptions.units.map((opt: any) => ({ value: String(opt.id), label: opt.description_full || opt.description })))}
+                            options={() => filterOptions.units.map((opt: any) => ({ value: String(opt.id), label: opt.description_full || opt.description }))}
                             onClear={() => setAdvancedFilters((prev: OrderFilters) => ({ ...prev, unitId: [] }))}
                         />
                         <FilterSelect
                             label="SETORES"
                             value={advancedFilters.assetTagId || []}
                             onClick={() => openSelectionModal('assetTagId', 'SETORES', filterOptions.sectors.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => filterOptions.sectors.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => setAdvancedFilters((prev: OrderFilters) => ({ ...prev, assetTagId: [], assetTagSubId: [] }))}
                         />
                         <FilterSelect
                             label="POSIÇÕES"
                             value={advancedFilters.assetTagSubId || []}
                             onClick={() => openSelectionModal('assetTagSubId', 'POSIÇÕES', assetTagSubOptions.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => assetTagSubOptions.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => setAdvancedFilters((prev: OrderFilters) => ({ ...prev, assetTagSubId: [] }))}
                             hidden={filterOptions.positions.length === 0}
                         />
@@ -1192,18 +1199,21 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                             label="FINALIDADE"
                             value={advancedFilters.orderObjectId || []}
                             onClick={() => openSelectionModal('orderObjectId', 'FINALIDADE', filterOptions.orderObjects.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => filterOptions.orderObjects.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => setAdvancedFilters((prev: OrderFilters) => ({ ...prev, orderObjectId: [] }))}
                         />
                         <FilterSelect
                             label="TIPO OS"
                             value={advancedFilters.orderTypeId || []}
                             onClick={() => openSelectionModal('orderTypeId', 'TIPO OS', filterOptions.orderTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => filterOptions.orderTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => handleOrderTypeChange([])}
                         />
                         <FilterSelect
                             label="SUB-TIPO OS"
                             value={advancedFilters.orderTypeSubId || []}
                             onClick={() => openSelectionModal('orderTypeSubId', 'SUB-TIPO OS', orderSubTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => orderSubTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => setAdvancedFilters((prev: OrderFilters) => ({ ...prev, orderTypeSubId: [] }))}
                             hidden={!advancedFilters.orderTypeId || (Array.isArray(advancedFilters.orderTypeId) && advancedFilters.orderTypeId.length === 0)}
                         />
@@ -1211,6 +1221,7 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                             label="CONTRATO"
                             value={advancedFilters.contractId || []}
                             onClick={() => openSelectionModal('contractId', 'CONTRATO', contractFilterOptions(filterOptions.contracts))}
+                            options={() => contractFilterOptions(filterOptions.contracts)}
                             onClear={() => setAdvancedFilters((prev: OrderFilters) => ({ ...prev, contractId: [] }))}
                             required
                         />
@@ -1218,6 +1229,7 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                             label="PLANO"
                             value={advancedFilters.orderPlanId || []}
                             onClick={() => openSelectionModal('orderPlanId', 'PLANO', filterOptions.plans.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                            options={() => filterOptions.plans.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                             onClear={() => setAdvancedFilters((prev: OrderFilters) => ({ ...prev, orderPlanId: [] }))}
                         />
                         <TreeFilterSelect

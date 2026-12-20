@@ -183,6 +183,7 @@ export const TechnicalManualsList: React.FC<TechnicalManualsListProps> = ({ onSe
                         label="TIPO"
                         value={assetTypeFilter}
                         onClick={() => openSelectionModal('TIPO', assetTypeOptions)}
+                        options={assetTypeOptions}
                         onClear={() => setAssetTypeFilter([])}
                     />
                 </div>

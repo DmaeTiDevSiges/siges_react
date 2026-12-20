@@ -678,6 +678,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                         label="SISTEMA"
                         value={systemFilterDisplayValue}
                         onClick={() => openSelectionModal('systemParentId', 'SISTEMA', filterOptions.systems.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                        options={() => filterOptions.systems.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                         onClear={() => handleSystemParentChange([])}
                         required
                     />
@@ -685,6 +686,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                         label="SUB-SISTEMA"
                         value={subSystemFilterDisplayValue}
                         onClick={() => openSelectionModal('systemId', 'SUB-SISTEMA', filterOptions.subSystems.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                        options={() => filterOptions.subSystems.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                         onClear={() => setSelectedFilters(prev => ({ ...prev, systemId: [] }))}
                         disabled={!selectedFilters.systemParentId || (Array.isArray(selectedFilters.systemParentId) && selectedFilters.systemParentId.length === 0)}
                     />
@@ -692,12 +694,14 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                         label="TIPO UNIDADE"
                         value={unitTypeFilterDisplayValue}
                         onClick={() => openSelectionModal('unitTypeParentId', 'TIPO UNIDADE', filterOptions.unitTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                        options={() => filterOptions.unitTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                         onClear={() => handleUnitTypeParentChange([])}
                     />
                     <FilterSelect
                         label="SUB-TIPO UNIDADE"
                         value={unitSubTypeFilterDisplayValue}
                         onClick={() => openSelectionModal('unitTypeId', 'SUB-TIPO UNIDADE', filterOptions.unitSubTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                        options={() => filterOptions.unitSubTypes.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                         onClear={() => setSelectedFilters(prev => ({ ...prev, unitTypeId: [] }))}
                         disabled={!selectedFilters.unitTypeParentId || (Array.isArray(selectedFilters.unitTypeParentId) && selectedFilters.unitTypeParentId.length === 0)}
                     />
@@ -705,6 +709,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                         label="SITUAÇÃO"
                         value={statusFilterDisplayValue}
                         onClick={() => openSelectionModal('statusId', 'SITUAÇÃO', filterOptions.statuses.map((opt: any) => ({ value: String(opt.id), label: opt.description })))}
+                        options={() => filterOptions.statuses.map((opt: any) => ({ value: String(opt.id), label: opt.description }))}
                         onClear={() => setSelectedFilters(prev => ({ ...prev, statusId: [] }))}
                         required
                     />
