@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { SigesLogo } from '../../components/ui/SigesLogo';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Loading } from '../../components/ui/Loading';
@@ -157,7 +158,7 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ onSucc
                 <div className="w-full max-w-[400px] space-y-8 text-center">
                     <div className="flex flex-col items-center space-y-4">
                         <div className="w-48 h-24 flex items-center justify-center">
-                            <img src="/siges_logo.png" alt="Siges Logo" className="max-w-full max-h-full object-contain" />
+                            <SigesLogo className="w-24 h-24" alt="Siges Logo" />
                         </div>
                         <Loading size="md" />
                         <p className="text-slate-500 dark:text-slate-400 text-sm">
@@ -200,7 +201,7 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ onSucc
             <div className="w-full max-w-[400px] space-y-8">
                 <div className="flex flex-col items-center space-y-6">
                     <div className="w-48 h-24 flex items-center justify-center">
-                        <img src="/siges_logo.png" alt="Siges Logo" className="max-w-full max-h-full object-contain" />
+                        <SigesLogo className="w-24 h-24" alt="Siges Logo" />
                     </div>
 
                     <div className="text-center space-y-2">

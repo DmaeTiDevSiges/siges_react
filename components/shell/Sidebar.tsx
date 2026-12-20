@@ -1,4 +1,5 @@
 import React from 'react';
+import { SigesLogo } from '../ui/SigesLogo';
 import { usePermissions } from '../../contexts/PermissionsContext';
 
 interface SidebarProps {
@@ -44,11 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             chevron_left
                         </span>
                     )}
-                    <img
-                        src="/siges_logo.png"
-                        alt="Siges"
-                        className="w-14 h-14 object-contain"
-                    />
+                    <SigesLogo className="w-14 h-14" />
                     {isCollapsed && (
                         <span className="material-symbols-outlined text-slate-400 rotate-180">
                             chevron_left

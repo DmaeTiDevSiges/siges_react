@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+  <!-- Chapéu do Ano Novo: mesma área do siges_logo.png (500x500). Confete só quando o logo é grande -->
+  <style>@media (max-width: 80px) { .confetti { display: none } }</style>
+  <g transform="translate(152 150) rotate(-38)">
+    <clipPath id="cone"><path d="M0-138L62 8Q0 30-62 8z"/></clipPath>
+    <path d="M0-138L62 8Q0 30-62 8z" fill="#2b3a9b"/>
+    <g clip-path="url(#cone)" stroke="#ffd27a" stroke-width="17">
+      <path d="M-70-18L50-74M-50-76L40-118M-40 34L80-22"/>
+    </g>
+    <path d="M-66 8Q0 32 66 8" fill="none" stroke="#e0a93b" stroke-width="18" stroke-linecap="round"/>
+    <path d="M0-172l8 20 21-5-13 17 13 17-21-5-8 20-8-20-21 5 13-17-13-17 21 5z" fill="#ffd27a" stroke="#c98f22" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <g class="confetti">
+    <g fill="#e0a93b"><rect x="186" y="34" width="16" height="9" rx="2" transform="rotate(30 194 38)"/><circle cx="34" cy="190" r="7"/><rect x="318" y="62" width="16" height="9" rx="2" transform="rotate(-35 326 66)"/></g>
+    <g fill="#5a6ee0"><circle cx="286" cy="48" r="7"/><rect x="60" y="150" width="16" height="9" rx="2" transform="rotate(55 68 154)"/><circle cx="392" cy="112" r="6"/></g>
+    <g fill="#e5484d"><circle cx="152" cy="22" r="6"/><rect x="24" y="112" width="15" height="9" rx="2" transform="rotate(-20 31 116)"/><rect x="360" y="66" width="15" height="9" rx="2" transform="rotate(20 367 70)"/></g>
+  </g>
+</svg>

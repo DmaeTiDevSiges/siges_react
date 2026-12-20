@@ -99,19 +99,19 @@
       "target": [
         "nsis"
       ],
-      "icon": "public/siges_logo.png"
+      "icon": "resources/desktop-icon.png"
     },
     "mac": {
       "target": [
         "dmg"
       ],
-      "icon": "public/siges_logo.png"
+      "icon": "resources/desktop-icon.png"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
-      "icon": "public/siges_logo.png"
+      "icon": "resources/desktop-icon.png"
     },
     "nsis": {
       "oneClick": false,

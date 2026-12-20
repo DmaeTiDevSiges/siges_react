@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { SigesLogo } from '../ui/SigesLogo';
 import { IconButton } from '../ui/IconButton';
 import { User } from '../../types';
 import { useState } from 'react';
@@ -139,11 +140,7 @@ export const Header: React.FC<HeaderProps> = ({
                                 onClick={onNotificationsClick}
                                 className="relative flex items-center justify-center w-[44px] h-[44px] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
                             >
-                                <img
-                                    src="/siges_logo.png"
-                                    alt="Siges"
-                                    className="w-full h-full object-contain opacity-90 hover:opacity-100 transition-opacity"
-                                />
+                                <SigesLogo className="w-full h-full opacity-90 hover:opacity-100 transition-opacity" />
                                 <span
                                     key={arrival ? `badge-${arrival.key}` : 'badge'}
                                     className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full border-2 border-white dark:border-background-dark px-1 ${arrival ? 'animate-notif-badge' : ''}`}

@@ -13,7 +13,7 @@
 
 const CACHE_NAME = 'siges-safe-v1';
 const LEGACY_CACHES = ['siges-v1'];
-const PRECACHE_URLS = ['/manifest.json', '/siges_logo.png', '/'];
+const PRECACHE_URLS = ['/manifest.json', '/siges_logo.png', '/season/logo-christmas.svg', '/season/logo-new-year.svg', '/'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
