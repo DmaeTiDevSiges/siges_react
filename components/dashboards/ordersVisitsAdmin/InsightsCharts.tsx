@@ -39,24 +39,49 @@ export const InsightsDoughnut: React.FC<{ data: { label: string, value: number, 
     );
 };
 
-export const InsightsBar: React.FC<{ data: { label: string, value: number }[] }> = ({ data }) => {
+interface InsightsBarProps {
+    data: { label: string, value: number }[];
+    /** Itens clicáveis (os demais são só leitura). */
+    isClickable?: (label: string) => boolean;
+    isActive?: (label: string) => boolean;
+    onToggle?: (label: string) => void;
+}
+
+export const InsightsBar: React.FC<InsightsBarProps> = ({ data, isClickable, isActive, onToggle }) => {
     const maxValue = Math.max(...data.map(d => d.value), 1);
     return (
-        <div className="flex flex-col gap-3 w-full">
-            {data.slice(0, 5).map((item, i) => (
-                <div key={i} className="flex flex-col gap-1.5 group/bar">
-                    <div className="flex justify-between items-end gap-3">
-                        <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase truncate min-w-0" title={item.label}>{item.label}</span>
-                        <span className="text-[10px] font-black text-slate-400 font-mono italic shrink-0">{formatCurrency(item.value)}</span>
-                    </div>
-                    <div className="h-2 bg-slate-100 dark:bg-slate-800/50 rounded-full overflow-hidden">
-                        <div
-                            className="h-full bg-primary rounded-full transition-all duration-1000"
-                            style={{ width: `${(item.value / maxValue) * 100}%` }}
-                        />
-                    </div>
-                </div>
-            ))}
+        <div className="flex flex-col gap-1 w-full">
+            {data.slice(0, 5).map((item, i) => {
+                const content = (
+                    <>
+                        <span className="flex justify-between items-end gap-3">
+                            <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase truncate min-w-0" title={item.label}>{item.label}</span>
+                            <span className="text-[10px] font-black text-slate-400 font-mono italic shrink-0">{formatCurrency(item.value)}</span>
+                        </span>
+                        <span className="block h-2 bg-slate-100 dark:bg-slate-800/50 rounded-full overflow-hidden">
+                            <span
+                                className="block h-full bg-primary rounded-full transition-all duration-1000"
+                                style={{ width: `${(item.value / maxValue) * 100}%` }}
+                            />
+                        </span>
+                    </>
+                );
+                if (!onToggle || !isClickable?.(item.label)) {
+                    return <div key={i} className="flex flex-col gap-1.5 px-2 py-1">{content}</div>;
+                }
+                const active = !!isActive?.(item.label);
+                return (
+                    <button
+                        key={i}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => onToggle(item.label)}
+                        className={`flex flex-col gap-1.5 w-full text-left rounded-lg px-2 py-1 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700/50 ${active ? 'bg-primary/10 ring-1 ring-primary' : ''}`}
+                    >
+                        {content}
+                    </button>
+                );
+            })}
         </div>
     );
 };

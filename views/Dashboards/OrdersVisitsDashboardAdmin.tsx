@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { computeStageAging, STAGE_AGING_COLUMNS, StageAgingBucket, StageAgingRow } from '../../utils/visitsStageAging';
+import { buildInsightFilterIds, computeStageAging, InsightFilterField, STAGE_AGING_COLUMNS, StageAgingBucket, StageAgingRow, toggleFilterIds } from '../../utils/visitsStageAging';
 import { labelIdleLines } from '../../utils/vehicleCompetence';
 import { aggregateAppropriation } from '../../utils/aggregateAppropriation';
 import { formatDateInBrazil } from '../../utils/formatters';
@@ -657,9 +657,26 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 rows.push(...(data as StageAgingRow[]));
                 if (data.length < EXPORT_PAGE_SIZE) break;
             }
-            return computeStageAging(rows);
+            return { buckets: computeStageAging(rows), filterIds: buildInsightFilterIds(rows) };
         },
     });
+    const agingBuckets = stageAging.data?.buckets;
+
+    // Clique num item dos cards (plano/unidade/causa): preenche o filtro de cima e já aplica.
+    const insightFilterProps = (field: InsightFilterField) => {
+        const idsOf = (label: string) => stageAging.data?.filterIds[field].get(label) ?? [];
+        const applied = (appliedFilters[field] ?? []) as string | string[];
+        const appliedIds = (Array.isArray(applied) ? applied : [applied]).map(String);
+        return {
+            isClickable: (label: string) => idsOf(label).length > 0,
+            isActive: (label: string) => idsOf(label).every(id => appliedIds.includes(id)),
+            onToggle: (label: string) => {
+                const next = toggleFilterIds(applied, idsOf(label));
+                setAppliedFilters(prev => ({ ...prev, [field]: next }));
+                setAdvancedFilters(prev => ({ ...prev, [field]: next }));
+            },
+        };
+    };
     // Nomes dos cards marcados, na ordem em que aparecem na tela.
     const selectedProcessingLabel = agingParams.processingSelection.isAll
         ? 'Todos'
@@ -678,9 +695,9 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
     // Faixa clicada no card: a lista passa a mostrar só as visitas dela.
     const [agingFilter, setAgingFilter] = useState<StageAgingBucket['id'] | null>(null);
-    const agingBucket = agingFilter ? stageAging.data?.find(b => b.id === agingFilter) : undefined;
+    const agingBucket = agingFilter ? agingBuckets?.find(b => b.id === agingFilter) : undefined;
     // Faixa esvaziou (troca de etapa/filtro): ela some do card, então o filtro sai junto.
-    const agingBucketEmpty = !!agingFilter && !!stageAging.data && !agingBucket?.count;
+    const agingBucketEmpty = !!agingFilter && !!agingBuckets && !agingBucket?.count;
     useEffect(() => {
         if (agingBucketEmpty) setAgingFilter(null);
     }, [agingBucketEmpty]);
@@ -1345,7 +1362,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 {cardItems.composition.length > 5 ? 'Top 5 planos com maiores gastos' : 'Gastos por plano de manutenção'}
                             </p>
                             {cardItems.composition.length > 0 ? (
-                                <InsightsBar data={cardItems.composition} />
+                                <InsightsBar data={cardItems.composition} {...insightFilterProps('orderPlanId')} />
                             ) : (
                                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
                             )}
@@ -1357,11 +1374,11 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Tempo Parado por Processamento</h3>
                             </div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1 truncate" title={selectedProcessingLabel}>{selectedProcessingLabel}</p>
-                            {stageAging.data?.some(b => b.count > 0) ? (
-                                <InsightsStageAging data={stageAging.data} activeId={agingFilter} onToggle={toggleAgingFilter} />
+                            {agingBuckets?.some(b => b.count > 0) ? (
+                                <InsightsStageAging data={agingBuckets} activeId={agingFilter} onToggle={toggleAgingFilter} />
                             ) : (
                                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">
-                                    {stageAging.isError ? 'Não foi possível carregar' : stageAging.data ? 'Nenhuma visita parada' : 'Carregando...'}
+                                    {stageAging.isError ? 'Não foi possível carregar' : agingBuckets ? 'Nenhuma visita parada' : 'Carregando...'}
                                 </p>
                             )}
                         </div>
@@ -1373,7 +1390,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             </div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">Top 3 unidades com maiores gastos</p>
                             {cardItems.units.length > 0 ? (
-                                <InsightsBar data={cardItems.units} />
+                                <InsightsBar data={cardItems.units} {...insightFilterProps('unitId')} />
                             ) : (
                                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
                             )}
@@ -1396,7 +1413,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 {cardItems.causes.length > 5 ? 'Top 5 causas das OS’s' : 'Gastos por causa das OS’s'}
                             </p>
                             {cardItems.causes.length > 0 ? (
-                                <InsightsBar data={cardItems.causes} />
+                                <InsightsBar data={cardItems.causes} {...insightFilterProps('causeReasonId')} />
                             ) : (
                                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
                             )}

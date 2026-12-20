@@ -1,4 +1,4 @@
-import { computeStageAging, getStageEnteredAt } from './visitsStageAging';
+import { buildInsightFilterIds, computeStageAging, getStageEnteredAt, toggleFilterIds } from './visitsStageAging';
 
 const now = new Date('2026-12-20T12:00:00-03:00');
 const counts = (rows: any[]) => Object.fromEntries(computeStageAging(rows, now).map(b => [b.id, b.count]));
@@ -10,6 +10,23 @@ describe('visitsStageAging', () => {
         expect([1, 2, 3, 4].map(p => at(p))).toEqual(['e', 'r', 'v', 'd']);
         expect([null, 'pending', 'waiting', 'rejected', 'approved'].map(c => at(5, c))).toEqual(['a', 'a', 'cw', 'cr', 'ca']);
         expect(getStageEnteredAt({ ov_processing_id: 1, ov_started_at: 's' })).toBe('s');
+    });
+
+    it('nome do card vira id do filtro; nome repetido leva todos os ids; sem id fica de fora', () => {
+        const ids = buildInsightFilterIds([
+            { o_plan_id: 1, o_plan_description: 'Preventiva', o_unit_id: 9, o_unit_description: 'EBAP 08' },
+            { o_plan_id: 2, o_plan_description: 'Preventiva', o_unit_id: 9, o_unit_description: 'EBAP 08' },
+            { o_plan_id: null, o_plan_description: null },
+        ]);
+        expect([...ids.orderPlanId]).toEqual([['Preventiva', ['1', '2']]]);
+        expect([...ids.unitId]).toEqual([['EBAP 08', ['9']]]);
+        expect(ids.causeReasonId.size).toBe(0);
+    });
+
+    it('toggleFilterIds marca e desmarca sem mexer nos demais', () => {
+        expect(toggleFilterIds(undefined, ['1', '2'])).toEqual(['1', '2']);
+        expect(toggleFilterIds(['1', '5'], ['1', '2'])).toEqual(['1', '5', '2']);
+        expect(toggleFilterIds(['1', '2', '5'], ['1', '2'])).toEqual(['5']);
     });
 
     it('limites das faixas em dias de calendário', () => {

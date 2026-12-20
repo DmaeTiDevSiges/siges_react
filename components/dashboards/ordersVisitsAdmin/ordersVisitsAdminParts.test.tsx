@@ -65,6 +65,17 @@ describe('gráficos de insights', () => {
         expect(screen.getAllByText(/R\$/).length).toBeGreaterThanOrEqual(2);
     });
 
+    it('InsightsBar: só item com filtro correspondente é clicável', () => {
+        const onToggle = jest.fn();
+        render(<InsightsBar data={[{ label: 'Preventiva', value: 10 }, { label: 'Sem Plano', value: 5 }]}
+            isClickable={l => l !== 'Sem Plano'} isActive={l => l === 'Preventiva'} onToggle={onToggle} />);
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        const button = screen.getByRole('button', { name: /Preventiva/ });
+        expect(button).toHaveAttribute('aria-pressed', 'true');
+        fireEvent.click(button);
+        expect(onToggle).toHaveBeenCalledWith('Preventiva');
+    });
+
     it('InsightsDoughnut desenha uma fatia por valor e mostra o total; sem total não desenha fatias', () => {
         const { container, rerender } = render(<InsightsDoughnut data={[{ label: 'A', value: 30, color: '#f00' }, { label: 'B', value: 70, color: '#0f0' }]} />);
         expect(container.querySelectorAll('path').length).toBe(2);
