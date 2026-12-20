@@ -10,6 +10,7 @@ export interface VisitStats {
 
 // Extend OrderVisit type locally to include filter fields if they are missing in the main type
 export interface OrderVisitExtended extends OrderVisit {
+    causeReasonDescription?: string | null;
     systemId?: string;
     systemParentId?: string;
     unitTypeId?: string;
