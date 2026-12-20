@@ -184,7 +184,32 @@
     .btn { width:100%; justify-content:center; }
     .nav .btn { width:auto; }
   }
+  /* Modal de login */
+  .login { width:min(100% - 32px, 420px); padding:0; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); color:var(--text); box-shadow:0 30px 80px -20px rgba(15,23,42,.45); }
+  .login::backdrop { background:rgba(15,23,42,.55); backdrop-filter:blur(4px); }
+  .login[open] { animation:pop .2s ease-out; }
+  @keyframes pop { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:none; } }
+  .login form { display:grid; gap:18px; padding:28px; }
+  .login-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .login-head div { display:flex; align-items:center; gap:10px; }
+  .login h2 { margin:0; font-size:1.35rem; }
+  .login .close { display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--muted); cursor:pointer; }
+  .login .close:hover { background:var(--bg); color:var(--text); }
+  .field { display:grid; gap:6px; }
+  .field label { font-weight:600; font-size:.9rem; }
+  .field select, .field input { width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--bg); color:var(--text); font:inherit; }
+  .field select:focus, .field input:focus { outline:2px solid var(--focus); outline-offset:0; border-color:transparent; }
+  .pass { position:relative; }
+  .pass input { padding-right:48px; }
+  .pass button { position:absolute; right:6px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:8px; background:transparent; color:var(--muted); cursor:pointer; }
+  .login-error { margin:0; padding:10px 14px; border-radius:var(--radius-sm); background:var(--warn-soft); color:var(--warn); font-weight:600; font-size:.9rem; }
+  .login-error:empty { display:none; }
+  .login .btn-primary { justify-content:center; width:100%; border:0; cursor:pointer; font-family:inherit; }
+  .login .btn-primary[disabled] { opacity:.7; cursor:progress; }
+  .login .forgot { justify-self:center; font-weight:600; font-size:.9rem; }
+
   @media (prefers-reduced-motion: reduce) {
+    .login[open] { animation:none; }
     html { scroll-behavior:auto; }
     .seg, .seg .tag, .sep, .chip.ok::before { animation:none; }
   }
@@ -202,7 +227,7 @@
       <a href="#como-funciona">Como funciona</a>
       <a href="#modulos">Módulos</a>
       <a href="#install">Instalar</a>
-      <a class="btn btn-primary" href="/">Entrar</a>
+      <a class="btn btn-primary" href="/" data-login>Entrar</a>
     </nav>
   </div>
 </header>
@@ -217,7 +242,7 @@
       <h1>Do pedido à visita, cada serviço tem um número e um histórico.</h1>
       <p class="lead">Solicitações, ordens de serviço, visitas técnicas, ativos e almoxarifado em um só sistema. Sua equipe trabalha no celular em campo, e a gestão acompanha tudo em tempo real.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="/">Entrar no SIGES</a>
+        <a class="btn btn-primary" href="/" data-login>Entrar no SIGES</a>
         <a class="btn btn-ghost" href="#install">Instalar o app</a>
       </div>
       <ul class="platforms" aria-label="Disponível em">
@@ -342,7 +367,7 @@
         <h2>Sua equipe já tem acesso?</h2>
         <p>Entre com o usuário e a senha que o administrador do SIGES enviou.</p>
       </div>
-      <a class="btn btn-light" href="/">Entrar no SIGES</a>
+      <a class="btn btn-light" href="/" data-login>Entrar no SIGES</a>
     </div>
   </div>
 </div>
@@ -356,12 +381,41 @@
   </div></div>
 </footer>
 
+<dialog class="login" id="login-dialog" aria-labelledby="login-title">
+  <form id="login-form" novalidate>
+    <div class="login-head">
+      <div><img src="/siges_logo.png" alt="" width="32" height="32"><h2 id="login-title">Entrar no SIGES</h2></div>
+      <button type="button" class="close" id="login-close" aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="field">
+      <label for="login-company">Empresa</label>
+      <select id="login-company" required><option value="">Carregando empresas…</option></select>
+    </div>
+    <div class="field">
+      <label for="login-user">Usuário</label>
+      <input id="login-user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nome de usuário" required>
+    </div>
+    <div class="field">
+      <label for="login-password">Senha</label>
+      <div class="pass">
+        <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        <button type="button" id="login-toggle" aria-label="Mostrar senha" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <p class="login-error" id="login-error" role="alert"></p>
+    <button type="submit" class="btn btn-primary" id="login-submit">Entrar</button>
+    <a class="forgot" href="/?auth=forgot">Esqueci minha senha</a>
+  </form>
+</dialog>
+
 <script>
-  // Avatar da empresa id 1 no cabeçalho. Lê a view pública v_companies (liberada para anon, a mesma da tela de login).
-  // A chave é a anon key pública do app; a URL da imagem segue getPublicImageUrl (services/media/imageUtils.ts) com R2.
+  // A chave é a anon key pública do app (a mesma do bundle); as views lidas aqui são liberadas para anon.
+  var SUPABASE_URL = 'https://vps.supabase.siges-app.com.br';
+  var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ewogICJyb2xlIjogImFub24iLAogICJpc3MiOiAic3VwYWJhc2UiLAogICJpYXQiOiAxNzE1MDUwODAwLAogICJleHAiOiAxODcyODE3MjAwCn0.vlOy4XAytmdKQZGBvbSbAHsDLVn5au_sRty10rBJweo';
+
+  // Avatar da empresa id 1 no cabeçalho, da view pública v_companies (a mesma da tela de login).
+  // A URL da imagem segue getPublicImageUrl (services/media/imageUtils.ts) com R2.
   (function () {
-    var SUPABASE_URL = 'https://vps.supabase.siges-app.com.br';
-    var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ewogICJyb2xlIjogImFub24iLAogICJpc3MiOiAic3VwYWJhc2UiLAogICJpYXQiOiAxNzE1MDUwODAwLAogICJleHAiOiAxODcyODE3MjAwCn0.vlOy4XAytmdKQZGBvbSbAHsDLVn5au_sRty10rBJweo';
     var R2_PUBLIC_URL = 'https://pub-65a3dae60a744c578d82c8b807243e1e.r2.dev';
     var img = document.getElementById('company-avatar');
     fetch(SUPABASE_URL + '/rest/v1/v_companies?id=eq.1&select=description,img_file_path,img_file_name', {
@@ -382,6 +436,114 @@
         img.src = thumb;
       })
       .catch(function () {});
+  })();
+
+  // Modal de login: mesmo fluxo da LoginScreen (empresa + usuário → e-mail com o sufixo da empresa) e mesmo
+  // efeito do usersService.signIn. A sessão vai para a chave padrão do supabase-js (localStorage), então o app
+  // em "/" já abre logado. Sem <dialog> ou sem JavaScript, os botões seguem o href="/".
+  (function () {
+    var dialog = document.getElementById('login-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    var STORAGE_KEY = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
+    var form = document.getElementById('login-form');
+    var company = document.getElementById('login-company');
+    var user = document.getElementById('login-user');
+    var pass = document.getElementById('login-password');
+    var toggle = document.getElementById('login-toggle');
+    var error = document.getElementById('login-error');
+    var submit = document.getElementById('login-submit');
+    var companies = null;
+
+    function hasSession() {
+      try { var s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); return !!(s && s.refresh_token); }
+      catch (e) { return false; }
+    }
+    function api(path, opts, token) {
+      opts = opts || {};
+      opts.headers = Object.assign({ apikey: ANON_KEY, Authorization: 'Bearer ' + (token || ANON_KEY), 'Content-Type': 'application/json' }, opts.headers || {});
+      return fetch(SUPABASE_URL + path, opts);
+    }
+    function loadCompanies() {
+      if (companies) return;
+      api('/rest/v1/v_companies?select=id,description,email_sufix,is_available&order=description')
+        .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+        .then(function (rows) {
+          companies = rows.filter(function (c) { return c.is_available; });
+          company.innerHTML = '<option value="">Selecione a empresa</option>';
+          companies.forEach(function (c) {
+            var o = document.createElement('option');
+            o.value = String(c.id); o.textContent = c.description;
+            company.appendChild(o);
+          });
+          var last = localStorage.getItem('last_company_id');
+          if (last && companies.some(function (c) { return String(c.id) === last; })) company.value = last;
+          else if (companies.length === 1) company.value = String(companies[0].id);
+          if (company.value && document.activeElement === company) user.focus();
+        })
+        .catch(function () {
+          companies = null;
+          company.innerHTML = '<option value="">Não foi possível carregar</option>';
+          error.textContent = 'Sem conexão com o servidor. Tente de novo em instantes.';
+        });
+    }
+    function open(e) {
+      if (hasSession()) return; // já logado: segue para o app
+      e.preventDefault();
+      error.textContent = '';
+      dialog.showModal();
+      loadCompanies();
+      (company.value ? user : company).focus();
+    }
+
+    document.querySelectorAll('[data-login]').forEach(function (a) { a.addEventListener('click', open); });
+    document.getElementById('login-close').addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    toggle.addEventListener('click', function () {
+      var show = pass.type === 'password';
+      pass.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(show));
+      toggle.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      error.textContent = '';
+      if (!company.value) { error.textContent = 'Selecione uma empresa.'; company.focus(); return; }
+      if (!user.value.trim() || !pass.value) { error.textContent = 'Informe usuário e senha.'; (user.value.trim() ? pass : user).focus(); return; }
+      var c = (companies || []).filter(function (x) { return String(x.id) === company.value; })[0] || {};
+      var suffix = c.email_sufix ? (c.email_sufix.charAt(0) === '@' ? c.email_sufix : '@' + c.email_sufix) : '';
+      var name = user.value.trim();
+      var email = name.indexOf('@') >= 0 ? name : name + suffix;
+      submit.disabled = true; submit.textContent = 'Entrando…';
+
+      api('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email, password: pass.value }) })
+        .then(function (r) {
+          if (!r.ok) { var err = new Error(r.status >= 500 ? 'server' : 'auth'); throw err; }
+          return r.json();
+        })
+        .then(function (data) {
+          var session = Object.assign({ expires_at: Math.round(Date.now() / 1000) + data.expires_in }, data);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+          localStorage.setItem('last_company_id', company.value);
+          var token = data.access_token, uid = data.user && data.user.id;
+          var q = '/rest/v1/users?email=eq.' + encodeURIComponent(email);
+          // Igual ao usersService.signIn: limpa a marca de saída com visita aberta e alinha o uuid do cadastro.
+          return Promise.all([
+            api('/rest/v1/users?uuid=eq.' + encodeURIComponent(uid), { method: 'PATCH', body: JSON.stringify({ is_logged_out_with_visit: false }) }, token),
+            api(q + '&select=uuid', {}, token)
+              .then(function (r) { return r.ok ? r.json() : []; })
+              .then(function (rows) {
+                if (rows[0] && rows[0].uuid !== uid) return api(q, { method: 'PATCH', body: JSON.stringify({ uuid: uid }) }, token);
+              })
+          ]).catch(function () {});
+        })
+        .then(function () { location.assign('/'); })
+        .catch(function (err) {
+          submit.disabled = false; submit.textContent = 'Entrar';
+          error.textContent = err && err.message === 'auth' ? 'Usuário ou senha inválidos.' : 'Não foi possível entrar agora. Verifique a conexão e tente de novo.';
+          if (err && err.message === 'auth') { pass.select(); pass.focus(); }
+        });
+    });
   })();
 </script>
 </body>

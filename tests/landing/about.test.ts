@@ -35,6 +35,37 @@ describe('landing page /about.html', () => {
         expect(html).toMatch(/<a [^>]*href="\/"[^>]*>\s*Entrar no SIGES\s*<\/a>/);
     });
 
+    it('botões "Entrar" abrem o modal de login e mantêm href="/" sem JavaScript', () => {
+        const entrar = [...html.matchAll(/<a [^>]*>\s*Entrar(?: no SIGES)?\s*<\/a>/g)].map((m) => m[0]);
+        expect(entrar.length).toBeGreaterThanOrEqual(3);
+        entrar.forEach((a) => {
+            expect(a).toContain('href="/"');
+            expect(a).toContain('data-login');
+        });
+    });
+
+    it('modal de login tem empresa, usuário, senha e esqueci a senha', () => {
+        const dialog = html.match(/<dialog [^>]*id="login-dialog"[\s\S]*?<\/dialog>/)![0];
+        expect(dialog).toMatch(/aria-labelledby="login-title"/);
+        expect(dialog).toMatch(/<select [^>]*id="login-company"[^>]*required/);
+        expect(dialog).toMatch(/<input [^>]*id="login-user"[^>]*autocomplete="username"[^>]*required/);
+        expect(dialog).toMatch(/<input [^>]*id="login-password"[^>]*type="password"[^>]*autocomplete="current-password"[^>]*required/);
+        expect(dialog).toMatch(/aria-label="Mostrar senha"/);
+        expect(dialog).toMatch(/<a [^>]*href="\/\?auth=forgot"[^>]*>Esqueci minha senha<\/a>/);
+        expect(dialog).toMatch(/role="alert"/);
+        expect(dialog).toMatch(/aria-label="Fechar"/);
+    });
+
+    it('login do modal grava a sessão na chave do supabase-js e abre o app', () => {
+        const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+        expect(script).toContain("/auth/v1/token?grant_type=password");
+        expect(script).toMatch(/'sb-' \+ new URL\(SUPABASE_URL\)\.hostname\.split\('\.'\)\[0\] \+ '-auth-token'/);
+        expect(script).toContain("localStorage.setItem('last_company_id'");
+        expect(script).toContain('is_logged_out_with_visit');
+        expect(script).toContain("email_sufix");
+        expect(script).toMatch(/location\.(assign|replace)\('\/'\)/);
+    });
+
     it.each(['Solicitações', 'Ordens de serviço', 'Visitas técnicas', 'Ativos', 'Almoxarifado', 'Equipes', 'Relatórios'])(
         'apresenta o módulo %s',
         (modulo) => {
