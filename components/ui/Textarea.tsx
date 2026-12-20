@@ -3,10 +3,29 @@ import React from 'react';
 interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
     label?: string;
     error?: string;
+    /** Altura acompanha o texto; `rows` vira a altura mínima. */
+    autoGrow?: boolean;
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-    ({ label, error, className = '', id, ...props }, ref) => {
+    ({ label, error, className = '', id, autoGrow = false, ...props }, ref) => {
+        const innerRef = React.useRef<HTMLTextAreaElement>(null);
+        React.useImperativeHandle(ref, () => innerRef.current as HTMLTextAreaElement);
+
+        React.useLayoutEffect(() => {
+            const el = innerRef.current;
+            if (!autoGrow || !el) return;
+            const fit = () => {
+                el.style.height = 'auto';
+                // scrollHeight não inclui as bordas (box-sizing: border-box).
+                el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+            };
+            fit();
+            // Mudou a largura (girar o celular, redimensionar): as linhas quebram em outro ponto.
+            window.addEventListener('resize', fit);
+            return () => window.removeEventListener('resize', fit);
+        }, [autoGrow, props.value]);
+
         const generatedId = React.useId();
         const textareaId = id || generatedId;
         // O erro é lido junto com o campo (aria-describedby) e anunciado quando aparece (role="alert").
@@ -23,7 +42,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
                     </label>
                 )}
                 <textarea
-                    ref={ref}
+                    ref={innerRef}
                     id={textareaId}
                     aria-invalid={!!error || undefined}
                     aria-describedby={errorId}

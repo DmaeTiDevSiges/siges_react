@@ -70,3 +70,23 @@ describe('ContractForm - A/D padrão', () => {
         expect(saved).not.toHaveProperty('adKmFactor');
     });
 });
+
+describe('ContractForm - descrição', () => {
+    it('edita e salva a descrição do banco, sem o sufixo da empresa', async () => {
+        mockGetFactors.mockResolvedValue({ services: 1, materials: 1, km: 1 });
+        const onSave = jest.fn();
+        render(
+            <UiVersionProvider>
+                <ContractForm
+                    initialContract={{ id: '7', code: 'C1', description: 'Man Ind Agua (DMAE)', rawDescription: 'Man Ind Agua' }}
+                    onSave={onSave}
+                    onCancel={jest.fn()}
+                />
+            </UiVersionProvider>,
+        );
+        expect(screen.getByLabelText('Descrição / Observações')).toHaveValue('Man Ind Agua');
+        await userEvent.click(screen.getByRole('button', { name: /salvar/i }));
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(onSave.mock.calls[0][0].description).toBe('Man Ind Agua');
+    });
+});

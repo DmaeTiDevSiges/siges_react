@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { TreeFilterModal, TreeFilterOption } from './TreeFilterModal';
+import { useFilterSelectionTooltip } from '../../hooks/useFilterSelectionTooltip';
 
 export const TreeFilterSelect: React.FC<{
     label: string;
@@ -27,11 +28,13 @@ export const TreeFilterSelect: React.FC<{
         setIsOpen(false);
     }, [onChange]);
 
+    const { tooltipProps, tooltip } = useFilterSelectionTooltip(normalizedValue, options);
+
     if (hidden) return null;
 
     return (
         <>
-            <div className={`relative flex items-center w-auto shrink-0 min-w-[110px] h-[42px] transition-opacity ${disabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+            <div {...tooltipProps} className={`relative flex items-center w-auto shrink-0 min-w-[110px] h-[42px] transition-opacity ${disabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
                 <div className={`flex items-stretch h-full w-full bg-white dark:bg-slate-800 border rounded-xl shadow-sm overflow-hidden transition-all ${
                     showRequiredError
                         ? 'border-red-400 ring-1 ring-red-400/30'
@@ -72,6 +75,8 @@ export const TreeFilterSelect: React.FC<{
                     )}
                 </div>
             </div>
+
+            {tooltip}
 
             <TreeFilterModal
                 isOpen={isOpen}

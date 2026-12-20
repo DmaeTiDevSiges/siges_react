@@ -1,9 +1,12 @@
 import React from 'react';
+import { useFilterSelectionTooltip, type FilterTooltipOption } from '../../hooks/useFilterSelectionTooltip';
 
 export const FilterSelect: React.FC<{
     label: string;
     value: string | string[];
     onClick: () => void;
+    /** Opções do filtro, para mostrar os nomes selecionados ao passar o mouse (função = só resolve na hora). */
+    options?: FilterTooltipOption[] | (() => FilterTooltipOption[]);
     /** Sem onClear o "X" não aparece (ex.: filtro obrigatório de valor único). */
     onClear?: () => void;
     disabled?: boolean;
@@ -12,17 +15,19 @@ export const FilterSelect: React.FC<{
     variant?: 'horizontal' | 'vertical';
     /** Horizontal: a largura acompanha o valor (sem cortar em 120px); só trunca no limite da tela. */
     autoWidth?: boolean;
-}> = ({ label, value, onClick, onClear, disabled, required, hidden, variant = 'horizontal', autoWidth }) => {
+}> = ({ label, value, options, onClick, onClear, disabled, required, hidden, variant = 'horizontal', autoWidth }) => {
     const count = Array.isArray(value) ? value.length : (value ? 1 : 0);
     const isEmpty = count === 0;
     const isAllSelected = typeof value === 'string' && value.toLowerCase() === 'todos';
     const showRequiredError = required && isEmpty;
 
+    const { tooltipProps, tooltip } = useFilterSelectionTooltip(value, options);
+
     if (hidden) return null;
 
     if (variant === 'vertical') {
         return (
-            <div className={`relative flex items-center w-full transition-opacity ${disabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+            <div {...tooltipProps} className={`relative flex items-center w-full transition-opacity ${disabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
                 <div className={`flex items-stretch w-full h-[52px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden transition-all ${
                     showRequiredError
                         ? '!border-red-400'
@@ -62,12 +67,13 @@ export const FilterSelect: React.FC<{
                         </button>
                     )}
                 </div>
+                {tooltip}
             </div>
         );
     }
 
     return (
-        <div className={`relative flex items-center w-auto min-w-[110px] h-[42px] transition-opacity ${autoWidth ? 'max-w-full' : 'shrink-0'} ${disabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+        <div {...tooltipProps} className={`relative flex items-center w-auto min-w-[110px] h-[42px] transition-opacity ${autoWidth ? 'max-w-full' : 'shrink-0'} ${disabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
             <div className={`flex items-stretch h-full w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden transition-all ${
                 showRequiredError
                     ? '!border-red-400'
@@ -107,6 +113,7 @@ export const FilterSelect: React.FC<{
                     </button>
                 )}
             </div>
+            {tooltip}
         </div>
     );
 };

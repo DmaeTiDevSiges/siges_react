@@ -1093,6 +1093,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                             autoWidth
                             label="UNIDADE"
                             value={labelsOf(filter.unit, unitOptions)}
+                            options={unitOptions}
                             onClick={() => setStripFilterModal({ strip, field: 'unit' })}
                             onClear={() => patchStripFilter(strip, { unit: [] })}
                             disabled={unitOptions.length === 0}
@@ -1100,6 +1101,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                         <FilterSelect
                             label="SETOR"
                             value={labelsOf(filter.tag, tagOptions)}
+                            options={tagOptions}
                             onClick={() => setStripFilterModal({ strip, field: 'tag' })}
                             onClear={() => patchStripFilter(strip, { tag: [] })}
                             disabled={tagOptions.length === 0}

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { FilterSelectAll } from './FilterSelectAll';
 import { Modal } from './Modal';
+import { ArrowScrollArea } from './ArrowScrollArea';
 
 export interface TreeFilterOption {
     value: string;
@@ -285,14 +286,17 @@ export const TreeFilterModal: React.FC<{
                     />
                 </div>
 
-                <FilterSelectAll
-                    ariaLabel="Selecionar ou desmarcar todas as opções"
-                    checked={allOptionsSelected}
-                    disabled={options.length === 0 || confirming}
-                    onChange={handleToggleAll}
-                />
-
-                <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar flex flex-col gap-0.5">
+                <ArrowScrollArea
+                    className="max-h-[42vh] flex flex-col gap-0.5"
+                    header={
+                        <FilterSelectAll
+                            ariaLabel="Selecionar ou desmarcar todas as opções"
+                            checked={allOptionsSelected}
+                            disabled={options.length === 0 || confirming}
+                            onChange={handleToggleAll}
+                        />
+                    }
+                >
                     {visibleRows.length > 0 ? (
                         visibleRows.map(row => (
                             <TreeFilterRow
@@ -312,7 +316,7 @@ export const TreeFilterModal: React.FC<{
                             <p className="text-slate-400 text-sm">Nenhum resultado encontrado</p>
                         </div>
                     )}
-                </div>
+                </ArrowScrollArea>
 
                 <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                     <button

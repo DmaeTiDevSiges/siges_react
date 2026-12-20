@@ -27,6 +27,8 @@ export interface Contract {
   providerDepartmentId?: string;
   clientId?: string;
   description?: string;
+  /** Descrição como está no banco, sem o sufixo "(empresa)" das listas; é a que se edita. */
+  rawDescription?: string;
   object?: string; // New field
   isAvailable?: boolean;
   isDeleted?: boolean;
@@ -1103,7 +1105,7 @@ export interface Order {
 
   teamCode?: string;
   causeReasonDescription?: string;
-  causeReasonId?: number;
+  causeReasonId?: number | null;
   cancelReasonId?: string;
   cancelReasonDescription?: string;
   cancelComments?: string;

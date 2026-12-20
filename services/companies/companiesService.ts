@@ -309,6 +309,7 @@ export const companiesService = {
                 clientId: item.client_id?.toString(),
                 clientName: departmentNameOf(clientNames, item.client_id),
                 description,
+                rawDescription: item.description || '',
                 object: item.object,
                 isAvailable: item.is_available ?? true,
                 isDeleted: item.is_deleted,

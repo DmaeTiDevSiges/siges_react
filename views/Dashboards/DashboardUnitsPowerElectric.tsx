@@ -15,6 +15,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { contractFilterOptions, type FilterOption } from '../../utils/contractFilterOption';
 import { Calendar } from '../../components/ui/Calendar';
 import { TreeFilterSelect } from '../../components/ui/TreeFilterSelect';
+import { useFilterSelectionTooltip, type FilterTooltipOption } from '../../hooks/useFilterSelectionTooltip';
 
 interface DashboardUnitsPowerElectricProps {
     currentUser: User;
@@ -126,15 +127,15 @@ const FilterBarSection = React.memo(({
 
     return (
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar w-full pb-1">
-            <FilterSelect label="SISTEMA" value={advancedFilters.systemParentId || []} onClick={() => openSelectionModal('systemParentId', 'SISTEMA', filterOptions.systems)} onClear={() => handleSystemChange([])} />
-            <FilterSelect label="SUB-SISTEMA" value={advancedFilters.systemId || []} onClick={() => openSelectionModal('systemId', 'SUB-SISTEMA', filterOptions.subSystems)} onClear={() => setAdvancedFilters(prev => ({ ...prev, systemId: [] }))} hidden={!advancedFilters.systemParentId || (Array.isArray(advancedFilters.systemParentId) && advancedFilters.systemParentId.length === 0)} />
-            <FilterSelect label="TIPO UNIDADE" value={advancedFilters.unitTypeParentId || []} onClick={() => openSelectionModal('unitTypeParentId', 'TIPO UNIDADE', filterOptions.unitTypes)} onClear={() => handleParentUnitTypeChange([])} />
-            <FilterSelect label="SUB-TIPO UNIDADE" value={advancedFilters.unitTypeId || []} onClick={() => openSelectionModal('unitTypeId', 'SUB-TIPO UNIDADE', filterOptions.unitSubTypes)} onClear={() => setAdvancedFilters(prev => ({ ...prev, unitTypeId: [] }))} hidden={!advancedFilters.unitTypeParentId || (Array.isArray(advancedFilters.unitTypeParentId) && advancedFilters.unitTypeParentId.length === 0)} />
-            <FilterSelect label="FINALIDADE" value={advancedFilters.orderObjectId || []} onClick={() => openSelectionModal('orderObjectId', 'FINALIDADE', filterOptions.orderObjects)} onClear={() => setAdvancedFilters(prev => ({ ...prev, orderObjectId: [] }))} />
-            <FilterSelect label="TIPO OS" value={advancedFilters.orderTypeId || []} onClick={() => openSelectionModal('orderTypeId', 'TIPO OS', filterOptions.orderTypes)} onClear={() => handleOrderTypeChange([])} />
-            <FilterSelect label="SUB-TIPO OS" value={advancedFilters.orderTypeSubId || []} onClick={() => openSelectionModal('orderTypeSubId', 'SUB-TIPO OS', filterOptions.orderSubTypes)} onClear={() => setAdvancedFilters(prev => ({ ...prev, orderTypeSubId: [] }))} hidden={!advancedFilters.orderTypeId || (Array.isArray(advancedFilters.orderTypeId) && advancedFilters.orderTypeId.length === 0)} />
-            <FilterSelect label="CONTRATO" value={advancedFilters.contractId || []} onClick={() => openSelectionModal('contractId', 'CONTRATO', filterOptions.contracts)} onClear={() => setAdvancedFilters(prev => ({ ...prev, contractId: [] }))} required />
-            <FilterSelect label="PLANO" value={advancedFilters.orderPlanId || []} onClick={() => openSelectionModal('orderPlanId', 'PLANO', filterOptions.plans)} onClear={() => setAdvancedFilters(prev => ({ ...prev, orderPlanId: [] }))} />
+            <FilterSelect label="SISTEMA" value={advancedFilters.systemParentId || []} onClick={() => openSelectionModal('systemParentId', 'SISTEMA', filterOptions.systems)} options={filterOptions.systems} onClear={() => handleSystemChange([])} />
+            <FilterSelect label="SUB-SISTEMA" value={advancedFilters.systemId || []} onClick={() => openSelectionModal('systemId', 'SUB-SISTEMA', filterOptions.subSystems)} options={filterOptions.subSystems} onClear={() => setAdvancedFilters(prev => ({ ...prev, systemId: [] }))} hidden={!advancedFilters.systemParentId || (Array.isArray(advancedFilters.systemParentId) && advancedFilters.systemParentId.length === 0)} />
+            <FilterSelect label="TIPO UNIDADE" value={advancedFilters.unitTypeParentId || []} onClick={() => openSelectionModal('unitTypeParentId', 'TIPO UNIDADE', filterOptions.unitTypes)} options={filterOptions.unitTypes} onClear={() => handleParentUnitTypeChange([])} />
+            <FilterSelect label="SUB-TIPO UNIDADE" value={advancedFilters.unitTypeId || []} onClick={() => openSelectionModal('unitTypeId', 'SUB-TIPO UNIDADE', filterOptions.unitSubTypes)} options={filterOptions.unitSubTypes} onClear={() => setAdvancedFilters(prev => ({ ...prev, unitTypeId: [] }))} hidden={!advancedFilters.unitTypeParentId || (Array.isArray(advancedFilters.unitTypeParentId) && advancedFilters.unitTypeParentId.length === 0)} />
+            <FilterSelect label="FINALIDADE" value={advancedFilters.orderObjectId || []} onClick={() => openSelectionModal('orderObjectId', 'FINALIDADE', filterOptions.orderObjects)} options={filterOptions.orderObjects} onClear={() => setAdvancedFilters(prev => ({ ...prev, orderObjectId: [] }))} />
+            <FilterSelect label="TIPO OS" value={advancedFilters.orderTypeId || []} onClick={() => openSelectionModal('orderTypeId', 'TIPO OS', filterOptions.orderTypes)} options={filterOptions.orderTypes} onClear={() => handleOrderTypeChange([])} />
+            <FilterSelect label="SUB-TIPO OS" value={advancedFilters.orderTypeSubId || []} onClick={() => openSelectionModal('orderTypeSubId', 'SUB-TIPO OS', filterOptions.orderSubTypes)} options={filterOptions.orderSubTypes} onClear={() => setAdvancedFilters(prev => ({ ...prev, orderTypeSubId: [] }))} hidden={!advancedFilters.orderTypeId || (Array.isArray(advancedFilters.orderTypeId) && advancedFilters.orderTypeId.length === 0)} />
+            <FilterSelect label="CONTRATO" value={advancedFilters.contractId || []} onClick={() => openSelectionModal('contractId', 'CONTRATO', filterOptions.contracts)} options={filterOptions.contracts} onClear={() => setAdvancedFilters(prev => ({ ...prev, contractId: [] }))} required />
+            <FilterSelect label="PLANO" value={advancedFilters.orderPlanId || []} onClick={() => openSelectionModal('orderPlanId', 'PLANO', filterOptions.plans)} options={filterOptions.plans} onClear={() => setAdvancedFilters(prev => ({ ...prev, orderPlanId: [] }))} />
             <TreeFilterSelect label="EQ.RESPONSAVEL" value={advancedFilters.orderTeamId || []} options={filterOptions.teams} onChange={(vals) => setAdvancedFilters(prev => ({ ...prev, orderTeamId: vals }))} onClear={() => setAdvancedFilters(prev => ({ ...prev, orderTeamId: [] }))} />
 
             <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md" compact>
@@ -407,10 +408,11 @@ const VisitCard: React.FC<VisitCardProps> = ({ visit, onClick, formatDate, getSt
 );
 
 
-const FilterSelect = React.memo(({ label, value, onClick, onClear, disabled, required, hidden }: {
+const FilterSelect = React.memo(({ label, value, options, onClick, onClear, disabled, required, hidden }: {
     label: string;
     value: string | string[];
     onClick: () => void;
+    options?: FilterTooltipOption[];
     onClear: () => void;
     disabled?: boolean;
     required?: boolean;
@@ -418,10 +420,12 @@ const FilterSelect = React.memo(({ label, value, onClick, onClear, disabled, req
 }) => {
     const count = Array.isArray(value) ? value.length : (value ? 1 : 0);
 
+    const { tooltipProps, tooltip } = useFilterSelectionTooltip(value, options);
+
     if (hidden) return null;
 
     return (
-        <div className={`relative flex items-center w-auto min-w-[110px] h-[42px] transition-opacity shrink-0 ${disabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+        <div {...tooltipProps} className={`relative flex items-center w-auto min-w-[110px] h-[42px] transition-opacity shrink-0 ${disabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
             <div className={`flex items-stretch h-full w-full bg-white dark:bg-slate-800 border rounded-xl shadow-sm overflow-hidden transition-all ${count > 0 ? 'border-primary ring-1 ring-primary/20' : (required ? 'border-red-200 dark:border-red-900/50 hover:border-red-300' : 'border-slate-200 dark:border-slate-700')}`}>
                 <div
                     onClick={onClick}
@@ -444,6 +448,7 @@ const FilterSelect = React.memo(({ label, value, onClick, onClear, disabled, req
                     </button>
                 )}
             </div>
+            {tooltip}
         </div>
     );
 });

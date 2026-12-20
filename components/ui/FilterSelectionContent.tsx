@@ -2,6 +2,7 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { FilterSelectAll } from './FilterSelectAll';
 import type { FilterOption } from '../../utils/contractFilterOption';
 import { CompanyAvatar } from './CompanyAvatar';
+import { ArrowScrollArea } from './ArrowScrollArea';
 
 export const getFilterSelectionValue = (
     options: { value: string; label: string }[],
@@ -21,7 +22,7 @@ const FilterOptionItem = React.memo(({
 }) => {
     return (
         <label
-            className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800/50 ${isSelected ? 'bg-primary/5' : ''}`}
+            className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800/50 ${isSelected ? 'bg-primary/5' : ''} ${opt.group ? 'ml-4' : ''}`}
         >
             <div className={`shrink-0 w-5 h-5 ${single ? 'rounded-full' : 'rounded'} border-2 flex items-center justify-center transition-all ${isSelected ? 'bg-primary border-primary' : 'border-slate-300 dark:border-slate-600'}`}>
                 {isSelected && (single
@@ -34,23 +35,26 @@ const FilterOptionItem = React.memo(({
                 checked={isSelected}
                 onChange={() => onToggle(opt.value)}
             />
-            {opt.avatar && (
-                <span aria-hidden="true" className="shrink-0">
-                    <CompanyAvatar src={opt.avatar.src} name={opt.avatar.name} size="xs" />
-                </span>
-            )}
             <span className={`text-sm font-medium ${isSelected ? 'text-primary' : 'text-slate-700 dark:text-slate-300'}`}>{opt.label}</span>
         </label>
     );
 });
 
-/** Cabeçalho do grupo, mostrado na primeira opção de cada grupo da lista visível. */
+/** Cabeçalho do grupo (com a logo, se o grupo for uma empresa), na primeira opção de cada grupo da lista visível. */
 export const FilterGroupHeader: React.FC<{ options: FilterOption[]; index: number }> = ({ options, index }) => {
     const group = options[index].group;
     if (!group || group === options[index - 1]?.group) return null;
+    // Em "Sem empresa" o avatar leva o nome do contrato, não o do grupo: fica sem logo.
+    const avatars = options.flatMap(opt => opt.group === group && opt.avatar?.name === group ? [opt.avatar] : []);
+    const avatar = avatars.find(item => item.src) ?? avatars[0];
     return (
-        <div className="px-3 pt-3 pb-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            {group}
+        <div className="flex items-center gap-2 px-3 pt-3 pb-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            {avatar && (
+                <span aria-hidden="true" className="shrink-0">
+                    <CompanyAvatar src={avatar.src} name={avatar.name} size="xs" />
+                </span>
+            )}
+            <span className="min-w-0 break-words">{group}</span>
         </div>
     );
 };
@@ -129,14 +133,17 @@ export const FilterSelectionContent: React.FC<{
                 </div>
             )}
 
-            {!single && !explicit && <FilterSelectAll
-                ariaLabel={`Selecionar ou desmarcar todas as opções de ${label.toLowerCase()}`}
-                checked={allOptionsSelected}
-                disabled={options.length === 0}
-                onChange={handleToggleAll}
-            />}
-
-            <div className="max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar flex flex-col gap-1">
+            <ArrowScrollArea
+                className="max-h-[42vh] flex flex-col gap-1"
+                header={!single && !explicit && (
+                    <FilterSelectAll
+                        ariaLabel={`Selecionar ou desmarcar todas as opções de ${label.toLowerCase()}`}
+                        checked={allOptionsSelected}
+                        disabled={options.length === 0}
+                        onChange={handleToggleAll}
+                    />
+                )}
+            >
                 {filteredOptions.length > 0 ? (
                     filteredOptions.map((opt, index) => (
                         <React.Fragment key={opt.value}>
@@ -155,7 +162,7 @@ export const FilterSelectionContent: React.FC<{
                         <p className="text-slate-400 text-sm font-medium">Nenhum resultado encontrado</p>
                     </div>
                 )}
-            </div>
+            </ArrowScrollArea>
 
             {!single && <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button
