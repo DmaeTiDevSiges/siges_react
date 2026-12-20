@@ -35,3 +35,9 @@ venda — não tem "fale conosco" comercial.
 - Sem capturas de tela por enquanto: não há imagens prontas no repo; dá para incluir depois.
 - Sem link de App Store nem instalador desktop (Electron): não há link público conhecido;
   iPhone/computador vão pelo PWA.
+
+## Redesenho visual (19/12/2026)
+- Peça principal: o número de um serviço (`42.1.2026.01`), em letra grande, com as etapas SS, OS e Visita marcadas por faixas amarelas. É a única animação da página, e ela desliga para quem pede menos movimento.
+- Cores da logo: aço `#17324a` / `#3d6d8c`, amarelo `#f2c230`, fundo `#eef2f4`, texto `#12202b`. Contraste AA conferido por teste, no claro e no escuro.
+- Fonte Barlow e Barlow Condensed (OFL), servidas de `public/fonts/`.
+- Layout alinhado à esquerda: título da seção à esquerda e conteúdo à direita. Os módulos viram uma lista, e não cartões.

@@ -3,6 +3,23 @@ import * as path from 'path';
 
 const html = fs.readFileSync(path.join(__dirname, '../../public/about.html'), 'utf8');
 
+const vars = (block: string) =>
+    Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
+const lightVars = vars(html.match(/:root\s*\{([^}]*)\}/)![1]);
+const darkVars = { ...lightVars, ...vars(html.match(/prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/)![1]) };
+
+const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+};
+
 describe('landing page /about.html', () => {
     it('é pt-BR, responsiva e tem título SIGES', () => {
         expect(html).toContain('lang="pt-BR"');
@@ -48,14 +65,34 @@ describe('landing page /about.html', () => {
         expect(iphone).not.toContain('Abra esta página');
     });
 
-    it('botões e links do modo claro têm contraste AA (texto branco sobre #0e5eb0)', () => {
-        const light = html.match(/:root\s*\{([^}]*)\}/)![1];
-        expect(light).toContain('--btn-bg:#0e5eb0');
-        expect(light).toContain('--on-btn:#ffffff');
-        expect(light).toContain('--link:#0e5eb0');
+    it.each(['claro', 'escuro'])('texto, links e botões têm contraste AA no modo %s', (modo) => {
+        const v = modo === 'claro' ? lightVars : darkVars;
+        expect(contrast(v['--text'], v['--bg'])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(v['--muted'], v['--bg'])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(v['--link'], v['--bg'])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(v['--on-btn'], v['--btn-bg'])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(v['--on-btn'], v['--btn-hover'])).toBeGreaterThanOrEqual(4.5);
         expect(html).toMatch(/\.btn-primary\s*\{[^}]*background:var\(--btn-bg\)[^}]*color:var\(--on-btn\)/);
-        expect(html).toMatch(/\.btn-primary:hover\s*\{[^}]*background:var\(--btn-hover\)[^}]*color:var\(--on-btn\)/);
+        expect(html).toMatch(/\.btn-primary:hover\s*\{[^}]*background:var\(--btn-hover\)/);
         expect(html).toMatch(/\ba\s*\{\s*color:var\(--link\)/);
+    });
+
+    it('o número do topo mostra SS, OS e Visita e tem leitura para leitor de tela', () => {
+        const hero = html.match(/<p class="ticket"[\s\S]*?<\/p>/)![0];
+        expect(hero).toMatch(/aria-label="[^"]*solicitação 42[^"]*ordem 1[^"]*visita 01[^"]*"/);
+        expect(hero).toMatch(/42[\s\S]*SS[\s\S]*1[\s\S]*OS[\s\S]*2026[\s\S]*01[\s\S]*Visita/);
+    });
+
+    it('anima só o número do topo e respeita quem pede menos movimento', () => {
+        expect(html).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*animation:\s*none/);
+        expect(html).toMatch(/:focus-visible\s*\{[^}]*outline/);
+    });
+
+    it('carrega a fonte Barlow do próprio site', () => {
+        const urls = [...html.matchAll(/url\('(\/fonts\/[^']+\.woff2)'\)/g)].map((m) => m[1]);
+        expect(urls.length).toBeGreaterThanOrEqual(3);
+        urls.forEach((u) => expect(fs.existsSync(path.join(__dirname, '../../public', u))).toBe(true));
+        expect(html).toMatch(/font-family:\s*'Barlow Condensed'/);
     });
 
     it('cartões viram uma coluna em tela de 360px, sem largura fixa maior', () => {
@@ -84,8 +121,8 @@ describe('landing page /about.html', () => {
         expect(html).toContain('href="/excluir-conta.html"');
     });
 
-    it('usa o azul do app e tem modo escuro', () => {
-        expect(html).toContain('#137fec');
+    it('usa o amarelo da logo e tem modo escuro', () => {
+        expect(html).toContain('#f2c230');
         expect(html).toContain('prefers-color-scheme: dark');
     });
 
