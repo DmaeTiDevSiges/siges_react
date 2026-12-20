@@ -88,11 +88,12 @@ describe('landing page /about.html', () => {
         expect(html).toMatch(/:focus-visible\s*\{[^}]*outline/);
     });
 
-    it('carrega a fonte Barlow do próprio site', () => {
+    it('usa a fonte do app (Inter), servida do próprio site', () => {
         const urls = [...html.matchAll(/url\('(\/fonts\/[^']+\.woff2)'\)/g)].map((m) => m[1]);
         expect(urls.length).toBeGreaterThanOrEqual(3);
         urls.forEach((u) => expect(fs.existsSync(path.join(__dirname, '../../public', u))).toBe(true));
-        expect(html).toMatch(/font-family:\s*'Barlow Condensed'/);
+        expect(html).toMatch(/font-family:\s*'Inter'/);
+        expect(html).not.toMatch(/Barlow/);
     });
 
     it('cartões viram uma coluna em tela de 360px, sem largura fixa maior', () => {
@@ -117,12 +118,27 @@ describe('landing page /about.html', () => {
         expect(precache).toContain("'/about.html'");
     });
 
+    it('apresenta a atualização em tempo real (ordens, visitas, equipe e avisos)', () => {
+        const field = html.match(/<ul class="field">[\s\S]*?<\/ul>/)![0];
+        expect(field).toMatch(/<b>Em tempo real<\/b>[^<]*ordens[^<]*visitas[^<]*equipe[^<]*avisos[^<]*sem recarregar/);
+    });
+
+    it('apresenta a programação diária com arrastar e soltar', () => {
+        const modules = html.match(/<dl class="modules">[\s\S]*?<\/dl>/)![0];
+        expect(modules).toMatch(/<dt>Programação diária<\/dt><dd>[^<]*[Aa]rraste[^<]*equipes[^<]*<\/dd>/);
+    });
+
     it('tem link para exclusão de conta', () => {
         expect(html).toContain('href="/excluir-conta.html"');
     });
 
-    it('usa o amarelo da logo e tem modo escuro', () => {
-        expect(html).toContain('#f2c230');
+    it('usa as cores do app (index.css) e tem modo escuro', () => {
+        expect(lightVars['--brand']).toBe('#137fec');
+        expect(lightVars['--bg']).toBe('#f1f5f9');
+        expect(lightVars['--surface']).toBe('#ffffff');
+        expect(darkVars['--bg']).toBe('#101922');
+        expect(darkVars['--surface']).toBe('#1b2531');
+        expect(html).not.toContain('#f2c230');
         expect(html).toContain('prefers-color-scheme: dark');
     });
 

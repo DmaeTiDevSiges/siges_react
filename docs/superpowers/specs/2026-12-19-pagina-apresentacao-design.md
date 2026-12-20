@@ -37,7 +37,7 @@ venda — não tem "fale conosco" comercial.
   iPhone/computador vão pelo PWA.
 
 ## Redesenho visual (19/12/2026)
-- Peça principal: o número de um serviço (`42.1.2026.01`), em letra grande, com as etapas SS, OS e Visita marcadas por faixas amarelas. É a única animação da página, e ela desliga para quem pede menos movimento.
-- Cores da logo: aço `#17324a` / `#3d6d8c`, amarelo `#f2c230`, fundo `#eef2f4`, texto `#12202b`. Contraste AA conferido por teste, no claro e no escuro.
-- Fonte Barlow e Barlow Condensed (OFL), servidas de `public/fonts/`.
-- Layout alinhado à esquerda: título da seção à esquerda e conteúdo à direita. Os módulos viram uma lista, e não cartões.
+- Peça principal: o número de um serviço (`42.1.2026.01`), em letra grande, com as etapas SS, OS e Visita marcadas por faixas azuis. É a única animação da página, e ela desliga para quem pede menos movimento.
+- Mesma identidade do app (pedido do usuário: a primeira versão, com cores da logo e Barlow, não combinava). Tokens de `index.css`: fundo `#f1f5f9` / `#101922`, superfície `#ffffff` / `#1b2531`, linha `#e2e8f0` / `#1e293b`, texto `#0f172a` / `#f8fafc`, marca `#137fec`. O botão usa `#1a6fd1`, o azul do app com contraste AA para texto branco. O texto secundário usa `#475569` no claro para passar 4.5:1. O contraste é conferido por teste.
+- Fonte Inter, a do app, servida de `public/fonts/` (OFL).
+- Layout alinhado à esquerda, com o título da seção à esquerda. O conteúdo fica em superfícies com cantos de 16px e os botões com cantos de 12px, como no app.

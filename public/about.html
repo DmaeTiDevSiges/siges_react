@@ -7,46 +7,46 @@
 <meta name="description" content="O SIGES reúne solicitações, ordens de serviço, visitas técnicas, ativos, almoxarifado e equipes em um só lugar, no celular, no navegador e no computador.">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="/pwa-icon-192.png">
-<link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  @font-face { font-family:'Barlow'; font-weight:400; font-style:normal; font-display:swap; src:url('/fonts/barlow-latin-400-normal.woff2') format('woff2'); }
-  @font-face { font-family:'Barlow'; font-weight:600; font-style:normal; font-display:swap; src:url('/fonts/barlow-latin-600-normal.woff2') format('woff2'); }
-  @font-face { font-family:'Barlow Condensed'; font-weight:700; font-style:normal; font-display:swap; src:url('/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Inter'; font-weight:400; font-style:normal; font-display:swap; src:url('/fonts/inter-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Inter'; font-weight:600; font-style:normal; font-display:swap; src:url('/fonts/inter-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Inter'; font-weight:800; font-style:normal; font-display:swap; src:url('/fonts/inter-latin-800-normal.woff2') format('woff2'); }
 
-  /* Cores da logo: aço (engrenagem) e amarelo de sinalização (faixas). */
+  /* Mesmos tokens do app (index.css). Botão em #1a6fd1, o azul do app com contraste AA para texto branco. */
   :root {
-    --bg:#eef2f4; --text:#12202b; --muted:#4a5b68; --line:#c9d4db; --steel:#3d6d8c; --signal:#f2c230;
-    --link:#3d6d8c; --btn-bg:#17324a; --btn-hover:#0f2333; --on-btn:#ffffff; --focus:#17324a;
+    --bg:#f1f5f9; --surface:#ffffff; --line:#e2e8f0; --text:#0f172a; --muted:#475569; --brand:#137fec; --brand-soft:#e7f2fd;
+    --link:#0e5eb0; --btn-bg:#1a6fd1; --btn-hover:#0e5eb0; --on-btn:#ffffff; --focus:#137fec;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg:#12202b; --text:#eef2f4; --muted:#a9b8c3; --line:#2a3d4c; --steel:#8fb7d1;
-      --link:#8fb7d1; --btn-bg:#f2c230; --btn-hover:#ffd659; --on-btn:#12202b; --focus:#f2c230;
+      --bg:#101922; --surface:#1b2531; --line:#1e293b; --text:#f8fafc; --muted:#94a3b8; --brand-soft:#13314f;
+      --link:#6cb2f7; --btn-bg:#1a6fd1; --btn-hover:#0e5eb0; --on-btn:#ffffff; --focus:#6cb2f7;
     }
   }
 
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
-  body { margin:0; background:var(--bg); color:var(--text); font:400 1.0625rem/1.55 'Barlow', system-ui, sans-serif; }
-  a { color:var(--link); text-underline-offset:.18em; }
-  :focus-visible { outline:3px solid var(--focus); outline-offset:3px; border-radius:2px; }
+  body { margin:0; background:var(--bg); color:var(--text); font:400 1rem/1.6 'Inter', system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:var(--link); text-underline-offset:.2em; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:3px; border-radius:4px; }
   .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
   p { max-width:62ch; }
 
   /* Cabeçalho */
   .top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 0; }
-  .brand { display:flex; align-items:center; gap:10px; color:var(--text); text-decoration:none; font:700 1.5rem/1 'Barlow Condensed', sans-serif; letter-spacing:.04em; }
+  .brand { display:flex; align-items:center; gap:10px; color:var(--text); text-decoration:none; font-weight:800; font-size:1.25rem; letter-spacing:-.01em; }
   .brand img { width:48px; height:48px; }
-  .top > a:last-child { font-weight:600; }
+  .top > a:last-child { font-weight:600; font-size:.95rem; }
 
   /* Topo: o número do serviço é a peça principal da página. */
-  .hero { padding:clamp(32px, 8vw, 88px) 0 clamp(40px, 8vw, 96px); }
+  .hero { padding:clamp(28px, 7vw, 80px) 0 clamp(36px, 7vw, 80px); }
   .ticket { display:flex; flex-wrap:nowrap; align-items:flex-start; margin:0 0 28px; max-width:none;
-    font:700 clamp(3.4rem, 15vw, 9.5rem)/.9 'Barlow Condensed', sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+    font-weight:800; font-size:clamp(2.5rem, 11vw, 7.5rem); line-height:1; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
   .seg { display:flex; flex-direction:column; animation:rise .5s cubic-bezier(.2,.7,.2,1) both; }
-  .seg .tag { margin-top:.14em; padding-top:.5em; border-top:clamp(5px, 1.2vw, 10px) solid var(--signal); color:var(--muted);
-    font:600 clamp(.8rem, 2.2vw, 1.05rem)/1 'Barlow', sans-serif; letter-spacing:.02em; animation:bar .45s ease-out both; transform-origin:left; }
-  .sep { color:var(--steel); animation:rise .5s both; }
+  .seg .tag { margin-top:.16em; padding-top:.55em; border-top:clamp(4px, 1vw, 8px) solid var(--brand); border-radius:2px; color:var(--muted);
+    font-weight:600; font-size:clamp(.75rem, 1.9vw, .95rem); line-height:1; letter-spacing:0; animation:bar .45s ease-out both; transform-origin:left; }
+  .sep { color:var(--brand); animation:rise .5s both; }
   .s2, .s2 .tag, .sep.d2 { animation-delay:.35s; }
   .s3, .s3 .tag, .sep.d3 { animation-delay:.7s; }
   .s4, .s4 .tag { animation-delay:1.05s; }
@@ -54,39 +54,42 @@
   @keyframes rise { from { opacity:0; transform:translateY(.15em); } to { opacity:1; transform:none; } }
   @keyframes bar { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 
-  .hero h1 { font:600 clamp(1.6rem, 4vw, 2.4rem)/1.15 'Barlow', sans-serif; letter-spacing:-.01em; margin:0 0 14px; max-width:24ch; }
-  .hero .lead { color:var(--muted); font-size:1.15rem; margin:0 0 30px; }
+  .hero h1 { font-weight:700; font-size:clamp(1.5rem, 3.6vw, 2.2rem); line-height:1.2; letter-spacing:-.02em; margin:0 0 12px; max-width:26ch; }
+  .hero .lead { color:var(--muted); font-size:1.075rem; margin:0 0 28px; }
   .actions { display:flex; flex-wrap:wrap; align-items:center; gap:14px 24px; }
-  .btn-primary { display:inline-block; padding:15px 28px; border-radius:6px; background:var(--btn-bg); color:var(--on-btn); font-weight:600; font-size:1.05rem; text-decoration:none; }
+  .btn-primary { display:inline-block; padding:15px 28px; border-radius:12px; background:var(--btn-bg); color:var(--on-btn); font-weight:700; font-size:1rem; text-decoration:none; }
   .btn-primary:hover { background:var(--btn-hover); color:var(--on-btn); }
   .actions > a:last-child { font-weight:600; }
 
-  /* Seções: título à esquerda, conteúdo à direita (no celular, empilha). */
-  section { border-top:1px solid var(--line); padding:44px 0; }
-  .split { display:grid; grid-template-columns:minmax(0, 15rem) minmax(0, 1fr); gap:20px 48px; }
-  section h2 { margin:0; font:700 1.6rem/1.1 'Barlow Condensed', sans-serif; letter-spacing:.01em; }
+  /* Seções: título à esquerda, conteúdo em superfície branca como no app. */
+  section { padding:20px 0 36px; }
+  .split { display:grid; grid-template-columns:minmax(0, 14rem) minmax(0, 1fr); gap:16px 40px; align-items:start; }
+  section h2 { margin:18px 0 0; font-weight:700; font-size:1.375rem; line-height:1.27; letter-spacing:-.01em; }
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:6px 22px; }
 
   .modules { margin:0; }
-  .modules > div { display:grid; grid-template-columns:minmax(0, 11rem) minmax(0, 1fr); gap:4px 24px; padding:12px 0; border-bottom:1px solid var(--line); }
-  .modules > div:first-child { padding-top:0; }
+  .modules > div { display:grid; grid-template-columns:minmax(0, 11rem) minmax(0, 1fr); gap:2px 24px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .modules > div:last-child { border-bottom:0; }
   .modules dt { font-weight:600; }
   .modules dd { margin:0; color:var(--muted); }
 
-  .field { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:18px 40px; }
+  .field { list-style:none; margin:0; padding:16px 0; display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:18px 36px; }
   .field li { color:var(--muted); }
   .field b { display:block; color:var(--text); font-weight:600; }
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:28px 40px; }
-  .grid h3 { margin:0 0 6px; font:700 1.3rem/1.1 'Barlow Condensed', sans-serif; letter-spacing:.01em; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; }
+  .grid > div { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px 22px; }
+  .grid h3 { margin:0 0 6px; font-weight:700; font-size:1.125rem; }
   .grid p, .grid ol { margin:0; color:var(--muted); }
   .grid ol { padding-left:1.15rem; }
-  .grid .btn-primary { margin-top:12px; padding:11px 20px; font-size:1rem; }
+  .grid .btn-primary { margin-top:14px; padding:11px 20px; }
 
-  footer { border-top:1px solid var(--line); padding:28px 0 44px; color:var(--muted); font-size:.95rem; }
-  footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
+  footer { padding:28px 0 44px; color:var(--muted); font-size:.9rem; }
+  footer .foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding-top:24px; }
 
   @media (max-width: 720px) {
     .split, .modules > div { grid-template-columns:minmax(0, 1fr); }
+    section h2 { margin-top:0; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior:auto; }
@@ -118,27 +121,28 @@
 <section>
   <div class="wrap split">
     <h2>O que tem no SIGES</h2>
-    <dl class="modules">
+    <div class="panel"><dl class="modules">
       <div><dt>Solicitações</dt><dd>Registre o que precisa ser feito e acompanhe até o atendimento.</dd></div>
       <div><dt>Ordens de serviço</dt><dd>Planeje, autorize e encaminhe o serviço à equipe.</dd></div>
+      <div><dt>Programação diária</dt><dd>Arraste as ordens para a fila de prioridade e para as colunas das equipes. O líder vê a sequência da própria equipe no painel.</dd></div>
       <div><dt>Visitas técnicas</dt><dd>Check-in e check-out em campo, fotos, assinaturas, relatório e aprovação.</dd></div>
       <div><dt>Ativos</dt><dd>Cada equipamento com etiqueta QR ou NFC e todo o histórico de serviços.</dd></div>
       <div><dt>Almoxarifado</dt><dd>Estoque, requisições de material e o que está sob sua custódia.</dd></div>
       <div><dt>Equipes</dt><dd>Departamentos, equipes e quem está disponível ou em atividade agora.</dd></div>
       <div><dt>Relatórios</dt><dd>Painel com indicadores, relatórios em PDF e exportação de dados.</dd></div>
-    </dl>
+    </dl></div>
   </div>
 </section>
 
 <section>
   <div class="wrap split">
-    <h2>Em campo</h2>
-    <ul class="field">
+    <h2>No dia a dia</h2>
+    <div class="panel"><ul class="field">
+      <li><b>Em tempo real</b>Novas ordens, visitas, a disponibilidade da equipe e os avisos aparecem na tela na hora, sem recarregar.</li>
       <li><b>Funciona offline</b>Sem sinal, continue registrando visitas, fotos e materiais. Tudo é enviado quando a conexão voltar.</li>
       <li><b>Fotos e PDF</b>As fotos ficam ligadas à visita e o relatório sai pronto em PDF.</li>
       <li><b>QR e NFC</b>Aponte o celular para a etiqueta do equipamento e a ficha abre na hora.</li>
-      <li><b>Mesmo login em tudo</b>Use o mesmo usuário e senha no celular, no navegador e no computador.</li>
-    </ul>
+    </ul></div>
   </div>
 </section>
 
@@ -172,10 +176,10 @@
 </section>
 
 <footer>
-  <div class="wrap">
+  <div class="wrap"><div class="foot">
     <span>Dúvidas ou problemas de acesso? Fale com o administrador do SIGES da sua equipe.</span>
     <a href="/excluir-conta.html">Excluir minha conta</a>
-  </div>
+  </div></div>
 </footer>
 
 </body>
