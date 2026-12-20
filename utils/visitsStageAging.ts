@@ -1,7 +1,7 @@
 import { getBrazilDateInputValue } from './formatters';
 
 /** Colunas de v_orders_visits usadas no cálculo do tempo parado. */
-export const STAGE_AGING_COLUMNS = 'id, ov_processing_id, ov_is_filed, ov_costs_status, ov_total_value, ov_services_value, ov_materials_value, ov_vehicles_value, ov_started_at, ov_ended_at, ov_reported_at, ov_revised_at, ov_disapproved_at, ov_approved_at, ov_costs_waiting_at, ov_costs_approved_at, ov_costs_rejected_at';
+export const STAGE_AGING_COLUMNS = 'id, ov_processing_id, ov_is_filed, ov_costs_status, ov_total_value, ov_services_value, ov_materials_value, ov_vehicles_value, ov_started_at, ov_ended_at, ov_reported_at, ov_revised_at, ov_disapproved_at, ov_approved_at, ov_costs_waiting_at, ov_costs_approved_at, ov_costs_rejected_at, o_plan_id, o_plan_description, o_unit_id, o_unit_description, o_cause_reason_id, o_cause_reason_description';
 
 export interface StageAgingRow {
     id?: number | string;
@@ -21,6 +21,43 @@ export interface StageAgingRow {
     ov_costs_waiting_at?: string | null;
     ov_costs_approved_at?: string | null;
     ov_costs_rejected_at?: string | null;
+    o_plan_id?: number | string | null;
+    o_plan_description?: string | null;
+    o_unit_id?: number | string | null;
+    o_unit_description?: string | null;
+    o_cause_reason_id?: number | string | null;
+    o_cause_reason_description?: string | null;
+}
+
+/** Filtros da tela que os itens dos cards de gráfico podem preencher. */
+export type InsightFilterField = 'orderPlanId' | 'unitId' | 'causeReasonId';
+export type InsightFilterIds = Record<InsightFilterField, Map<string, string[]>>;
+
+/**
+ * Nome mostrado no card → ids do filtro. O resumo do banco agrupa por nome, então
+ * um nome repetido leva todos os seus ids; "Sem Plano" e afins não têm id e ficam de fora.
+ */
+export function buildInsightFilterIds(rows: StageAgingRow[]): InsightFilterIds {
+    const result: InsightFilterIds = { orderPlanId: new Map(), unitId: new Map(), causeReasonId: new Map() };
+    const add = (field: InsightFilterField, label?: string | null, id?: number | string | null) => {
+        if (!label || id == null) return;
+        const ids = result[field].get(label) ?? [];
+        if (!ids.includes(String(id))) result[field].set(label, [...ids, String(id)]);
+    };
+    rows.forEach(r => {
+        add('orderPlanId', r.o_plan_description, r.o_plan_id);
+        add('unitId', r.o_unit_description, r.o_unit_id);
+        add('causeReasonId', r.o_cause_reason_description, r.o_cause_reason_id);
+    });
+    return result;
+}
+
+/** Liga/desliga os ids no filtro: se todos já estão marcados, saem; senão, entram. */
+export function toggleFilterIds(current: string | string[] | undefined | null, ids: string[]): string[] {
+    const selected = (Array.isArray(current) ? current : current ? [current] : []).map(String);
+    return ids.every(id => selected.includes(id))
+        ? selected.filter(id => !ids.includes(id))
+        : [...new Set([...selected, ...ids])];
 }
 
 export interface StageAgingBucket {
