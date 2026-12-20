@@ -47,22 +47,21 @@ describe('landing page /about.html', () => {
         expect(html).toMatch(/SS[\s\S]*OS[\s\S]*Visita/);
     });
 
-    it('ensina a instalar no Android, iPhone e computador', () => {
+    it('ensina a usar no Android, no navegador e no computador', () => {
         expect(html).toMatch(
             /<a [^>]*href="https:\/\/play\.google\.com\/store\/apps\/details\?id=br\.com\.sigesapp"[^>]*>/,
         );
         const play = html.match(/<a [^>]*play\.google\.com[^>]*>/)![0];
         expect(play).toContain('target="_blank"');
         expect(play).toMatch(/rel="[^"]*noopener[^"]*"/);
-        expect(html).toContain('Adicionar à Tela de Início');
+        expect(html).not.toMatch(/iPhone/);
         const pc = html.match(/<h3>Computador<\/h3>[\s\S]*?<\/div>/)![0];
         expect(pc).toMatch(/ícone <strong>Instalar<\/strong>/);
     });
 
-    it('no iPhone manda abrir o sistema (/) antes de adicionar à Tela de Início', () => {
-        const iphone = html.match(/<h3>iPhone<\/h3>[\s\S]*?<\/div>/)![0];
-        expect(iphone).toMatch(/href="\/"[\s\S]*Adicionar à Tela de Início/);
-        expect(iphone).not.toContain('Abra esta página');
+    it('no navegador leva direto ao sistema (/), sem instalar', () => {
+        const browser = html.match(/<h3>Navegador<\/h3>[\s\S]*?<\/div>/)![0];
+        expect(browser).toMatch(/<a [^>]*href="\/"[^>]*>/);
     });
 
     it.each(['claro', 'escuro'])('texto, links e botões têm contraste AA no modo %s', (modo) => {
@@ -97,13 +96,17 @@ describe('landing page /about.html', () => {
     });
 
     it('cartões viram uma coluna em tela de 360px, sem largura fixa maior', () => {
-        expect(html).toMatch(/\.grid\s*\{[^}]*grid-template-columns:repeat\(auto-fit, minmax\(220px, 1fr\)\)/);
+        const small = html.match(/@media \(max-width: 560px\)\s*\{([\s\S]*?)\n  \}/)![1];
+        expect(small).toMatch(/\.flow\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
+        const tablet = html.match(/@media \(max-width: 960px\)\s*\{([\s\S]*?)\n  \}/)![1];
+        expect(tablet).toMatch(/\.features, \.install\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
+        expect(html).toMatch(/@media \(max-width: 600px\)\s*\{\s*\.modules\s*\{\s*grid-template-columns:minmax\(0, 1fr\)/);
         const fixed = [...html.matchAll(/(?<![-\w])(?:min-)?width:\s*(\d+)px/g)].map((m) => Number(m[1]));
         expect(fixed.every((px) => px <= 320)).toBe(true);
     });
 
     it('logo reserva espaço (width/height) para não pular ao carregar', () => {
-        expect(html).toMatch(/<img src="\/siges_logo\.png" alt="SIGES" width="48" height="48"/);
+        expect(html).toMatch(/<img src="\/siges_logo\.png" alt="SIGES" width="50" height="50"/);
     });
 
     it('usa o mesmo nome e theme-color do manifest do app', () => {
@@ -119,28 +122,28 @@ describe('landing page /about.html', () => {
     });
 
     it('apresenta a atualização em tempo real (ordens, visitas, equipe e avisos)', () => {
-        const field = html.match(/<ul class="field">[\s\S]*?<\/ul>/)![0];
-        expect(field).toMatch(/<b>Em tempo real<\/b>[^<]*ordens[^<]*visitas[^<]*equipe[^<]*avisos[^<]*sem recarregar/);
+        const field = html.match(/<ul class="features">[\s\S]*?<\/ul>/)![0];
+        expect(field).toMatch(/Em tempo real<\/b>[^<]*ordens[^<]*visitas[^<]*equipe[^<]*avisos[^<]*sem recarregar/);
     });
 
     it('apresenta a programação diária com arrastar e soltar', () => {
         const modules = html.match(/<dl class="modules">[\s\S]*?<\/dl>/)![0];
-        expect(modules).toMatch(/<dt>Programação diária<\/dt><dd>[^<]*[Aa]rraste[^<]*equipes[^<]*<\/dd>/);
+        expect(modules).toMatch(/Programação diária<\/dt><dd>[^<]*[Aa]rraste[^<]*equipes[^<]*<\/dd>/);
     });
 
     it('apresenta o encaminhamento às empresas parceiras', () => {
         const modules = html.match(/<dl class="modules">[\s\S]*?<\/dl>/)![0];
-        expect(modules).toMatch(/<dt>Empresas parceiras<\/dt><dd>[^<]*[Ee]ncaminh[^<]*<\/dd>/);
+        expect(modules).toMatch(/Empresas parceiras<\/dt><dd>[^<]*[Ee]ncaminh[^<]*<\/dd>/);
     });
 
     it('apresenta o monitoramento em tempo real da disponibilidade dos ativos', () => {
         const modules = html.match(/<dl class="modules">[\s\S]*?<\/dl>/)![0];
-        expect(modules).toMatch(/<dt>Disponibilidade dos ativos<\/dt><dd>[^<]*em campo[^<]*tempo real[^<]*<\/dd>/);
+        expect(modules).toMatch(/Disponibilidade dos ativos<\/dt><dd>[^<]*em campo[^<]*tempo real[^<]*<\/dd>/);
     });
 
     it('apresenta os filtros de pesquisa', () => {
-        const field = html.match(/<ul class="field">[\s\S]*?<\/ul>/)![0];
-        expect(field).toMatch(/<b>Filtros de pesquisa<\/b>[^<]*contrato[^<]*unidade[^<]*setor/);
+        const field = html.match(/<ul class="features">[\s\S]*?<\/ul>/)![0];
+        expect(field).toMatch(/Filtros de pesquisa<\/b>[^<]*contrato[^<]*unidade[^<]*setor/);
     });
 
     it('tem link para exclusão de conta', () => {
@@ -157,8 +160,12 @@ describe('landing page /about.html', () => {
         expect(html).toContain('prefers-color-scheme: dark');
     });
 
-    it('não carrega scripts nem recursos externos', () => {
-        expect(html).not.toMatch(/<script/i);
+    it('o único script é o do avatar da empresa 1 (view pública v_companies); nada externo no HTML', () => {
+        const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+        expect(scripts).toHaveLength(1);
+        expect(scripts[0][1]).not.toMatch(/src=/i);
+        expect(scripts[0][2]).toContain('/rest/v1/v_companies?id=eq.1');
+        expect(html).toMatch(/<img class="company" id="company-avatar"[^>]*width="46" height="46"[^>]*hidden>/);
         expect(html).not.toMatch(/src="https?:/i);
         expect(html).not.toMatch(/<link [^>]*href="https?:/i);
     });
