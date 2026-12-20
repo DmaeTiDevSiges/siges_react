@@ -60,7 +60,7 @@
   .nav .btn { padding:10px 18px; color:var(--on-btn); box-shadow:none; }
   .company { display:block; width:46px; height:46px; border-radius:10px; object-fit:cover; }
   .company[hidden] { display:none; }
-  @media (max-width: 1180px) { .nav a:not(.btn) { display:none; } }
+  @media (max-width: 900px) { .nav a:not(.btn) { display:none; } }
 
   /* Hero */
   .hero { position:relative; overflow:hidden; padding:clamp(36px, 6vw, 72px) 0 clamp(48px, 7vw, 96px); }
@@ -138,8 +138,12 @@
   @media (max-width: 600px) { .modules { grid-template-columns:minmax(0, 1fr); } .modules .featured { grid-column:auto; } }
 
   /* Dados técnicos: texto à esquerda, ficha de exemplo à direita. */
-  .specs .wrap { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:56px; align-items:center; }
-  .specs .head { margin-bottom:28px; }
+  .feature { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:56px; align-items:center; }
+  .feature + .feature { margin-top:clamp(64px, 9vw, 120px); padding-top:clamp(64px, 9vw, 120px); border-top:1px solid var(--line); }
+  .feature .head { margin-bottom:28px; }
+  .feature .head h3 { margin:0 0 12px; font-weight:800; font-size:clamp(1.5rem, 2.8vw, 2.1rem); line-height:1.15; }
+  .feature .head p { margin:0; color:var(--muted); font-size:1.05rem; }
+  .features-intro { margin-bottom:clamp(48px, 7vw, 80px); }
   .specs-list { list-style:none; margin:0; padding:0; display:grid; gap:16px; }
   .specs-list li { display:grid; grid-template-columns:28px minmax(0, 1fr); gap:12px; color:var(--muted); }
   .specs-list li::before { content:""; width:28px; height:28px; border-radius:8px; background:var(--brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23137fec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; }
@@ -160,9 +164,7 @@
   .sheet-foot span { padding:3px 10px; border-radius:99px; background:var(--bg); color:var(--muted); font-size:.75rem; font-weight:600; }
 
   /* Meu Painel: painel de exemplo à esquerda, texto à direita (no celular o texto vem primeiro). */
-  .mypanel .wrap { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:56px; align-items:center; }
   .mypanel .text { order:2; }
-  .mypanel .head { margin-bottom:28px; }
   .board { order:1; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:0 30px 60px -36px rgba(11,58,110,.45); overflow:hidden; }
   .board-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 22px; border-bottom:1px solid var(--line); }
   .board-head b { font-size:1.15rem; font-weight:800; letter-spacing:-.02em; }
@@ -253,8 +255,7 @@
     .flow li:nth-child(3) { border-left:0; }
     .flow li:nth-child(n+3) { border-top:1px solid var(--line); }
     .features { grid-template-columns:minmax(0, 1fr); }
-    .specs .wrap { grid-template-columns:minmax(0, 1fr); gap:36px; }
-    .mypanel .wrap { grid-template-columns:minmax(0, 1fr); gap:36px; }
+    .feature { grid-template-columns:minmax(0, 1fr); gap:36px; }
     .mypanel .text { order:0; }
     .features { gap:28px; }
   }
@@ -331,9 +332,7 @@
     <nav class="nav" aria-label="Seções">
       <a href="#como-funciona">Como funciona</a>
       <a href="#modulos">Módulos</a>
-      <a href="#dados-tecnicos">Dados técnicos</a>
-      <a href="#meu-painel">Meu Painel</a>
-      <a href="#disponibilidade">Disponibilidade</a>
+      <a href="#funcionalidades">Funcionalidades</a>
       <a class="btn btn-primary" href="/" data-login>Entrar</a>
     </nav>
   </div>
@@ -420,11 +419,17 @@
   </div>
 </section>
 
-<section id="dados-tecnicos" class="specs" style="padding-top:0">
+<section id="funcionalidades" style="padding-top:0">
   <div class="wrap">
+    <div class="head features-intro">
+      <h2>Funcionalidades que fazem diferença no dia a dia</h2>
+      <p>Para o técnico em campo, para a gestão e para quem pediu o serviço: cada um acompanha o que importa, na hora.</p>
+    </div>
+
+    <article id="dados-tecnicos" class="feature specs">
     <div>
       <div class="head">
-        <h2>Dados técnicos do jeito que cada equipamento pede</h2>
+        <h3>Dados técnicos do jeito que cada equipamento pede</h3>
         <p>Uma bomba não tem os mesmos dados de um quadro elétrico. No SIGES, cada tipo de ativo ganha a própria ficha técnica, montada por vocês, sem depender de programação.</p>
       </div>
       <ul class="specs-list">
@@ -454,14 +459,12 @@
       </dl>
       <div class="sheet-foot"><span>Texto</span><span>Número com unidade</span><span>Data</span><span>Sim ou não</span><span>Lista de opções</span></div>
     </div>
-  </div>
-</section>
+    </article>
 
-<section id="meu-painel" class="mypanel" style="padding-top:0">
-  <div class="wrap">
+    <article id="meu-painel" class="feature mypanel">
     <div class="text">
       <div class="head">
-        <h2>Meu Painel: o dia do técnico em uma tela</h2>
+        <h3>Meu Painel: o dia do técnico em uma tela</h3>
         <p>Ao abrir o SIGES, cada técnico vê só o que é dele: as demandas em andamento e as visitas que ainda esperam relatório.</p>
       </div>
       <ul class="specs-list">
@@ -496,14 +499,12 @@
         <li><span><code>61.2</code> Vazamento no registro de entrada</span><small>14:00</small></li>
       </ol>
     </div>
-  </div>
-</section>
+    </article>
 
-<section id="disponibilidade" class="specs" style="padding-top:0">
-  <div class="wrap">
+    <article id="disponibilidade" class="feature specs">
     <div>
       <div class="head">
-        <h2>Disponibilidade do equipamento registrada com foto</h2>
+        <h3>Disponibilidade do equipamento registrada com foto</h3>
         <p>Quem está na unidade informa se o equipamento está disponível e mostra o porquê. A gestão recebe o informe com a imagem, o motivo e o local de onde ele foi feito.</p>
       </div>
       <ul class="specs-list">
@@ -541,14 +542,12 @@
         <span class="sent">Aviso enviado ao grupo</span>
       </div>
     </div>
-  </div>
-</section>
+    </article>
 
-<section id="seguir-ss" class="mypanel" style="padding-top:0">
-  <div class="wrap">
+    <article id="seguir-ss" class="feature mypanel">
     <div class="text">
       <div class="head">
-        <h2>Siga uma solicitação e saiba na hora o que acontece</h2>
+        <h3>Siga uma solicitação e saiba na hora o que acontece</h3>
         <p>Quem abriu ou precisa acompanhar uma SS não precisa ligar para perguntar. Basta favoritá-la para receber cada passo do atendimento em tempo real.</p>
       </div>
       <ul class="specs-list">
@@ -586,6 +585,7 @@
       </ul>
       <div class="feed-foot"><span>Notificação no app</span><span>WhatsApp</span></div>
     </div>
+    </article>
   </div>
 </section>
 

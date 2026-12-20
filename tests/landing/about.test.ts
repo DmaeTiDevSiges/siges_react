@@ -92,33 +92,38 @@ describe('landing page /about.html', () => {
         expect(html).toMatch(/SS[\s\S]*OS[\s\S]*Visita/);
     });
 
+    it('agrupa as funcionalidades em uma seção, com link no menu', () => {
+        const sec = html.match(/<section id="funcionalidades"[\s\S]*?\n<\/section>/)![0];
+        for (const id of ['dados-tecnicos', 'meu-painel', 'disponibilidade', 'seguir-ss']) {
+            expect(sec).toContain(`<article id="${id}"`);
+        }
+        expect(html).toContain('href="#funcionalidades"');
+    });
+
     it('apresenta os dados técnicos customizáveis por tipo de ativo', () => {
-        const specs = html.match(/<section id="dados-tecnicos"[\s\S]*?<\/section>/)![0];
+        const specs = html.match(/<article id="dados-tecnicos"[\s\S]*?<\/article>/)![0];
         expect(specs).toMatch(/Campos por tipo de ativo/);
         expect(specs).toMatch(/número com unidade e casas decimais[^<]*data[^<]*sim ou não[^<]*lista de opções/i);
         expect(specs).toMatch(/obrigatório/);
         expect(specs).toMatch(/Nome gerado sozinho/);
-        expect(html).toContain('href="#dados-tecnicos"');
     });
 
     it('apresenta o Meu Painel com demandas em andamento e relatórios de visita pendentes', () => {
-        const panel = html.match(/<section id="meu-painel"[\s\S]*?<\/section>/)![0];
+        const panel = html.match(/<article id="meu-painel"[\s\S]*?<\/article>/)![0];
         expect(panel).toMatch(/Programação de hoje, na ordem/);
         expect(panel).toMatch(/Demandas em andamento<\/b>[^<]*autorizados[^<]*agendados[^<]*suspensos/);
         expect(panel).toMatch(/Relatórios de visita pendentes<\/b>[^<]*rascunho[^<]*rejeitadas/);
-        expect(html).toContain('href="#meu-painel"');
     });
 
     it('apresenta o registro de disponibilidade do equipamento com imagem anexada', () => {
-        const sec = html.match(/<section id="disponibilidade"[\s\S]*?<\/section>/)![0];
+        const sec = html.match(/<article id="disponibilidade"[\s\S]*?<\/article>/)![0];
         expect(sec).toMatch(/Foto anexada e marcada<\/b>[^<]*galeria[^<]*caneta, seta, círculo ou texto/);
         expect(sec).toMatch(/indisponível, o motivo é obrigatório/);
         expect(sec).toMatch(/distância até a unidade/);
-        expect(html).toContain('href="#disponibilidade"');
     });
 
     it('apresenta favoritar a SS para receber o atendimento em tempo real', () => {
-        const sec = html.match(/<section id="seguir-ss"[\s\S]*?<\/section>/)![0];
+        const sec = html.match(/<article id="seguir-ss"[\s\S]*?<\/article>/)![0];
         expect(sec).toMatch(/favoritá-la[^<]*tempo real/);
         expect(sec).toMatch(/Aviso quando o técnico começa/);
         expect(sec).toMatch(/Aviso quando a visita termina/);
