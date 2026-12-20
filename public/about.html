@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="/pwa-icon-192.png">
 <script src="/open-app.js"></script>
+<script src="/seasonal.js"></script>
 <link rel="preload" href="/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   @font-face { font-family:'Inter'; font-weight:400; font-style:normal; font-display:swap; src:url('/fonts/inter-latin-400-normal.woff2') format('woff2'); }
@@ -86,28 +87,12 @@
   .actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 
   /* Prévia do app no celular */
-  .phone { justify-self:center; width:min(100%, 330px); padding:12px; border-radius:44px; background:#0f172a; box-shadow:0 40px 80px -30px rgba(11,58,110,.55), 0 0 0 1px rgba(255,255,255,.06) inset; transform:rotate(2deg); }
-  .screen { border-radius:34px; overflow:hidden; background:#f1f5f9; color:#0f172a; font-size:.8rem; line-height:1.4; }
-  .screen-bar { display:flex; justify-content:space-between; align-items:center; padding:14px 22px 8px; font-weight:600; font-size:.72rem; }
-  .screen-bar i { width:76px; height:20px; border-radius:20px; background:#0f172a; }
-  .screen-head { padding:6px 16px 14px; }
-  .screen-head small { color:#475569; font-weight:600; }
-  .screen-head b { display:block; font-size:1.35rem; font-weight:800; letter-spacing:-.03em; }
+  .phone { justify-self:center; width:min(100%, 300px); transform:rotate(2deg); filter:drop-shadow(0 28px 36px rgba(11,58,110,.35)); }
+  .phone img { display:block; width:100%; height:auto; }
   .chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:99px; font-weight:600; font-size:.7rem; }
   .chip.ok { background:#dcfce7; color:#15803d; }
   .chip.ok::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; animation:pulse 1.8s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity:.3; } }
-  .card { margin:0 12px 10px; padding:12px 14px; background:#fff; border-radius:16px; border:1px solid #e2e8f0; }
-  .card h4 { margin:0 0 8px; font-size:.78rem; font-weight:600; color:#475569; }
-  .checks { list-style:none; margin:0; padding:0; display:grid; gap:7px; }
-  .checks li { display:flex; align-items:center; gap:8px; }
-  .checks li::before { content:""; width:16px; height:16px; border-radius:5px; border:2px solid #cbd5e1; flex:none; }
-  .checks li.done::before { background:#137fec url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat; border-color:#137fec; }
-  .thumbs { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
-  .thumbs span { aspect-ratio:1; border-radius:10px; background:linear-gradient(135deg, #bfdbfe, #93c5fd); }
-  .thumbs span:nth-child(2) { background:linear-gradient(135deg, #cbd5e1, #94a3b8); }
-  .thumbs span:nth-child(3) { background:linear-gradient(135deg, #bbf7d0, #86efac); }
-  .screen-cta { margin:4px 12px 16px; padding:12px; border-radius:14px; background:#1a6fd1; color:#fff; text-align:center; font-weight:600; }
 
   /* Seções */
   section { padding:clamp(56px, 8vw, 104px) 0; }
@@ -341,6 +326,7 @@
     .seg, .seg .tag, .sep, .chip.ok::before { animation:none; }
   }
 </style>
+<link rel="stylesheet" href="/seasonal.css">
 </head>
 <body>
 
@@ -361,10 +347,12 @@
 
 <main>
 <div class="hero">
+  <canvas id="season-sky" aria-hidden="true" hidden></canvas>
   <div class="wrap">
     <div>
+      <p id="season-note" hidden></p>
       <p class="ticket" role="img" aria-label="Exemplo de numeração: solicitação 42 de 2026, que gerou a ordem 1, com a visita 01">
-        <span class="seg s1"><span>42</span><span class="tag">SS</span></span><span class="sep d2">.</span><span class="seg s2"><span>1</span><span class="tag">OS</span></span><span class="sep d3">.</span><span class="seg s3"><span>2026</span><span class="tag">ano</span></span><span class="sep d3">.</span><span class="seg s4"><span>01</span><span class="tag">Visita</span></span>
+        <span class="seg s1"><span>42</span><span class="tag">SS</span></span><span class="sep d2">.</span><span class="seg s2"><span>1</span><span class="tag">OS</span></span><span class="sep d3 gold">.</span><span class="seg s3"><span data-year>2026</span><span class="tag">ano</span></span><span class="sep d3 green">.</span><span class="seg s4"><span>01</span><span class="tag">Visita</span></span>
       </p>
       <h1>Do pedido à visita, cada serviço tem um número e um histórico.</h1>
       <p class="lead">Solicitações, ordens de serviço, visitas técnicas, ativos e almoxarifado em um só sistema. Sua equipe trabalha no celular em campo, e a gestão acompanha tudo em tempo real.</p>
@@ -373,29 +361,7 @@
       </div>
     </div>
 
-    <div class="phone" aria-hidden="true">
-      <div class="screen">
-        <div class="screen-bar"><span>9:41</span><i></i><span>5G</span></div>
-        <div class="screen-head">
-          <small>Visita técnica</small>
-          <b>42.1.2026.01</b>
-          <span class="chip ok">Em campo desde 08:12</span>
-        </div>
-        <div class="card">
-          <h4>Checklist</h4>
-          <ul class="checks">
-            <li class="done">Inspeção do quadro elétrico</li>
-            <li class="done">Troca do contator K2</li>
-            <li>Teste de partida da bomba</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h4>Fotos (3)</h4>
-          <div class="thumbs"><span></span><span></span><span></span></div>
-        </div>
-        <div class="screen-cta">Fazer check-out</div>
-      </div>
-    </div>
+    <div class="phone"><img src="/landing-phone.webp" alt="SIGES aberto no celular, na tela Meu Painel com as visitas do técnico" width="648" height="1328"></div>
   </div>
 </div>
 
@@ -493,7 +459,7 @@
 
     <div class="board" aria-hidden="true">
       <div class="board-head"><b>Meu Painel</b><span class="chip ok">Atualizado agora</span></div>
-      <div class="resume"><div><small>Visita em andamento</small><b>42.1.2026.01</b></div><span>Retomar</span></div>
+      <div class="resume"><div><small>Visita em andamento</small><b>42.1.<span data-year>2026</span>.01</b></div><span>Retomar</span></div>
       <h4>Serviços</h4>
       <ul class="counts">
         <li class="on"><b>3</b>Programadas hoje</li>
@@ -618,7 +584,7 @@
       </div>
 
       <div class="gantt" aria-hidden="true">
-        <div class="gantt-head"><b>Cronograma 2026</b><small>Contrato de manutenção · 1º semestre</small></div>
+        <div class="gantt-head"><b>Cronograma <span data-year>2026</span></b><small>Contrato de manutenção · 1º semestre</small></div>
         <div class="gantt-grid">
           <span></span><span class="m">Jan</span><span class="m">Fev</span><span class="m">Mar</span><span class="m">Abr</span><span class="m">Mai</span><span class="m">Jun</span>
           <span class="row">Recalque</span><span class="bar done" style="grid-column:2 / 6">OS 12.1</span><span class="bar done" style="grid-column:10 / 14">OS 31.1</span><span class="bar open" style="grid-column:20 / 24">OS 58.1</span>

@@ -1,0 +1,58 @@
+/* Temas de fim de ano da landing. Só valem com <html data-season>, marcado por /seasonal.js conforme a data. */
+#season-note[hidden], #season-sky[hidden] { display:none; }
+
+/* Natal: noite de pinheiro, vermelho e ouro */
+html[data-season="christmas"] {
+  --bg:#f4f6f1; --line:#dfe5da; --text:#14231d; --muted:#4b5b53;
+  --brand:#c8222f; --brand-soft:#fbe9e8; --deep:#0f4534; --deep-2:#0b2e24; --on-deep-muted:#c5dbd0;
+  --link:#a81c28; --btn-bg:#b91c2b; --btn-hover:#981522; --focus:#c8222f;
+  --night:linear-gradient(180deg, #0b2e24, #14513d); --night-text:#f7faf5; --night-muted:#cfe0d6; --accent:#ffd166;
+}
+/* Ano Novo: meia-noite e ouro */
+html[data-season="new-year"] {
+  --bg:#f3f4fa; --line:#dfe2ef; --text:#11163a; --muted:#4a5070;
+  --brand:#b8862b; --brand-soft:#f7efdc; --deep:#1a2258; --deep-2:#0a1030; --on-deep-muted:#c6cbe6;
+  --link:#7a5510; --btn-bg:#2b3a9b; --btn-hover:#222e7e; --focus:#b8862b;
+  --night:linear-gradient(180deg, #0a1030, #1c2660); --night-text:#ffffff; --night-muted:#cdd3f0; --accent:#ffd27a;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-season="christmas"] { --bg:#0d1a15; --surface:#15261f; --line:#24392f; --text:#f5f8f4; --muted:#a9bdb2; --brand-soft:#42191d; --link:#ff9d98; --focus:#ff9d98; }
+  html[data-season="new-year"] { --bg:#0c1022; --surface:#161b34; --line:#282f50; --text:#f8f9ff; --muted:#a9b0cf; --brand-soft:#3a2d12; --link:#f2c66d; --focus:#f2c66d; }
+}
+
+/* Topo: o céu da noite, igual nos modos claro e escuro */
+html[data-season] .hero { background:var(--night); color:var(--night-text); padding-top:clamp(64px, 7vw, 92px); }
+html[data-season] .hero::before { display:none; }
+html[data-season] .hero .lead, html[data-season] .seg .tag { color:var(--night-muted); }
+html[data-season] .hero :focus-visible { outline-color:var(--accent); }
+#season-sky { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+#season-note { margin:0 0 20px; color:var(--accent); font-weight:800; font-size:clamp(1.15rem, 2.2vw, 1.5rem); letter-spacing:-.01em; line-height:1.2; }
+html[data-season] .cta-box { background:var(--night); }
+html[data-season] .band { background-image:none; }
+
+/* Natal: os pontos da numeração viram bolas de árvore e o celular ganha neve */
+html[data-season="christmas"] .seg .tag { border-top-color:#e5484d; }
+html[data-season="christmas"] .seg.s3 .tag { border-top-color:transparent; }
+html[data-season="christmas"] .sep { position:relative; width:.3em; color:transparent; }
+html[data-season="christmas"] .sep::after { content:""; position:absolute; left:.03em; top:.62em; width:.24em; height:.24em; border-radius:50%;
+  background:radial-gradient(circle at 34% 30%, rgba(255,255,255,.9) 0 8%, transparent 30%), var(--ball, #e5484d); box-shadow:0 -.05em 0 -.07em var(--accent); }
+html[data-season="christmas"] .sep::before { content:""; position:absolute; left:.115em; top:.57em; width:.07em; height:.07em; border-radius:.015em; background:#f7e3a8; }
+html[data-season="christmas"] .sep.gold { --ball:#f0b429; }
+html[data-season="christmas"] .sep.green { --ball:#3fae79; }
+html[data-season="christmas"] .phone { position:relative; }
+html[data-season="christmas"] .phone::before { content:""; position:absolute; z-index:1; left:24px; right:24px; top:-12px; height:32px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 34' preserveAspectRatio='none'%3E%3Cpath d='M2 19C10 7 34 10 52 6c26-6 44 0 66-2 30-3 50-4 78 1 24 4 44-2 66 3 16 3 30 2 36 11 1 7-9 8-14 4-6-4-12 8-21 6-8-2-8-9-17-8-10 1-9 13-20 12-9-1-8-11-19-11-12 0-14 5-25 4-9-1-11-7-20-5-10 2-9 12-19 11-9-1-9-13-20-12-9 1-12 8-22 7-11-1-11-9-21-7-9 2-8 10-17 9-10-1-11-9-20-9-7 0-9 6-16 6C10 26 0 25 2 19z' fill='white'/%3E%3C/svg%3E") center/100% 100% no-repeat; }
+
+/* Ano Novo: o ano é o destaque da numeração */
+html[data-season="new-year"] .sep { color:var(--accent); }
+html[data-season="new-year"] .seg .tag { border-top-color:#6f80e0; }
+html[data-season="new-year"] .seg.s3 { color:var(--accent); }
+html[data-season="new-year"] .seg.s3 .tag { border-top-color:var(--accent); color:var(--accent); }
+.ticket.year-turned [data-year] { display:block; animation:year-in .9s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes year-in { from { opacity:0; transform:translateY(-.5em) scale(1.15); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .ticket.year-turned [data-year] { animation:none; } }
+
+/* Botão principal no céu escuro */
+html[data-season] .btn-primary { box-shadow:none; }
+html[data-season="new-year"] .hero .btn-primary { background:var(--accent); color:#0a1030; }
+html[data-season="new-year"] .hero .btn-primary:hover { background:#ffe2a6; }
