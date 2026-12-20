@@ -2,6 +2,7 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { FilterSelectAll } from './FilterSelectAll';
 import type { FilterOption } from '../../utils/contractFilterOption';
 import { CompanyAvatar } from './CompanyAvatar';
+import { ArrowScrollArea } from './ArrowScrollArea';
 
 export const getFilterSelectionValue = (
     options: { value: string; label: string }[],
@@ -129,14 +130,17 @@ export const FilterSelectionContent: React.FC<{
                 </div>
             )}
 
-            {!single && !explicit && <FilterSelectAll
-                ariaLabel={`Selecionar ou desmarcar todas as opções de ${label.toLowerCase()}`}
-                checked={allOptionsSelected}
-                disabled={options.length === 0}
-                onChange={handleToggleAll}
-            />}
-
-            <div className="max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar flex flex-col gap-1">
+            <ArrowScrollArea
+                className="max-h-[42vh] flex flex-col gap-1"
+                header={!single && !explicit && (
+                    <FilterSelectAll
+                        ariaLabel={`Selecionar ou desmarcar todas as opções de ${label.toLowerCase()}`}
+                        checked={allOptionsSelected}
+                        disabled={options.length === 0}
+                        onChange={handleToggleAll}
+                    />
+                )}
+            >
                 {filteredOptions.length > 0 ? (
                     filteredOptions.map((opt, index) => (
                         <React.Fragment key={opt.value}>
@@ -155,7 +159,7 @@ export const FilterSelectionContent: React.FC<{
                         <p className="text-slate-400 text-sm font-medium">Nenhum resultado encontrado</p>
                     </div>
                 )}
-            </div>
+            </ArrowScrollArea>
 
             {!single && <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button
