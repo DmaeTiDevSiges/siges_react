@@ -1,6 +1,7 @@
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, net, protocol, shell } from 'electron';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { APP_SCHEME, APP_URL, resolveAppFile } from './appFiles';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -8,6 +9,24 @@ const __dirname = path.dirname(__filename);
 let mainWindow: BrowserWindow | null = null;
 
 const VITE_DEV_SERVER_URL = process.env['VITE_DEV_SERVER_URL'];
+
+// Precisa vir antes do app ficar pronto.
+protocol.registerSchemesAsPrivileged([
+  { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+]);
+
+function serveAppFiles() {
+  const distDir = path.join(__dirname, '../dist');
+  protocol.handle(APP_SCHEME, async (request) => {
+    const file = resolveAppFile(request.url, distDir);
+    if (!file) return new Response(null, { status: 404 });
+    try {
+      return await net.fetch(pathToFileURL(file).href);
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  });
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -34,7 +53,7 @@ function createWindow() {
     mainWindow.loadURL(VITE_DEV_SERVER_URL);
     mainWindow.webContents.openDevTools({ mode: 'bottom' });
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+    mainWindow.loadURL(APP_URL);
   }
 
   // Show window when ready to prevent visual flash
@@ -54,6 +73,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  serveAppFiles();
   createWindow();
 
   app.on('activate', () => {

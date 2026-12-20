@@ -3,7 +3,6 @@ import fs from 'fs';
 import { defineConfig, loadEnv, type PluginOption } from 'vite';
 import react from '@vitejs/plugin-react';
 import electron from 'vite-plugin-electron';
-import renderer from 'vite-plugin-electron-renderer';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 
 export default defineConfig(({ mode, command }) => {
@@ -100,11 +99,11 @@ export default defineConfig(({ mode, command }) => {
         },
       ])
     );
-    plugins.push(renderer());
+    // Sem vite-plugin-electron-renderer: ele injeta require() na tela, que roda sem Node (nodeIntegration: false).
   }
 
   return {
-    base: mode === 'android' ? './' : '/',
+    base: mode === 'android' || isElectronBuild ? './' : '/',
     server: {
       port: 3000,
       host: '0.0.0.0',

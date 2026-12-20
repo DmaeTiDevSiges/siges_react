@@ -57,6 +57,14 @@ html[data-season] .btn-primary { box-shadow:none; }
 html[data-season="new-year"] .hero .btn-primary { background:var(--accent); color:#0a1030; }
 html[data-season="new-year"] .hero .btn-primary:hover { background:#ffe2a6; }
 
+/* Botões de instalação no céu escuro */
+html[data-season] .store { background:var(--deep); color:var(--night-text); border-color:rgba(255,255,255,.3); }
+html[data-season] .store[href]:hover { color:var(--night-text); border-color:var(--accent); }
+html[data-season] .store small, html[data-season] .store i { color:var(--night-muted); }
+html[data-season] .store.android svg { color:#3ddc84; }
+html[data-season] .store.windows svg { color:#4cc2ff; }
+html[data-season] .store .belly { fill:var(--deep); }
+
 /* Logo do topo e da janela de login: enfeite por cima, na mesma área da imagem (os SVGs são os mesmos do app) */
 html[data-season] .brand-group .brand, html[data-season] .login-head > div { position:relative; }
 html[data-season] .brand-group .brand::after, html[data-season] .login-head > div::after { content:""; position:absolute; left:0; top:50%; width:50px; height:50px; margin-top:-25px; background:center/contain no-repeat; pointer-events:none; }

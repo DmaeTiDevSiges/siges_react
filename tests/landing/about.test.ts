@@ -43,40 +43,57 @@ describe('landing page /about.html', () => {
 
     describe('botões de instalação abaixo do "Entrar no SIGES"', () => {
         const block = [...html.matchAll(/\(function \(\) \{[\s\S]*?\n  \}\)\(\);/g)].map((m) => m[0]).find((b) => b.includes('cfg_app'))!;
-        const run = async (cfg: object, native = false, userAgent = 'Mozilla/5.0 Chrome/140.0') => {
-            const els: Record<string, { hidden: boolean; href?: string }> = {
-                downloads: { hidden: true }, 'download-android': { hidden: true }, 'download-windows': { hidden: true },
+        const run = async (body: unknown, native = false, userAgent = 'Mozilla/5.0 Chrome/140.0') => {
+            const link = () => {
+                const small = { textContent: 'Baixar para' };
+                return { small, href: undefined as string | undefined, querySelector: () => small };
             };
-            const fetchMock = jest.fn(async () => ({ ok: true, json: async () => [cfg] }));
+            const box = { hidden: true };
+            const android = link();
+            const windows = link();
+            const linux = link();
+            const els: Record<string, unknown> = { downloads: box, 'download-android': android, 'download-windows': windows, 'download-linux': linux };
+            const fetchMock = jest.fn(async () => ({ ok: Array.isArray(body), json: async () => body }));
             new Function('window', 'document', 'fetch', 'SUPABASE_URL', 'ANON_KEY', 'navigator', block)(
                 { Capacitor: { isNativePlatform: () => native } }, { getElementById: (id: string) => els[id] }, fetchMock, '', '', { userAgent });
             await new Promise((r) => setImmediate(r));
-            return els;
+            return { box, android, windows, linux };
         };
 
-        it('ficam logo depois do botão de entrar, escondidos até o link chegar', () => {
+        it('ficam logo depois do botão de entrar, escondidos até saber que é navegador', () => {
             expect(html).toMatch(/Entrar no SIGES<\/a>\s*<\/div>\s*<div class="downloads" id="downloads"[^>]* hidden>/);
-            expect(html).toMatch(/<a [^>]*id="download-android"[^>]* hidden>[\s\S]*?Android<\/a>/);
-            expect(html).toMatch(/<a [^>]*id="download-windows"[^>]* hidden>[\s\S]*?Windows<\/a>/);
+            expect(html).toMatch(/id="download-android"[\s\S]*?<small>Baixar para<\/small> <b>Android<\/b>/);
+            expect(html).toMatch(/id="download-windows"[\s\S]*?<small>Baixar para<\/small> <b>Windows<\/b>/);
+            expect(html).toMatch(/id="download-linux"[\s\S]*?<small>Baixar para<\/small> <b>Linux <i>\.deb<\/i><\/b>/);
         });
 
-        it('mostram os links cadastrados em cfg_app', async () => {
-            const els = await run({ apk_url: 'https://x/a.apk', windows_url: 'https://x/s.exe' });
-            expect(els.downloads.hidden).toBe(false);
-            expect(els['download-android']).toEqual({ hidden: false, href: 'https://x/a.apk' });
-            expect(els['download-windows']).toEqual({ hidden: false, href: 'https://x/s.exe' });
+        it('usam os links cadastrados em cfg_app', async () => {
+            const { box, android, windows, linux } = await run([{ apk_url: 'https://x/a.apk', windows_url: 'https://x/s.exe', linux_deb_url: 'https://x/s.deb' }]);
+            expect(box.hidden).toBe(false);
+            expect(android.href).toBe('https://x/a.apk');
+            expect(windows.href).toBe('https://x/s.exe');
+            expect(linux.href).toBe('https://x/s.deb');
+            expect(windows.small.textContent).toBe('Baixar para');
         });
 
-        it('sem link do Windows, mostra só o Android; o APK do app novo tem prioridade', async () => {
-            const els = await run({ apk_url: 'https://x/a.apk', new_apk_url: 'https://x/novo.apk' });
-            expect(els['download-android'].href).toBe('https://x/novo.apk');
-            expect(els['download-windows'].hidden).toBe(true);
+        it('sem link do Windows e do Linux, eles aparecem como "Em breve"; o APK do app novo tem prioridade', async () => {
+            const { box, android, windows, linux } = await run([{ apk_url: 'https://x/a.apk', new_apk_url: 'https://x/novo.apk', windows_url: null }]);
+            expect(box.hidden).toBe(false);
+            expect(android.href).toBe('https://x/novo.apk');
+            expect(windows.href).toBeUndefined();
+            expect(windows.small.textContent).toBe('Em breve para');
+            expect(linux.href).toBeUndefined();
+            expect(linux.small.textContent).toBe('Em breve para');
+        });
+
+        it('somem se a consulta falhar', async () => {
+            expect((await run({ message: 'erro' })).box.hidden).toBe(true);
         });
 
         it('só aparecem no navegador: nem no app Android/iOS nem no desktop', async () => {
-            const cfg = { apk_url: 'https://x/a.apk', windows_url: 'https://x/s.exe' };
-            expect((await run(cfg, true)).downloads.hidden).toBe(true);
-            expect((await run(cfg, false, 'Mozilla/5.0 Chrome/140.0 Electron/42.3.2')).downloads.hidden).toBe(true);
+            const cfg = [{ apk_url: 'https://x/a.apk', windows_url: 'https://x/s.exe' }];
+            expect((await run(cfg, true)).box.hidden).toBe(true);
+            expect((await run(cfg, false, 'Mozilla/5.0 Chrome/140.0 Electron/42.3.2')).box.hidden).toBe(true);
         });
     });
 

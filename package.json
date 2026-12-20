@@ -2,6 +2,8 @@
   "name": "siges",
   "private": true,
   "version": "0.0.0",
+  "description": "SIGES - Gestão de ordens de serviço",
+  "homepage": "https://siges-app.com.br",
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
@@ -11,6 +13,7 @@
     "build:android:auto": "node scripts/fix-bin-symlinks.js && node scripts/generate-version.js --auto && vite build --mode android && npx cap sync android",
     "android:bundle": "cd android && ./gradlew bundleRelease",
     "apk": "bash scripts/build-apk.sh",
+    "release": "bash scripts/release.sh",
     "apk:win": "powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "start": "vite preview --host 0.0.0.0 --port 3000",
@@ -109,9 +112,12 @@
     },
     "linux": {
       "target": [
-        "AppImage"
+        "AppImage",
+        "deb"
       ],
-      "icon": "resources/desktop-icon.png"
+      "icon": "resources/desktop-icon.png",
+      "category": "Office",
+      "maintainer": "SIGES <noreply@siges-app.com.br>"
     },
     "nsis": {
       "oneClick": false,
