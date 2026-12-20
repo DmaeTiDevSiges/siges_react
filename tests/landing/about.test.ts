@@ -57,6 +57,17 @@ describe('landing page /about.html', () => {
         expect(dialog).toMatch(/aria-label="Fechar"/);
     });
 
+    it('recuperação de senha acontece no mesmo modal, sem sair da landing', () => {
+        const dialog = html.match(/<dialog [^>]*id="login-dialog"[\s\S]*?<\/dialog>/)![0];
+        expect(dialog).toMatch(/<a [^>]*id="login-forgot"[^>]*>Esqueci minha senha<\/a>/);
+        expect(dialog).toMatch(/<button [^>]*id="forgot-back"[^>]*>Voltar para o login<\/button>/);
+        expect(dialog).toMatch(/id="forgot-done"[^>]*role="status"[\s\S]*E-mail enviado!/);
+        const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+        expect(script).toContain("'/auth/v1/recover'");
+        expect(script).toContain("'Recuperar senha'");
+        expect(script).toContain("'Enviar link'");
+    });
+
     it('login do modal grava a sessão na chave do supabase-js e abre o app', () => {
         const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
         expect(script).toContain("/auth/v1/token?grant_type=password");
