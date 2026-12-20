@@ -94,7 +94,7 @@ describe('landing page /about.html', () => {
 
     it('agrupa as funcionalidades em uma seção, com link no menu', () => {
         const sec = html.match(/<section id="funcionalidades"[\s\S]*?\n<\/section>/)![0];
-        for (const id of ['dados-tecnicos', 'meu-painel', 'disponibilidade', 'seguir-ss']) {
+        for (const id of ['dados-tecnicos', 'meu-painel', 'disponibilidade', 'seguir-ss', 'preventivas']) {
             expect(sec).toContain(`<article id="${id}"`);
         }
         expect(html).toContain('href="#funcionalidades"');
@@ -129,6 +129,13 @@ describe('landing page /about.html', () => {
         expect(sec).toMatch(/Aviso quando a visita termina/);
         expect(sec).toMatch(/OS em atendimento/);
         expect(sec).toMatch(/Visita encerrada/);
+    });
+
+    it('apresenta o planejamento das preventivas e o cronograma', () => {
+        const sec = html.match(/<article id="preventivas"[\s\S]*?<\/article>/)![0];
+        expect(sec).toMatch(/Planos de manutenção por tipo de ativo<\/b>[^<]*seções e atividades[^<]*checklist/);
+        expect(sec).toMatch(/O ano inteiro em um cronograma/);
+        expect(sec).toMatch(/concluído, em andamento, aberto ou suspenso/);
     });
 
     it('não tem a seção de instalação do app', () => {
