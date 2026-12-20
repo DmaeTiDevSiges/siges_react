@@ -73,8 +73,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode = true })
                         SIGES
                     </h1>
                     <div className="h-[1px] w-12 bg-primary/50 mb-4" />
-                    <p className={`text-[10px] md:text-xs font-medium tracking-[0.4em] uppercase ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                        Sistema Gerenciador de Serviços
+                    <p className={`px-6 text-center text-[10px] md:text-xs font-medium tracking-[0.22em] md:tracking-[0.4em] uppercase ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                        Sistema Integrado de Gestão de Serviços
                     </p>
                     <span className={`text-xs font-medium tracking-[0.2em] mt-3 ${isDarkMode ? 'text-slate-600' : 'text-slate-400'}`}>
                         v{__BUILD_ID__}

@@ -190,6 +190,23 @@ describe('landing page /about.html', () => {
         expect(html).toMatch(/<img src="\/siges_logo\.png" alt="SIGES" width="50" height="50"/);
     });
 
+    it('não mostra a linha de plataformas (Android, Navegador, Computador) abaixo do botão', () => {
+        expect(html).not.toContain('class="platforms"');
+        expect(html).not.toMatch(/\.platforms\b/);
+    });
+
+    it('usa o nome oficial "Sistema Integrado de Gestão de Serviços" no app, no manifest e na landing', () => {
+        const official = 'Sistema Integrado de Gestão de Serviços';
+        const read = (f: string) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+        expect(JSON.parse(read('public/manifest.json')).name).toBe(`SIGES - ${official}`);
+        expect(html).toContain(`<title>SIGES — ${official}</title>`);
+        expect(read('index.html')).toContain(`<title>SIGES - ${official}</title>`);
+        expect(read('components/shell/SplashScreen.tsx')).toContain(official);
+        for (const f of ['index.html', 'public/about.html', 'components/shell/SplashScreen.tsx', 'README.md']) {
+            expect(read(f)).not.toMatch(/Sistema (de Gestão|Gerenciador) de Serviços/);
+        }
+    });
+
     it('usa o mesmo nome e theme-color do manifest do app', () => {
         const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../../public/manifest.json'), 'utf8'));
         expect(html).toContain(`<title>${manifest.name.replace(' - ', ' — ')}</title>`);
