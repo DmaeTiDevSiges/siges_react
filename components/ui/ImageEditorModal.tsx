@@ -378,7 +378,8 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ isOpen, imag
 
     const generateEditedBlob = async (
         quality = 0.80,
-        maxDimension = 2048
+        maxDimension = 2048,
+        mimeType: 'image/webp' | 'image/jpeg' = 'image/webp'
     ): Promise<Blob | null> => {
         if (!image) return null;
 
@@ -451,8 +452,20 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ isOpen, imag
             outCanvas = scaled;
         }
 
+        // JPEG não tem transparência: fundo branco atrás (senão vira preto)
+        if (mimeType === 'image/jpeg') {
+            const bctx = outCanvas.getContext('2d');
+            if (bctx) {
+                bctx.save();
+                bctx.globalCompositeOperation = 'destination-over';
+                bctx.fillStyle = '#ffffff';
+                bctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+                bctx.restore();
+            }
+        }
+
         return new Promise((resolve) => {
-            outCanvas.toBlob(resolve, 'image/webp', quality);
+            outCanvas.toBlob(resolve, mimeType, quality);
         });
     };
 
@@ -477,9 +490,10 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ isOpen, imag
     const handleDownload = async () => {
         setIsSaving(true);
         try {
-            const blob = await generateEditedBlob(0.95, 4096);
+            // Upload continua em WebP (handleExport); o download sai em JPG, mais compatível
+            const blob = await generateEditedBlob(0.92, 4096, 'image/jpeg');
             if (blob) {
-                await FileUtils.downloadFile(blob, `siges_imagem_${Date.now()}.webp`);
+                await FileUtils.downloadFile(blob, `siges_imagem_${Date.now()}.jpg`);
             } else {
                 throw new Error("Blob is null");
             }
