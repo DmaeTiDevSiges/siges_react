@@ -566,6 +566,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                     assetTagSubDescription: row.o_asset_tag_sub_description || row.asset_tag_sub_description,
                     typeCode: row.o_type_code,
                     typeSubCode: row.o_type_sub_code,
+                    objectCode: row.o_object_code,
                 } as OrderVisit;
                 setModalVisit(mapped);
                 const teams = await dataService.getOrderVisitTeam(visitId);

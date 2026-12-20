@@ -23,4 +23,19 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
         expect(screen.getByText('Leandro')).toBeInTheDocument();
         expect(screen.getByText('ELT')).toBeInTheDocument();
     });
+
+    it('mostra tipo/subtipo/finalidade abaixo do código, no lugar da situação do processamento', () => {
+        render(
+            <DashboardOrdersVisitsAdminListItem
+                visit={{ id: '1', ovMask: '1.1', processingDescription: 'Aprovada', typeCode: 'ELE', typeSubCode: 'COR', objectCode: 'SRV' } as any}
+            />,
+        );
+        expect(screen.getByText('ELE/COR/SRV')).toBeInTheDocument();
+        expect(screen.queryByText('Aprovada')).not.toBeInTheDocument();
+    });
+
+    it('omite os códigos ausentes, sem barra sobrando', () => {
+        render(<DashboardOrdersVisitsAdminListItem visit={{ id: '1', ovMask: '1.1', typeCode: 'ELE', objectCode: 'SRV' } as any} />);
+        expect(screen.getByText('ELE/SRV')).toBeInTheDocument();
+    });
 });

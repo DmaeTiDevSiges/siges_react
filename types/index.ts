@@ -1241,6 +1241,8 @@ export interface OrderVisit {
   /** Tipo e subtipo da OS (códigos), ex.: COR / PRE. */
   typeCode?: string;
   typeSubCode?: string;
+  /** Finalidade da OS (código), ex.: SRV. */
+  objectCode?: string;
   oRequesterName?: string;
   oRequesterPhone?: string;
   contractDescription?: string;
