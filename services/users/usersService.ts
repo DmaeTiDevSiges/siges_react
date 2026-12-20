@@ -7,7 +7,6 @@ import { r2Service } from '../media/r2Service';
 import { compressPng } from '../media/imageCompressionService';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { applyTrackerPositions, reportSessionLocation } from './userTrackerService';
-import { getPostLogoutUrl } from '../../utils/postLogoutUrl';
 
 let currentUserPromise: Promise<User | null> | null = null;
 
@@ -1767,8 +1766,8 @@ export const usersService = {
             if (savedTheme) {
                 localStorage.setItem('app_theme', savedTheme);
             }
-            // No navegador vai para a landing (página inicial do site); no app e no desktop, para o login.
-            window.location.href = getPostLogoutUrl();
+            // Raiz: no navegador é a landing (página inicial do site); no app e no desktop, o login.
+            window.location.href = '/';
         }
     },
 

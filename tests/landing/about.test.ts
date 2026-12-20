@@ -32,14 +32,14 @@ describe('landing page /about.html', () => {
     });
 
     it('leva ao login pelo botão "Entrar no SIGES"', () => {
-        expect(html).toMatch(/<a [^>]*href="\/"[^>]*>\s*Entrar no SIGES\s*<\/a>/);
+        expect(html).toMatch(/<a [^>]*href="\/app"[^>]*>\s*Entrar no SIGES\s*<\/a>/);
     });
 
-    it('botões "Entrar" abrem o modal de login e mantêm href="/" sem JavaScript', () => {
+    it('botões "Entrar" abrem o modal de login e mantêm href="/app" sem JavaScript', () => {
         const entrar = [...html.matchAll(/<a [^>]*>\s*Entrar(?: no SIGES)?\s*<\/a>/g)].map((m) => m[0]);
         expect(entrar.length).toBeGreaterThanOrEqual(3);
         entrar.forEach((a) => {
-            expect(a).toContain('href="/"');
+            expect(a).toContain('href="/app"');
             expect(a).toContain('data-login');
         });
     });
@@ -52,7 +52,7 @@ describe('landing page /about.html', () => {
         expect(dialog).toMatch(/<input [^>]*id="login-user"[^>]*autocomplete="username"[^>]*required/);
         expect(dialog).toMatch(/<input [^>]*id="login-password"[^>]*type="password"[^>]*autocomplete="current-password"[^>]*required/);
         expect(dialog).toMatch(/aria-label="Mostrar senha"/);
-        expect(dialog).toMatch(/<a [^>]*href="\/\?auth=forgot"[^>]*>Esqueci minha senha<\/a>/);
+        expect(dialog).toMatch(/<a [^>]*href="\/app\?auth=forgot"[^>]*>Esqueci minha senha<\/a>/);
         expect(dialog).toMatch(/role="alert"/);
         expect(dialog).toMatch(/aria-label="Fechar"/);
     });
@@ -77,7 +77,7 @@ describe('landing page /about.html', () => {
         expect(script).toContain("email_sufix");
         expect(script).toMatch(/v_companies\?select=[^']*img_file_path,img_file_name/);
         expect(script).toMatch(/li\.appendChild\(avatar\(c\)\)/);
-        expect(script).toMatch(/location\.(assign|replace)\('\/'\)/);
+        expect(script).toMatch(/location\.(assign|replace)\('\/app'\)/);
     });
 
     it.each(['Solicitações', 'Ordens de serviço', 'Visitas técnicas', 'Ativos', 'Almoxarifado', 'Equipes', 'Relatórios'])(
@@ -196,10 +196,14 @@ describe('landing page /about.html', () => {
         expect(html).toContain(`<meta name="theme-color" content="${manifest.theme_color}">`);
     });
 
-    it('service worker guarda /about.html para abrir sem internet', () => {
+    it('depois de entrar pelo modal, abre o app em /app', () => {
+        expect(html).toContain("location.assign('/app')");
+    });
+
+    it('service worker guarda a página inicial (landing) para abrir sem internet', () => {
         const sw = fs.readFileSync(path.join(__dirname, '../../public/sw.js'), 'utf8');
         const precache = sw.match(/const PRECACHE_URLS = \[([^\]]*)\]/)![1];
-        expect(precache).toContain("'/about.html'");
+        expect(precache).toContain("'/'");
     });
 
     it('apresenta a atualização em tempo real (ordens, visitas, equipe e avisos)', () => {
@@ -255,8 +259,9 @@ describe('landing page /about.html', () => {
         expect(html).toContain('prefers-color-scheme: dark');
     });
 
-    it('o único script é o do avatar da empresa 1 (view pública v_companies); nada externo no HTML', () => {
-        const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+    it('scripts: o /open-app.js no <head> e o do avatar da empresa 1 (view pública v_companies); nada externo', () => {
+        expect(html.match(/<script src="[^"]*"><\/script>/g)).toEqual(['<script src="/open-app.js"></script>']);
+        const scripts = [...html.matchAll(/<script\b(?![^>]*src=)([^>]*)>([\s\S]*?)<\/script>/gi)];
         expect(scripts).toHaveLength(1);
         expect(scripts[0][1]).not.toMatch(/src=/i);
         expect(scripts[0][2]).toContain('/rest/v1/v_companies?id=eq.1');

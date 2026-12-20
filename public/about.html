@@ -7,6 +7,7 @@
 <meta name="description" content="O SIGES reúne solicitações, ordens de serviço, visitas técnicas, ativos, almoxarifado e equipes em um só lugar, no celular, no navegador e no computador.">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="/pwa-icon-192.png">
+<script src="/open-app.js"></script>
 <link rel="preload" href="/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   @font-face { font-family:'Inter'; font-weight:400; font-style:normal; font-display:swap; src:url('/fonts/inter-latin-400-normal.woff2') format('woff2'); }
@@ -358,7 +359,7 @@
 <header class="top">
   <div class="wrap">
     <div class="brand-group">
-      <a class="brand" href="/about.html"><img src="/siges_logo.png" alt="SIGES" width="50" height="50"><span aria-hidden="true">SIGES</span></a>
+      <a class="brand" href="/"><img src="/siges_logo.png" alt="SIGES" width="50" height="50"><span aria-hidden="true">SIGES</span></a>
       <img class="company" id="company-avatar" alt="" width="46" height="46" hidden>
     </div>
     <nav class="nav" aria-label="Seções">
@@ -366,7 +367,7 @@
       <a href="#modulos">Módulos</a>
       <a href="#screens">Telas</a>
       <a href="#funcionalidades">Funcionalidades</a>
-      <a class="btn btn-primary" href="/" data-login>Entrar</a>
+      <a class="btn btn-primary" href="/app" data-login>Entrar</a>
     </nav>
   </div>
 </header>
@@ -381,7 +382,7 @@
       <h1>Do pedido à visita, cada serviço tem um número e um histórico.</h1>
       <p class="lead">Solicitações, ordens de serviço, visitas técnicas, ativos e almoxarifado em um só sistema. Sua equipe trabalha no celular em campo, e a gestão acompanha tudo em tempo real.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="/" data-login>Entrar no SIGES</a>
+        <a class="btn btn-primary" href="/app" data-login>Entrar no SIGES</a>
       </div>
       <ul class="platforms" aria-label="Disponível em">
         <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Android</li>
@@ -706,7 +707,7 @@
         <h2>Sua equipe já tem acesso?</h2>
         <p>Entre com o usuário e a senha que o administrador do SIGES enviou.</p>
       </div>
-      <a class="btn btn-light" href="/" data-login>Entrar no SIGES</a>
+      <a class="btn btn-light" href="/app" data-login>Entrar no SIGES</a>
     </div>
   </div>
 </div>
@@ -714,7 +715,7 @@
 
 <footer>
   <div class="wrap"><div class="foot">
-    <a class="brand" href="/about.html"><img src="/siges_logo.png" alt="" width="28" height="28">SIGES</a>
+    <a class="brand" href="/"><img src="/siges_logo.png" alt="" width="28" height="28">SIGES</a>
     <span>Dúvidas ou problemas de acesso? Fale com o administrador do SIGES da sua equipe.</span>
     <a href="/excluir-conta.html">Excluir minha conta</a>
   </div></div>
@@ -747,7 +748,7 @@
     </div>
     <p class="login-error" id="login-error" role="alert"></p>
     <button type="submit" class="btn btn-primary" id="login-submit" data-step="form">Entrar</button>
-    <a class="forgot" id="login-forgot" href="/?auth=forgot" data-mode="login">Esqueci minha senha</a>
+    <a class="forgot" id="login-forgot" href="/app?auth=forgot" data-mode="login">Esqueci minha senha</a>
     <div class="login-done" id="forgot-done" role="status" hidden>
       <span class="icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
       <h3>E-mail enviado!</h3>
@@ -794,7 +795,7 @@
 
   // Modal de login: mesmo fluxo da LoginScreen (empresa + usuário → e-mail com o sufixo da empresa) e mesmo
   // efeito do usersService.signIn. A sessão vai para a chave padrão do supabase-js (localStorage), então o app
-  // em "/" já abre logado. Sem <dialog> ou sem JavaScript, os botões seguem o href="/".
+  // em "/app" já abre logado. Sem <dialog> ou sem JavaScript, os botões seguem o href="/app".
   (function () {
     var dialog = document.getElementById('login-dialog');
     if (!dialog || typeof dialog.showModal !== 'function') return;
@@ -1032,7 +1033,7 @@
               })
           ]).catch(function () {});
         })
-        .then(function () { location.assign('/'); })
+        .then(function () { location.assign('/app'); })
         .catch(function (err) {
           submit.disabled = false; submit.textContent = 'Entrar';
           error.textContent = err && err.message === 'auth' ? 'Usuário ou senha inválidos.' : 'Não foi possível entrar agora. Verifique a conexão e tente de novo.';
