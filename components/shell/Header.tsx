@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
 
 
     return (
-        <header className={`flex flex-col bg-surface-light dark:bg-card-dark sticky top-0 z-20 ${!isConnected ? 'border-b-2 border-red-500' : hideBorder ? '' : 'border-b border-slate-200 dark:border-slate-800'}`}>
+        <header className={`flex flex-col bg-surface-light dark:bg-card-dark sticky top-0 z-20 ${isConnected ? 'season-trim' : ''} ${!isConnected ? 'border-b-2 border-red-500' : hideBorder ? '' : 'border-b border-slate-200 dark:border-slate-800'}`}>
           <div className="flex items-center px-4 py-2.5 justify-between">
             <div className="flex items-center gap-2 flex-1 min-w-0">
                 {showBackButton && (

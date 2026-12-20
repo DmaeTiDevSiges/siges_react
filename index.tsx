@@ -13,12 +13,16 @@ import { UiVersionProvider } from './contexts/UiVersionContext';
 import { initClientDiagnostics } from './services/core/clientDiagnosticsService';
 import { queryClient, invalidateOnSyncEnd } from './services/core/queryClient';
 import { installClickPulse } from './utils/clickPulse';
+import { installSeason } from './utils/season';
 
 // Diagnóstico de recargas/fechamentos inesperados — antes de tudo.
 initClientDiagnostics();
 
 // Pulso (anel) ao clicar em qualquer botão/ícone; respeita "reduzir movimento".
 installClickPulse();
+
+// Tema de fim de ano: marca <html data-season> antes do primeiro render.
+installSeason();
 
 // Fila offline terminou de enviar: o que as telas têm em memória pode estar velho.
 invalidateOnSyncEnd(queryClient);
