@@ -4,64 +4,97 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIGES — Sistema de Gestão de Serviços</title>
-<meta name="description" content="O SIGES reúne solicitações, ordens de serviço, visitas técnicas, ativos, almoxarifado e equipes em um só lugar — no celular, no navegador e no computador.">
+<meta name="description" content="O SIGES reúne solicitações, ordens de serviço, visitas técnicas, ativos, almoxarifado e equipes em um só lugar, no celular, no navegador e no computador.">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="/pwa-icon-192.png">
+<link rel="preload" href="/fonts/inter-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face { font-family:'Inter'; font-weight:400; font-style:normal; font-display:swap; src:url('/fonts/inter-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Inter'; font-weight:600; font-style:normal; font-display:swap; src:url('/fonts/inter-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Inter'; font-weight:800; font-style:normal; font-display:swap; src:url('/fonts/inter-latin-800-normal.woff2') format('woff2'); }
+
+  /* Mesmos tokens do app (index.css). Botão em #1a6fd1, o azul do app com contraste AA para texto branco. */
   :root {
-    --bg:#f6f8fb; --card:#ffffff; --text:#0f172a; --muted:#475569; --line:#e2e8f0;
-    --primary:#137fec; --soft:#e8f2fe;
-    --btn-bg:#0e5eb0; --btn-hover:#0b4a8c; --on-btn:#ffffff; --link:#0e5eb0;
+    --bg:#f1f5f9; --surface:#ffffff; --line:#e2e8f0; --text:#0f172a; --muted:#475569; --brand:#137fec; --brand-soft:#e7f2fd;
+    --link:#0e5eb0; --btn-bg:#1a6fd1; --btn-hover:#0e5eb0; --on-btn:#ffffff; --focus:#137fec;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg:#0b1220; --card:#111a2e; --text:#e2e8f0; --muted:#94a3b8; --line:#1e293b;
-      --primary:#4a9df5; --soft:#13233d;
-      --btn-bg:#4a9df5; --btn-hover:#7ab8f8; --on-btn:#0b1220; --link:#4a9df5;
+      --bg:#101922; --surface:#1b2531; --line:#1e293b; --text:#f8fafc; --muted:#94a3b8; --brand-soft:#13314f;
+      --link:#6cb2f7; --btn-bg:#1a6fd1; --btn-hover:#0e5eb0; --on-btn:#ffffff; --focus:#6cb2f7;
     }
   }
+
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
-  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  a { color:var(--link); }
+  body { margin:0; background:var(--bg); color:var(--text); font:400 1rem/1.6 'Inter', system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:var(--link); text-underline-offset:.2em; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:3px; border-radius:4px; }
   .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  p { max-width:62ch; }
 
-  header.top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; }
-  header.top .brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:1.25rem; letter-spacing:.02em; color:var(--text); text-decoration:none; }
-  header.top img { height:48px; width:auto; }
-  header.top a.link { font-weight:600; text-decoration:none; }
+  /* Cabeçalho */
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 0; }
+  .brand { display:flex; align-items:center; gap:10px; color:var(--text); text-decoration:none; font-weight:800; font-size:1.25rem; letter-spacing:-.01em; }
+  .brand img { width:48px; height:48px; }
+  .top > a:last-child { font-weight:600; font-size:.95rem; }
 
-  .hero { padding:40px 0 56px; }
-  .hero h1 { font-size:clamp(1.9rem, 5vw, 3rem); line-height:1.15; margin:0 0 16px; letter-spacing:-.02em; }
-  .hero h1 span { color:var(--primary); }
-  .hero p { font-size:1.125rem; color:var(--muted); max-width:620px; margin:0 0 28px; }
-  .actions { display:flex; flex-wrap:wrap; gap:12px; }
-  .btn { display:inline-block; padding:14px 24px; border-radius:999px; font-weight:700; text-decoration:none; }
-  .btn-primary { background:var(--btn-bg); color:var(--on-btn); }
+  /* Topo: o número do serviço é a peça principal da página. */
+  .hero { padding:clamp(28px, 7vw, 80px) 0 clamp(36px, 7vw, 80px); }
+  .ticket { display:flex; flex-wrap:nowrap; align-items:flex-start; margin:0 0 28px; max-width:none;
+    font-weight:800; font-size:clamp(2.5rem, 11vw, 7.5rem); line-height:1; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+  .seg { display:flex; flex-direction:column; animation:rise .5s cubic-bezier(.2,.7,.2,1) both; }
+  .seg .tag { margin-top:.16em; padding-top:.55em; border-top:clamp(4px, 1vw, 8px) solid var(--brand); border-radius:2px; color:var(--muted);
+    font-weight:600; font-size:clamp(.75rem, 1.9vw, .95rem); line-height:1; letter-spacing:0; animation:bar .45s ease-out both; transform-origin:left; }
+  .sep { color:var(--brand); animation:rise .5s both; }
+  .s2, .s2 .tag, .sep.d2 { animation-delay:.35s; }
+  .s3, .s3 .tag, .sep.d3 { animation-delay:.7s; }
+  .s4, .s4 .tag { animation-delay:1.05s; }
+  .s3 .tag { border-top-color:transparent; }
+  @keyframes rise { from { opacity:0; transform:translateY(.15em); } to { opacity:1; transform:none; } }
+  @keyframes bar { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+
+  .hero h1 { font-weight:700; font-size:clamp(1.5rem, 3.6vw, 2.2rem); line-height:1.2; letter-spacing:-.02em; margin:0 0 12px; max-width:26ch; }
+  .hero .lead { color:var(--muted); font-size:1.075rem; margin:0 0 28px; }
+  .actions { display:flex; flex-wrap:wrap; align-items:center; gap:14px 24px; }
+  .btn-primary { display:inline-block; padding:15px 28px; border-radius:12px; background:var(--btn-bg); color:var(--on-btn); font-weight:700; font-size:1rem; text-decoration:none; }
   .btn-primary:hover { background:var(--btn-hover); color:var(--on-btn); }
-  .btn-ghost { border:1px solid var(--line); color:var(--text); background:var(--card); }
+  .actions > a:last-child { font-weight:600; }
 
-  section { padding:48px 0; }
-  section h2 { font-size:1.5rem; margin:0 0 6px; letter-spacing:-.01em; }
-  section > .wrap > p.lead { color:var(--muted); margin:0 0 24px; }
+  /* Seções: título à esquerda, conteúdo em superfície branca como no app. */
+  section { padding:20px 0 36px; }
+  .split { display:grid; grid-template-columns:minmax(0, 14rem) minmax(0, 1fr); gap:16px 40px; align-items:start; }
+  section h2 { margin:18px 0 0; font-weight:700; font-size:1.375rem; line-height:1.27; letter-spacing:-.01em; }
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:6px 22px; }
+
+  .modules { margin:0; }
+  .modules > div { display:grid; grid-template-columns:minmax(0, 11rem) minmax(0, 1fr); gap:2px 24px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .modules > div:last-child { border-bottom:0; }
+  .modules dt { font-weight:600; }
+  .modules dd { margin:0; color:var(--muted); }
+
+  .field { list-style:none; margin:0; padding:16px 0; display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:18px 36px; }
+  .field li { color:var(--muted); }
+  .field b { display:block; color:var(--text); font-weight:600; }
 
   .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; }
-  .card h3 { margin:10px 0 4px; font-size:1.05rem; }
-  .card p { margin:0; color:var(--muted); font-size:.95rem; }
-  .icon { width:44px; height:44px; border-radius:14px; background:var(--soft); color:var(--primary); display:flex; align-items:center; justify-content:center; }
-  .icon svg { width:24px; height:24px; }
+  .grid > div { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px 22px; }
+  .grid h3 { margin:0 0 6px; font-weight:700; font-size:1.125rem; }
+  .grid p, .grid ol { margin:0; color:var(--muted); }
+  .grid ol { padding-left:1.15rem; }
+  .grid .btn-primary { margin-top:14px; padding:11px 20px; }
 
-  .flow { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; list-style:none; padding:0; margin:0; }
-  .flow li { flex:1 1 160px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
-  .flow b { display:block; color:var(--primary); font-size:1.1rem; }
-  .flow span { color:var(--muted); font-size:.9rem; }
+  footer { padding:28px 0 44px; color:var(--muted); font-size:.9rem; }
+  footer .foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding-top:24px; }
 
-  .install ol { margin:8px 0 0; padding-left:1.2rem; color:var(--muted); font-size:.95rem; }
-  .install .btn { margin-top:14px; padding:10px 18px; }
-
-  footer { border-top:1px solid var(--line); padding:28px 0 40px; color:var(--muted); font-size:.9rem; }
-  footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
+  @media (max-width: 720px) {
+    .split, .modules > div { grid-template-columns:minmax(0, 1fr); }
+    section h2 { margin-top:0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    .seg, .seg .tag, .sep { animation:none; }
+  }
 </style>
 </head>
 <body>
@@ -69,112 +102,64 @@
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/about.html"><img src="/siges_logo.png" alt="SIGES" width="48" height="48"><span aria-hidden="true">SIGES</span></a>
-    <a class="link" href="#install">Instalar o app</a>
+    <a href="#install">Instalar o app</a>
   </header>
 
   <div class="hero">
-    <h1>Do chamado ao relatório, <span>tudo no SIGES</span>.</h1>
-    <p>Solicitações, ordens de serviço, visitas técnicas, ativos, materiais e equipes em um só lugar — no celular em campo, no navegador e no computador.</p>
+    <p class="ticket" role="img" aria-label="Exemplo de numeração: solicitação 42 de 2026, que gerou a ordem 1, com a visita 01">
+      <span class="seg s1"><span>42</span><span class="tag">SS</span></span><span class="sep d2">.</span><span class="seg s2"><span>1</span><span class="tag">OS</span></span><span class="sep d3">.</span><span class="seg s3"><span>2026</span><span class="tag">ano</span></span><span class="sep d3">.</span><span class="seg s4"><span>01</span><span class="tag">Visita</span></span>
+    </p>
+    <h1>Do pedido à visita, cada serviço tem um número e um histórico.</h1>
+    <p class="lead">A solicitação 42 virou a ordem 42.1, que teve a visita 01. No SIGES você acompanha esse caminho inteiro, com fotos, materiais e aprovações, no celular em campo, no navegador e no computador.</p>
     <div class="actions">
-      <a class="btn btn-primary" href="/">Entrar no SIGES</a>
-      <a class="btn btn-ghost" href="#install">Como instalar</a>
+      <a class="btn-primary" href="/">Entrar no SIGES</a>
+      <a href="#install">Como instalar</a>
     </div>
   </div>
 </div>
 
 <section>
-  <div class="wrap">
-    <h2>O que você faz no SIGES</h2>
-    <p class="lead">Cada área do trabalho tem o seu módulo.</p>
-    <div class="grid">
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H5l-1 4z"/><path d="M8 9h8M8 12h5"/></svg></div>
-        <h3>Solicitações</h3>
-        <p>Registre uma necessidade ou problema e acompanhe até o atendimento.</p>
-      </div>
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></div>
-        <h3>Ordens de serviço</h3>
-        <p>Planejamento, autorização e encaminhamento dos serviços às equipes.</p>
-      </div>
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
-        <h3>Visitas técnicas</h3>
-        <p>Execução em campo com check-in e check-out, fotos, assinaturas e relatório.</p>
-      </div>
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h3v-3"/></svg></div>
-        <h3>Ativos</h3>
-        <p>Equipamentos cadastrados com etiqueta QR ou NFC e todo o histórico.</p>
-      </div>
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg></div>
-        <h3>Almoxarifado</h3>
-        <p>Estoque, requisições de material e o que está sob sua custódia.</p>
-      </div>
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg></div>
-        <h3>Equipes</h3>
-        <p>Departamentos, equipes e quem está disponível ou em atividade agora.</p>
-      </div>
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
-        <h3>Relatórios</h3>
-        <p>Painel com indicadores, relatórios em PDF e exportação de dados.</p>
-      </div>
-    </div>
+  <div class="wrap split">
+    <h2>O que tem no SIGES</h2>
+    <div class="panel"><dl class="modules">
+      <div><dt>Solicitações</dt><dd>Registre o que precisa ser feito e acompanhe até o atendimento.</dd></div>
+      <div><dt>Ordens de serviço</dt><dd>Planeje, autorize e encaminhe o serviço à equipe.</dd></div>
+      <div><dt>Empresas parceiras</dt><dd>Encaminhe as demandas para as empresas contratadas e acompanhe a execução até o relatório.</dd></div>
+      <div><dt>Programação diária</dt><dd>Arraste as ordens para a fila de prioridade e para as colunas das equipes. O líder vê a sequência da própria equipe no painel.</dd></div>
+      <div><dt>Visitas técnicas</dt><dd>Check-in e check-out em campo, fotos, assinaturas, relatório e aprovação.</dd></div>
+      <div><dt>Ativos</dt><dd>Cada equipamento com etiqueta QR ou NFC e todo o histórico de serviços.</dd></div>
+      <div><dt>Disponibilidade dos ativos</dt><dd>Painel por sistema e setor com os ativos disponíveis em campo, atualizado em tempo real a cada mudança.</dd></div>
+      <div><dt>Almoxarifado</dt><dd>Estoque, requisições de material e o que está sob sua custódia.</dd></div>
+      <div><dt>Equipes</dt><dd>Departamentos, equipes e quem está disponível ou em atividade agora.</dd></div>
+      <div><dt>Relatórios</dt><dd>Painel com indicadores, relatórios em PDF e exportação de dados.</dd></div>
+    </dl></div>
   </div>
 </section>
 
 <section>
-  <div class="wrap">
-    <h2>Feito para o trabalho em campo</h2>
-    <p class="lead">O SIGES acompanha você onde o serviço acontece.</p>
-    <div class="grid">
-      <div class="card">
-        <h3>Funciona offline</h3>
-        <p>Sem sinal? Continue registrando visitas, fotos e materiais. Tudo sincroniza quando a conexão voltar.</p>
-      </div>
-      <div class="card">
-        <h3>Fotos e PDF</h3>
-        <p>Fotos ficam ligadas à visita e o relatório sai pronto em PDF.</p>
-      </div>
-      <div class="card">
-        <h3>QR e NFC</h3>
-        <p>Aponte o celular para a etiqueta do ativo e abra a ficha na hora.</p>
-      </div>
-      <div class="card">
-        <h3>Em qualquer tela</h3>
-        <p>Mesmo sistema no celular, no navegador e no computador.</p>
-      </div>
-    </div>
+  <div class="wrap split">
+    <h2>No dia a dia</h2>
+    <div class="panel"><ul class="field">
+      <li><b>Em tempo real</b>Novas ordens, visitas, a disponibilidade da equipe e os avisos aparecem na tela na hora, sem recarregar.</li>
+      <li><b>Funciona offline</b>Sem sinal, continue registrando visitas, fotos e materiais. Tudo é enviado quando a conexão voltar.</li>
+      <li><b>Fotos e PDF</b>As fotos ficam ligadas à visita e o relatório sai pronto em PDF.</li>
+      <li><b>QR e NFC</b>Aponte o celular para a etiqueta do equipamento e a ficha abre na hora.</li>
+      <li><b>Filtros de pesquisa</b>Encontre ordens por contrato, unidade, setor, sistema, tipo de OS, equipe, causa, plano ou número do documento.</li>
+      <li><b>Mesmo login em tudo</b>Use o mesmo usuário e senha no celular, no navegador e no computador.</li>
+    </ul></div>
   </div>
 </section>
 
-<section>
-  <div class="wrap">
-    <h2>Como o serviço anda</h2>
-    <p class="lead">Cada etapa gera a próxima, sem papel no meio do caminho.</p>
-    <ol class="flow">
-      <li><b>SS</b><span>Solicitação de serviço: o registro do que precisa ser feito.</span></li>
-      <li><b>OS</b><span>Ordem de serviço: planejada, autorizada e encaminhada à equipe.</span></li>
-      <li><b>Visita</b><span>A execução em campo, com fotos, materiais e assinaturas.</span></li>
-      <li><b>Relatório</b><span>Aprovação técnica e financeira, e o serviço está encerrado.</span></li>
-    </ol>
-  </div>
-</section>
-
-<section id="install" class="install">
-  <div class="wrap">
-    <h2>Instale o SIGES</h2>
-    <p class="lead">Use o mesmo usuário e senha em todos os aparelhos.</p>
+<section id="install">
+  <div class="wrap split">
+    <h2>Instalar o app</h2>
     <div class="grid">
-      <div class="card">
+      <div>
         <h3>Android</h3>
         <p>Baixe o aplicativo na Play Store.</p>
-        <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=br.com.sigesapp" target="_blank" rel="noopener noreferrer">Abrir na Play Store</a>
+        <a class="btn-primary" href="https://play.google.com/store/apps/details?id=br.com.sigesapp" target="_blank" rel="noopener noreferrer">Abrir na Play Store</a>
       </div>
-      <div class="card">
+      <div>
         <h3>iPhone</h3>
         <ol>
           <li>No Safari, toque em <a href="/">Entrar no SIGES</a> para abrir o sistema.</li>
@@ -182,7 +167,7 @@
           <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
         </ol>
       </div>
-      <div class="card">
+      <div>
         <h3>Computador</h3>
         <ol>
           <li>Entre no SIGES pelo Chrome ou Edge.</li>
@@ -195,10 +180,10 @@
 </section>
 
 <footer>
-  <div class="wrap">
+  <div class="wrap"><div class="foot">
     <span>Dúvidas ou problemas de acesso? Fale com o administrador do SIGES da sua equipe.</span>
     <a href="/excluir-conta.html">Excluir minha conta</a>
-  </div>
+  </div></div>
 </footer>
 
 </body>
