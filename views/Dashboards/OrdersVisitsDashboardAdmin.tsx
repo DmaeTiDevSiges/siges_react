@@ -236,6 +236,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     const [tempDateRange, setTempDateRange] = useState<{ start: string; end: string }>(dateRange);
 
     const [isAllUnitsModalOpen, setIsAllUnitsModalOpen] = useState(false);
+    const [isAllCausesModalOpen, setIsAllCausesModalOpen] = useState(false);
     const [isMovementsModalOpen, setIsMovementsModalOpen] = useState(false);
     const [visitFilterCount, setVisitFilterCount] = useState(0);
 
@@ -559,6 +560,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                         totalValue: v.totalValue,
                         planLabel: v.o_plan_description,
                         unitLabel: v.unitDescription,
+                        causeLabel: v.causeReasonDescription,
                         ovStartedAt: v.ovStartedAt,
                     })), selection));
                     const selected = sortVisits(all.filter(v => matchesProcessingSelection(v, selection)));
@@ -1228,22 +1230,22 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                     </div>
 
                     {!isProviderMode && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 px-1 py-2 bg-slate-50/50 dark:bg-slate-800/10 rounded-[16px]">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4 mb-6 px-1 py-2 bg-slate-50/50 dark:bg-slate-800/10 rounded-[16px]">
                         <div className="flex flex-col bg-white dark:bg-slate-800/50 p-6 rounded-[16px] border border-slate-200 dark:border-slate-700/50 shadow-sm transition-all hover:shadow-md group">
                             <div className="flex items-center gap-3 mb-6">
                                 <span className="material-symbols-outlined text-primary text-xl">pie_chart</span>
                                 <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Distribuição por Plano</h3>
                             </div>
-                            <div className="flex flex-col xl:flex-row items-center gap-8">
+                            <div className="flex flex-col items-center gap-6">
                                 <InsightsDoughnut data={insightData.composition} />
-                                <div className="flex flex-col gap-3 w-full">
+                                <div className="flex flex-col gap-3 w-full min-w-0">
                                     {insightData.composition.slice(0, 6).map((c, i) => (
-                                        <div key={i} className="flex items-center justify-between group/item">
-                                            <div className="flex items-center gap-2">
-                                                <div className="w-2.5 min-w-[10px] h-2.5 rounded-sm" style={{ backgroundColor: c.color }} />
-                                                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tighter truncate max-w-[120px]">{c.label}</span>
+                                        <div key={i} className="flex items-center justify-between gap-3 group/item">
+                                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                                                <div className="w-2.5 min-w-[10px] h-2.5 rounded-sm shrink-0" style={{ backgroundColor: c.color }} />
+                                                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tighter truncate" title={c.label}>{c.label}</span>
                                             </div>
-                                            <span className="text-[11px] font-black text-slate-900 dark:text-white font-mono">{insightData.totalComposition > 0 ? ((c.value / insightData.totalComposition) * 100).toFixed(0) : 0}%</span>
+                                            <span className="text-[11px] font-black text-slate-900 dark:text-white font-mono shrink-0">{insightData.totalComposition > 0 ? ((c.value / insightData.totalComposition) * 100).toFixed(0) : 0}%</span>
                                         </div>
                                     ))}
                                 </div>
@@ -1274,6 +1276,29 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 className="mt-auto pt-6 text-[10px] font-black text-primary hover:text-primary-dark uppercase tracking-widest flex items-center justify-center gap-1 group/btn border-t border-slate-100 dark:border-slate-800/50"
                             >
                                 Ver Todos os Gastos
+                                <span className="material-symbols-outlined text-[14px] group-hover/btn:translate-x-1 transition-transform">chevron_right</span>
+                            </button>
+                        </div>
+
+                        <div className="flex flex-col bg-white dark:bg-slate-800/50 p-6 rounded-[16px] border border-slate-200 dark:border-slate-700/50 shadow-sm transition-all hover:shadow-md">
+                            <div className="flex items-center gap-3 mb-2">
+                                <span className="material-symbols-outlined text-primary text-xl">troubleshoot</span>
+                                <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Custos por Causa</h3>
+                            </div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">
+                                {insightData.causes.length > 5 ? 'Top 5 causas das OS’s' : 'Gastos por causa das OS’s'}
+                            </p>
+                            {insightData.causes.length > 0 ? (
+                                <InsightsBar data={insightData.causes} />
+                            ) : (
+                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
+                            )}
+                            <button
+                                onClick={() => setIsAllCausesModalOpen(true)}
+                                disabled={insightData.causes.length === 0}
+                                className="mt-auto pt-6 text-[10px] font-black text-primary hover:text-primary-dark uppercase tracking-widest flex items-center justify-center gap-1 group/btn border-t border-slate-100 dark:border-slate-800/50 disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                                Ver Todas as Causas
                                 <span className="material-symbols-outlined text-[14px] group-hover/btn:translate-x-1 transition-transform">chevron_right</span>
                             </button>
                         </div>
@@ -1501,6 +1526,58 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             <span className="material-symbols-outlined">check</span>
                             Aplicar Período
                         </button>
+                    </div>
+                </div>
+            </Modal>
+
+            {/* Modal: custos por causa da OS */}
+            <Modal
+                isOpen={isAllCausesModalOpen}
+                onClose={() => setIsAllCausesModalOpen(false)}
+                title="CUSTOS POR CAUSA"
+                maxWidth="lg"
+                draggable
+            >
+                <div className="flex flex-col gap-4">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1">
+                        Gastos acumulados por causa das OS's no período selecionado
+                    </p>
+                    <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                        <div className="max-h-[60vh] overflow-y-auto p-4 no-scrollbar">
+                            <div className="flex flex-col gap-6">
+                                {(() => {
+                                    const causes = insightData.causes;
+                                    const maxValue = Math.max(...causes.map(d => d.value), 1);
+                                    const total = causes.reduce((acc, c) => acc + c.value, 0);
+                                    return causes.map((item, i) => (
+                                        <div key={item.label} className="flex flex-col gap-2">
+                                            <div className="flex justify-between items-end">
+                                                <div className="flex items-center gap-3 min-w-0 pr-4">
+                                                    <span className="text-[10px] font-black text-slate-400 font-mono w-6 text-right shrink-0">{i + 1}º</span>
+                                                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase truncate">{item.label}</span>
+                                                </div>
+                                                <div className="flex items-center gap-3 shrink-0">
+                                                    <span className="text-[10px] font-black text-slate-400 font-mono">{total > 0 ? ((item.value / total) * 100).toFixed(0) : 0}%</span>
+                                                    <span className="text-xs font-black text-primary font-mono">{formatCurrency(item.value)}</span>
+                                                </div>
+                                            </div>
+                                            <div className="h-2.5 bg-slate-200 dark:bg-white/5 rounded-full overflow-hidden">
+                                                <div
+                                                    className="h-full bg-primary rounded-full transition-all duration-1000"
+                                                    style={{ width: `${(item.value / maxValue) * 100}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    ));
+                                })()}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex justify-between items-center px-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <span className="text-xs font-black text-slate-500 uppercase tracking-widest">Total</span>
+                        <span className="text-sm font-black text-slate-900 dark:text-white font-mono">
+                            {formatCurrency(insightData.causes.reduce((acc, c) => acc + c.value, 0))}
+                        </span>
                     </div>
                 </div>
             </Modal>

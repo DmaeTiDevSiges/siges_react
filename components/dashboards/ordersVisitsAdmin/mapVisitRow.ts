@@ -48,6 +48,7 @@ export const mapVisitRow = (row: any): OrderVisitExtended => ({
         parentId: row.o_parent_id ? Number(row.o_parent_id) : null,
         o_plan_description: row.o_plan_description || row.plan_description,
         planDescription: row.o_plan_description || row.plan_description,
+        causeReasonDescription: row.o_cause_reason_description,
         priorityId: row.o_priority_id?.toString(),
         priorityCode: row.o_priority_code,
         priorityColor: row.o_priority_color,

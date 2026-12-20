@@ -53,6 +53,25 @@ describe('visitsDashboardSummary', () => {
         expect(both.appropriationIds).toEqual(['3', '5', '6']);
     });
 
+    it('causas: agrupa o total por causa ("Sem Causa" quando vazia), do maior para o menor', () => {
+        const s = computeVisitsSummary([
+            { id: '1', ovProcessingId: 1, totalValue: 100, causeLabel: 'Desgaste' },
+            { id: '2', ovProcessingId: 1, totalValue: 300, causeLabel: 'Queda de energia' },
+            { id: '3', ovProcessingId: 1, totalValue: 50, causeLabel: 'Desgaste' },
+            { id: '4', ovProcessingId: 1, totalValue: 20, causeLabel: null },
+        ], { isAll: true, selection: [] });
+        expect(s.causes).toEqual([
+            { label: 'Queda de energia', value: 300 },
+            { label: 'Desgaste', value: 150 },
+            { label: 'Sem Causa', value: 20 },
+        ]);
+    });
+
+    it('RPC sem causes vira lista vazia; valores numéricos são convertidos', () => {
+        expect(normalizeVisitsSummary({}).causes).toEqual([]);
+        expect(normalizeVisitsSummary({ causes: [{ label: 'X', value: '12.5' }] }).causes).toEqual([{ label: 'X', value: 12.5 }]);
+    });
+
     it('RPC antigo sem costsWaiting vira zero', () => {
         expect(normalizeVisitsSummary({}).costsWaiting).toEqual({ count: 0, total: 0 });
     });

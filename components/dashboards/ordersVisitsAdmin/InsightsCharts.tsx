@@ -44,9 +44,9 @@ export const InsightsBar: React.FC<{ data: { label: string, value: number }[] }>
         <div className="flex flex-col gap-3 w-full">
             {data.slice(0, 5).map((item, i) => (
                 <div key={i} className="flex flex-col gap-1.5 group/bar">
-                    <div className="flex justify-between items-end">
-                        <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase truncate pr-4">{item.label}</span>
-                        <span className="text-[10px] font-black text-slate-400 font-mono italic">{formatCurrency(item.value)}</span>
+                    <div className="flex justify-between items-end gap-3">
+                        <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase truncate min-w-0" title={item.label}>{item.label}</span>
+                        <span className="text-[10px] font-black text-slate-400 font-mono italic shrink-0">{formatCurrency(item.value)}</span>
                     </div>
                     <div className="h-2 bg-slate-100 dark:bg-slate-800/50 rounded-full overflow-hidden">
                         <div

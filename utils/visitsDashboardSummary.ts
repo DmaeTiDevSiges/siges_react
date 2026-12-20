@@ -16,6 +16,7 @@ export interface VisitsSummaryRow {
     totalValue?: number | null;
     planLabel?: string | null;
     unitLabel?: string | null;
+    causeLabel?: string | null;
     ovStartedAt?: string | null;
 }
 
@@ -34,6 +35,8 @@ export interface VisitsDashboardSummary {
     composition: { label: string; value: number }[];
     trend: { day: string; count: number }[];
     units: { label: string; value: number }[];
+    /** Total por causa da OS (seleção). */
+    causes: { label: string; value: number }[];
     appropriationIds: string[];
 }
 
@@ -54,6 +57,7 @@ export const EMPTY_VISITS_SUMMARY: VisitsDashboardSummary = {
     composition: [],
     trend: [],
     units: [],
+    causes: [],
     appropriationIds: [],
 };
 
@@ -158,6 +162,7 @@ export function computeVisitsSummary(base: VisitsSummaryRow[], sel: ProcessingSe
         composition: groupSum(selected, r => r.planLabel || 'Sem Plano'),
         trend,
         units: groupSum(selected, r => r.unitLabel || 'Sem Unidade'),
+        causes: groupSum(selected, r => r.causeLabel || 'Sem Causa'),
         appropriationIds: selected
             .filter(r => matchesAppropriation(r, sel.selection, sel.isAll))
             .map(r => String(r.id))
@@ -180,6 +185,8 @@ export function normalizeVisitsSummary(raw: any): VisitsDashboardSummary {
         composition: (raw?.composition || []).map((c: any) => ({ label: String(c.label), value: Number(c.value) || 0 })),
         trend: (raw?.trend || []).map((t: any) => ({ day: String(t.day).slice(0, 10), count: Number(t.count) || 0 })),
         units: (raw?.units || []).map((u: any) => ({ label: String(u.label), value: Number(u.value) || 0 })),
+        // RPC anterior à migration 20261262 não traz causes → lista vazia.
+        causes: (raw?.causes || []).map((c: any) => ({ label: String(c.label), value: Number(c.value) || 0 })),
         appropriationIds: (raw?.appropriationIds || []).map((id: any) => String(id)),
     };
 }
@@ -192,13 +199,15 @@ export interface VisitsInsights {
     /** As 3 maiores unidades (cartão resumido). */
     units: { label: string; value: number }[];
     allUnits: { label: string; value: number }[];
+    /** Custo por causa da OS, do maior para o menor. */
+    causes: { label: string; value: number; color: string }[];
     movements: { label: string; value: number; color: string }[];
     totalComposition: number;
 }
 
 /** Dados dos gráficos do painel: composição de custo, tendência por dia, unidades e movimentações de ativos. */
 export function computeVisitsInsights(
-    summary: Pick<VisitsDashboardSummary, 'composition' | 'trend' | 'units'>,
+    summary: Pick<VisitsDashboardSummary, 'composition' | 'trend' | 'units'> & Partial<Pick<VisitsDashboardSummary, 'causes'>>,
     movedAssets: { assetTypeDescription?: string | null }[],
 ): VisitsInsights {
     const composition = summary.composition.map((c, i) => ({ ...c, color: INSIGHT_COLORS[i % INSIGHT_COLORS.length] }));
@@ -217,7 +226,9 @@ export function computeVisitsInsights(
         .map(([label, value], i) => ({ label, value, color: INSIGHT_COLORS[i % INSIGHT_COLORS.length] }))
         .sort((a, b) => b.value - a.value);
 
-    return { composition, trend, units: summary.units.slice(0, 3), allUnits: summary.units, movements, totalComposition };
+    const causes = (summary.causes || []).map((c, i) => ({ ...c, color: INSIGHT_COLORS[i % INSIGHT_COLORS.length] }));
+
+    return { composition, trend, units: summary.units.slice(0, 3), allUnits: summary.units, causes, movements, totalComposition };
 }
 
 /** Soma `value_total` das apropriações de serviços, materiais e veículos. */
