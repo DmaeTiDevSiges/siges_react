@@ -27,6 +27,8 @@ export interface Contract {
   providerDepartmentId?: string;
   clientId?: string;
   description?: string;
+  /** Descrição como está no banco, sem o sufixo "(empresa)" das listas; é a que se edita. */
+  rawDescription?: string;
   object?: string; // New field
   isAvailable?: boolean;
   isDeleted?: boolean;
