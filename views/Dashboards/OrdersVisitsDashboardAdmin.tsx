@@ -34,7 +34,7 @@ import { VisitsDashboardSkeleton } from '../../components/dashboards/ordersVisit
 import { mapVisitRow } from '../../components/dashboards/ordersVisitsAdmin/mapVisitRow';
 import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
 import { AppropriationSection, AppropriationVisitBrief } from '../../components/dashboards/ordersVisitsAdmin/AppropriationSection';
-import { InsightsDoughnut, InsightsBar, InsightsTrend, InsightsMovementsBar } from '../../components/dashboards/ordersVisitsAdmin/InsightsCharts';
+import { InsightsBar, InsightsTrend, InsightsMovementsBar } from '../../components/dashboards/ordersVisitsAdmin/InsightsCharts';
 
 
 interface OrdersVisitsDashboardAdminProps {
@@ -1231,25 +1231,19 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
                     {!isProviderMode && (
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4 mb-6 px-1 py-2 bg-slate-50/50 dark:bg-slate-800/10 rounded-[16px]">
-                        <div className="flex flex-col bg-white dark:bg-slate-800/50 p-6 rounded-[16px] border border-slate-200 dark:border-slate-700/50 shadow-sm transition-all hover:shadow-md group">
-                            <div className="flex items-center gap-3 mb-6">
-                                <span className="material-symbols-outlined text-primary text-xl">pie_chart</span>
-                                <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Distribuição por Plano</h3>
+                        <div className="flex flex-col bg-white dark:bg-slate-800/50 p-6 rounded-[16px] border border-slate-200 dark:border-slate-700/50 shadow-sm transition-all hover:shadow-md">
+                            <div className="flex items-center gap-3 mb-2">
+                                <span className="material-symbols-outlined text-primary text-xl">bar_chart</span>
+                                <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Maiores Gastos por Plano</h3>
                             </div>
-                            <div className="flex flex-col items-center gap-6">
-                                <InsightsDoughnut data={insightData.composition} />
-                                <div className="flex flex-col gap-3 w-full min-w-0">
-                                    {insightData.composition.slice(0, 6).map((c, i) => (
-                                        <div key={i} className="flex items-center justify-between gap-3 group/item">
-                                            <div className="flex items-center gap-2 min-w-0 flex-1">
-                                                <div className="w-2.5 min-w-[10px] h-2.5 rounded-sm shrink-0" style={{ backgroundColor: c.color }} />
-                                                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tighter truncate" title={c.label}>{c.label}</span>
-                                            </div>
-                                            <span className="text-[11px] font-black text-slate-900 dark:text-white font-mono shrink-0">{insightData.totalComposition > 0 ? ((c.value / insightData.totalComposition) * 100).toFixed(0) : 0}%</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">
+                                {insightData.composition.length > 5 ? 'Top 5 planos com maiores gastos' : 'Gastos por plano de manutenção'}
+                            </p>
+                            {insightData.composition.length > 0 ? (
+                                <InsightsBar data={insightData.composition} />
+                            ) : (
+                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
+                            )}
                         </div>
 
                         <div className="flex flex-col bg-white dark:bg-slate-800/50 p-6 rounded-[16px] border border-slate-200 dark:border-slate-700/50 shadow-sm transition-all hover:shadow-md">
