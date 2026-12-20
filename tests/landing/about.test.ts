@@ -128,6 +128,21 @@ describe('landing page /about.html', () => {
         expect(modules).toMatch(/<dt>Programação diária<\/dt><dd>[^<]*[Aa]rraste[^<]*equipes[^<]*<\/dd>/);
     });
 
+    it('apresenta o encaminhamento às empresas parceiras', () => {
+        const modules = html.match(/<dl class="modules">[\s\S]*?<\/dl>/)![0];
+        expect(modules).toMatch(/<dt>Empresas parceiras<\/dt><dd>[^<]*[Ee]ncaminh[^<]*<\/dd>/);
+    });
+
+    it('apresenta o monitoramento em tempo real da disponibilidade dos ativos', () => {
+        const modules = html.match(/<dl class="modules">[\s\S]*?<\/dl>/)![0];
+        expect(modules).toMatch(/<dt>Disponibilidade dos ativos<\/dt><dd>[^<]*em campo[^<]*tempo real[^<]*<\/dd>/);
+    });
+
+    it('apresenta os filtros de pesquisa', () => {
+        const field = html.match(/<ul class="field">[\s\S]*?<\/ul>/)![0];
+        expect(field).toMatch(/<b>Filtros de pesquisa<\/b>[^<]*contrato[^<]*unidade[^<]*setor/);
+    });
+
     it('tem link para exclusão de conta', () => {
         expect(html).toContain('href="/excluir-conta.html"');
     });
