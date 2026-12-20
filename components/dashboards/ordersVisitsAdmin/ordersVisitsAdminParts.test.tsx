@@ -54,7 +54,7 @@ describe('gráficos de insights', () => {
         expect(container.querySelector<HTMLElement>('.bg-rose-600')?.style.width).toBe('25%');
         fireEvent.click(screen.getByRole('button', { name: /0 a 3 dias/ }));
         expect(onToggle).toHaveBeenCalledWith('d0_3');
-        expect(screen.getByRole('button', { name: /4 a 7 dias/ })).toBeDisabled();
+        expect(screen.queryByText('4 a 7 dias')).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Mais de 15 dias/ })).toHaveAttribute('aria-pressed', 'true');
     });
 

@@ -679,6 +679,11 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     // Faixa clicada no card: a lista passa a mostrar só as visitas dela.
     const [agingFilter, setAgingFilter] = useState<StageAgingBucket['id'] | null>(null);
     const agingBucket = agingFilter ? stageAging.data?.find(b => b.id === agingFilter) : undefined;
+    // Faixa esvaziou (troca de etapa/filtro): ela some do card, então o filtro sai junto.
+    const agingBucketEmpty = !!agingFilter && !!stageAging.data && !agingBucket?.count;
+    useEffect(() => {
+        if (agingBucketEmpty) setAgingFilter(null);
+    }, [agingBucketEmpty]);
     const agingIds = useMemo(() => {
         const ids = agingBucket?.ids ?? [];
         return sortOrder === 'asc' ? ids : [...ids].reverse();
@@ -986,6 +991,16 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         () => computeVisitsInsights(summary, appropriationData.movedAssets),
         [summary, appropriationData.movedAssets]
     );
+
+    // Os cards mostram só itens com valor; os modais "Ver todos" seguem completos.
+    const cardItems = useMemo(() => {
+        const withValue = <T extends { value: number }>(items: T[]) => items.filter(i => i.value > 0);
+        return {
+            composition: withValue(insightData.composition),
+            units: withValue(insightData.units),
+            causes: withValue(insightData.causes),
+        };
+    }, [insightData]);
 
     // Linhas já carregadas (páginas do servidor).
     const displayedVisits = agingFilter ? agingVisits : visits;
@@ -1327,10 +1342,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Maiores Gastos por Plano</h3>
                             </div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">
-                                {insightData.composition.length > 5 ? 'Top 5 planos com maiores gastos' : 'Gastos por plano de manutenção'}
+                                {cardItems.composition.length > 5 ? 'Top 5 planos com maiores gastos' : 'Gastos por plano de manutenção'}
                             </p>
-                            {insightData.composition.length > 0 ? (
-                                <InsightsBar data={insightData.composition} />
+                            {cardItems.composition.length > 0 ? (
+                                <InsightsBar data={cardItems.composition} />
                             ) : (
                                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
                             )}
@@ -1357,7 +1372,11 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Maiores Gastos (Unidades)</h3>
                             </div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">Top 3 unidades com maiores gastos</p>
-                            <InsightsBar data={insightData.units} />
+                            {cardItems.units.length > 0 ? (
+                                <InsightsBar data={cardItems.units} />
+                            ) : (
+                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
+                            )}
                             
                             <button 
                                 onClick={() => setIsAllUnitsModalOpen(true)}
@@ -1374,10 +1393,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 <h3 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest">Custos por Causa</h3>
                             </div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6 px-1">
-                                {insightData.causes.length > 5 ? 'Top 5 causas das OS’s' : 'Gastos por causa das OS’s'}
+                                {cardItems.causes.length > 5 ? 'Top 5 causas das OS’s' : 'Gastos por causa das OS’s'}
                             </p>
-                            {insightData.causes.length > 0 ? (
-                                <InsightsBar data={insightData.causes} />
+                            {cardItems.causes.length > 0 ? (
+                                <InsightsBar data={cardItems.causes} />
                             ) : (
                                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center py-6">Sem dados no período</p>
                             )}

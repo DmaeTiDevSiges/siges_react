@@ -80,14 +80,13 @@ export const InsightsStageAging: React.FC<InsightsStageAgingProps> = ({ data, ac
     const maxCount = Math.max(...data.map(d => d.count), 1);
     return (
         <div className="flex flex-col gap-1 w-full">
-            {data.map(item => (
+            {data.filter(item => item.count > 0).map(item => (
                 <button
                     key={item.id}
                     type="button"
                     aria-pressed={activeId === item.id}
-                    disabled={item.count === 0 && activeId !== item.id}
                     onClick={() => onToggle(item.id)}
-                    className={`flex flex-col gap-1.5 w-full text-left rounded-lg px-2 py-1 transition-colors enabled:hover:bg-slate-100 dark:enabled:hover:bg-slate-700/50 disabled:cursor-default ${activeId === item.id ? 'bg-primary/10 ring-1 ring-primary' : ''}`}
+                    className={`flex flex-col gap-1.5 w-full text-left rounded-lg px-2 py-1 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700/50 ${activeId === item.id ? 'bg-primary/10 ring-1 ring-primary' : ''}`}
                 >
                     <div className="flex justify-between items-end gap-3">
                         <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase truncate min-w-0">{item.label}</span>
