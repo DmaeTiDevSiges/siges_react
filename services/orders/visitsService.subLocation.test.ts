@@ -69,6 +69,12 @@ describe('visitsService — localização', () => {
         expect(mockInsert.mock.calls[0][1]).toMatchObject({ before_tag_sub_location_id: 1, after_tag_sub_location_id: 1 });
     });
 
+    it('incluir ativo que já está na visita assume a linha existente (unique_ov_asset)', async () => {
+        await visitsService.addAssetToOrderVisit('70', '1', '2', { offlineUuid: 'u1' });
+        expect(mockInsert.mock.calls[0][2]).toBe('u1');
+        expect(mockInsert.mock.calls[0][3]).toEqual({ constraint: 'unique_ov_asset', match: { ov_id: 70, asset_id: 1 } });
+    });
+
     it('trocar o ativo do relatório grava origem e destino do novo', async () => {
         mockAsset = { tag_sub_location_id: 2 };
         await visitsService.changeOrderVisitAsset('5', '1', '2');

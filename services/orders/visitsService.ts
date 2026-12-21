@@ -2619,9 +2619,14 @@ export const visitsService = {
             op_id: visit.op_id
         };
 
-        // Modo offline: incluído sem internet → offline_uuid (reenviar não duplica)
+        // Modo offline: incluído sem internet → offline_uuid (reenviar não duplica).
+        // Se o ativo já estava na visita (incluído antes com internet), a linha
+        // existente é assumida — senão "unique_ov_asset" travava a fila para sempre.
         try {
-            await insertWithOfflineUuid('orders_visits_assets', payload, offlineUuidOf(options));
+            await insertWithOfflineUuid('orders_visits_assets', payload, offlineUuidOf(options), {
+                constraint: 'unique_ov_asset',
+                match: { ov_id: payload.ov_id, asset_id: payload.asset_id },
+            });
         } catch (error) {
             console.error('Error adding asset to visit:', error);
             throw error;

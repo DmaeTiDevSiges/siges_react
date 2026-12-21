@@ -13,6 +13,9 @@ import { supabase } from './supabase';
  * Sem nenhuma das duas (migrations não aplicadas), grava sem o UUID: funciona,
  * mas sem a proteção contra duplicata.
  * Sem `offlineUuid` (fluxo online de sempre): insert normal.
+ *
+ * `adoptOnDuplicate`: se outra UNIQUE (não a do uuid) recusar o insert porque
+ * a linha já existe, ela é assumida em vez de dar erro (ver adoptExisting).
  */
 
 const COLUMNS = ['offline_uuid', 'client_uuid'] as const;
@@ -29,10 +32,44 @@ const isDuplicateUuid = (e: { code?: string; message?: string; details?: string 
 
 const candidates = (): UuidColumn[] => (knownColumn !== undefined ? [knownColumn] : [...COLUMNS, null]);
 
+/**
+ * Linha "natural" que já existe no servidor (ex.: o mesmo ativo já está na
+ * visita, incluído antes com internet). `constraint` é a UNIQUE que recusa o
+ * insert e `match` acha essa linha.
+ */
+export type AdoptOnDuplicate = { constraint: string; match: Record<string, unknown> };
+
+const isDuplicateOf = (e: { code?: string; message?: string; details?: string | null }, constraint: string) =>
+    e.code === '23505' && `${e.message} ${e.details ?? ''}`.includes(constraint);
+
+/**
+ * Assume a linha que já existe: grava nela o offline_uuid desta inclusão (se
+ * ainda não tiver nenhum), para que o "tmp:<uuid>" das operações seguintes
+ * (relatório, fotos, materiais…) passe a apontar para ela. Devolve false se a
+ * linha já pertence a outra inclusão offline (outro uuid) ou não foi achada.
+ */
+const adoptExisting = async (table: string, column: string, offlineUuid: string, adopt: AdoptOnDuplicate): Promise<boolean> => {
+    const { data, error } = await supabase.from(table).select(`id, ${column}`).match(adopt.match).maybeSingle();
+    if (error) throw error;
+    const existing = data as Record<string, unknown> | null;
+    if (!existing) return false;
+    if (existing[column] === offlineUuid) return true; // já assumida num envio anterior
+    if (existing[column] != null) return false;
+    const { data: updated, error: updateError } = await supabase
+        .from(table)
+        .update({ [column]: offlineUuid })
+        .eq('id', existing.id)
+        .is(column, null)
+        .select('id');
+    if (updateError) throw updateError;
+    return Array.isArray(updated) && updated.length > 0;
+};
+
 export const insertWithOfflineUuid = async (
     table: string,
     row: Record<string, unknown>,
     offlineUuid?: string,
+    adoptOnDuplicate?: AdoptOnDuplicate,
 ): Promise<void> => {
     if (!offlineUuid) {
         const { error } = await supabase.from(table).insert(row);
@@ -49,6 +86,13 @@ export const insertWithOfflineUuid = async (
         if (isDuplicateUuid(error)) {
             knownColumn = column;
             return; // já gravado num envio anterior
+        }
+        if (column && adoptOnDuplicate && isDuplicateOf(error, adoptOnDuplicate.constraint)) {
+            if (await adoptExisting(table, column, offlineUuid, adoptOnDuplicate)) {
+                knownColumn = column;
+                return; // a linha já existia: as operações seguintes usam ela
+            }
+            throw error;
         }
         if (column && isMissingColumn(error, column)) continue; // banco ainda com o outro nome
         throw error;
