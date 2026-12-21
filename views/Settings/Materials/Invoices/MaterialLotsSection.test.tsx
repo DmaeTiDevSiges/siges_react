@@ -14,7 +14,7 @@ jest.mock('../../../../services/dataService', () => ({
         getPurchaseFlow: jest.fn(), getMaterialOwnership: jest.fn(), getMaterialLots: jest.fn(), getMaterialStatement: jest.fn(),
         getWarehouseMaterials: jest.fn(), getMaterialsStatuses: jest.fn(), getWarehouses: jest.fn(),
         updateWarehouseMaterial: jest.fn(), createWarehouseMaterial: jest.fn(), getStockPendings: jest.fn(),
-        getOrderVisitAssetsMaterialsByVisit: jest.fn(), getLaunchOrigins: jest.fn(), getMaterialInvoices: jest.fn(), getMaterialAdjustments: jest.fn(), adjustMaterialStock: jest.fn(),
+        getOrderVisitAssetsMaterialsByVisit: jest.fn(), getLaunchOrigins: jest.fn(), getMaterialInvoices: jest.fn(), getLaunchInvoice: jest.fn(), getMaterialAdjustments: jest.fn(), adjustMaterialStock: jest.fn(),
     },
 }));
 jest.mock('../../../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => true, canEdit: () => true, canDelete: () => true }) }));
@@ -114,6 +114,17 @@ describe('estoque por nota no material', () => {
         const [uso] = await screen.findAllByTestId('material-statement');
         await userEvent.click(within(uso).getByRole('button', { name: 'NF 100' }));
         expect(await screen.findByTestId('invoice-header')).toHaveTextContent(/Sul.*Central/);
+        expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+    });
+
+    it('NF fora do perfil (outra empresa) abre só para leitura pela visualização pública', async () => {
+        svc.getMaterialInvoices.mockResolvedValue([]);
+        svc.getLaunchInvoice.mockResolvedValue({ id: '5', providerCompanyId: '20', supplierId: '3', supplierName: 'Sul', number: '100', series: '', issuedAt: '2026-12-01', warehouseId: '2', warehouseName: 'Central', isOpening: false, status: 'finalized', items: [{ id: '1', materialId: '8', materialDescription: 'Rolamento', quantity: 10, unitPrice: 50, balance: 1 }] });
+        await abrirExtrato();
+        const [uso] = await screen.findAllByTestId('material-statement');
+        await userEvent.click(within(uso).getByRole('button', { name: 'NF 100' }));
+        expect(await screen.findByTestId('invoice-header')).toHaveTextContent(/Sul.*Central/);
+        expect(svc.getLaunchInvoice).toHaveBeenCalledWith('5');
         expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
     });
 
