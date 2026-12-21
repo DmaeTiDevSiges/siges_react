@@ -15,7 +15,7 @@ const mockData = {
     getOrderVisitAssetActivities: jest.fn(),
     getOrderVisitAssetMaterials: jest.fn(),
     getLaunchOrigins: jest.fn(),
-    getMaterialInvoices: jest.fn(),
+    getLaunchInvoice: jest.fn(),
     getCurrentUser: jest.fn(),
     getActiveOrderVisit: jest.fn(),
     isUserContractManager: jest.fn(),
@@ -584,12 +584,12 @@ describe('OrderVisitAssetReport — nota de origem dos materiais', () => {
     it('busca as notas dos materiais; falha ao abrir a NF avisa', async () => {
         mockData.getOrderVisitAssetMaterials.mockResolvedValue([{ id: 'M1', materialDescription: 'Parafuso' }]);
         mockData.getLaunchOrigins.mockResolvedValue([{ ovamId: 'M1', invoiceId: '5', invoiceNumber: '176895', supplierName: 'Sul', quantity: 1, unitPrice: 5 }]);
-        mockData.getMaterialInvoices.mockRejectedValue(new Error('offline'));
+        mockData.getLaunchInvoice.mockRejectedValue(new Error('offline'));
         await setup();
         await waitFor(() => expect(screen.getByTestId('materials')).toHaveAttribute('data-origins', '1'));
         expect(mockData.getLaunchOrigins).toHaveBeenCalledWith(['M1']);
         fireEvent.doubleClick(screen.getByTestId('materials'));
-        await waitFor(() => expect(mockData.getMaterialInvoices).toHaveBeenCalledWith('5'));
+        await waitFor(() => expect(mockData.getLaunchInvoice).toHaveBeenCalledWith('5'));
         await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Erro ao abrir a nota'));
     });
 });

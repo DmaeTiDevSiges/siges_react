@@ -5,7 +5,7 @@ import type { LaunchOrigin, MaterialInvoice } from '../types';
 
 /**
  * De quais notas saiu cada material lançado, e a nota aberta no modal.
- * Sem internet, a origem só some. Sem permissão de ver notas, aparece sem link.
+ * Sem internet, a origem só some. Origem e nota abrem para quem vê a visita.
  */
 export const useMaterialOrigins = (materialRowIds: string[]) => {
     const [origins, setOrigins] = useState<LaunchOrigin[]>([]);
@@ -25,9 +25,9 @@ export const useMaterialOrigins = (materialRowIds: string[]) => {
     const [openInvoice, setOpenInvoice] = useState<MaterialInvoice | null>(null);
     const showInvoice = async (invoiceId: string) => {
         try {
-            const found = (await dataService.getMaterialInvoices(invoiceId)).find(n => n.id === invoiceId);
+            const found = await dataService.getLaunchInvoice(invoiceId);
             if (found) setOpenInvoice(found);
-            else toast.error('Nota não disponível para o seu perfil.');
+            else toast.error('Nota não encontrada.');
         } catch {
             toast.error('Erro ao abrir a nota');
         }

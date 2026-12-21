@@ -1727,6 +1727,7 @@ export const dataService = {
     getMaterialLots: (...args: Parameters<typeof invoicesService.getMaterialLots>): ReturnType<typeof invoicesService.getMaterialLots> => invoicesService.getMaterialLots(...args),
     getMaterialStatement: (...args: Parameters<typeof invoicesService.getMaterialStatement>): ReturnType<typeof invoicesService.getMaterialStatement> => invoicesService.getMaterialStatement(...args),
     getStockPendings: (...args: Parameters<typeof invoicesService.getStockPendings>): ReturnType<typeof invoicesService.getStockPendings> => invoicesService.getStockPendings(...args),
+    getLaunchInvoice: (...args: Parameters<typeof invoicesService.getLaunchInvoice>): ReturnType<typeof invoicesService.getLaunchInvoice> => invoicesService.getLaunchInvoice(...args),
     getLaunchOrigins: (...args: Parameters<typeof invoicesService.getLaunchOrigins>): ReturnType<typeof invoicesService.getLaunchOrigins> => invoicesService.getLaunchOrigins(...args),
 
     // NFs de serviço
