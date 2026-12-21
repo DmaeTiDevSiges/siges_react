@@ -21,7 +21,7 @@ export const RevertFinancialApprovalButton: React.FC<RevertFinancialApprovalButt
                 title={isConnected ? 'Estornar aprovação' : 'Estorno só com internet.'}
                 disabled={!isConnected}
                 onClick={() => setIsOpen(true)}
-                className="h-full aspect-square rounded-xl flex items-center justify-center transition-all shadow-sm bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-full w-[38px] shrink-0 rounded-xl flex items-center justify-center transition-all shadow-sm bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
             </button>
