@@ -51,3 +51,32 @@ describe('VisitCostsFooter - alinhamento', () => {
     });
 });
 
+describe('VisitCostsFooter - ícone da situação financeira', () => {
+    const icon = () => screen.queryByTestId('visit-costs-total-icon');
+
+    it.each([
+        ['pending', 'receipt_long'],
+        ['waiting', 'hourglass_top'],
+        ['approved', 'check_circle'],
+        ['rejected', 'info'],
+    ])('%s mostra %s', (status, name) => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus={status as any} rejectionReason="motivo" />);
+        expect(icon()).toHaveTextContent(name);
+    });
+
+    it('fica à esquerda do valor', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" />);
+        expect(icon()?.nextElementSibling).toBe(screen.getByTestId('visit-costs-total-value'));
+    });
+
+    it('sem situação definida conta como a enviar', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} />);
+        expect(icon()).toHaveTextContent('receipt_long');
+    });
+
+    it('fora da etapa financeira não mostra ícone', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={2} costsStatus="approved" />);
+        expect(icon()).toBeNull();
+    });
+});
+

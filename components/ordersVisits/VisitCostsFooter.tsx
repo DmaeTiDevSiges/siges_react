@@ -19,11 +19,14 @@ interface Props extends VisitCostsStage {
 }
 
 const COSTS_SUFFIX: Record<string, string> = { pending: 'A ENVIAR', waiting: 'EM ANALISE', approved: 'APROVADO', rejected: 'REJEITADO' };
+// Mesmos ícones dos cards de custos do painel de visitas; no rejeitado, o ⓘ indica o motivo no hover.
+const COSTS_ICON: Record<string, string> = { pending: 'receipt_long', waiting: 'hourglass_top', approved: 'check_circle', rejected: 'info' };
 
 /** Rodapé de custos dos cards da visita e dos ativos da visita. */
 export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValue, vehiclesValue, totalValue, processingId, costsStatus, rejectionReason, totalAction }) => {
     // Situação financeira ao lado do TOTAL (só na etapa financeira, processamento 5)
     const costsSuffix = processingId === 5 ? COSTS_SUFFIX[costsStatus || 'pending'] : undefined;
+    const costsIcon = processingId === 5 ? COSTS_ICON[costsStatus || 'pending'] : undefined;
     const reasonTitle = processingId === 5 && costsStatus === 'rejected' && rejectionReason?.trim()
         ? `Motivo: ${rejectionReason.trim()}`
         : undefined;
@@ -52,12 +55,16 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
                 className={`flex flex-col items-end gap-0.5 px-3 py-1.5 border rounded-xl ${totalTone.box}${totalAction ? '' : ' ml-auto'}${reasonTitle ? ' cursor-help' : ''}`}
                 title={reasonTitle}
             >
-                <span className={`flex items-center gap-0.5 text-[8px] font-black uppercase leading-none ${totalTone.label}`}>
+                <span className={`text-[8px] font-black uppercase leading-none ${totalTone.label}`}>
                     TOTAL{costsSuffix ? ` ${costsSuffix}` : ''}
-                    {reasonTitle && <span className="material-symbols-outlined text-[11px]" aria-hidden="true">info</span>}
                 </span>
-                <span className={`text-[13px] font-black leading-none tracking-tight ${totalTone.value}`}>
-                    {formatCurrency(totalValue || 0)}
+                <span className={`flex items-center gap-1 ${totalTone.value}`}>
+                    {costsIcon && (
+                        <span data-testid="visit-costs-total-icon" className="material-symbols-outlined text-[14px] leading-none" aria-hidden="true">{costsIcon}</span>
+                    )}
+                    <span data-testid="visit-costs-total-value" className="text-[13px] font-black leading-none tracking-tight">
+                        {formatCurrency(totalValue || 0)}
+                    </span>
                 </span>
             </div>
         </div>

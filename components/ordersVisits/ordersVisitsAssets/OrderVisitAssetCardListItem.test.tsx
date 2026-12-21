@@ -9,7 +9,7 @@ describe('card do ativo na visita — rodapé de custos', () => {
     it('mostra serviços, materiais, transporte e o total com a situação financeira', () => {
         render(<OrderVisitAssetCardListItem asset={asset} costs={{ processingId: 5, costsStatus: 'pending' }} />);
         expect(screen.getByTestId('visit-costs-footer')).toHaveTextContent(
-            /Serviços\s*R\$\s10,00\s*Materiais\s*R\$\s189,49\s*Transp\.\s*R\$\s100,50\s*TOTAL A ENVIAR\s*R\$\s299,99/);
+            /Serviços\s*R\$\s10,00\s*Materiais\s*R\$\s189,49\s*Transp\.\s*R\$\s100,50\s*TOTAL A ENVIAR\s*receipt_long\s*R\$\s299,99/);
     });
 
     it('fora da etapa financeira o total não tem situação; parcela vazia mostra zero', () => {
