@@ -5,7 +5,7 @@ import { groupOrigins, invoiceTitle } from '../../../utils/launchOrigins';
 
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-/** Notas de origem dos materiais da visita. Sem acesso às notas ou sem internet, não aparece. */
+/** Notas de origem dos materiais da visita. Sem internet, não aparece. */
 export const VisitMaterialOrigins: React.FC<{ visitId: string }> = ({ visitId }) => {
     const [lines, setLines] = useState<{ description: string; origin: LaunchOrigin }[]>([]);
     useEffect(() => {

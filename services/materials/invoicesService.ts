@@ -270,20 +270,20 @@ export const invoicesService = {
         }));
     },
 
-    /** De quais notas saiu cada lançamento. Quem não pode ver notas recebe lista vazia (RLS). */
+    /**
+     * De quais notas saiu cada lançamento. Visível a quem vê a visita (fn_launch_origins);
+     * o link para abrir a nota só vem para quem pode ver notas.
+     */
     async getLaunchOrigins(ovamIds: string[]): Promise<LaunchOrigin[]> {
-        if (ovamIds.length === 0) return [];
-        const { data, error } = await supabase
-            .from('orders_visits_assets_materials_lots')
-            .select('ovam_id, quantity, unit_price, item:materials_invoices_items(invoice:materials_invoices(id, number, is_opening, is_adjustment, supplier:materials_suppliers(name)))')
-            .in('ovam_id', ovamIds.map(Number).filter(Number.isFinite))
-            .order('id');
+        const ids = ovamIds.map(Number).filter(Number.isFinite);
+        if (ids.length === 0) return [];
+        const { data, error } = await supabase.rpc('fn_launch_origins', { p_ovam_ids: ids });
         if (error) throw error;
-        return (data || []).map((row: any) => ({
+        return ((data as any[]) || []).map((row: any) => ({
             ovamId: String(row.ovam_id),
-            invoiceId: invoiceLinkId(row.item?.invoice),
-            invoiceNumber: invoiceLabel(row.item?.invoice),
-            supplierName: row.item?.invoice?.supplier?.name || '',
+            invoiceId: row.can_open ? invoiceLinkId({ id: row.invoice_id, is_adjustment: row.is_adjustment }) : undefined,
+            invoiceNumber: invoiceLabel(row),
+            supplierName: row.supplier_name || '',
             quantity: Number(row.quantity),
             unitPrice: Number(row.unit_price),
         }));

@@ -129,6 +129,7 @@ describe('invoicesService', () => {
     it('sem lançamentos não consulta as origens', async () => {
         await expect(invoicesService.getLaunchOrigins([])).resolves.toEqual([]);
         expect(mockFrom).not.toHaveBeenCalled();
+        expect(mockRpc).not.toHaveBeenCalled();
     });
 });
 
@@ -158,20 +159,30 @@ describe('invoicesService — notas depois de ajustes', () => {
     };
 
     it('lote criado a partir do saldo inicial aparece como "Saldo inicial", não como "NF" vazia', async () => {
-        mockFrom.mockReset();
-        mockFrom.mockReturnValue(chain([{ ovam_id: 4, quantity: 1, unit_price: 5, item: { invoice: { number: 'SALDO INICIAL', is_opening: false, supplier: null } } }]));
+        mockRpc.mockReset();
+        mockRpc.mockResolvedValue({ data: [{ ovam_id: 4, quantity: 1, unit_price: 5, invoice_id: 1, number: 'SALDO INICIAL', is_opening: false, supplier_name: null, can_open: true }], error: null });
         const [origin] = await invoicesService.getLaunchOrigins(['4']);
         expect(origin.invoiceNumber).toBe('Saldo inicial');
     });
 
     it('a origem leva o id da nota, menos quando é ajuste interno', async () => {
-        mockFrom.mockReset();
-        mockFrom.mockReturnValue(chain([
-            { ovam_id: 4, quantity: 1, unit_price: 5, item: { invoice: { id: 9, number: '123', is_adjustment: false } } },
-            { ovam_id: 4, quantity: 1, unit_price: 5, item: { invoice: { id: 10, number: 'AJUSTE', is_adjustment: true } } },
-        ]));
+        mockRpc.mockReset();
+        mockRpc.mockResolvedValue({ data: [
+            { ovam_id: 4, quantity: 1, unit_price: 5, invoice_id: 9, number: '123', is_adjustment: false, can_open: true },
+            { ovam_id: 4, quantity: 1, unit_price: 5, invoice_id: 10, number: 'AJUSTE', is_adjustment: true, can_open: true },
+        ], error: null });
         const origins = await invoicesService.getLaunchOrigins(['4']);
+        expect(mockRpc).toHaveBeenCalledWith('fn_launch_origins', { p_ovam_ids: [4] });
         expect(origins.map(x => x.invoiceId)).toEqual(['9', undefined]);
+    });
+
+    it('sem permissão de ver notas: a origem aparece, mas sem link para abrir a nota', async () => {
+        mockRpc.mockReset();
+        mockRpc.mockResolvedValue({ data: [
+            { ovam_id: 4, quantity: 0.1, unit_price: 108.75, invoice_id: 9, number: '175777', is_adjustment: false, supplier_name: 'Brasil dos Parafusos', can_open: false },
+        ], error: null });
+        const [origin] = await invoicesService.getLaunchOrigins(['4']);
+        expect(origin).toEqual({ ovamId: '4', invoiceId: undefined, invoiceNumber: '175777', supplierName: 'Brasil dos Parafusos', quantity: 0.1, unitPrice: 108.75 });
     });
 
     it('com id, busca só aquela nota', async () => {
