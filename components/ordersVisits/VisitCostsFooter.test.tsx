@@ -35,6 +35,11 @@ describe('VisitCostsFooter - destaque e ação do total', () => {
         expect(screen.getByTestId('visit-costs-total').className).toMatch(/emerald/);
     });
 
+    it('ação do total acompanha a altura da caixa do total', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalAction={<button>Estornar aprovação</button>} />);
+        expect(screen.getByRole('button', { name: 'Estornar aprovação' }).parentElement?.className).toMatch(/\bself-stretch\b/);
+    });
+
     it('ação do total fica logo à esquerda do total', () => {
         render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalAction={<button>Estornar aprovação</button>} />);
         const action = screen.getByRole('button', { name: 'Estornar aprovação' });

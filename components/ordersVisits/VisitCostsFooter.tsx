@@ -49,7 +49,7 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
                 <span className="text-[8px] font-black text-purple-500 dark:text-purple-400/70 uppercase leading-none">Transp.</span>
                 <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 leading-none">{formatCurrency(vehiclesValue || 0)}</span>
             </div>
-            {totalAction && <div className="ml-auto flex items-center">{totalAction}</div>}
+            {totalAction && <div className="ml-auto flex self-stretch">{totalAction}</div>}
             <div
                 data-testid="visit-costs-total"
                 className={`flex flex-col items-end gap-0.5 px-3 py-1.5 border rounded-xl ${totalTone.box}${totalAction ? '' : ' ml-auto'}${reasonTitle ? ' cursor-help' : ''}`}

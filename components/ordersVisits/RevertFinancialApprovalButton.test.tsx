@@ -50,6 +50,13 @@ describe('RevertFinancialApprovalButton', () => {
         expect(parentClick).not.toHaveBeenCalled();
     });
 
+    it('quadrado, ocupando a altura disponível', () => {
+        setup();
+        expect(button().className).toMatch(/\bh-full\b/);
+        expect(button().className).toMatch(/\baspect-square\b/);
+        expect(button().className).not.toMatch(/\bw-10\b|\bh-10\b/);
+    });
+
     it('sem internet fica desabilitado com aviso', () => {
         mockOnline = false;
         setup();
