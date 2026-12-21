@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { VisitMaterialOrigins } from '../../components/ordersVisits/ordersVisitsCosts/VisitMaterialOrigins';
 import { formatDateInBrazil } from '../../utils/formatters';
 
@@ -9,6 +10,8 @@ import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { Modal } from '../../components/ui/Modal';
 import { Textarea } from '../../components/ui/Textarea';
+import { Button } from '../../components/ui/Button';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 
 interface OrderVisitFinancialDetailProps {
     visit: OrderVisit;
@@ -25,6 +28,9 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
     const [showApproveModal, setShowApproveModal] = useState(false);
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [rejectionReason, setRejectionReason] = useState('');
+    const [showRevertModal, setShowRevertModal] = useState(false);
+    const [revertReason, setRevertReason] = useState('');
+    const { isConnected } = useNetworkStatus();
 
     const costsStatus = visit.ovCostsStatus as VisitCostsStatus | null;
 
@@ -136,6 +142,25 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
     const totalValue = (visit.servicesValue || 0) + (visit.materialsValue || 0) + (visit.vehiclesValue || 0);
     const isRejected = isFinancialApprovalEnabled() && costsStatus === 'rejected';
 
+    // Estorno da aprovação: mesmos que aprovam; nunca em visita arquivada.
+    const canRevertFinancial = isFinancialApprovalEnabled() &&
+                               costsStatus === 'approved' &&
+                               isApprover &&
+                               !visit.isFiled;
+    const { data: hasLinkedInvoice = false } = useQuery({
+        queryKey: ['orders_visits_service_invoices_linked', visit.id],
+        queryFn: () => dataService.hasVisitServiceInvoiceLinked(visit.id),
+        enabled: canRevertFinancial && !!visit.id,
+    });
+    // Rejeição vinda de estorno: a função grava o mesmo instante nos dois campos.
+    const { data: costsRevert = null } = useQuery({
+        queryKey: ['orders_visits_costs_revert', visit.id],
+        queryFn: () => dataService.getVisitCostsRevert(visit.id),
+        enabled: isRejected && !!visit.id,
+    });
+    const isRevertRejection = !!costsRevert && !!visit.ovCostsRejectedAt &&
+        new Date(costsRevert.revertedAt).getTime() === new Date(visit.ovCostsRejectedAt).getTime();
+
     // Visita com transporte envolvido: valor total > 0 ou linhas de transporte lançadas
     const hasVehicle = (visit.vehiclesValue || 0) > 0 ||
         (!!vehicleSplit &&
@@ -200,6 +225,27 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
         } catch (error) {
             console.error('Error rejecting financial:', error);
             alert('Erro ao rejeitar custos. Tente novamente.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const closeRevertModal = () => {
+        setShowRevertModal(false);
+        setRevertReason('');
+    };
+
+    const handleRevertFinancial = async () => {
+        if (!visit.id || !revertReason.trim()) return;
+
+        setIsLoading(true);
+        try {
+            await dataService.revertVisitFinancialApproval(visit.id, revertReason.trim());
+            closeRevertModal();
+            onVisitUpdated?.();
+        } catch (error) {
+            console.error('Error reverting financial approval:', error);
+            alert(error instanceof Error && error.message ? error.message : 'Erro ao estornar a aprovação. Tente novamente.');
         } finally {
             setIsLoading(false);
         }
@@ -282,6 +328,26 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                                     </p>
                                 );
                             })()}
+                            {canRevertFinancial && (
+                                <div className="pt-3 space-y-1.5">
+                                    <Button
+                                        variant="danger"
+                                        fullWidth
+                                        onClick={() => setShowRevertModal(true)}
+                                        disabled={isLoading || hasLinkedInvoice || !isConnected}
+                                    >
+                                        Estornar aprovação
+                                    </Button>
+                                    {hasLinkedInvoice && (
+                                        <p className="text-amber-300 text-xs font-medium">
+                                            Há nota fiscal vinculada a serviço desta visita: desvincule a nota para estornar.
+                                        </p>
+                                    )}
+                                    {!isConnected && (
+                                        <p className="text-amber-300 text-xs font-medium">Estorno só com internet.</p>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -291,7 +357,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                                 <div className="w-full bg-black/20 backdrop-blur-md rounded-xl p-3.5 border border-white/10 text-left">
                                     <div className="flex items-center gap-1.5 text-white/90 text-[11px] font-black uppercase tracking-wider mb-1">
                                         <span className="material-symbols-outlined text-[16px]">error</span>
-                                        <span>Motivo da Rejeição:</span>
+                                        <span>{isRevertRejection ? 'Motivo do estorno:' : 'Motivo da Rejeição:'}</span>
                                     </div>
                                     <p className="text-sm font-semibold text-white leading-relaxed break-words">
                                         {visit.ovCostsRejectionReason}
@@ -300,7 +366,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                             )}
                             {visit.ovCostsRejectedAt && (
                                 <p className="text-white/80 text-xs font-medium">
-                                    Rejeitado por <span className="font-bold">{visit.ovCostsRejectedUserNameShort || '...'}</span> em {formatDateInBrazil(visit.ovCostsRejectedAt, 'date', 'pt-BR')} {formatDateInBrazil(visit.ovCostsRejectedAt, 'time', 'pt-BR', { hour: '2-digit', minute: '2-digit' })}h
+                                    {isRevertRejection ? 'Aprovação estornada por' : 'Rejeitado por'} <span className="font-bold">{visit.ovCostsRejectedUserNameShort || '...'}</span> em {formatDateInBrazil(visit.ovCostsRejectedAt, 'date', 'pt-BR')} {formatDateInBrazil(visit.ovCostsRejectedAt, 'time', 'pt-BR', { hour: '2-digit', minute: '2-digit' })}h
                                 </p>
                             )}
                         </div>
@@ -580,6 +646,49 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                         >
                             {isLoading ? 'Rejeitando...' : 'Confirmar Rejeição'}
                         </button>
+                    </div>
+                </div>
+            </Modal>
+
+            {/* Revert Modal */}
+            <Modal
+                isOpen={showRevertModal}
+                onClose={closeRevertModal}
+                title="Estornar aprovação financeira"
+                maxWidth="sm"
+                type="error"
+                draggable
+            >
+                <div className="flex flex-col gap-4 py-2">
+                    <div className="bg-red-50 dark:bg-red-900/10 p-4 rounded-2xl border border-red-100 dark:border-red-900/30">
+                        <p className="text-[10px] uppercase font-black text-red-500 dark:text-red-400 tracking-widest mb-1">Atenção</p>
+                        <p className="text-sm font-medium text-red-700 dark:text-red-300">
+                            Os custos voltam como rejeitados e a contratada poderá corrigir e reenviar.
+                        </p>
+                    </div>
+
+                    <Textarea
+                        label="Motivo do estorno"
+                        placeholder="Descreva o motivo do estorno..."
+                        value={revertReason}
+                        onChange={(e) => setRevertReason(e.target.value)}
+                        rows={4}
+                        required
+                        disabled={isLoading}
+                    />
+
+                    <div className="flex gap-3 mt-2">
+                        <Button variant="secondary" fullWidth onClick={closeRevertModal} disabled={isLoading}>
+                            Cancelar
+                        </Button>
+                        <Button
+                            variant="danger"
+                            fullWidth
+                            onClick={handleRevertFinancial}
+                            disabled={!revertReason.trim() || isLoading}
+                        >
+                            {isLoading ? 'Estornando...' : 'Confirmar estorno'}
+                        </Button>
                     </div>
                 </div>
             </Modal>
