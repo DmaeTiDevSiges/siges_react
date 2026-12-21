@@ -14,17 +14,24 @@ interface Props extends VisitCostsStage {
     totalValue?: number;
     /** Motivo da rejeição (ou do estorno): mostrado ao passar o mouse no total rejeitado. */
     rejectionReason?: string | null;
+    /** Ação mostrada logo à esquerda do total (ex.: estornar a aprovação). */
+    totalAction?: React.ReactNode;
 }
 
 const COSTS_SUFFIX: Record<string, string> = { pending: 'A ENVIAR', waiting: 'EM ANALISE', approved: 'APROVADO', rejected: 'REJEITADO' };
 
 /** Rodapé de custos dos cards da visita e dos ativos da visita. */
-export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValue, vehiclesValue, totalValue, processingId, costsStatus, rejectionReason }) => {
+export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValue, vehiclesValue, totalValue, processingId, costsStatus, rejectionReason, totalAction }) => {
     // Situação financeira ao lado do TOTAL (só na etapa financeira, processamento 5)
     const costsSuffix = processingId === 5 ? COSTS_SUFFIX[costsStatus || 'pending'] : undefined;
     const reasonTitle = processingId === 5 && costsStatus === 'rejected' && rejectionReason?.trim()
         ? `Motivo: ${rejectionReason.trim()}`
         : undefined;
+    // Total rejeitado em destaque vermelho; demais situações em verde.
+    const isRejected = processingId === 5 && costsStatus === 'rejected';
+    const totalTone = isRejected
+        ? { box: 'bg-red-500/10 border-red-500/30', label: 'text-red-600 dark:text-red-400', value: 'text-red-600 dark:text-red-400' }
+        : { box: 'bg-emerald-500/10 border-emerald-500/20', label: 'text-emerald-600 dark:text-emerald-500/70', value: 'text-emerald-600 dark:text-emerald-500' };
     return (
         <div data-testid="visit-costs-footer" className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
             <div className="flex flex-col gap-0.5 px-2.5 py-1.5 bg-blue-500/5 border border-blue-500/10 rounded-xl min-w-[70px]">
@@ -39,15 +46,17 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
                 <span className="text-[8px] font-black text-purple-500 dark:text-purple-400/70 uppercase leading-none">Transp.</span>
                 <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 leading-none">{formatCurrency(vehiclesValue || 0)}</span>
             </div>
+            {totalAction && <div className="ml-auto flex items-center">{totalAction}</div>}
             <div
-                className={`flex flex-col items-end gap-0.5 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl ml-auto${reasonTitle ? ' cursor-help' : ''}`}
+                data-testid="visit-costs-total"
+                className={`flex flex-col items-end gap-0.5 px-3 py-1.5 border rounded-xl ${totalTone.box}${totalAction ? '' : ' ml-auto'}${reasonTitle ? ' cursor-help' : ''}`}
                 title={reasonTitle}
             >
-                <span className="flex items-center gap-0.5 text-[8px] font-black text-emerald-600 dark:text-emerald-500/70 uppercase leading-none">
+                <span className={`flex items-center gap-0.5 text-[8px] font-black uppercase leading-none ${totalTone.label}`}>
                     TOTAL{costsSuffix ? ` ${costsSuffix}` : ''}
                     {reasonTitle && <span className="material-symbols-outlined text-[11px]" aria-hidden="true">info</span>}
                 </span>
-                <span className="text-[13px] font-black text-emerald-600 dark:text-emerald-500 leading-none tracking-tight">
+                <span className={`text-[13px] font-black leading-none tracking-tight ${totalTone.value}`}>
                     {formatCurrency(totalValue || 0)}
                 </span>
             </div>

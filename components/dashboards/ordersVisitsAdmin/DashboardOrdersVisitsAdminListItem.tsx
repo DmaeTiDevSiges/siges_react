@@ -116,10 +116,6 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                         <VisitReportPDFButton visitId={visit.id} visitMask={visit.ovMask || ''} variant="action" />
                     </div>
 
-                    {showRevert && (
-                        <RevertFinancialApprovalButton visitId={visit.id} onReverted={() => onFinancialReverted?.()} />
-                    )}
-
                     {/* OS Status Info */}
                     {visit.ovOStatusId !== 8 && (
                         <div className="flex flex-col items-end text-right mr-1">
@@ -262,6 +258,9 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                         processingId={visit.ovProcessingId}
                         costsStatus={visit.ovCostsStatus}
                         rejectionReason={visit.ovCostsRejectionReason}
+                        totalAction={showRevert
+                            ? <RevertFinancialApprovalButton visitId={visit.id} onReverted={() => onFinancialReverted?.()} />
+                            : undefined}
                     />
                 </div>
             </div>

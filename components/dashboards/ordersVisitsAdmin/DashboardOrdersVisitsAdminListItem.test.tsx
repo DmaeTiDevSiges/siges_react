@@ -51,6 +51,11 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             expect(revertButton()).toBeInTheDocument();
         });
 
+        it('fica no rodapé, ao lado do valor total', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={approved} canRevertFinancial />);
+            expect(screen.getByTestId('visit-costs-footer')).toContainElement(revertButton());
+        });
+
         it.each([
             ['sem permissão', approved, false],
             ['custos rejeitados', { ...approved, ovCostsStatus: 'rejected' }, true],
