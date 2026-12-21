@@ -355,6 +355,8 @@ export const dataService = {
     rejectVisitFinancial: (...args: Parameters<typeof visitsService.rejectVisitFinancial>): ReturnType<typeof visitsService.rejectVisitFinancial> => visitsService.rejectVisitFinancial(...args),
 
     resetVisitCostsStatus: (...args: Parameters<typeof visitsService.resetVisitCostsStatus>): ReturnType<typeof visitsService.resetVisitCostsStatus> => visitsService.resetVisitCostsStatus(...args),
+    revertVisitFinancialApproval: (...args: Parameters<typeof visitsService.revertVisitFinancialApproval>): ReturnType<typeof visitsService.revertVisitFinancialApproval> => visitsService.revertVisitFinancialApproval(...args),
+    getVisitCostsRevert: (...args: Parameters<typeof visitsService.getVisitCostsRevert>): ReturnType<typeof visitsService.getVisitCostsRevert> => visitsService.getVisitCostsRevert(...args),
 
     getVisitFinancialStatus: (...args: Parameters<typeof visitsService.getVisitFinancialStatus>): ReturnType<typeof visitsService.getVisitFinancialStatus> => visitsService.getVisitFinancialStatus(...args),
 

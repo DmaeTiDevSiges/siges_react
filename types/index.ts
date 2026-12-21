@@ -1182,6 +1182,13 @@ export interface Order {
   providerCompanyImgFileName?: string;
 }
 
+/** Último estorno da aprovação financeira da visita (orders_visits.ov_costs_reverted_*). */
+export interface VisitCostsRevert {
+  revertedAt: string;
+  revertedUserId: string | null;
+  reason: string | null;
+}
+
 export interface OrderVisit {
   id: string;
   oId: string;
