@@ -6,6 +6,7 @@
 import { supabase } from '../core/supabase';
 import { usersService } from '../users/usersService';
 import { uploadInvoiceFile } from './invoiceFile';
+import { deleteFile } from '../media/r2Service';
 import type { LaunchOrigin, MaterialInvoice, MaterialInvoiceInput, MaterialInvoiceItem, StockPending, StockStatementEntry } from '../../types';
 
 const OPENING_LABEL = 'Saldo inicial';
@@ -16,6 +17,15 @@ const invoiceLinkId = (invoice: any): string | undefined => (invoice?.id != null
 const fail = (error: { code?: string; message?: string }): never => {
     if (error.code === '23505') throw new Error('Esta nota fiscal já foi registrada para o fornecedor.');
     throw new Error(error.message || 'Falha ao gravar a nota fiscal.');
+};
+
+/** Limpeza do R2 (vai para a lixeira): se falhar, sobra um arquivo órfão, mas o salvamento não muda. */
+const discardFile = async (path: string): Promise<void> => {
+    try {
+        await deleteFile(path);
+    } catch (error) {
+        console.error('Anexo de NF não apagado:', path, error);
+    }
 };
 
 const mapItem = (row: any): MaterialInvoiceItem => ({
@@ -102,9 +112,17 @@ export const invoicesService = {
     async saveMaterialInvoice(id: string | null, input: MaterialInvoiceInput): Promise<string> {
         let filePath = input.filePath || null;
         let fileName = input.fileName || null;
+        let replacedPath: string | null = null;
+        let uploadedPath: string | null = null;
         if (input.file) {
+            // Lido do banco: numa nova tentativa, o caminho vindo da tela já está velho.
+            if (id) {
+                const current = await supabase.from('materials_invoices').select('file_path').eq('id', parseInt(id)).single();
+                replacedPath = current.data?.file_path || null;
+            }
             filePath = await uploadInvoiceFile(input.file);
             fileName = input.file.name;
+            uploadedPath = filePath;
         }
         const { data, error } = await supabase.rpc('fn_materials_invoice_save', {
             p_id: id ? parseInt(id) : null,
@@ -124,7 +142,13 @@ export const invoicesService = {
                 })),
             },
         });
-        if (error) fail(error);
+        if (error) {
+            // Só com recusa do banco (há código): sem resposta, a nota pode ter sido gravada.
+            if (uploadedPath && error.code) await discardFile(uploadedPath);
+            fail(error);
+        }
+        // O anexo trocado só sai depois de a nota ser gravada com o novo.
+        if (replacedPath && replacedPath !== uploadedPath) await discardFile(replacedPath);
         return String(data);
     },
 
