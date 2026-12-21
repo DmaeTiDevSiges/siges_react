@@ -25,6 +25,10 @@ const api: any = {
     getActiveOrderVisit: (_id: string) => new Promise(r => setTimeout(() => r(answer), delay)),
     deleteOrderVisit: async () => true,
     revertVisitFinancialApproval: async () => undefined,
+    submitVisitCosts: async () => true,
+    approveVisitFinancial: async () => true,
+    rejectVisitFinancial: async () => true,
+    resetVisitCostsStatus: async () => true,
 };
 installOfflineLayer(api);
 
@@ -72,4 +76,22 @@ describe('prazo na camada offline', () => {
         await jest.advanceTimersByTimeAsync(5000);
         expect(await screen).toBe('rejeitada');
     });
+
+    it.each(['submitVisitCosts', 'approveVisitFinancial', 'rejectVisitFinancial', 'resetVisitCostsStatus'])(
+        'depois de %s, a visita vem do servidor',
+        async method => {
+            const id = `fin-${method}`;
+            delay = 0;
+            answer = 'antes';
+            await api.getActiveOrderVisit(id);
+            await new Promise(r => setTimeout(r, 10));
+            await api[method](id, '3', 'motivo');
+            jest.useFakeTimers();
+            delay = 5000;
+            answer = 'depois';
+            const screen = api.getActiveOrderVisit(id);
+            await jest.advanceTimersByTimeAsync(5000);
+            expect(await screen).toBe('depois');
+        },
+    );
 });
