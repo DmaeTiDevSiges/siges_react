@@ -1,9 +1,13 @@
 const mockFrom = jest.fn();
 const mockRpc = jest.fn();
 const mockUpload = jest.fn();
+const mockDelete = jest.fn();
 jest.mock('../core/supabase', () => ({ supabase: { from: (t: string) => mockFrom(t), rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock('../users/usersService', () => ({ usersService: { getCurrentUser: jest.fn().mockResolvedValue({ id: '1', companyId: '7' }) } }));
-jest.mock('../media/r2Service', () => ({ uploadFile: (...a: unknown[]) => mockUpload(...a) }));
+jest.mock('../media/r2Service', () => ({
+    uploadFile: (...a: unknown[]) => mockUpload(...a),
+    deleteFile: (...a: unknown[]) => mockDelete(...a),
+}));
 
 import { invoicesService } from './invoicesService';
 import { suppliersService } from './suppliersService';
@@ -11,12 +15,23 @@ import { SupplierTypeConflictError } from '../../utils/suppliers';
 
 const input = { supplierId: '3', number: ' 123 ', series: '1', issuedAt: '2026-12-01', warehouseId: '2', items: [{ materialId: '8', quantity: 2.5, unitPrice: 50 }] };
 
+/** Anexo que a nota tem hoje no banco. */
+const mockStoredPath = (path: string | null, error: unknown = null) => {
+    const q: any = {};
+    q.select = jest.fn(() => q);
+    q.eq = jest.fn(() => q);
+    q.single = jest.fn().mockResolvedValue({ data: error ? null : { file_path: path }, error });
+    mockFrom.mockReturnValue(q);
+};
+
 describe('invoicesService', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         jest.spyOn(console, 'error').mockImplementation(() => undefined);
         mockRpc.mockResolvedValue({ data: 41, error: null });
         mockUpload.mockResolvedValue({ path: 'x' });
+        mockDelete.mockResolvedValue(undefined);
+        mockStoredPath('materials/invoices/7/1_antiga.pdf');
     });
 
     it('salva pela RPC com chaves snake_case e número sem espaços', async () => {
@@ -47,6 +62,52 @@ describe('invoicesService', () => {
         mockUpload.mockRejectedValue(new Error('sem rede'));
         await expect(invoicesService.saveMaterialInvoice(null, { ...input, file: { name: 'a.pdf' } as File })).rejects.toThrow('sem rede');
         expect(mockRpc).not.toHaveBeenCalled();
+    });
+
+    describe('anexos órfãos', () => {
+        const file = { name: 'nova.pdf' } as File;
+        const OLD = 'materials/invoices/7/1_antiga.pdf';
+
+        it('troca de anexo apaga o antigo depois de gravar', async () => {
+            await invoicesService.saveMaterialInvoice('9', { ...input, file });
+            expect(mockDelete.mock.calls).toEqual([[OLD]]);
+            expect(mockDelete.mock.invocationCallOrder[0]).toBeGreaterThan(mockRpc.mock.invocationCallOrder[0]);
+        });
+
+        it('salvar sem trocar o anexo não apaga nada', async () => {
+            await invoicesService.saveMaterialInvoice('9', { ...input, filePath: OLD });
+            expect(mockDelete).not.toHaveBeenCalled();
+        });
+
+        it('nota nova com anexo não apaga nada', async () => {
+            await invoicesService.saveMaterialInvoice(null, { ...input, file });
+            expect(mockDelete).not.toHaveBeenCalled();
+        });
+
+        it('sem conseguir ler o anexo atual, grava e não apaga nada', async () => {
+            mockStoredPath(null, { message: 'falhou' });
+            await expect(invoicesService.saveMaterialInvoice('9', { ...input, file })).resolves.toBe('41');
+            expect(mockDelete).not.toHaveBeenCalled();
+        });
+
+        it('banco recusa a nota: apaga o arquivo recém-enviado e mantém o antigo', async () => {
+            mockRpc.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+            await expect(invoicesService.saveMaterialInvoice('9', { ...input, file })).rejects.toThrow('já foi registrada');
+            expect(mockDelete.mock.calls).toEqual([[mockUpload.mock.calls[0][1]]]);
+        });
+
+        it('sem resposta do banco não apaga o enviado, pois a nota pode ter sido gravada', async () => {
+            mockRpc.mockResolvedValue({ data: null, error: { code: '', message: 'Failed to fetch' } });
+            await expect(invoicesService.saveMaterialInvoice(null, { ...input, file })).rejects.toThrow('Failed to fetch');
+            expect(mockDelete).not.toHaveBeenCalled();
+        });
+
+        it('falha ao apagar não muda o resultado do salvamento', async () => {
+            mockDelete.mockRejectedValue(new Error('r2 fora'));
+            await expect(invoicesService.saveMaterialInvoice('9', { ...input, file })).resolves.toBe('41');
+            mockRpc.mockResolvedValue({ data: null, error: { code: 'P0001', message: 'Nota inválida.' } });
+            await expect(invoicesService.saveMaterialInvoice('9', { ...input, file })).rejects.toThrow('Nota inválida.');
+        });
     });
 
     it('grava documento do fornecedor só com dígitos', async () => {
