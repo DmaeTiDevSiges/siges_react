@@ -32,13 +32,15 @@ const ValueBox: React.FC<{
     onToggle?: (kind: VisitCostsDetailsKind) => void;
     isOpen?: boolean;
 }> = ({ label, value, tone, kind, onToggle, isOpen = false }) => {
-    // Só abre a lista (e só mostra a setinha) com valor: R$ 0,00 não tem lançamento.
-    const canToggle = !!kind && !!onToggle && (Number(value) || 0) > 0;
+    // Com detalhe disponível, toda caixa mostra a setinha; sem valor (R$ 0,00 não tem
+    // lançamento) fica desabilitada e o clique não faz nada — nem abre a visita.
+    const hasToggle = !!kind && !!onToggle;
+    const hasData = (Number(value) || 0) > 0;
     const body = (
         <>
             <span className={`flex items-center gap-0.5 text-[8px] font-black uppercase leading-none ${tone.label}`}>
                 {label}
-                {canToggle && (
+                {hasToggle && (
                     <span className={`material-symbols-outlined text-[12px] leading-none transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
                 )}
             </span>
@@ -46,13 +48,20 @@ const ValueBox: React.FC<{
         </>
     );
     const boxClass = `flex flex-col justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
-    if (canToggle && kind && onToggle) {
+    if (hasToggle && kind && onToggle) {
         return (
             <button
                 type="button"
-                aria-expanded={isOpen}
-                onClick={(e) => { e.stopPropagation(); onToggle(kind); }}
-                className={`${boxClass} text-left cursor-pointer transition-colors hover:brightness-95 ${isOpen ? 'ring-1 ring-current' : ''}`}
+                aria-expanded={hasData ? isOpen : undefined}
+                aria-disabled={hasData ? undefined : true}
+                title={hasData ? undefined : 'Sem lançamentos'}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    if (hasData) onToggle(kind);
+                }}
+                className={`${boxClass} text-left transition-colors ${hasData
+                    ? `cursor-pointer hover:brightness-95 ${isOpen ? 'ring-1 ring-current' : ''}`
+                    : 'cursor-not-allowed opacity-50'}`}
             >
                 {body}
             </button>

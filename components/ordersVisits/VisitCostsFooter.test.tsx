@@ -108,16 +108,28 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
         expect(onToggleDetails).toHaveBeenCalledWith('materials');
     });
 
-    it('valor zero não fica clicável nem mostra a setinha', () => {
-        const { container } = render(<VisitCostsFooter servicesValue={0} vehiclesValue={0} onToggleDetails={jest.fn()} />);
-        expect(screen.queryByRole('button', { name: /serviços|transp\./i })).toBeNull();
-        expect(container.textContent).not.toContain('expand_more');
+    it('valor zero: setinha presente, caixa desabilitada e clique sem efeito', () => {
+        const onToggleDetails = jest.fn();
+        const parentClick = jest.fn();
+        render(
+            <div onClick={parentClick}>
+                <VisitCostsFooter servicesValue={0} materialsValue={0} vehiclesValue={0} onToggleDetails={onToggleDetails} />
+            </div>
+        );
+        for (const name of [/serviços/i, /materiais/i, /transp\./i]) {
+            const box = screen.getByRole('button', { name });
+            expect(box).toHaveAttribute('aria-disabled', 'true');
+            expect(box).toHaveTextContent('expand_more');
+            box.click();
+        }
+        expect(onToggleDetails).not.toHaveBeenCalled();
+        expect(parentClick).not.toHaveBeenCalled();
     });
 
-    it('setinha só na caixa que abre a lista', () => {
-        const { container } = render(<VisitCostsFooter servicesValue={10} vehiclesValue={0} onToggleDetails={jest.fn()} />);
-        expect(container.textContent?.match(/expand_more/g)).toHaveLength(1);
-        expect(screen.getByRole('button', { name: /serviços/i })).toHaveTextContent('expand_more');
+    it('com valor a caixa fica habilitada', () => {
+        render(<VisitCostsFooter servicesValue={10} vehiclesValue={0} onToggleDetails={jest.fn()} />);
+        expect(screen.getByRole('button', { name: /serviços/i })).not.toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('button', { name: /transp\./i })).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('sem detalhe disponível, nada é clicável', () => {
