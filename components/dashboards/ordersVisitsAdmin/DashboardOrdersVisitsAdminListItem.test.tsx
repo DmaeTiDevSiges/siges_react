@@ -3,6 +3,9 @@ import { render, screen } from '@testing-library/react';
 
 jest.mock('../../../hooks/useTeamConflicts', () => ({ useTeamConflicts: () => () => undefined }));
 jest.mock('../../reports/VisitReportPDFButton', () => ({ VisitReportPDFButton: () => <span>pdf</span> }));
+jest.mock('../../ordersVisits/RevertFinancialApprovalButton', () => ({
+    RevertFinancialApprovalButton: () => <button>Estornar aprovação</button>,
+}));
 jest.mock('../../../hooks/useJobDirectory', () => ({
     useJobDirectory: () => ({
         jobs: [{ id: '3', code: 'ELT', description: 'Eletricista' }],
@@ -37,5 +40,24 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
     it('omite os códigos ausentes, sem barra sobrando', () => {
         render(<DashboardOrdersVisitsAdminListItem visit={{ id: '1', ovMask: '1.1', typeCode: 'ELE', objectCode: 'SRV' } as any} />);
         expect(screen.getByText('ELE/SRV')).toBeInTheDocument();
+    });
+
+    describe('botão de estorno', () => {
+        const approved = { id: '1', ovMask: '1.1', ovProcessingId: 5, ovCostsStatus: 'approved' } as any;
+        const revertButton = () => screen.queryByRole('button', { name: 'Estornar aprovação' });
+
+        it('aparece para quem pode estornar uma visita com custos aprovados', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={approved} canRevertFinancial />);
+            expect(revertButton()).toBeInTheDocument();
+        });
+
+        it.each([
+            ['sem permissão', approved, false],
+            ['custos rejeitados', { ...approved, ovCostsStatus: 'rejected' }, true],
+            ['visita arquivada', { ...approved, isFiled: true }, true],
+        ])('não aparece: %s', (_label, visit, can) => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} canRevertFinancial={can} />);
+            expect(revertButton()).toBeNull();
+        });
     });
 });

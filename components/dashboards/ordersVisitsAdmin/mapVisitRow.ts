@@ -66,6 +66,7 @@ export const mapVisitRow = (row: any): OrderVisitExtended => ({
         sectorDescription: row.o_asset_tag_description || row.asset_tag_description || row.o_system_description,
         assetTagDescription: row.o_asset_tag_description || row.asset_tag_description,
         ovCostsStatus: row.ov_costs_status,
+        ovCostsRejectionReason: row.ov_costs_rejection_reason ?? null,
         assetTagSubDescription: row.o_asset_tag_sub_description || row.asset_tag_sub_description,
         contractDescription: row.o_contract_description || row.contract_description,
     });
