@@ -29,8 +29,12 @@ describe('getMaterials: filtro por empresa (provider_company_id)', () => {
         expect(await search(true)).toEqual([7]);
     });
 
-    it('usuário comum não troca de empresa', async () => {
-        expect(await search(false, '20')).toEqual([7]);
+    it('usuário comum também filtra pela empresa escolhida', async () => {
+        expect(await search(false, '20')).toEqual([20]);
+    });
+
+    it('usuário comum sem escolha usa a empresa dele', async () => {
+        expect(await search(false)).toEqual([7]);
     });
 });
 

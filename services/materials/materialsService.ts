@@ -19,8 +19,8 @@ export const materialsService = {
         const currentUser = await usersService.getCurrentUser();
         const from = (page - 1) * pageSize;
         const to = from + pageSize - 1;
-        // Só o super admin escolhe outra empresa; os demais ficam na própria.
-        const chosen = currentUser?.isAdminSuper && providerFilter ? providerFilter : currentUser?.companyId;
+        // Empresa escolhida no filtro (leitura é liberada pela RLS); sem escolha, a do usuário.
+        const chosen = providerFilter || currentUser?.companyId;
         const providerCompanyId = chosen ? parseInt(chosen) : null;
 
         let query = supabase
