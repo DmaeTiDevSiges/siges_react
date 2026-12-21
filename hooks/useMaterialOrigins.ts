@@ -5,7 +5,7 @@ import type { LaunchOrigin, MaterialInvoice } from '../types';
 
 /**
  * De quais notas saiu cada material lançado, e a nota aberta no modal.
- * Sem internet ou sem permissão, a origem só some.
+ * Sem internet, a origem só some. Sem permissão de ver notas, aparece sem link.
  */
 export const useMaterialOrigins = (materialRowIds: string[]) => {
     const [origins, setOrigins] = useState<LaunchOrigin[]>([]);
