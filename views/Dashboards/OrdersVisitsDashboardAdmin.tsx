@@ -638,6 +638,17 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
     // ── Tempo parado na etapa: mesmos filtros e etapas da lista, só as colunas de data ──
     const queryClient = useQueryClient();
+
+    // Estorno da aprovação financeira no card: mesma regra da aba Financeiro
+    // (gestor do contrato da visita ou admin super).
+    const { data: managerContractIds = [] } = useQuery({
+        queryKey: ['contracts_managers', 'manager-contract-ids', currentUser.id],
+        queryFn: () => dataService.getManagerContractIds(String(currentUser.id)),
+        enabled: !currentUser.isAdminSuper,
+    });
+    const canRevertFinancialFor = (visit: OrderVisit) =>
+        !!currentUser.isAdminSuper || (!!visit.contractId && managerContractIds.includes(String(visit.contractId)));
+
     const agingParams = { ...listParams(), processingSelection: getSelection(processingStages) };
     const stageAging = useQuery({
         queryKey: ['visits-stage-aging', agingParams],
@@ -1608,6 +1619,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 visit={visitCards[index]}
                                 teamMembers={visitTeams[visit.id] || []}
                                 onClick={() => onSelectVisit(visit)}
+                                canRevertFinancial={canRevertFinancialFor(visitCards[index])}
+                                onFinancialReverted={() => loadData(true)}
                             />
                         ))}
                     </div>
