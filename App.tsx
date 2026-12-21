@@ -2162,6 +2162,15 @@ const AppContent: React.FC = () => {
     setCurrentScreen('order-visit-asset-report');
   };
 
+  // Card de Gestão → Visitas: item de material → relatório do ativo; o voltar retorna ao painel.
+  const handleOpenVisitAssetFromDashboard = (ovaId: string) => {
+    setSelectedOrderVisitAssetId(ovaId);
+    setSelectedOrderVisitAsset(null);
+    setSelectedVisitForAssetReport(null);
+    setAssetReportBackScreen(currentScreen);
+    setCurrentScreen('order-visit-asset-report');
+  };
+
   const handleSaveMaterial = async (material: Partial<import('./types').Material>) => {
     try {
       if (selectedMaterial?.id && currentScreen === 'material-edit') {
@@ -2432,6 +2441,7 @@ const AppContent: React.FC = () => {
                 }
               }}
               onSelectVisit={handleVisitSelect}
+              onOpenVisitAsset={handleOpenVisitAssetFromDashboard}
               onTrackUsers={handleTrackUsers}
               onCreateServiceRequest={() => {
                 setSelectedOrder(null);
@@ -2485,6 +2495,7 @@ const AppContent: React.FC = () => {
             currentUser={currentUser}
             onSelectOrder={handleOrderSelect}
             onSelectVisit={handleVisitSelect}
+            onOpenVisitAsset={handleOpenVisitAssetFromDashboard}
             onTrackUsers={handleTrackUsers}
             onCreateServiceRequest={() => {
               setSelectedOrder(null);
@@ -2505,6 +2516,7 @@ const AppContent: React.FC = () => {
             currentUser={currentUser}
             onSelectOrder={handleOrderSelect}
             onSelectVisit={handleVisitSelect}
+            onOpenVisitAsset={handleOpenVisitAssetFromDashboard}
             onTrackUsers={handleTrackUsers}
             onCreateServiceRequest={() => {
               setSelectedOrder(null);
@@ -2525,6 +2537,7 @@ const AppContent: React.FC = () => {
             currentUser={currentUser}
             onSelectOrder={handleOrderSelect}
             onSelectVisit={handleVisitSelect}
+            onOpenVisitAsset={handleOpenVisitAssetFromDashboard}
             onTrackUsers={handleTrackUsers}
             onCreateServiceRequest={() => {
               setSelectedOrder(null);

@@ -50,11 +50,11 @@ describe('RevertFinancialApprovalButton', () => {
         expect(parentClick).not.toHaveBeenCalled();
     });
 
-    it('altura da caixa do total e largura própria (não invade o total)', () => {
+    it('é o ícone ↶ (undo) em vermelho, no lugar do ícone de aprovado', () => {
         setup();
-        expect(button().className).toMatch(/\bh-full\b/);
-        expect(button().className).toMatch(/\bw-\[38px\]/);
-        expect(button().className).not.toMatch(/\baspect-square\b/);
+        expect(button()).toHaveTextContent('undo');
+        expect(button().className).toMatch(/\btext-red-600\b/);
+        expect(button().className).not.toMatch(/\bbg-red-600\b|\bw-\[38px\]/);
     });
 
     it('sem internet fica desabilitado com aviso', () => {

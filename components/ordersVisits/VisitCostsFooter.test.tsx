@@ -35,24 +35,22 @@ describe('VisitCostsFooter - destaque e ação do total', () => {
         expect(screen.getByTestId('visit-costs-total').className).toMatch(/emerald/);
     });
 
-    it('ação do total acompanha a altura da caixa do total', () => {
-        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalAction={<button>Estornar aprovação</button>} />);
-        expect(screen.getByRole('button', { name: 'Estornar aprovação' }).parentElement?.className).toMatch(/\bself-stretch\b/);
-    });
-
-    it('ação do total fica logo à esquerda do total', () => {
-        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalAction={<button>Estornar aprovação</button>} />);
+    it('ícone do total pode ser substituído por uma ação, à esquerda do valor', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalIcon={<button>Estornar aprovação</button>} />);
         const action = screen.getByRole('button', { name: 'Estornar aprovação' });
-        expect(action.parentElement?.nextElementSibling).toBe(screen.getByTestId('visit-costs-total'));
+        expect(screen.getByTestId('visit-costs-total')).toContainElement(action);
+        expect(action.nextElementSibling).toBe(screen.getByTestId('visit-costs-total-value'));
+        expect(screen.queryByTestId('visit-costs-total-icon')).toBeNull();
     });
 });
 
 describe('VisitCostsFooter - alinhamento', () => {
-    it('caixas de valores alinhadas pela base', () => {
+    it('caixas de valores com a mesma altura (esticam até a mais alta)', () => {
         render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="rejected" rejectionReason="x" />);
         const footer = screen.getByTestId('visit-costs-footer');
-        expect(footer.className).toMatch(/\bitems-end\b/);
-        expect(footer.className).not.toMatch(/\bitems-center\b/);
+        expect(footer.className).toMatch(/\bitems-stretch\b/);
+        expect(footer.className).not.toMatch(/\bitems-(center|end)\b/);
+        expect(screen.getByTestId('visit-costs-total').className).toMatch(/\bjustify-between\b/);
     });
 });
 
@@ -98,21 +96,52 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
         expect(onToggleDetails.mock.calls).toEqual([['services'], ['vehicles']]);
     });
 
-    it('valor zero não fica clicável nem mostra a setinha', () => {
-        const { container } = render(<VisitCostsFooter servicesValue={0} vehiclesValue={0} onToggleDetails={jest.fn()} />);
-        expect(screen.queryByRole('button', { name: /serviços|transp\./i })).toBeNull();
-        expect(container.textContent).not.toContain('expand_more');
+    it('materiais com valor também abrem a lista', () => {
+        const onToggleDetails = jest.fn();
+        render(<VisitCostsFooter materialsValue={10} onToggleDetails={onToggleDetails} openDetails="materials" />);
+        const materials = screen.getByRole('button', { name: /materiais/i });
+        expect(materials).toHaveAttribute('aria-expanded', 'true');
+        materials.click();
+        expect(onToggleDetails).toHaveBeenCalledWith('materials');
     });
 
-    it('setinha só na caixa que abre a lista', () => {
-        const { container } = render(<VisitCostsFooter servicesValue={10} vehiclesValue={0} onToggleDetails={jest.fn()} />);
-        expect(container.textContent?.match(/expand_more/g)).toHaveLength(1);
-        expect(screen.getByRole('button', { name: /serviços/i })).toHaveTextContent('expand_more');
+    it('valor zero: setinha presente, caixa desabilitada e clique sem efeito', () => {
+        const onToggleDetails = jest.fn();
+        const parentClick = jest.fn();
+        render(
+            <div onClick={parentClick}>
+                <VisitCostsFooter servicesValue={0} materialsValue={0} vehiclesValue={0} onToggleDetails={onToggleDetails} />
+            </div>
+        );
+        for (const name of [/serviços/i, /materiais/i, /transp\./i]) {
+            const box = screen.getByRole('button', { name });
+            expect(box).toHaveAttribute('aria-disabled', 'true');
+            expect(box).toHaveTextContent('expand_more');
+            box.click();
+        }
+        expect(onToggleDetails).not.toHaveBeenCalled();
+        expect(parentClick).not.toHaveBeenCalled();
+    });
+
+    it('com valor a caixa fica habilitada', () => {
+        render(<VisitCostsFooter servicesValue={10} vehiclesValue={0} onToggleDetails={jest.fn()} />);
+        expect(screen.getByRole('button', { name: /serviços/i })).not.toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('button', { name: /transp\./i })).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('sem detalhe disponível, nada é clicável', () => {
         render(<VisitCostsFooter servicesValue={10} vehiclesValue={5} />);
         expect(screen.queryByRole('button')).toBeNull();
+    });
+});
+
+describe('VisitCostsFooter - espaçamento', () => {
+    it('todas as caixas de valores com o mesmo padding', () => {
+        render(<VisitCostsFooter servicesValue={1} materialsValue={0} vehiclesValue={1} totalValue={2} processingId={5} costsStatus="approved" onToggleDetails={jest.fn()} />);
+        const boxes = Array.from(screen.getByTestId('visit-costs-footer').children) as HTMLElement[];
+        expect(boxes).toHaveLength(4);
+        const paddings = boxes.map(b => (b.className.match(/\b(px|py)-[^\s]+/g) || []).sort().join(' '));
+        expect(new Set(paddings)).toEqual(new Set(['px-2.5 py-1.5']));
     });
 });
 

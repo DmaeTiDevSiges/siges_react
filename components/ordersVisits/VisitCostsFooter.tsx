@@ -15,8 +15,8 @@ interface Props extends VisitCostsStage {
     totalValue?: number;
     /** Motivo da rejeição (ou do estorno): mostrado ao passar o mouse no total rejeitado. */
     rejectionReason?: string | null;
-    /** Ação mostrada logo à esquerda do total (ex.: estornar a aprovação). */
-    totalAction?: React.ReactNode;
+    /** Substitui o ícone da situação financeira no total (ex.: botão de estornar a aprovação). */
+    totalIcon?: React.ReactNode;
     /** Com esta função, as caixas Serviços e Transp. (com valor) abrem/recolhem o detalhe. */
     onToggleDetails?: (kind: VisitCostsDetailsKind) => void;
     /** Detalhe aberto no momento (para a setinha e o aria-expanded). */
@@ -32,27 +32,36 @@ const ValueBox: React.FC<{
     onToggle?: (kind: VisitCostsDetailsKind) => void;
     isOpen?: boolean;
 }> = ({ label, value, tone, kind, onToggle, isOpen = false }) => {
-    // Só abre a lista (e só mostra a setinha) com valor: R$ 0,00 não tem lançamento.
-    const canToggle = !!kind && !!onToggle && (Number(value) || 0) > 0;
+    // Com detalhe disponível, toda caixa mostra a setinha; sem valor (R$ 0,00 não tem
+    // lançamento) fica desabilitada e o clique não faz nada — nem abre a visita.
+    const hasToggle = !!kind && !!onToggle;
+    const hasData = (Number(value) || 0) > 0;
     const body = (
         <>
             <span className={`flex items-center gap-0.5 text-[8px] font-black uppercase leading-none ${tone.label}`}>
                 {label}
-                {canToggle && (
+                {hasToggle && (
                     <span className={`material-symbols-outlined text-[12px] leading-none transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
                 )}
             </span>
             <span className={`text-[11px] font-bold leading-none ${tone.value}`}>{formatCurrency(value || 0)}</span>
         </>
     );
-    const boxClass = `flex flex-col gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
-    if (canToggle && kind && onToggle) {
+    const boxClass = `flex flex-col justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
+    if (hasToggle && kind && onToggle) {
         return (
             <button
                 type="button"
-                aria-expanded={isOpen}
-                onClick={(e) => { e.stopPropagation(); onToggle(kind); }}
-                className={`${boxClass} text-left cursor-pointer transition-colors hover:brightness-95 ${isOpen ? 'ring-1 ring-current' : ''}`}
+                aria-expanded={hasData ? isOpen : undefined}
+                aria-disabled={hasData ? undefined : true}
+                title={hasData ? undefined : 'Sem lançamentos'}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    if (hasData) onToggle(kind);
+                }}
+                className={`${boxClass} text-left transition-colors ${hasData
+                    ? `cursor-pointer hover:brightness-95 ${isOpen ? 'ring-1 ring-current' : ''}`
+                    : 'cursor-not-allowed opacity-50'}`}
             >
                 {body}
             </button>
@@ -70,7 +79,7 @@ const COSTS_SUFFIX: Record<string, string> = { pending: 'A ENVIAR', waiting: 'EM
 const COSTS_ICON: Record<string, string> = { pending: 'receipt_long', waiting: 'hourglass_top', approved: 'check_circle', rejected: 'info' };
 
 /** Rodapé de custos dos cards da visita e dos ativos da visita. */
-export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValue, vehiclesValue, totalValue, processingId, costsStatus, rejectionReason, totalAction, onToggleDetails, openDetails = null }) => {
+export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValue, vehiclesValue, totalValue, processingId, costsStatus, rejectionReason, totalIcon, onToggleDetails, openDetails = null }) => {
     // Situação financeira ao lado do TOTAL (só na etapa financeira, processamento 5)
     const costsSuffix = processingId === 5 ? COSTS_SUFFIX[costsStatus || 'pending'] : undefined;
     const costsIcon = processingId === 5 ? COSTS_ICON[costsStatus || 'pending'] : undefined;
@@ -83,23 +92,22 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
         ? { box: 'bg-red-500/10 border-red-500/30', label: 'text-red-600 dark:text-red-400', value: 'text-red-600 dark:text-red-400' }
         : { box: 'bg-emerald-500/10 border-emerald-500/20', label: 'text-emerald-600 dark:text-emerald-500/70', value: 'text-emerald-600 dark:text-emerald-500' };
     return (
-        <div data-testid="visit-costs-footer" className="flex flex-wrap items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
+        <div data-testid="visit-costs-footer" className="flex flex-wrap items-stretch gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
             <ValueBox label="Serviços" value={servicesValue} tone={SERVICES_TONE} kind="services" onToggle={onToggleDetails} isOpen={openDetails === 'services'} />
-            <ValueBox label="Materiais" value={materialsValue} tone={MATERIALS_TONE} />
+            <ValueBox label="Materiais" value={materialsValue} tone={MATERIALS_TONE} kind="materials" onToggle={onToggleDetails} isOpen={openDetails === 'materials'} />
             <ValueBox label="Transp." value={vehiclesValue} tone={VEHICLES_TONE} kind="vehicles" onToggle={onToggleDetails} isOpen={openDetails === 'vehicles'} />
-            {totalAction && <div className="ml-auto flex self-stretch">{totalAction}</div>}
             <div
                 data-testid="visit-costs-total"
-                className={`flex flex-col items-end gap-0.5 px-3 py-1.5 border rounded-xl ${totalTone.box}${totalAction ? '' : ' ml-auto'}${reasonTitle ? ' cursor-help' : ''}`}
+                className={`flex flex-col items-end justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl ${totalTone.box} ml-auto${reasonTitle ? ' cursor-help' : ''}`}
                 title={reasonTitle}
             >
                 <span className={`text-[8px] font-black uppercase leading-none ${totalTone.label}`}>
                     TOTAL{costsSuffix ? ` ${costsSuffix}` : ''}
                 </span>
                 <span className={`flex items-center gap-1 ${totalTone.value}`}>
-                    {costsIcon && (
+                    {totalIcon ?? (costsIcon && (
                         <span data-testid="visit-costs-total-icon" className="material-symbols-outlined text-[14px] leading-none" aria-hidden="true">{costsIcon}</span>
-                    )}
+                    ))}
                     <span data-testid="visit-costs-total-value" className="text-[13px] font-black leading-none tracking-tight">
                         {formatCurrency(totalValue || 0)}
                     </span>

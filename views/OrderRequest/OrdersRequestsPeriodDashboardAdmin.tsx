@@ -54,6 +54,8 @@ interface OrdersRequestsPeriodDashboardAdminProps {
     currentUser: User | null;
     onSelectOrder?: (order: Order) => void;
     onSelectVisit?: (visit: OrderVisit) => void;
+    /** Abre o relatório de um ativo da visita (item de material no card de Visitas). */
+    onOpenVisitAsset?: (ovaId: string) => void;
     onTrackUsers?: (company: Company, leaderIds?: string[]) => void;
     onCreateServiceRequest?: () => void;
     onNavigate?: (path: string) => void;
@@ -67,7 +69,7 @@ interface OrdersRequestsPeriodDashboardAdminProps {
     onlineScreenKey?: string;
 }
 
-export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDashboardAdminProps> = ({ currentUser, onSelectOrder, onSelectVisit, onTrackUsers, onCreateServiceRequest, onNavigate, onEdit, activeTab = 'OS', onFilterBarRef, onMobileFilterCountChange, providerCompanyId, onlineScreenKey = 'orders-dashboard' }) => {
+export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDashboardAdminProps> = ({ currentUser, onSelectOrder, onSelectVisit, onOpenVisitAsset, onTrackUsers, onCreateServiceRequest, onNavigate, onEdit, activeTab = 'OS', onFilterBarRef, onMobileFilterCountChange, providerCompanyId, onlineScreenKey = 'orders-dashboard' }) => {
 
     // We removed the internal activeTab state and the header tabs. activeTab is now controlled by props.
     const isProviderMode = !!providerCompanyId;
@@ -1139,6 +1141,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                     <OrdersVisitsDashboardAdmin
                         currentUser={currentUser}
                         onSelectVisit={onSelectVisit || (() => { })}
+                        onOpenVisitAsset={onOpenVisitAsset}
                         currentFilters={advancedOrdersFilters}
                         onFiltersChange={setAdvancedOrdersFilters}
                         appliedFilters={appliedFilters}
