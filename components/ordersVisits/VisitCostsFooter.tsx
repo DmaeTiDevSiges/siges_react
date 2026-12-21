@@ -83,9 +83,8 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
     // Situação financeira ao lado do TOTAL (só na etapa financeira, processamento 5)
     const costsSuffix = processingId === 5 ? COSTS_SUFFIX[costsStatus || 'pending'] : undefined;
     const costsIcon = processingId === 5 ? COSTS_ICON[costsStatus || 'pending'] : undefined;
-    const reasonTitle = processingId === 5 && costsStatus === 'rejected' && rejectionReason?.trim()
-        ? `Motivo: ${rejectionReason.trim()}`
-        : undefined;
+    const rejectionText = processingId === 5 && costsStatus === 'rejected' ? rejectionReason?.trim() || '' : '';
+    const reasonTitle = rejectionText ? `Motivo: ${rejectionText}` : undefined;
     // Total rejeitado em destaque vermelho; demais situações em verde.
     const isRejected = processingId === 5 && costsStatus === 'rejected';
     const totalTone = isRejected
@@ -113,6 +112,17 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
                     </span>
                 </span>
             </div>
+            {rejectionText && (
+                // Motivo da rejeição (ou do estorno) em toda a largura do card, abaixo dos valores.
+                <div
+                    data-testid="visit-costs-rejection-reason"
+                    className="basis-full px-2.5 py-1.5 rounded-xl border bg-red-500/5 border-red-500/20 text-red-700 dark:text-red-300"
+                >
+                    <p className="text-[11px] leading-snug break-words min-w-0">
+                        {rejectionText}
+                    </p>
+                </div>
+            )}
         </div>
     );
 };

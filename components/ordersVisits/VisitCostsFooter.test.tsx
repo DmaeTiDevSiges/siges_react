@@ -145,3 +145,23 @@ describe('VisitCostsFooter - espaçamento', () => {
     });
 });
 
+describe('VisitCostsFooter - motivo da rejeição abaixo dos valores', () => {
+    it('custos rejeitados mostram o motivo em toda a largura', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="rejected" rejectionReason="  material lançado em dobro  " />);
+        const reason = screen.getByTestId('visit-costs-rejection-reason');
+        expect(reason.textContent).toBe('material lançado em dobro');
+        expect(reason.className).toMatch(/\bbasis-full\b/);
+        expect(reason.querySelector('.material-symbols-outlined')).toBeNull();
+        expect(screen.getByTestId('visit-costs-footer')).toContainElement(reason);
+    });
+
+    it.each([
+        ['sem motivo', 'rejected', undefined],
+        ['motivo em branco', 'rejected', '   '],
+        ['custos aprovados', 'approved', 'antigo'],
+    ])('não aparece: %s', (_label, status, reason) => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus={status as any} rejectionReason={reason} />);
+        expect(screen.queryByTestId('visit-costs-rejection-reason')).toBeNull();
+    });
+});
+
