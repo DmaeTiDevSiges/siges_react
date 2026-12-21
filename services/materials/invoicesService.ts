@@ -40,6 +40,24 @@ const mapItem = (row: any): MaterialInvoiceItem => ({
     isAdjusted: !!row.adjustments?.length,
 });
 
+/** Linha de materials_invoices (com fornecedor, almoxarifado e itens) no formato da tela. */
+const toInvoice = (row: any, item: (row: any) => MaterialInvoiceItem): MaterialInvoice => ({
+    id: String(row.id),
+    providerCompanyId: String(row.provider_company_id),
+    supplierId: row.supplier_id != null ? String(row.supplier_id) : '',
+    supplierName: row.supplier?.name || '',
+    number: invoiceLabel(row),
+    series: row.series || '',
+    issuedAt: row.issued_at,
+    warehouseId: String(row.warehouse_id),
+    warehouseName: row.warehouse?.description || '',
+    isOpening: !!row.is_opening,
+    status: row.status,
+    filePath: row.file_path || undefined,
+    fileName: row.file_name || undefined,
+    items: (row.items || []).map(item),
+});
+
 const isSuperAdmin = (user: any): boolean => !!(user?.isAdminSuper ?? user?.is_admin_super);
 
 export const invoicesService = {
@@ -90,22 +108,22 @@ export const invoicesService = {
             return { ...item, isAdjusted: true, balance: Math.min(item.quantity, (item.balance || 0) + Number(last?.balance || 0)) };
         };
 
-        return (data || []).map((row: any) => ({
-            id: String(row.id),
-            providerCompanyId: String(row.provider_company_id),
-            supplierId: row.supplier_id != null ? String(row.supplier_id) : '',
-            supplierName: row.supplier?.name || '',
-            number: invoiceLabel(row),
-            series: row.series || '',
-            issuedAt: row.issued_at,
-            warehouseId: String(row.warehouse_id),
-            warehouseName: row.warehouse?.description || '',
-            isOpening: !!row.is_opening,
-            status: row.status,
-            filePath: row.file_path || undefined,
-            fileName: row.file_name || undefined,
-            items: (row.items || []).map(withMoved),
-        }));
+        return (data || []).map((row: any) => toInvoice(row, withMoved));
+    },
+
+    /**
+     * NF de origem de um material lançado, para quem vê a visita mesmo sem acesso a notas
+     * (fn_launch_invoice). Nota que não é origem de lançamento não vem.
+     */
+    async getLaunchInvoice(id: string): Promise<MaterialInvoice | null> {
+        const { data, error } = await supabase.rpc('fn_launch_invoice', { p_id: parseInt(id) });
+        if (error) throw error;
+        if (!data) return null;
+        return toInvoice(data, (row: any) => {
+            const item = mapItem(row);
+            if (!row.replaced_by_item_id) return item;
+            return { ...item, isAdjusted: true, balance: Math.min(item.quantity, (item.balance || 0) + Number(row.final_balance || 0)) };
+        });
     },
 
     /** Cria (id null) ou corrige uma nota. Rascunho não mexe no estoque. */
@@ -271,8 +289,8 @@ export const invoicesService = {
     },
 
     /**
-     * De quais notas saiu cada lançamento. Visível a quem vê a visita (fn_launch_origins);
-     * o link para abrir a nota só vem para quem pode ver notas.
+     * De quais notas saiu cada lançamento, visível a quem vê a visita (fn_launch_origins).
+     * A nota abre por getLaunchInvoice, também sem exigir acesso a notas.
      */
     async getLaunchOrigins(ovamIds: string[]): Promise<LaunchOrigin[]> {
         const ids = ovamIds.map(Number).filter(Number.isFinite);
@@ -281,7 +299,7 @@ export const invoicesService = {
         if (error) throw error;
         return ((data as any[]) || []).map((row: any) => ({
             ovamId: String(row.ovam_id),
-            invoiceId: row.can_open ? invoiceLinkId({ id: row.invoice_id, is_adjustment: row.is_adjustment }) : undefined,
+            invoiceId: invoiceLinkId({ id: row.invoice_id, is_adjustment: row.is_adjustment }),
             invoiceNumber: invoiceLabel(row),
             supplierName: row.supplier_name || '',
             quantity: Number(row.quantity),

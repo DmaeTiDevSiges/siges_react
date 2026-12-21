@@ -176,13 +176,13 @@ describe('invoicesService — notas depois de ajustes', () => {
         expect(origins.map(x => x.invoiceId)).toEqual(['9', undefined]);
     });
 
-    it('sem permissão de ver notas: a origem aparece, mas sem link para abrir a nota', async () => {
+    it('sem permissão de ver notas: a origem aparece com o link para abrir a nota', async () => {
         mockRpc.mockReset();
         mockRpc.mockResolvedValue({ data: [
             { ovam_id: 4, quantity: 0.1, unit_price: 108.75, invoice_id: 9, number: '175777', is_adjustment: false, supplier_name: 'Brasil dos Parafusos', can_open: false },
         ], error: null });
         const [origin] = await invoicesService.getLaunchOrigins(['4']);
-        expect(origin).toEqual({ ovamId: '4', invoiceId: undefined, invoiceNumber: '175777', supplierName: 'Brasil dos Parafusos', quantity: 0.1, unitPrice: 108.75 });
+        expect(origin).toEqual({ ovamId: '4', invoiceId: '9', invoiceNumber: '175777', supplierName: 'Brasil dos Parafusos', quantity: 0.1, unitPrice: 108.75 });
     });
 
     it('com id, busca só aquela nota', async () => {
@@ -246,5 +246,30 @@ describe('suppliersService — tipo', () => {
     it('conta NFs de material e de serviço', async () => {
         mockFrom.mockImplementation((t: string) => query({ count: t === 'services_invoices' ? 2 : 1, error: null }));
         await expect(suppliersService.countSupplierInvoices('3')).resolves.toBe(3);
+    });
+});
+
+describe('invoicesService.getLaunchInvoice', () => {
+    it('lê a nota pela função e usa o saldo do fim da cadeia de correções', async () => {
+        mockRpc.mockReset();
+        mockRpc.mockResolvedValue({ data: {
+            id: 5, provider_company_id: 7, supplier_id: 3, number: '175777', series: '1', issued_at: '2026-12-01', warehouse_id: 2,
+            is_opening: false, status: 'finalized', file_path: 'nf/a.pdf', file_name: 'a.pdf',
+            supplier: { name: 'Sul' }, warehouse: { description: 'Central' },
+            items: [
+                { id: 1, material_id: 8, quantity: 10, unit_price: 50, balance: 2, material: { code: 'X', description: 'Rolamento', unit: 'UN' }, adjustments: [] },
+                { id: 2, material_id: 9, quantity: 10, unit_price: 5, balance: 0, replaced_by_item_id: 30, final_balance: 4, adjustments: [{ adjustment_id: 1 }] },
+            ],
+        }, error: null });
+        const invoice = await invoicesService.getLaunchInvoice('5');
+        expect(mockRpc).toHaveBeenCalledWith('fn_launch_invoice', { p_id: 5 });
+        expect(invoice).toMatchObject({ id: '5', supplierName: 'Sul', warehouseName: 'Central', filePath: 'nf/a.pdf' });
+        expect(invoice!.items.map(i => [i.balance, i.isAdjusted])).toEqual([[2, false], [4, true]]);
+    });
+
+    it('nota que não é origem de lançamento: null', async () => {
+        mockRpc.mockReset();
+        mockRpc.mockResolvedValue({ data: null, error: null });
+        await expect(invoicesService.getLaunchInvoice('5')).resolves.toBeNull();
     });
 });
