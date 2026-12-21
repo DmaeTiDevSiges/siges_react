@@ -1,6 +1,6 @@
 # Estorno da aprovação financeira de visitas
 
-Data: 21/12/2026. Status: aguardando aprovação.
+Data: 21/12/2026. Status: aprovado.
 
 ## Por que
 
@@ -32,8 +32,6 @@ Quem pode: os mesmos que aprovam, ou seja, o gestor do contrato da visita
 O estorno é recusado quando:
 - os custos não estão `approved`;
 - a visita está arquivada (`ov_is_filed`), cancelada ou excluída;
-- algum serviço da visita tem nota fiscal vinculada
-  (`orders_visits_services_invoices`);
 - o motivo está vazio.
 
 Ao estornar:
@@ -48,7 +46,11 @@ Ao estornar:
   `ov_costs_vehicle_pending`, `ov_costs_vehicle_estimated`) são limpos. Os
   valores anteriores ficam na auditoria;
 - como deixa de estar `approved`, a visita sai do total do mês por empresa no
-  painel e volta a aceitar edição de custos e de nota fiscal.
+  painel e volta a aceitar edição de custos e de nota fiscal;
+- notas fiscais vinculadas aos serviços **continuam vinculadas**. Decisão de
+  21/12/2026: o bloqueio por nota vinculada foi retirado porque, com a visita
+  aprovada, a nota não pode ser desvinculada (`fc_visit_service_open` recusa),
+  e a visita ficaria sem saída. A reaprovação confere a nota de novo.
 
 No reenvio seguido de nova aprovação, os campos `ov_costs_reverted_*` ficam
 como estão: a tela só mostra o aviso de estorno enquanto o status for
@@ -57,10 +59,9 @@ como estão: a tela só mostra o aviso de estorno enquanto o status for
 ## Abordagens consideradas
 
 1. **Função no banco que faz o estorno de uma vez** (escolhida). Ela trava a
-   visita, confere status, permissão (por `auth.uid()` → `users`), arquivamento
-   e nota fiscal, e grava tudo numa transação. A regra vale mesmo para chamadas
-   diretas ao banco, e ninguém vincula uma nota no meio da conferência. Segue o
-   padrão de `fc_visit_service_open`.
+   visita, confere status, permissão (por `auth.uid()` → `users`) e
+   arquivamento, e grava tudo numa transação. A regra vale mesmo para chamadas
+   diretas ao banco. Segue o padrão de `fc_visit_service_open`.
 2. Update direto do app em `visitsService`, como os outros passos da aprovação.
    Descartada: a conferência da nota e a gravação viram duas chamadas
    separadas, e a permissão fica só na tela.
@@ -76,17 +77,14 @@ como estão: a tela só mostra o aviso de estorno enquanto o status for
   da visita expõe os campos de estorno.
 - **Tela** (`OrderVisitFinancialDetail`): com custos aprovados e o usuário
   aprovador (`isApprover`), o botão vermelho "Estornar aprovação" abre um
-  modal de confirmação com motivo obrigatório. Se houver nota fiscal vinculada,
-  o botão aparece desabilitado com a explicação. Visita arquivada: sem botão.
+  modal de confirmação com motivo obrigatório. Visita arquivada: sem botão.
   Depois do estorno, o card de rejeitado mostra o aviso de estorno.
 - **Offline**: o estorno é só online (como a aprovação); sem conexão o botão
   fica desabilitado.
-- **Testes**: tela (botão por perfil/estado, motivo obrigatório, nota
-  vinculada) e serviço (chamada da função, erro repassado).
+- **Testes**: tela (botão por perfil/estado, motivo obrigatório) e serviço
+  (chamada da função, erro repassado).
 
 ## Fica para quem constrói
 
 - Nome exato da função e da migration.
 - Texto das mensagens de erro da função, em português, exibidas no toast.
-- Se a verificação de nota vinculada para desabilitar o botão vem de uma
-  consulta própria ou de dado já carregado na tela.

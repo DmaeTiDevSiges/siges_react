@@ -6,6 +6,9 @@
 --   ou ao admin super estornar a aprovação financeira de uma visita.
 --   Os custos voltam como 'rejected', com o motivo do estorno, e a
 --   contratada corrige e reenvia pelo fluxo de rejeição que já existe.
+--   Notas fiscais vinculadas aos serviços continuam vinculadas: com a
+--   visita fora de 'approved', fc_visit_service_open volta a aceitar
+--   trocar ou desvincular a nota.
 --   Spec: docs/superpowers/specs/2026-12-21-estorno-aprovacao-financeira-design.md
 --
 --   Conteúdo:
@@ -103,16 +106,6 @@ BEGIN
         RAISE EXCEPTION 'Só o gestor do contrato ou o administrador pode estornar a aprovação.';
     END IF;
 
-    IF EXISTS (
-        SELECT 1
-          FROM public.orders_visits_services s
-          JOIN public.orders_visits_services_invoices l ON l.ovs_id = s.id
-         WHERE s.ov_id = p_ov_id
-           AND NOT COALESCE(s.is_deleted, false)
-    ) THEN
-        RAISE EXCEPTION 'Há nota fiscal vinculada a serviço desta visita. Desvincule a nota antes de estornar.';
-    END IF;
-
     UPDATE public.orders_visits
        SET ov_costs_status = 'rejected',
            ov_costs_rejected_at = v_now,
@@ -135,7 +128,7 @@ BEGIN
 END $$;
 
 COMMENT ON FUNCTION public.fc_visit_costs_revert(bigint, text) IS
-    'Estorna a aprovação financeira da visita (approved → rejected com motivo). Gestor do contrato ou admin super; recusa visita arquivada/cancelada/excluída e serviço com nota fiscal vinculada.';
+    'Estorna a aprovação financeira da visita (approved → rejected com motivo). Gestor do contrato ou admin super; recusa visita arquivada/cancelada/excluída. Notas fiscais vinculadas aos serviços continuam vinculadas.';
 
 REVOKE ALL ON FUNCTION public.fc_visit_costs_revert(bigint, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.fc_visit_costs_revert(bigint, text) TO authenticated;

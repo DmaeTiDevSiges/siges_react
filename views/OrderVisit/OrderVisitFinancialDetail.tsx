@@ -147,11 +147,6 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                                costsStatus === 'approved' &&
                                isApprover &&
                                !visit.isFiled;
-    const { data: hasLinkedInvoice = false } = useQuery({
-        queryKey: ['orders_visits_service_invoices_linked', visit.id],
-        queryFn: () => dataService.hasVisitServiceInvoiceLinked(visit.id),
-        enabled: canRevertFinancial && !!visit.id,
-    });
     // Rejeição vinda de estorno: a função grava o mesmo instante nos dois campos.
     const { data: costsRevert = null } = useQuery({
         queryKey: ['orders_visits_costs_revert', visit.id],
@@ -334,15 +329,10 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                                         variant="danger"
                                         fullWidth
                                         onClick={() => setShowRevertModal(true)}
-                                        disabled={isLoading || hasLinkedInvoice || !isConnected}
+                                        disabled={isLoading || !isConnected}
                                     >
                                         Estornar aprovação
                                     </Button>
-                                    {hasLinkedInvoice && (
-                                        <p className="text-amber-300 text-xs font-medium">
-                                            Há nota fiscal vinculada a serviço desta visita: desvincule a nota para estornar.
-                                        </p>
-                                    )}
                                     {!isConnected && (
                                         <p className="text-amber-300 text-xs font-medium">Estorno só com internet.</p>
                                     )}

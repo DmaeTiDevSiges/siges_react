@@ -192,7 +192,8 @@ Quando um custo foi aprovado com erro, a aprovação pode ser desfeita na aba **
 
 - **Quem pode:** os mesmos que aprovam (gestor do contrato da visita ou admin super). O *viewer* do contrato não pode.
 - **Motivo obrigatório.**
-- **Bloqueado quando:** a visita está arquivada, cancelada ou excluída; algum serviço da visita tem nota fiscal vinculada (desvincule a nota antes); ou sem internet.
+- **Bloqueado quando:** a visita está arquivada, cancelada ou excluída; ou sem internet.
+- **Notas fiscais vinculadas aos serviços continuam vinculadas.** Depois do estorno, a contratada pode trocar ou desvincular a nota normalmente.
 - **Resultado:** `ov_costs_status` = `rejected`, com o motivo do estorno. A aprovação técnica não muda. A contratada volta a editar serviços, materiais e transporte e reenvia pelo fluxo de rejeição.
 - Na tela aparece **"Aprovação estornada por X em DD/MM"** com o motivo. No painel, a visita sai do valor do card *Aprovada* e entra no card *Custos rejeitados*.
 - Os valores aprovados antes do estorno ficam guardados na auditoria.

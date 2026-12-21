@@ -7,7 +7,6 @@ import { OrderVisitFinancialDetail } from './OrderVisitFinancialDetail';
 let mockCanCosts = true;
 let mockOnline = true;
 const mockRevert = jest.fn();
-const mockHasInvoice = jest.fn();
 const mockGetRevert = jest.fn();
 
 jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => mockCanCosts }) }));
@@ -20,7 +19,6 @@ jest.mock('../../features', () => ({
 jest.mock('../../services/dataService', () => ({
     dataService: {
         revertVisitFinancialApproval: (...a: any[]) => mockRevert(...a),
-        hasVisitServiceInvoiceLinked: (...a: any[]) => mockHasInvoice(...a),
         getVisitCostsRevert: (...a: any[]) => mockGetRevert(...a),
     },
 }));
@@ -43,7 +41,6 @@ beforeEach(() => {
     mockCanCosts = true;
     mockOnline = true;
     mockRevert.mockReset().mockResolvedValue(undefined);
-    mockHasInvoice.mockReset().mockResolvedValue(false);
     mockGetRevert.mockReset().mockResolvedValue(null);
     jest.spyOn(window, 'alert').mockImplementation(() => {});
 });
@@ -57,9 +54,8 @@ describe('OrderVisitFinancialDetail - permissão de custos', () => {
 });
 
 describe('OrderVisitFinancialDetail - estorno da aprovação', () => {
-    it('aprovador, sem nota e online: botão habilitado', async () => {
+    it('aprovador online: botão habilitado', () => {
         renderDetail({ visit: approved, isApprover: true, currentUser: user });
-        await waitFor(() => expect(mockHasInvoice).toHaveBeenCalledWith('1'));
         expect(revertButton()).toBeEnabled();
     });
 
@@ -71,13 +67,6 @@ describe('OrderVisitFinancialDetail - estorno da aprovação', () => {
     it('visita arquivada não mostra o botão', () => {
         renderDetail({ visit: { ...approved, isFiled: true }, isApprover: true, currentUser: user });
         expect(revertButton()).toBeNull();
-    });
-
-    it('com nota vinculada: botão desabilitado e explicação', async () => {
-        mockHasInvoice.mockResolvedValue(true);
-        renderDetail({ visit: approved, isApprover: true, currentUser: user });
-        expect(await screen.findByText(/há nota fiscal vinculada a serviço desta visita/i)).toBeInTheDocument();
-        expect(revertButton()).toBeDisabled();
     });
 
     it('offline: botão desabilitado e aviso', () => {

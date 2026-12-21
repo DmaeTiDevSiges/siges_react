@@ -5337,7 +5337,7 @@ export const visitsService = {
 
     /**
      * Estorna a aprovação financeira (approved → rejected com motivo).
-     * As regras (quem pode, nota vinculada, visita arquivada) ficam na função
+     * As regras (quem pode, visita arquivada) ficam na função
      * fc_visit_costs_revert; a mensagem de recusa dela chega intacta à tela.
      */
     async revertVisitFinancialApproval(visitId: string, reason: string): Promise<void> {
@@ -5346,18 +5346,6 @@ export const visitsService = {
             p_reason: reason,
         });
         if (error) throw new Error(error.message);
-    },
-
-    /** Algum serviço ativo da visita tem nota fiscal vinculada? (bloqueia o estorno) */
-    async hasVisitServiceInvoiceLinked(visitId: string): Promise<boolean> {
-        const { data, error } = await supabase
-            .from('orders_visits_services')
-            .select('id, orders_visits_services_invoices!inner(id)')
-            .eq('ov_id', Number(visitId))
-            .eq('is_deleted', false)
-            .limit(1);
-        if (error) throw error;
-        return (data?.length ?? 0) > 0;
     },
 
     /** Último estorno da aprovação financeira; null se a visita nunca foi estornada. */

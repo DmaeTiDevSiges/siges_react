@@ -58,7 +58,7 @@ BEGIN
         (v_contrato, v_ger.id, 'manager', false),
         (v_contrato, v_viewer.id, 'viewer', false),
         (v_outro_contrato, v_fora.id, 'manager', false);
-    -- Serviço com nota vinculada, montado antes de aprovar a visita.
+    -- Serviço com nota vinculada, montado antes de aprovar a visita (não bloqueia o estorno).
     INSERT INTO public.materials_suppliers (provider_company_id, name, supplier_type)
     VALUES (v_emp, 'Prestador teste estorno', 'service') RETURNING id INTO v_forn;
     INSERT INTO public.services_invoices (provider_company_id, supplier_id, number, issued_at, description, amount, status)
@@ -82,9 +82,8 @@ BEGIN
     PERFORM pg_temp.recusa(format('SELECT public.fc_visit_costs_revert(%s, %L)', v_ov, 'erro'), 'Visita arquivada, cancelada ou excluída não aceita estorno.');
     UPDATE public.orders_visits SET ov_is_filed = false WHERE id = v_ov;
 
-    -- Nota vinculada a serviço da visita bloqueia; desvincular libera.
-    PERFORM pg_temp.recusa(format('SELECT public.fc_visit_costs_revert(%s, %L)', v_ov, 'erro'), 'Há nota fiscal vinculada a serviço desta visita. Desvincule a nota antes de estornar.');
-    DELETE FROM public.orders_visits_services_invoices WHERE ovs_id = v_s1;
+    -- Visita aprovada não aceita alteração de NF (trava que já existe).
+    PERFORM pg_temp.recusa(format('SELECT public.fc_visit_service_open(%s)', v_s1), 'Esta visita não aceita alteração de NF.');
 
     -- Estorno pelo gestor.
     PERFORM public.fc_visit_costs_revert(v_ov, '  valor do material errado  ');
@@ -98,6 +97,10 @@ BEGIN
     PERFORM pg_temp.confere(r.ov_costs_approved_total IS NULL AND r.ov_costs_approved_services IS NULL
         AND r.ov_costs_approved_materials IS NULL AND r.ov_costs_approved_vehicles IS NULL, 'snapshot não foi limpo');
     PERFORM pg_temp.confere(r.ov_costs_vehicle_pending = false AND r.ov_costs_vehicle_estimated IS NULL, 'transporte pendente não foi limpo');
+
+    -- Nota vinculada não bloqueia: o vínculo continua e a NF volta a aceitar alteração.
+    PERFORM pg_temp.confere(EXISTS (SELECT 1 FROM public.orders_visits_services_invoices WHERE ovs_id = v_s1 AND invoice_id = v_nf), 'estorno apagou o vínculo da nota');
+    PERFORM public.fc_visit_service_open(v_s1);
 
     -- Segundo estorno na mesma visita.
     PERFORM pg_temp.recusa(format('SELECT public.fc_visit_costs_revert(%s, %L)', v_ov, 'de novo'), 'Só é possível estornar custos aprovados.');
