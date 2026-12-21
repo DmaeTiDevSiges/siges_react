@@ -45,7 +45,7 @@ const ValueBox: React.FC<{
             <span className={`text-[11px] font-bold leading-none ${tone.value}`}>{formatCurrency(value || 0)}</span>
         </>
     );
-    const boxClass = `flex flex-col gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
+    const boxClass = `flex flex-col justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
     if (canToggle && kind && onToggle) {
         return (
             <button
@@ -83,14 +83,14 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
         ? { box: 'bg-red-500/10 border-red-500/30', label: 'text-red-600 dark:text-red-400', value: 'text-red-600 dark:text-red-400' }
         : { box: 'bg-emerald-500/10 border-emerald-500/20', label: 'text-emerald-600 dark:text-emerald-500/70', value: 'text-emerald-600 dark:text-emerald-500' };
     return (
-        <div data-testid="visit-costs-footer" className="flex flex-wrap items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
+        <div data-testid="visit-costs-footer" className="flex flex-wrap items-stretch gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
             <ValueBox label="Serviços" value={servicesValue} tone={SERVICES_TONE} kind="services" onToggle={onToggleDetails} isOpen={openDetails === 'services'} />
-            <ValueBox label="Materiais" value={materialsValue} tone={MATERIALS_TONE} />
+            <ValueBox label="Materiais" value={materialsValue} tone={MATERIALS_TONE} kind="materials" onToggle={onToggleDetails} isOpen={openDetails === 'materials'} />
             <ValueBox label="Transp." value={vehiclesValue} tone={VEHICLES_TONE} kind="vehicles" onToggle={onToggleDetails} isOpen={openDetails === 'vehicles'} />
             {totalAction && <div className="ml-auto flex self-stretch">{totalAction}</div>}
             <div
                 data-testid="visit-costs-total"
-                className={`flex flex-col items-end gap-0.5 px-3 py-1.5 border rounded-xl ${totalTone.box}${totalAction ? '' : ' ml-auto'}${reasonTitle ? ' cursor-help' : ''}`}
+                className={`flex flex-col items-end justify-between gap-0.5 px-3 py-1.5 border rounded-xl ${totalTone.box}${totalAction ? '' : ' ml-auto'}${reasonTitle ? ' cursor-help' : ''}`}
                 title={reasonTitle}
             >
                 <span className={`text-[8px] font-black uppercase leading-none ${totalTone.label}`}>

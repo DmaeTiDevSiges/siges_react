@@ -4,8 +4,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 jest.mock('../../../hooks/useTeamConflicts', () => ({ useTeamConflicts: () => () => undefined }));
 jest.mock('../../reports/VisitReportPDFButton', () => ({ VisitReportPDFButton: () => <span>pdf</span> }));
 jest.mock('../../ordersVisits/VisitCostsDetails', () => ({
-    VisitCostsDetails: ({ kind, onItemClick }: { kind: string; onItemClick?: () => void }) => (
-        <div data-testid="costs-details">{kind}<button onClick={onItemClick}>item</button></div>
+    VisitCostsDetails: ({ kind, onItemClick }: { kind: string; onItemClick?: (ovaId?: string) => void }) => (
+        <div data-testid="costs-details">{kind}<button onClick={() => onItemClick?.('44')}>item</button></div>
     ),
 }));
 jest.mock('../../ordersVisits/RevertFinancialApprovalButton', () => ({
@@ -72,7 +72,7 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
     });
 
     describe('detalhes de serviços e transporte', () => {
-        const visit = { id: '1', ovMask: '1.1', servicesValue: 10, vehiclesValue: 5 } as any;
+        const visit = { id: '1', ovMask: '1.1', servicesValue: 10, materialsValue: 3, vehiclesValue: 5 } as any;
         const details = () => screen.queryByTestId('costs-details');
 
         it('clicar em Serviços abre e recolhe, sem abrir a visita', () => {
@@ -125,6 +125,17 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             fireEvent.click(screen.getByRole('button', { name: /transp\./i }));
             fireEvent.click(screen.getByRole('button', { name: /transp\./i }));
             expect(onOpenDetailsChange.mock.calls).toEqual([['services'], ['vehicles'], [null]]);
+        });
+
+        it('item de material abre o relatório do ativo', () => {
+            const onClick = jest.fn();
+            const onOpenAssetReport = jest.fn();
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} onClick={onClick} showCostsDetails onOpenAssetReport={onOpenAssetReport} />);
+            fireEvent.click(screen.getByRole('button', { name: /materiais/i }));
+            expect(details()).toHaveTextContent('materials');
+            fireEvent.click(screen.getByRole('button', { name: 'item' }));
+            expect(onOpenAssetReport).toHaveBeenCalledWith('44');
+            expect(onClick).not.toHaveBeenCalled();
         });
 
         it('sem showCostsDetails as caixas não são clicáveis', () => {

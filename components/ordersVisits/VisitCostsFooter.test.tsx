@@ -48,11 +48,12 @@ describe('VisitCostsFooter - destaque e ação do total', () => {
 });
 
 describe('VisitCostsFooter - alinhamento', () => {
-    it('caixas de valores alinhadas pela base', () => {
+    it('caixas de valores com a mesma altura (esticam até a mais alta)', () => {
         render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="rejected" rejectionReason="x" />);
         const footer = screen.getByTestId('visit-costs-footer');
-        expect(footer.className).toMatch(/\bitems-end\b/);
-        expect(footer.className).not.toMatch(/\bitems-center\b/);
+        expect(footer.className).toMatch(/\bitems-stretch\b/);
+        expect(footer.className).not.toMatch(/\bitems-(center|end)\b/);
+        expect(screen.getByTestId('visit-costs-total').className).toMatch(/\bjustify-between\b/);
     });
 });
 
@@ -96,6 +97,15 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
         services.click();
         vehicles.click();
         expect(onToggleDetails.mock.calls).toEqual([['services'], ['vehicles']]);
+    });
+
+    it('materiais com valor também abrem a lista', () => {
+        const onToggleDetails = jest.fn();
+        render(<VisitCostsFooter materialsValue={10} onToggleDetails={onToggleDetails} openDetails="materials" />);
+        const materials = screen.getByRole('button', { name: /materiais/i });
+        expect(materials).toHaveAttribute('aria-expanded', 'true');
+        materials.click();
+        expect(onToggleDetails).toHaveBeenCalledWith('materials');
     });
 
     it('valor zero não fica clicável nem mostra a setinha', () => {

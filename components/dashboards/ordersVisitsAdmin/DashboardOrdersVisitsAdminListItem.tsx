@@ -23,6 +23,8 @@ interface DashboardOrdersVisitsAdminListItemProps {
     showCostsDetails?: boolean;
     /** Clique num item da lista de custos: abre a visita na aba Serviços ou Transporte. */
     onOpenVisitTab?: (tab: 'services' | 'transport') => void;
+    /** Clique num item de material: abre o relatório do ativo (ova) do material. */
+    onOpenAssetReport?: (ovaId: string) => void;
     /** Detalhe de custos aberto ao montar (volta da visita). */
     initialOpenDetails?: VisitCostsDetailsKind | null;
     /** Avisa a tela quando o detalhe de custos abre, troca ou fecha. */
@@ -91,6 +93,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     onFinancialReverted,
     showCostsDetails = false,
     onOpenVisitTab,
+    onOpenAssetReport,
     initialOpenDetails = null,
     onOpenDetailsChange
 }) => {
@@ -289,9 +292,11 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                             <VisitCostsDetails
                                 visitId={visit.id}
                                 kind={openDetails}
-                                onItemClick={onOpenVisitTab
-                                    ? () => onOpenVisitTab(openDetails === 'services' ? 'services' : 'transport')
-                                    : undefined}
+                                onItemClick={openDetails === 'materials'
+                                    ? (onOpenAssetReport ? (ovaId?: string) => { if (ovaId) onOpenAssetReport(ovaId); } : undefined)
+                                    : (onOpenVisitTab
+                                        ? () => onOpenVisitTab(openDetails === 'services' ? 'services' : 'transport')
+                                        : undefined)}
                             />
                         </div>
                     )}

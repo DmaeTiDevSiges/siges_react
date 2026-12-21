@@ -5,14 +5,16 @@ import { VisitCostsDetails } from './VisitCostsDetails';
 
 const mockServices = jest.fn();
 const mockVehicles = jest.fn();
+const mockMaterials = jest.fn();
 jest.mock('../../services/dataService', () => ({
     dataService: {
         getOrderVisitServices: (...a: any[]) => mockServices(...a),
         getOrderVisitVehicles: (...a: any[]) => mockVehicles(...a),
+        getOrderVisitAssetsMaterialsByVisit: (...a: any[]) => mockMaterials(...a),
     },
 }));
 
-const renderDetails = (kind: 'services' | 'vehicles', onItemClick?: () => void) =>
+const renderDetails = (kind: 'services' | 'vehicles' | 'materials', onItemClick?: (ovaId?: string) => void) =>
     render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
             <VisitCostsDetails visitId="7" kind={kind} onItemClick={onItemClick} />
@@ -22,6 +24,7 @@ const renderDetails = (kind: 'services' | 'vehicles', onItemClick?: () => void) 
 beforeEach(() => {
     mockServices.mockReset();
     mockVehicles.mockReset();
+    mockMaterials.mockReset();
 });
 
 describe('VisitCostsDetails', () => {
@@ -79,6 +82,20 @@ describe('VisitCostsDetails', () => {
         renderDetails('services');
         await screen.findByText('S01 – Troca de selo');
         expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('lista os materiais e o clique informa o ativo do material', async () => {
+        mockMaterials.mockResolvedValue([
+            { id: '1', ovaId: '44', materialCode: 'M10', materialDescription: 'Cabo 2,5mm', materialUnit: 'm', amount: 30, valueUnit: 2.5, discount: 1, valueTotal: 75 },
+        ]);
+        const onItemClick = jest.fn();
+        renderDetails('materials', onItemClick);
+        const item = await screen.findByRole('button', { name: /M10 – Cabo 2,5mm/ });
+        expect(screen.getByText(/30 m × R\$\s2,50/)).toBeInTheDocument();
+        expect(item).toHaveAttribute('title', 'Abrir o relatório do ativo');
+        item.click();
+        expect(onItemClick).toHaveBeenCalledWith('44');
+        expect(mockMaterials).toHaveBeenCalledWith('7');
     });
 });
 

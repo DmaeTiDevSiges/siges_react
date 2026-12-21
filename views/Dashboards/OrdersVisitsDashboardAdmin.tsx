@@ -52,6 +52,8 @@ interface OrdersVisitsDashboardAdminProps {
     onSearchQueryChange?: (query: string) => void;
     filterBarRef?: React.RefObject<FilterBarResponsiveHandle>;
     onActiveFiltersChange?: (count: number) => void;
+    /** Abre o relatório de um ativo da visita (item de material no card). */
+    onOpenVisitAsset?: (ovaId: string) => void;
 }
 
 const PROVIDER_HIDDEN_VISIT_FILTERS = [
@@ -105,7 +107,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     searchQuery: searchQueryProp,
     onSearchQueryChange,
     filterBarRef,
-    onActiveFiltersChange
+    onActiveFiltersChange,
+    onOpenVisitAsset
 }) => {
     const companyId = Number(currentUser.companyId);
     const isProviderMode = currentUser.companyId != null
@@ -503,8 +506,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     }
     // Detalhes de custos abertos em cada card: guardados na foto e reabertos na volta.
     const [restoredOpenDetails] = useState(() => restoredSnapshot?.openDetails ?? {});
-    const openDetailsRef = useRef<Record<string, 'services' | 'vehicles'>>({ ...restoredOpenDetails });
-    const handleOpenDetailsChange = (visitId: string, kind: 'services' | 'vehicles' | null) => {
+    const openDetailsRef = useRef<Record<string, 'services' | 'vehicles' | 'materials'>>({ ...restoredOpenDetails });
+    const handleOpenDetailsChange = (visitId: string, kind: 'services' | 'vehicles' | 'materials' | null) => {
         if (kind) openDetailsRef.current[visitId] = kind;
         else delete openDetailsRef.current[visitId];
     };
@@ -523,8 +526,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         return keepCardInView(`visit-admin-item-${restoredSnapshot.selectedVisitId}`);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    /** Abre a visita guardando a foto da lista para a volta. */
-    const openVisit = (visit: OrderVisit, tab?: 'home' | 'transport' | 'assets' | 'services' | 'costs' | 'chat') => {
+    /** Guarda a foto da lista para a volta (visita ou relatório do ativo). */
+    const saveSnapshotFor = (visitId: string) => {
         saveVisitsDashboardSnapshot({
             key: snapshotKey,
             savedAt: Date.now(),
@@ -532,10 +535,20 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             visits,
             summary,
             processingStages,
-            selectedVisitId: String(visit.id),
+            selectedVisitId: visitId,
             openDetails: { ...openDetailsRef.current },
         });
+    };
+    /** Abre a visita guardando a foto da lista para a volta. */
+    const openVisit = (visit: OrderVisit, tab?: 'home' | 'transport' | 'assets' | 'services' | 'costs' | 'chat') => {
+        saveSnapshotFor(String(visit.id));
         onSelectVisit(visit, tab);
+    };
+    /** Abre o relatório do ativo de um material, guardando a foto da lista para a volta. */
+    const openAssetReport = (visit: OrderVisit, ovaId: string) => {
+        if (!onOpenVisitAsset) return;
+        saveSnapshotFor(String(visit.id));
+        onOpenVisitAsset(ovaId);
     };
 
     /** Modo fallback: todas as visitas do período (sem filtro de etapa). */
@@ -1690,6 +1703,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 onFinancialReverted={() => loadData(false)}
                                 showCostsDetails
                                 onOpenVisitTab={tab => openVisit(visit, tab)}
+                                onOpenAssetReport={onOpenVisitAsset ? ovaId => openAssetReport(visit, ovaId) : undefined}
                                 initialOpenDetails={restoredOpenDetails[String(visit.id)] ?? null}
                                 onOpenDetailsChange={kind => handleOpenDetailsChange(String(visit.id), kind)}
                             />

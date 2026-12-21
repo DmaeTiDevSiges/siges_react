@@ -25,8 +25,8 @@ export interface VisitsDashboardSnapshot<TVisit = unknown, TStage = unknown> {
     summary: VisitsDashboardSummary;
     processingStages: TStage[];
     selectedVisitId: string;
-    /** Detalhes de custos abertos em cada card (id da visita → Serviços ou Transp.). */
-    openDetails?: Record<string, 'services' | 'vehicles'>;
+    /** Detalhes de custos abertos em cada card (id da visita → Serviços, Materiais ou Transp.). */
+    openDetails?: Record<string, 'services' | 'vehicles' | 'materials'>;
 }
 
 /** JSON com as chaves dos objetos em ordem: a mesma seleção gera a mesma chave. */
