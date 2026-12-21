@@ -42,3 +42,12 @@ describe('VisitCostsFooter - destaque e ação do total', () => {
     });
 });
 
+describe('VisitCostsFooter - alinhamento', () => {
+    it('caixas de valores alinhadas pela base', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="rejected" rejectionReason="x" />);
+        const footer = screen.getByTestId('visit-costs-footer');
+        expect(footer.className).toMatch(/\bitems-end\b/);
+        expect(footer.className).not.toMatch(/\bitems-center\b/);
+    });
+});
+

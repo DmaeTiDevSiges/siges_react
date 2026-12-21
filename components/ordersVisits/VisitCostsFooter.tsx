@@ -33,7 +33,7 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
         ? { box: 'bg-red-500/10 border-red-500/30', label: 'text-red-600 dark:text-red-400', value: 'text-red-600 dark:text-red-400' }
         : { box: 'bg-emerald-500/10 border-emerald-500/20', label: 'text-emerald-600 dark:text-emerald-500/70', value: 'text-emerald-600 dark:text-emerald-500' };
     return (
-        <div data-testid="visit-costs-footer" className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
+        <div data-testid="visit-costs-footer" className="flex flex-wrap items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
             <div className="flex flex-col gap-0.5 px-2.5 py-1.5 bg-blue-500/5 border border-blue-500/10 rounded-xl min-w-[70px]">
                 <span className="text-[8px] font-black text-blue-500 dark:text-blue-400/70 uppercase leading-none">Serviços</span>
                 <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 leading-none">{formatCurrency(servicesValue || 0)}</span>
