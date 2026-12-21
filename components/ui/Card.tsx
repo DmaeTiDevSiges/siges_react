@@ -8,9 +8,11 @@ interface CardProps {
     id?: string;
     noBorder?: boolean;
     noShadow?: boolean;
+    /** Marca o card como destacado (data-highlighted), para estilo e testes. */
+    highlighted?: boolean;
 }
 
-export const Card: React.FC<CardProps> = ({ children, className = '', onClick, id, noBorder, noShadow }) => {
+export const Card: React.FC<CardProps> = ({ children, className = '', onClick, id, noBorder, noShadow, highlighted }) => {
     const { isV2 } = useUiVersion();
 
     if (isV2) {
@@ -18,6 +20,7 @@ export const Card: React.FC<CardProps> = ({ children, className = '', onClick, i
         return (
             <div
                 id={id}
+                data-highlighted={highlighted ? 'true' : undefined}
                 onClick={onClick}
                 className={`bg-surface p-4 rounded-card ${onClick ? 'cursor-pointer active:scale-[0.99] transition-transform' : ''} ${className}`}
             >
@@ -29,6 +32,7 @@ export const Card: React.FC<CardProps> = ({ children, className = '', onClick, i
     return (
         <div
             id={id}
+            data-highlighted={highlighted ? 'true' : undefined}
             onClick={onClick}
             className={`bg-white dark:bg-slate-800/40 backdrop-blur-sm p-4 rounded-[16px] ${noShadow ? '' : 'shadow-sm'} ${noBorder ? '' : 'border border-slate-100 dark:border-white/5'} ${className}`}
         >

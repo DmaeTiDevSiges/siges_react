@@ -1707,6 +1707,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 showCostsDetails
                                 onOpenVisitTab={tab => openVisit(visit, tab)}
                                 onOpenAssetReport={onOpenVisitAsset ? ovaId => openAssetReport(visit, ovaId) : undefined}
+                                isHighlighted={!!restoredSnapshot && String(visit.id) === restoredSnapshot.selectedVisitId}
                                 initialOpenDetails={restoredOpenDetails[String(visit.id)] ?? null}
                                 onOpenDetailsChange={kind => handleOpenDetailsChange(String(visit.id), kind)}
                             />

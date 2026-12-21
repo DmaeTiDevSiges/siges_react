@@ -30,6 +30,8 @@ interface DashboardOrdersVisitsAdminListItemProps {
     showCostsDetails?: boolean;
     /** Clique num item da lista de custos: abre a visita na aba Serviços ou Transporte. */
     onOpenVisitTab?: (tab: 'services' | 'transport') => void;
+    /** Card da visita aberta antes da volta à lista: borda destacada até abrir outro card. */
+    isHighlighted?: boolean;
     /** Clique num item de material: abre o relatório do ativo (ova) do material. */
     onOpenAssetReport?: (ovaId: string) => void;
     /** Detalhe de custos aberto ao montar (volta da visita). */
@@ -104,6 +106,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     showCostsDetails = false,
     onOpenVisitTab,
     onOpenAssetReport,
+    isHighlighted = false,
     initialOpenDetails = null,
     onOpenDetailsChange
 }) => {
@@ -121,7 +124,8 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
         <Card
             id={`visit-admin-item-${visit.id}`}
             onClick={onClick}
-            className="group relative bg-white dark:bg-[#0f172a] rounded-[24px]! p-5 transition-all cursor-pointer border-none! shadow-lg dark:shadow-2xl hover:shadow-primary/10 flex flex-col gap-6"
+            highlighted={isHighlighted}
+            className={`group relative bg-white dark:bg-[#0f172a] rounded-[24px]! p-5 transition-all cursor-pointer border-none! shadow-lg dark:shadow-2xl hover:shadow-primary/10 flex flex-col gap-6${isHighlighted ? ' ring-2 ring-primary ring-offset-2 ring-offset-background-light dark:ring-offset-background-dark' : ''}`}
         >
             {/* Top Row: Badge, Value and Progress */}
             <div className="flex items-start justify-between">
