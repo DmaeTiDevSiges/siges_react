@@ -35,15 +35,12 @@ describe('VisitCostsFooter - destaque e ação do total', () => {
         expect(screen.getByTestId('visit-costs-total').className).toMatch(/emerald/);
     });
 
-    it('ação do total acompanha a altura da caixa do total', () => {
-        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalAction={<button>Estornar aprovação</button>} />);
-        expect(screen.getByRole('button', { name: 'Estornar aprovação' }).parentElement?.className).toMatch(/\bself-stretch\b/);
-    });
-
-    it('ação do total fica logo à esquerda do total', () => {
-        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalAction={<button>Estornar aprovação</button>} />);
+    it('ícone do total pode ser substituído por uma ação, à esquerda do valor', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalIcon={<button>Estornar aprovação</button>} />);
         const action = screen.getByRole('button', { name: 'Estornar aprovação' });
-        expect(action.parentElement?.nextElementSibling).toBe(screen.getByTestId('visit-costs-total'));
+        expect(screen.getByTestId('visit-costs-total')).toContainElement(action);
+        expect(action.nextElementSibling).toBe(screen.getByTestId('visit-costs-total-value'));
+        expect(screen.queryByTestId('visit-costs-total-icon')).toBeNull();
     });
 });
 

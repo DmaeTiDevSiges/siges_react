@@ -15,8 +15,8 @@ interface Props extends VisitCostsStage {
     totalValue?: number;
     /** Motivo da rejeição (ou do estorno): mostrado ao passar o mouse no total rejeitado. */
     rejectionReason?: string | null;
-    /** Ação mostrada logo à esquerda do total (ex.: estornar a aprovação). */
-    totalAction?: React.ReactNode;
+    /** Substitui o ícone da situação financeira no total (ex.: botão de estornar a aprovação). */
+    totalIcon?: React.ReactNode;
     /** Com esta função, as caixas Serviços e Transp. (com valor) abrem/recolhem o detalhe. */
     onToggleDetails?: (kind: VisitCostsDetailsKind) => void;
     /** Detalhe aberto no momento (para a setinha e o aria-expanded). */
@@ -79,7 +79,7 @@ const COSTS_SUFFIX: Record<string, string> = { pending: 'A ENVIAR', waiting: 'EM
 const COSTS_ICON: Record<string, string> = { pending: 'receipt_long', waiting: 'hourglass_top', approved: 'check_circle', rejected: 'info' };
 
 /** Rodapé de custos dos cards da visita e dos ativos da visita. */
-export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValue, vehiclesValue, totalValue, processingId, costsStatus, rejectionReason, totalAction, onToggleDetails, openDetails = null }) => {
+export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValue, vehiclesValue, totalValue, processingId, costsStatus, rejectionReason, totalIcon, onToggleDetails, openDetails = null }) => {
     // Situação financeira ao lado do TOTAL (só na etapa financeira, processamento 5)
     const costsSuffix = processingId === 5 ? COSTS_SUFFIX[costsStatus || 'pending'] : undefined;
     const costsIcon = processingId === 5 ? COSTS_ICON[costsStatus || 'pending'] : undefined;
@@ -96,19 +96,18 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
             <ValueBox label="Serviços" value={servicesValue} tone={SERVICES_TONE} kind="services" onToggle={onToggleDetails} isOpen={openDetails === 'services'} />
             <ValueBox label="Materiais" value={materialsValue} tone={MATERIALS_TONE} kind="materials" onToggle={onToggleDetails} isOpen={openDetails === 'materials'} />
             <ValueBox label="Transp." value={vehiclesValue} tone={VEHICLES_TONE} kind="vehicles" onToggle={onToggleDetails} isOpen={openDetails === 'vehicles'} />
-            {totalAction && <div className="ml-auto flex self-stretch">{totalAction}</div>}
             <div
                 data-testid="visit-costs-total"
-                className={`flex flex-col items-end justify-between gap-0.5 px-3 py-1.5 border rounded-xl ${totalTone.box}${totalAction ? '' : ' ml-auto'}${reasonTitle ? ' cursor-help' : ''}`}
+                className={`flex flex-col items-end justify-between gap-0.5 px-3 py-1.5 border rounded-xl ${totalTone.box} ml-auto${reasonTitle ? ' cursor-help' : ''}`}
                 title={reasonTitle}
             >
                 <span className={`text-[8px] font-black uppercase leading-none ${totalTone.label}`}>
                     TOTAL{costsSuffix ? ` ${costsSuffix}` : ''}
                 </span>
                 <span className={`flex items-center gap-1 ${totalTone.value}`}>
-                    {costsIcon && (
+                    {totalIcon ?? (costsIcon && (
                         <span data-testid="visit-costs-total-icon" className="material-symbols-outlined text-[14px] leading-none" aria-hidden="true">{costsIcon}</span>
-                    )}
+                    ))}
                     <span data-testid="visit-costs-total-value" className="text-[13px] font-black leading-none tracking-tight">
                         {formatCurrency(totalValue || 0)}
                     </span>

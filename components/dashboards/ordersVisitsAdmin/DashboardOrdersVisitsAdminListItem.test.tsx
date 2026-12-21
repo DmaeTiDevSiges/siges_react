@@ -56,9 +56,15 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             expect(revertButton()).toBeInTheDocument();
         });
 
-        it('fica no rodapé, ao lado do valor total', () => {
+        it('fica dentro da caixa do total, no lugar do ícone de aprovado', () => {
             render(<DashboardOrdersVisitsAdminListItem visit={approved} canRevertFinancial />);
-            expect(screen.getByTestId('visit-costs-footer')).toContainElement(revertButton());
+            expect(screen.getByTestId('visit-costs-total')).toContainElement(revertButton());
+            expect(screen.queryByTestId('visit-costs-total-icon')).toBeNull();
+        });
+
+        it('sem permissão de estorno mantém o ícone de aprovado', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={approved} />);
+            expect(screen.getByTestId('visit-costs-total-icon')).toHaveTextContent('check_circle');
         });
 
         it.each([

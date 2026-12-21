@@ -280,7 +280,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                         processingId={visit.ovProcessingId}
                         costsStatus={visit.ovCostsStatus}
                         rejectionReason={visit.ovCostsRejectionReason}
-                        totalAction={showRevert
+                        totalIcon={showRevert
                             ? <RevertFinancialApprovalButton visitId={visit.id} onReverted={() => onFinancialReverted?.()} />
                             : undefined}
                         onToggleDetails={showCostsDetails ? toggleDetails : undefined}
