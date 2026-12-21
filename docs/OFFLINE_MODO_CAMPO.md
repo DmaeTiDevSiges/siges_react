@@ -126,7 +126,8 @@ isso vira RPC com `array_append` no servidor (F3).
 ### F. Só online (botão desabilitado offline, com aviso)
 
 `disapproveOrderVisitAsset`, `disapproveOrderVisit`, `markOrderVisitAsRevised`,
-`reverseOrderVisitApproval`, `deleteOrderVisit`, `changeOrderVisitAsset`, `checkMovedAssetsForVisit`,
+`reverseOrderVisitApproval`, aprovação financeira (`submitVisitCosts`, `approveVisitFinancial`,
+`rejectVisitFinancial`, `resetVisitCostsStatus`, `revertVisitFinancialApproval`), `deleteOrderVisit`, `changeOrderVisitAsset`, `checkMovedAssetsForVisit`,
 `getReassignPreview`, `searchUnits`, `getAssets` (busca livre), `addIdleToOrderVisit`,
 chat da visita, painel de IA.
 

@@ -22,7 +22,13 @@ let delay = 0;
 let answer = 'primeira';
 const api: any = {
     getOrderVisitTeam: (_id: string) => new Promise(r => setTimeout(() => r(answer), delay)),
+    getActiveOrderVisit: (_id: string) => new Promise(r => setTimeout(() => r(answer), delay)),
     deleteOrderVisit: async () => true,
+    revertVisitFinancialApproval: async () => undefined,
+    submitVisitCosts: async () => true,
+    approveVisitFinancial: async () => true,
+    rejectVisitFinancial: async () => true,
+    resetVisitCostsStatus: async () => true,
 };
 installOfflineLayer(api);
 
@@ -56,4 +62,36 @@ describe('prazo na camada offline', () => {
         await jest.advanceTimersByTimeAsync(5000);
         expect(await screen).toBe('depois');
     });
+
+    it('depois do estorno da aprovação financeira, a visita vem do servidor', async () => {
+        delay = 0;
+        answer = 'aprovada';
+        await api.getActiveOrderVisit('3');
+        await new Promise(r => setTimeout(r, 10));
+        await api.revertVisitFinancialApproval('3', 'valor errado');
+        jest.useFakeTimers();
+        delay = 5000;
+        answer = 'rejeitada';
+        const screen = api.getActiveOrderVisit('3');
+        await jest.advanceTimersByTimeAsync(5000);
+        expect(await screen).toBe('rejeitada');
+    });
+
+    it.each(['submitVisitCosts', 'approveVisitFinancial', 'rejectVisitFinancial', 'resetVisitCostsStatus'])(
+        'depois de %s, a visita vem do servidor',
+        async method => {
+            const id = `fin-${method}`;
+            delay = 0;
+            answer = 'antes';
+            await api.getActiveOrderVisit(id);
+            await new Promise(r => setTimeout(r, 10));
+            await api[method](id, '3', 'motivo');
+            jest.useFakeTimers();
+            delay = 5000;
+            answer = 'depois';
+            const screen = api.getActiveOrderVisit(id);
+            await jest.advanceTimersByTimeAsync(5000);
+            expect(await screen).toBe('depois');
+        },
+    );
 });

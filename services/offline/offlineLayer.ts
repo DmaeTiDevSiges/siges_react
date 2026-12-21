@@ -176,6 +176,12 @@ export const OFFLINE_WRITE_METHODS = [
     'disapproveOrderVisit',
     'markOrderVisitAsRevised',
     'reverseOrderVisitApproval',
+    // Aprovação financeira da visita (envio, aprovação, rejeição, reenvio e estorno): só online.
+    'submitVisitCosts',
+    'approveVisitFinancial',
+    'rejectVisitFinancial',
+    'resetVisitCostsStatus',
+    'revertVisitFinancialApproval',
     'deleteOrderVisit',
     'editVisitTimes',
     'changeOrderVisitAsset',
