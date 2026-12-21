@@ -7,6 +7,7 @@ import { supabase } from '../core/supabase';
 import { usersService } from '../users/usersService';
 import { uploadInvoiceFile } from './invoiceFile';
 import { deleteFile } from '../media/r2Service';
+import { getCompanyOneStatementData } from './materialStatementData';
 import type { LaunchOrigin, MaterialInvoice, MaterialInvoiceInput, MaterialInvoiceItem, StockPending, StockStatementEntry } from '../../types';
 
 const OPENING_LABEL = 'Saldo inicial';
@@ -196,7 +197,8 @@ export const invoicesService = {
 
     /** Saldo por nota, na ordem em que será consumido. */
     async getMaterialLots(materialId: string): Promise<MaterialInvoiceItem[]> {
-        const { data, error } = await supabase
+        const shared = await getCompanyOneStatementData(materialId);
+        const { data, error } = shared ? { data: shared.lots, error: null } : await supabase
             .from('materials_invoices_items')
             .select('*, invoice:materials_invoices!inner(id, number, issued_at, is_opening, is_adjustment, status, warehouse_id, supplier:materials_suppliers(name), warehouse:warehouses(description))')
             .eq('material_id', parseInt(materialId))
@@ -220,7 +222,8 @@ export const invoicesService = {
     /** Entradas (notas finalizadas) e usos nas visitas, do mais recente ao mais antigo. */
     async getMaterialStatement(materialId: string): Promise<StockStatementEntry[]> {
         const id = parseInt(materialId);
-        const [entries, uses] = await Promise.all([
+        const shared = await getCompanyOneStatementData(materialId);
+        const [entries, uses] = shared ? [{ data: shared.entries, error: null }, { data: shared.uses, error: null }] : await Promise.all([
             supabase.from('materials_invoices_items')
                 .select('quantity, unit_price, invoice:materials_invoices!inner(id, number, issued_at, is_opening, status, warehouse_id)')
                 .eq('material_id', id).eq('invoice.status', 'finalized').eq('invoice.is_adjustment', false),

@@ -20,7 +20,8 @@ interface WarehouseStock {
 
 interface MaterialsSearchProps {
     currentUser?: User;
-    onSelectMaterial?: (material: Material) => void;
+    /** `companyId`: empresa selecionada no filtro (define o processo de compra no detalhe). */
+    onSelectMaterial?: (material: Material, companyId?: string) => void;
     onAdd?: () => void;
     onDashboard?: () => void;
 }
@@ -44,12 +45,10 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
 
     const [search, setSearch] = useState(materialsSearchCache?.search || '');
     const [statusFilter, setStatusFilter] = useState<number | 'all'>(materialsSearchCache?.statusFilter ?? 'all');
-    const isSuper = !!currentUser?.isAdminSuper;
     const [companyFilter, setCompanyFilter] = useState(materialsSearchCache?.companyFilter || currentUser?.companyId || '');
     const { data: companies = [] } = useQuery({
         queryKey: ['materialProviderCompanies'],
         queryFn: () => dataService.getMaterialProviderCompanies(),
-        enabled: isSuper,
     });
     const [materials, setMaterials] = useState<Material[]>(materialsSearchCache?.materials || []);
     const [total, setTotal] = useState(materialsSearchCache?.total || 0);
@@ -194,7 +193,7 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
     return (
         <div className="flex flex-col h-full">
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-4">
-                {isSuper && (
+                {companies.length > 0 && (
                     <Select
                         label="Empresa"
                         value={companyFilter}
@@ -301,7 +300,7 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
                             className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-slate-800 hover:border-primary dark:hover:border-primary transition-colors cursor-pointer"
                         >
                             <div
-                                onClick={() => onSelectMaterial?.(material)}
+                                onClick={() => onSelectMaterial?.(material, companyFilter || undefined)}
                                 className="p-4 flex items-center justify-between gap-4"
                             >
                                 <div className="flex-1 min-w-0">

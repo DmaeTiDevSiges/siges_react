@@ -26,6 +26,8 @@ interface MaterialDetailsProps {
     defaultTab?: 'almoxarifados' | 'compras';
     /** Abre o relatório do ativo de uma visita (a partir do extrato). */
     onOpenVisitAsset?: (ovaId: string) => void;
+    /** Empresa selecionada na busca: seu processo de compra vale no lugar do da empresa do material. */
+    flowCompanyId?: string;
 }
 
 interface WarehouseStock {
@@ -68,7 +70,8 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
     onDelete,
     onUpdate,
     defaultTab = 'almoxarifados',
-    onOpenVisitAsset
+    onOpenVisitAsset,
+    flowCompanyId
 }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
     const [showMenu, setShowMenu] = useState(false);
@@ -76,7 +79,7 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
     const { currentUser } = useAuth();
     const canEditStock = String(currentUser?.companyId) === '1';
     // Compra direta não tem solicitações: a entrada é pela nota (dashboard de materiais).
-    // Vale o processo da empresa do material, como no banco, e não o de quem está vendo.
+    // Vale o processo da empresa selecionada na busca; sem ela, o da empresa do material.
     const [isDirect, setIsDirect] = useState(false);
     // Material de outra empresa é só consulta. Começa fechado até confirmar.
     const [isOwn, setIsOwn] = useState(false);
@@ -96,12 +99,12 @@ export const MaterialDetails: React.FC<MaterialDetailsProps> = ({
                     .then(c => { if (active && c) setCompany({ name: c.name, logoUrl: c.logoName ? c.logoUrl : undefined }); })
                     .catch(() => undefined);
             }
-            const flow = await dataService.getPurchaseFlow(providerCompanyId);
+            const flow = await dataService.getPurchaseFlow(flowCompanyId || providerCompanyId);
             if (active && flow === 'direct') { setIsDirect(true); setActiveTab('almoxarifados'); }
         };
         load().catch(() => undefined);
         return () => { active = false; };
-    }, [material.id]);
+    }, [material.id, flowCompanyId]);
     const [stocks, setStocks] = useState<WarehouseStock[]>([]);
     const [loadingStocks, setLoadingStocks] = useState(true);
     const [statuses, setStatuses] = useState<{ id: number; code: string; description: string }[]>([]);

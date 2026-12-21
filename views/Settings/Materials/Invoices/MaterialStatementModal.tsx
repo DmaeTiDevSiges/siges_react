@@ -68,7 +68,9 @@ export const MaterialStatementModal: React.FC<Props> = ({ material, warehouse, o
 
     const showInvoice = async (invoiceId: string) => {
         try {
-            const found = (await dataService.getMaterialInvoices(invoiceId)).find(n => n.id === invoiceId);
+            // Fora do perfil (nota de outra empresa): visualização pública, só leitura (fn_launch_invoice).
+            const found = (await dataService.getMaterialInvoices(invoiceId)).find(n => n.id === invoiceId)
+                ?? await dataService.getLaunchInvoice(invoiceId);
             if (found) setOpenInvoice(found);
             else toast.error('Nota não disponível para o seu perfil.');
         } catch {
