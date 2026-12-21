@@ -1,11 +1,13 @@
 const mockFrom = jest.fn();
 const mockRpc = jest.fn();
 jest.mock('../core/supabase', () => ({ supabase: { from: (t: string) => mockFrom(t), rpc: (...a: unknown[]) => mockRpc(...a) } }));
+const mockUser = jest.fn();
+jest.mock('../users/usersService', () => ({ usersService: { getCurrentUser: () => mockUser() } }));
 
 import { adjustmentsService } from './adjustmentsService';
 
 describe('adjustmentsService', () => {
-    beforeEach(() => { jest.clearAllMocks(); jest.spyOn(console, 'error').mockImplementation(() => undefined); });
+    beforeEach(() => { jest.clearAllMocks(); mockUser.mockResolvedValue({ id: '1', companyId: '7' }); jest.spyOn(console, 'error').mockImplementation(() => undefined); });
 
     it('envia em snake_case e com a justificativa sem espaços nas pontas', async () => {
         mockRpc.mockResolvedValue({ data: 12, error: null });

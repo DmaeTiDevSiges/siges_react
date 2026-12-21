@@ -3,6 +3,7 @@
  * (fn_material_adjust, migrations 20261231/20261232); aqui, a RPC e a leitura.
  */
 import { supabase } from '../core/supabase';
+import { getCompanyOneStatementData } from './materialStatementData';
 import type { AdjustmentInput, StockStatementEntry } from '../../types';
 
 const KIND = { out: 'adjust_out', in: 'adjust_in', price: 'price' } as const;
@@ -28,7 +29,8 @@ export const adjustmentsService = {
 
     /** Ajustes do material no formato do extrato. */
     async getMaterialAdjustments(materialId: string): Promise<StockStatementEntry[]> {
-        const { data, error } = await supabase
+        const shared = await getCompanyOneStatementData(materialId);
+        const { data, error } = shared ? { data: shared.adjustments, error: null } : await supabase
             .from('materials_adjustments')
             .select('*, source:materials_invoices_items!source_item_id(invoice:materials_invoices(id, number, is_opening, is_adjustment)), user:users!created_user_id(name_short)')
             .eq('material_id', parseInt(materialId))
