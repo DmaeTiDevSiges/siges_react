@@ -32,11 +32,13 @@ const ValueBox: React.FC<{
     onToggle?: (kind: VisitCostsDetailsKind) => void;
     isOpen?: boolean;
 }> = ({ label, value, tone, kind, onToggle, isOpen = false }) => {
+    // Só abre a lista (e só mostra a setinha) com valor: R$ 0,00 não tem lançamento.
+    const canToggle = !!kind && !!onToggle && (Number(value) || 0) > 0;
     const body = (
         <>
             <span className={`flex items-center gap-0.5 text-[8px] font-black uppercase leading-none ${tone.label}`}>
                 {label}
-                {kind && onToggle && (
+                {canToggle && (
                     <span className={`material-symbols-outlined text-[12px] leading-none transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
                 )}
             </span>
@@ -44,7 +46,7 @@ const ValueBox: React.FC<{
         </>
     );
     const boxClass = `flex flex-col gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
-    if (kind && onToggle && (Number(value) || 0) > 0) {
+    if (canToggle && kind && onToggle) {
         return (
             <button
                 type="button"
