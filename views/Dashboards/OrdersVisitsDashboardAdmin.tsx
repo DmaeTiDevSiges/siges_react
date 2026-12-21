@@ -35,6 +35,7 @@ import { OrderVisitExtended } from '../../components/dashboards/ordersVisitsAdmi
 import { VisitsDashboardSkeleton } from '../../components/dashboards/ordersVisitsAdmin/VisitsDashboardSkeleton';
 import { mapVisitRow } from '../../components/dashboards/ordersVisitsAdmin/mapVisitRow';
 import { buildVisitsSnapshotKey, saveVisitsDashboardSnapshot, takeVisitsDashboardSnapshot } from '../../components/dashboards/ordersVisitsAdmin/visitsDashboardSnapshot';
+import { keepCardInView } from '../../components/dashboards/ordersVisitsAdmin/keepCardInView';
 import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
 import { AppropriationSection, AppropriationVisitBrief } from '../../components/dashboards/ordersVisitsAdmin/AppropriationSection';
 import { InsightsBar, InsightsStageAging, InsightsMovementsBar } from '../../components/dashboards/ordersVisitsAdmin/InsightsCharts';
@@ -500,6 +501,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         setProcessingStages(restoredSnapshot.processingStages);
         setLoading(false);
     }
+    // Detalhes de custos abertos em cada card: guardados na foto e reabertos na volta.
+    const [restoredOpenDetails] = useState(() => restoredSnapshot?.openDetails ?? {});
+    const openDetailsRef = useRef<Record<string, 'services' | 'vehicles'>>({ ...restoredOpenDetails });
+    const handleOpenDetailsChange = (visitId: string, kind: 'services' | 'vehicles' | null) => {
+        if (kind) openDetailsRef.current[visitId] = kind;
+        else delete openDetailsRef.current[visitId];
+    };
     // Primeira recarga depois da volta: mantém as visitas já carregadas (não volta para a 1ª página).
     const keepListOnNextReloadRef = useRef(false);
     useLayoutEffect(() => {
@@ -511,10 +519,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     }, []);
     useEffect(() => {
         if (!restoredSnapshot) return;
-        const frame = requestAnimationFrame(() => {
-            document.getElementById(`visit-admin-item-${restoredSnapshot.selectedVisitId}`)?.scrollIntoView({ block: 'center' });
-        });
-        return () => cancelAnimationFrame(frame);
+        // Mantém o card à vista enquanto a tela termina de montar (Layout no topo, blocos carregando).
+        return keepCardInView(`visit-admin-item-${restoredSnapshot.selectedVisitId}`);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     /** Abre a visita guardando a foto da lista para a volta. */
@@ -527,6 +533,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             summary,
             processingStages,
             selectedVisitId: String(visit.id),
+            openDetails: { ...openDetailsRef.current },
         });
         onSelectVisit(visit, tab);
     };
@@ -1683,6 +1690,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 onFinancialReverted={() => loadData(false)}
                                 showCostsDetails
                                 onOpenVisitTab={tab => openVisit(visit, tab)}
+                                initialOpenDetails={restoredOpenDetails[String(visit.id)] ?? null}
+                                onOpenDetailsChange={kind => handleOpenDetailsChange(String(visit.id), kind)}
                             />
                         ))}
                     </div>

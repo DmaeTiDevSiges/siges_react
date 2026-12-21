@@ -23,6 +23,10 @@ interface DashboardOrdersVisitsAdminListItemProps {
     showCostsDetails?: boolean;
     /** Clique num item da lista de custos: abre a visita na aba Serviços ou Transporte. */
     onOpenVisitTab?: (tab: 'services' | 'transport') => void;
+    /** Detalhe de custos aberto ao montar (volta da visita). */
+    initialOpenDetails?: VisitCostsDetailsKind | null;
+    /** Avisa a tela quando o detalhe de custos abre, troca ou fecha. */
+    onOpenDetailsChange?: (kind: VisitCostsDetailsKind | null) => void;
 }
 
 const getStatusIcon = (statusId: number): { icon: string; bgColor: string; textColor: string; title: string } => {
@@ -86,11 +90,17 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     canRevertFinancial = false,
     onFinancialReverted,
     showCostsDetails = false,
-    onOpenVisitTab
+    onOpenVisitTab,
+    initialOpenDetails = null,
+    onOpenDetailsChange
 }) => {
     const conflictOf = useTeamConflicts(visit, teamMembers);
-    const [openDetails, setOpenDetails] = useState<VisitCostsDetailsKind | null>(null);
-    const toggleDetails = (kind: VisitCostsDetailsKind) => setOpenDetails(current => (current === kind ? null : kind));
+    const [openDetails, setOpenDetails] = useState<VisitCostsDetailsKind | null>(initialOpenDetails);
+    const toggleDetails = (kind: VisitCostsDetailsKind) => {
+        const next = openDetails === kind ? null : kind;
+        setOpenDetails(next);
+        onOpenDetailsChange?.(next);
+    };
     const showRevert = canRevertFinancial && visit.ovCostsStatus === 'approved' && !visit.isFiled;
 
     return (

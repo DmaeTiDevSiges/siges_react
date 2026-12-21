@@ -113,6 +113,20 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             expect(onClick).not.toHaveBeenCalled();
         });
 
+        it('reabre com o detalhe que estava aberto', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} showCostsDetails initialOpenDetails="vehicles" />);
+            expect(details()).toHaveTextContent('vehicles');
+        });
+
+        it('avisa a tela quando o detalhe abre, troca ou fecha', () => {
+            const onOpenDetailsChange = jest.fn();
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} showCostsDetails onOpenDetailsChange={onOpenDetailsChange} />);
+            fireEvent.click(screen.getByRole('button', { name: /serviços/i }));
+            fireEvent.click(screen.getByRole('button', { name: /transp\./i }));
+            fireEvent.click(screen.getByRole('button', { name: /transp\./i }));
+            expect(onOpenDetailsChange.mock.calls).toEqual([['services'], ['vehicles'], [null]]);
+        });
+
         it('sem showCostsDetails as caixas não são clicáveis', () => {
             render(<DashboardOrdersVisitsAdminListItem visit={visit} />);
             expect(screen.queryByRole('button', { name: /serviços/i })).toBeNull();
