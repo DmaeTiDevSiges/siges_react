@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { buildInsightFilterIds, computeStageAging, InsightFilterField, STAGE_AGING_COLUMNS, StageAgingBucket, StageAgingRow, toggleFilterIds } from '../../utils/visitsStageAging';
 import { labelIdleLines } from '../../utils/vehicleCompetence';
@@ -34,6 +34,7 @@ import { withArchivedStage, computeFinancialTotals, computeVisitsInsights, compu
 import { OrderVisitExtended } from '../../components/dashboards/ordersVisitsAdmin/visitTypes';
 import { VisitsDashboardSkeleton } from '../../components/dashboards/ordersVisitsAdmin/VisitsDashboardSkeleton';
 import { mapVisitRow } from '../../components/dashboards/ordersVisitsAdmin/mapVisitRow';
+import { buildVisitsSnapshotKey, saveVisitsDashboardSnapshot, takeVisitsDashboardSnapshot } from '../../components/dashboards/ordersVisitsAdmin/visitsDashboardSnapshot';
 import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
 import { AppropriationSection, AppropriationVisitBrief } from '../../components/dashboards/ordersVisitsAdmin/AppropriationSection';
 import { InsightsBar, InsightsStageAging, InsightsMovementsBar } from '../../components/dashboards/ordersVisitsAdmin/InsightsCharts';
@@ -347,6 +348,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     const [contractIds, setContractIdsState] = useState<string[]>([]);
     const contractIdRef = useRef<string[]>([]);
     const setContractIds = (ids: string[]) => {
+        // Mesmo contrato (ex.: opções recarregadas na volta da visita): nada muda, sem nova consulta.
+        if (ids.length > 0 && ids.join(',') === contractIdRef.current.join(',')) return;
         contractIdRef.current = ids;
         setContractIdsState(ids);
         try { if (ids.length > 0) localStorage.setItem(VISITS_CONTRACT_STORAGE_KEY, JSON.stringify(ids)); } catch { /* sem storage */ }
@@ -474,6 +477,59 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         contractId: contractIds,
         searchQuery: debouncedSearchQuery,
     }), [dateRange, appliedFilters, contractIds, debouncedSearchQuery]);
+
+    // ── Volta da visita: foto da lista (visitsDashboardSnapshot) ──
+    // Ao abrir uma visita, a lista carregada é guardada; na volta, com os mesmos
+    // filtros, reaparece na hora, rola até o card aberto e atualiza em segundo plano.
+    const snapshotKey = buildVisitsSnapshotKey({
+        userId: String(currentUser.id),
+        dateRange,
+        appliedFilters: appliedFilters as Record<string, unknown>,
+        searchQuery: debouncedSearchQuery,
+        sortOrder,
+        processingSelected: activeOrderVisitProcessingIdSelected,
+    });
+    const [restoredSnapshot] = useState(() => takeVisitsDashboardSnapshot<OrderVisitExtended, (typeof processingStages)[number]>(snapshotKey));
+    const [snapshotApplied, setSnapshotApplied] = useState(false);
+    if (restoredSnapshot && !snapshotApplied) {
+        // Atualização durante a renderização: a tela já aparece com a lista guardada, sem skeleton.
+        setSnapshotApplied(true);
+        setContractIdsState(restoredSnapshot.contractIds);
+        setVisits(restoredSnapshot.visits);
+        setSummary(restoredSnapshot.summary);
+        setProcessingStages(restoredSnapshot.processingStages);
+        setLoading(false);
+    }
+    // Primeira recarga depois da volta: mantém as visitas já carregadas (não volta para a 1ª página).
+    const keepListOnNextReloadRef = useRef(false);
+    useLayoutEffect(() => {
+        if (!restoredSnapshot) return;
+        contractIdRef.current = restoredSnapshot.contractIds;
+        initialLoadDone.current = true;
+        keepListOnNextReloadRef.current = true;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    useEffect(() => {
+        if (!restoredSnapshot) return;
+        const frame = requestAnimationFrame(() => {
+            document.getElementById(`visit-admin-item-${restoredSnapshot.selectedVisitId}`)?.scrollIntoView({ block: 'center' });
+        });
+        return () => cancelAnimationFrame(frame);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    /** Abre a visita guardando a foto da lista para a volta. */
+    const openVisit = (visit: OrderVisit, tab?: 'home' | 'transport' | 'assets' | 'services' | 'costs' | 'chat') => {
+        saveVisitsDashboardSnapshot({
+            key: snapshotKey,
+            savedAt: Date.now(),
+            contractIds,
+            visits,
+            summary,
+            processingStages,
+            selectedVisitId: String(visit.id),
+        });
+        onSelectVisit(visit, tab);
+    };
 
     /** Modo fallback: todas as visitas do período (sem filtro de etapa). */
     const fetchAllVisitsUnfiltered = React.useCallback(async (): Promise<OrderVisitExtended[]> => {
@@ -894,9 +950,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     // Recarrega (lista desde o início + resumo) quando período, filtros, busca,
     // etapas selecionadas ou ordenação mudam — loadData muda junto com eles.
     useEffect(() => {
-        if (initialLoadDone.current) {
-            loadData(false, true);
+        if (!initialLoadDone.current) return;
+        if (keepListOnNextReloadRef.current) {
+            keepListOnNextReloadRef.current = false;
+            loadData(false);
+            return;
         }
+        loadData(false, true);
     }, [loadData]);
 
     const visitTeamsRef = useRef<Record<string, OrderVisitTeam[]>>({})
@@ -1470,7 +1530,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             total={financialTotals.services}
                             loading={isFetchingAppropriation}
                             visitsById={appropriationData.visitsById}
-                            onVisitClick={id => onSelectVisit({ id } as OrderVisit, 'services')}
+                            onVisitClick={id => openVisit({ id } as OrderVisit, 'services')}
                         />
                         <AppropriationSection
                             title="Materiais"
@@ -1481,7 +1541,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             total={financialTotals.materials}
                             loading={isFetchingAppropriation}
                             visitsById={appropriationData.visitsById}
-                            onVisitClick={id => onSelectVisit({ id } as OrderVisit, 'home')}
+                            onVisitClick={id => openVisit({ id } as OrderVisit, 'home')}
                         />
                         <AppropriationSection
                             title="Transportes"
@@ -1492,7 +1552,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             total={financialTotals.vehicles}
                             loading={isFetchingAppropriation}
                             visitsById={appropriationData.visitsById}
-                            onVisitClick={id => onSelectVisit({ id } as OrderVisit, 'transport')}
+                            onVisitClick={id => openVisit({ id } as OrderVisit, 'transport')}
                         />
                     </div>
 
@@ -1618,11 +1678,11 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 key={visit.id}
                                 visit={visitCards[index]}
                                 teamMembers={visitTeams[visit.id] || []}
-                                onClick={() => onSelectVisit(visit)}
+                                onClick={() => openVisit(visit)}
                                 canRevertFinancial={canRevertFinancialFor(visitCards[index])}
                                 onFinancialReverted={() => loadData(false)}
                                 showCostsDetails
-                                onOpenVisitTab={tab => onSelectVisit(visit, tab)}
+                                onOpenVisitTab={tab => openVisit(visit, tab)}
                             />
                         ))}
                     </div>
