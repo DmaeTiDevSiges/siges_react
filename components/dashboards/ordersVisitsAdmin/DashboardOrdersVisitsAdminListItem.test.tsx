@@ -172,5 +172,22 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             expect(menu()).toBeNull();
         });
     });
+
+    describe('destaque do card aberto', () => {
+        const visit = { id: '1', ovMask: '1.1' } as any;
+        const card = (container: HTMLElement) => container.querySelector('#visit-admin-item-1') as HTMLElement;
+
+        it('card da visita aberta fica com a borda destacada', () => {
+            const { container } = render(<DashboardOrdersVisitsAdminListItem visit={visit} isHighlighted />);
+            expect(card(container)).toHaveAttribute('data-highlighted', 'true');
+            expect(card(container).className).toMatch(/\bring-2\b/);
+        });
+
+        it('sem destaque, sem borda', () => {
+            const { container } = render(<DashboardOrdersVisitsAdminListItem visit={visit} />);
+            expect(card(container)).not.toHaveAttribute('data-highlighted');
+            expect(card(container).className).not.toMatch(/\bring-2\b/);
+        });
+    });
 });
 
