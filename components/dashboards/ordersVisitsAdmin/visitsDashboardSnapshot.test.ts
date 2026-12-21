@@ -60,4 +60,11 @@ describe('foto da lista de Gestão → Visitas', () => {
         const b = buildVisitsSnapshotKey({ ...params, appliedFilters: { b: 2, a: 1 } });
         expect(a).toBe(b);
     });
+
+    it('guarda os detalhes abertos de cada card', () => {
+        const key = buildVisitsSnapshotKey(params);
+        saveVisitsDashboardSnapshot({ ...snapshot(key, 1000), openDetails: { '2': 'vehicles', '5': 'services' } });
+        expect(takeVisitsDashboardSnapshot(key, 2000)?.openDetails).toEqual({ '2': 'vehicles', '5': 'services' });
+    });
 });
+

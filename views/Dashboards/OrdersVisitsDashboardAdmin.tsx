@@ -501,6 +501,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         setProcessingStages(restoredSnapshot.processingStages);
         setLoading(false);
     }
+    // Detalhes de custos abertos em cada card: guardados na foto e reabertos na volta.
+    const [restoredOpenDetails] = useState(() => restoredSnapshot?.openDetails ?? {});
+    const openDetailsRef = useRef<Record<string, 'services' | 'vehicles'>>({ ...restoredOpenDetails });
+    const handleOpenDetailsChange = (visitId: string, kind: 'services' | 'vehicles' | null) => {
+        if (kind) openDetailsRef.current[visitId] = kind;
+        else delete openDetailsRef.current[visitId];
+    };
     // Primeira recarga depois da volta: mantém as visitas já carregadas (não volta para a 1ª página).
     const keepListOnNextReloadRef = useRef(false);
     useLayoutEffect(() => {
@@ -526,6 +533,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             summary,
             processingStages,
             selectedVisitId: String(visit.id),
+            openDetails: { ...openDetailsRef.current },
         });
         onSelectVisit(visit, tab);
     };
@@ -1682,6 +1690,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 onFinancialReverted={() => loadData(false)}
                                 showCostsDetails
                                 onOpenVisitTab={tab => openVisit(visit, tab)}
+                                initialOpenDetails={restoredOpenDetails[String(visit.id)] ?? null}
+                                onOpenDetailsChange={kind => handleOpenDetailsChange(String(visit.id), kind)}
                             />
                         ))}
                     </div>
