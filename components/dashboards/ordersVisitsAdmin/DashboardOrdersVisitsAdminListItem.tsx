@@ -8,11 +8,16 @@ import { formatDateTime, getPriorityColor, getStatusConfig, getTextColorForBg } 
 import { VisitCostsFooter } from '../../ordersVisits/VisitCostsFooter';
 import { IconButton } from '../../ui/IconButton';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
+import { RevertFinancialApprovalButton } from '../../ordersVisits/RevertFinancialApprovalButton';
 
 interface DashboardOrdersVisitsAdminListItemProps {
     visit: OrderVisit;
     teamMembers?: OrderVisitTeam[];
     onClick?: () => void;
+    /** Usuário pode estornar a aprovação financeira desta visita (gestor do contrato ou admin super). */
+    canRevertFinancial?: boolean;
+    /** Chamado depois de um estorno bem-sucedido (a tela recarrega a lista). */
+    onFinancialReverted?: () => void;
 }
 
 const getStatusIcon = (statusId: number): { icon: string; bgColor: string; textColor: string; title: string } => {
@@ -72,9 +77,12 @@ const StatusIcon: React.FC<{ statusId: number }> = ({ statusId }) => {
 const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminListItemProps> = ({
     visit,
     teamMembers = [],
-    onClick
+    onClick,
+    canRevertFinancial = false,
+    onFinancialReverted
 }) => {
     const conflictOf = useTeamConflicts(visit, teamMembers);
+    const showRevert = canRevertFinancial && visit.ovCostsStatus === 'approved' && !visit.isFiled;
 
     return (
         <Card
@@ -107,6 +115,10 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                     <div onClick={(e) => e.stopPropagation()}>
                         <VisitReportPDFButton visitId={visit.id} visitMask={visit.ovMask || ''} variant="action" />
                     </div>
+
+                    {showRevert && (
+                        <RevertFinancialApprovalButton visitId={visit.id} onReverted={() => onFinancialReverted?.()} />
+                    )}
 
                     {/* OS Status Info */}
                     {visit.ovOStatusId !== 8 && (
@@ -249,6 +261,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                         totalValue={visit.totalValue}
                         processingId={visit.ovProcessingId}
                         costsStatus={visit.ovCostsStatus}
+                        rejectionReason={visit.ovCostsRejectionReason}
                     />
                 </div>
             </div>

@@ -12,6 +12,7 @@ import { Modal } from '../../components/ui/Modal';
 import { Textarea } from '../../components/ui/Textarea';
 import { Button } from '../../components/ui/Button';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
+import { RevertFinancialApprovalModal } from '../../components/ordersVisits/RevertFinancialApprovalModal';
 
 interface OrderVisitFinancialDetailProps {
     visit: OrderVisit;
@@ -29,7 +30,6 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [rejectionReason, setRejectionReason] = useState('');
     const [showRevertModal, setShowRevertModal] = useState(false);
-    const [revertReason, setRevertReason] = useState('');
     const { isConnected } = useNetworkStatus();
 
     const costsStatus = visit.ovCostsStatus as VisitCostsStatus | null;
@@ -220,27 +220,6 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
         } catch (error) {
             console.error('Error rejecting financial:', error);
             alert('Erro ao rejeitar custos. Tente novamente.');
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    const closeRevertModal = () => {
-        setShowRevertModal(false);
-        setRevertReason('');
-    };
-
-    const handleRevertFinancial = async () => {
-        if (!visit.id || !revertReason.trim()) return;
-
-        setIsLoading(true);
-        try {
-            await dataService.revertVisitFinancialApproval(visit.id, revertReason.trim());
-            closeRevertModal();
-            onVisitUpdated?.();
-        } catch (error) {
-            console.error('Error reverting financial approval:', error);
-            alert(error instanceof Error && error.message ? error.message : 'Erro ao estornar a aprovação. Tente novamente.');
         } finally {
             setIsLoading(false);
         }
@@ -640,48 +619,12 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                 </div>
             </Modal>
 
-            {/* Revert Modal */}
-            <Modal
+            <RevertFinancialApprovalModal
+                visitId={visit.id}
                 isOpen={showRevertModal}
-                onClose={closeRevertModal}
-                title="Estornar aprovação financeira"
-                maxWidth="sm"
-                type="error"
-                draggable
-            >
-                <div className="flex flex-col gap-4 py-2">
-                    <div className="bg-red-50 dark:bg-red-900/10 p-4 rounded-2xl border border-red-100 dark:border-red-900/30">
-                        <p className="text-[10px] uppercase font-black text-red-500 dark:text-red-400 tracking-widest mb-1">Atenção</p>
-                        <p className="text-sm font-medium text-red-700 dark:text-red-300">
-                            Os custos voltam como rejeitados e a contratada poderá corrigir e reenviar.
-                        </p>
-                    </div>
-
-                    <Textarea
-                        label="Motivo do estorno"
-                        placeholder="Descreva o motivo do estorno..."
-                        value={revertReason}
-                        onChange={(e) => setRevertReason(e.target.value)}
-                        rows={4}
-                        required
-                        disabled={isLoading}
-                    />
-
-                    <div className="flex gap-3 mt-2">
-                        <Button variant="secondary" fullWidth onClick={closeRevertModal} disabled={isLoading}>
-                            Cancelar
-                        </Button>
-                        <Button
-                            variant="danger"
-                            fullWidth
-                            onClick={handleRevertFinancial}
-                            disabled={!revertReason.trim() || isLoading}
-                        >
-                            {isLoading ? 'Estornando...' : 'Confirmar estorno'}
-                        </Button>
-                    </div>
-                </div>
-            </Modal>
+                onClose={() => setShowRevertModal(false)}
+                onReverted={() => onVisitUpdated?.()}
+            />
         </div>
     );
 };

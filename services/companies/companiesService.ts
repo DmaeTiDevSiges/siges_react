@@ -5,6 +5,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { getBrazilDateInputValue } from '../../utils/formatters';
 import { loadContractsForVisitsDashboard } from './contractsForVisitsDashboard';
+import { getManagerContractIds } from './contractManagerIds';
 import { ContractManagementRow, mapContractManagementRow } from './contractsManagement';
 import { buildClientNameMap, buildDepartmentNameMap, departmentNameOf } from './contractDepartments';
 import { usersService } from '../users/usersService';
@@ -946,6 +947,11 @@ export const companiesService = {
             all: () => companiesService.getContracts(),
             managed: (id) => companiesService.getManagedContracts(id),
         });
+    },
+
+    /** Contratos em que o usuário é gestor (role 'manager'). */
+    getManagerContractIds(userId: string): Promise<string[]> {
+        return getManagerContractIds(userId);
     },
 
     async isUserContractManager(userId: string, contractId: string): Promise<boolean> {
