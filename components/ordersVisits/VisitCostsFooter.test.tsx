@@ -35,10 +35,53 @@ describe('VisitCostsFooter - destaque e ação do total', () => {
         expect(screen.getByTestId('visit-costs-total').className).toMatch(/emerald/);
     });
 
+    it('ação do total acompanha a altura da caixa do total', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalAction={<button>Estornar aprovação</button>} />);
+        expect(screen.getByRole('button', { name: 'Estornar aprovação' }).parentElement?.className).toMatch(/\bself-stretch\b/);
+    });
+
     it('ação do total fica logo à esquerda do total', () => {
         render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalAction={<button>Estornar aprovação</button>} />);
         const action = screen.getByRole('button', { name: 'Estornar aprovação' });
         expect(action.parentElement?.nextElementSibling).toBe(screen.getByTestId('visit-costs-total'));
+    });
+});
+
+describe('VisitCostsFooter - alinhamento', () => {
+    it('caixas de valores alinhadas pela base', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="rejected" rejectionReason="x" />);
+        const footer = screen.getByTestId('visit-costs-footer');
+        expect(footer.className).toMatch(/\bitems-end\b/);
+        expect(footer.className).not.toMatch(/\bitems-center\b/);
+    });
+});
+
+describe('VisitCostsFooter - ícone da situação financeira', () => {
+    const icon = () => screen.queryByTestId('visit-costs-total-icon');
+
+    it.each([
+        ['pending', 'receipt_long'],
+        ['waiting', 'hourglass_top'],
+        ['approved', 'check_circle'],
+        ['rejected', 'info'],
+    ])('%s mostra %s', (status, name) => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus={status as any} rejectionReason="motivo" />);
+        expect(icon()).toHaveTextContent(name);
+    });
+
+    it('fica à esquerda do valor', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" />);
+        expect(icon()?.nextElementSibling).toBe(screen.getByTestId('visit-costs-total-value'));
+    });
+
+    it('sem situação definida conta como a enviar', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} />);
+        expect(icon()).toHaveTextContent('receipt_long');
+    });
+
+    it('fora da etapa financeira não mostra ícone', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={2} costsStatus="approved" />);
+        expect(icon()).toBeNull();
     });
 });
 
