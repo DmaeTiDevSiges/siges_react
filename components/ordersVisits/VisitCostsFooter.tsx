@@ -119,7 +119,6 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
                     className="basis-full px-2.5 py-1.5 rounded-xl border bg-red-500/5 border-red-500/20 text-red-700 dark:text-red-300"
                 >
                     <p className="text-[11px] leading-snug break-words min-w-0">
-                        <span className="text-[8px] font-black uppercase tracking-wide mr-1">Motivo da rejeição:</span>
                         {rejectionText}
                     </p>
                 </div>

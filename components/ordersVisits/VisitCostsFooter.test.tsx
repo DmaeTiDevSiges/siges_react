@@ -149,8 +149,7 @@ describe('VisitCostsFooter - motivo da rejeição abaixo dos valores', () => {
     it('custos rejeitados mostram o motivo em toda a largura', () => {
         render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="rejected" rejectionReason="  material lançado em dobro  " />);
         const reason = screen.getByTestId('visit-costs-rejection-reason');
-        expect(reason).toHaveTextContent('Motivo da rejeição:');
-        expect(reason).toHaveTextContent('material lançado em dobro');
+        expect(reason.textContent).toBe('material lançado em dobro');
         expect(reason.className).toMatch(/\bbasis-full\b/);
         expect(reason.querySelector('.material-symbols-outlined')).toBeNull();
         expect(screen.getByTestId('visit-costs-footer')).toContainElement(reason);
