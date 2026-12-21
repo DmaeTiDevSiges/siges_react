@@ -18,18 +18,41 @@ const VEHICLE_COST_LABEL: Record<string, string> = {
 const formatAmount = (value?: number) =>
     (Number(value) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
-const Row: React.FC<{ title: string; detail: string; total?: number }> = ({ title, detail, total }) => (
-    <li className="flex items-start justify-between gap-3 py-1.5">
-        <div className="min-w-0">
-            <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight truncate">{title}</p>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">{detail}</p>
-        </div>
-        <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 whitespace-nowrap">{formatCurrency(total || 0)}</span>
-    </li>
-);
+const Row: React.FC<{ title: string; detail: string; total?: number; onClick?: () => void }> = ({ title, detail, total, onClick }) => {
+    const content = (
+        <>
+            <div className="min-w-0">
+                <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight truncate">{title}</p>
+                <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">{detail}</p>
+            </div>
+            <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 whitespace-nowrap">{formatCurrency(total || 0)}</span>
+        </>
+    );
+    return (
+        <li>
+            {onClick ? (
+                <button
+                    type="button"
+                    title="Abrir na visita para editar"
+                    onClick={onClick}
+                    className="w-full flex items-start justify-between gap-3 py-1.5 text-left rounded-lg hover:bg-white dark:hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                    {content}
+                </button>
+            ) : (
+                <div className="flex items-start justify-between gap-3 py-1.5">{content}</div>
+            )}
+        </li>
+    );
+};
 
 /** Lançamentos de serviços ou de transporte de uma visita, abertos pelo rodapé do card. */
-export const VisitCostsDetails: React.FC<{ visitId: string; kind: VisitCostsDetailsKind }> = ({ visitId, kind }) => {
+export const VisitCostsDetails: React.FC<{
+    visitId: string;
+    kind: VisitCostsDetailsKind;
+    /** Clique num item: abre a visita na aba correspondente, onde os valores são editados. */
+    onItemClick?: () => void;
+}> = ({ visitId, kind, onItemClick }) => {
     const { data, isLoading } = useQuery<Array<OrderVisitService | OrderVisitVehicle>>({
         queryKey: [kind === 'services' ? 'orders_visits_services' : 'orders_visits_vehicles', visitId],
         queryFn: () => (kind === 'services'
@@ -51,6 +74,7 @@ export const VisitCostsDetails: React.FC<{ visitId: string; kind: VisitCostsDeta
                         title={[s.serviceCode, s.serviceDescription].filter(Boolean).join(' – ') || 'Serviço'}
                         detail={`${formatAmount(s.amount)}${s.serviceUnit ? ` ${s.serviceUnit}` : ''} × ${formatCurrency(s.valueUnit || 0)}`}
                         total={s.valueTotal}
+                        onClick={onItemClick}
                     />
                 ))}
             </ul>
@@ -67,6 +91,7 @@ export const VisitCostsDetails: React.FC<{ visitId: string; kind: VisitCostsDeta
                             title={[v.plates, v.model || v.description].filter(Boolean).join(' – ') || 'Veículo'}
                             detail={`${origin} · ${formatAmount(v.amount)}${usesKm ? ' km' : ''}`}
                             total={v.valueTotal}
+                            onClick={onItemClick}
                         />
                     );
                 })}

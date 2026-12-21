@@ -21,6 +21,8 @@ interface DashboardOrdersVisitsAdminListItemProps {
     onFinancialReverted?: () => void;
     /** Caixas Serviços e Transp. do rodapé abrem os lançamentos da visita no próprio card. */
     showCostsDetails?: boolean;
+    /** Clique num item da lista de custos: abre a visita na aba Serviços ou Transporte. */
+    onOpenVisitTab?: (tab: 'services' | 'transport') => void;
 }
 
 const getStatusIcon = (statusId: number): { icon: string; bgColor: string; textColor: string; title: string } => {
@@ -83,7 +85,8 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     onClick,
     canRevertFinancial = false,
     onFinancialReverted,
-    showCostsDetails = false
+    showCostsDetails = false,
+    onOpenVisitTab
 }) => {
     const conflictOf = useTeamConflicts(visit, teamMembers);
     const [openDetails, setOpenDetails] = useState<VisitCostsDetailsKind | null>(null);
@@ -273,7 +276,13 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                     {showCostsDetails && openDetails && (
                         // O card inteiro abre a visita: clique no detalhe para aqui.
                         <div onClick={(e) => e.stopPropagation()}>
-                            <VisitCostsDetails visitId={visit.id} kind={openDetails} />
+                            <VisitCostsDetails
+                                visitId={visit.id}
+                                kind={openDetails}
+                                onItemClick={onOpenVisitTab
+                                    ? () => onOpenVisitTab(openDetails === 'services' ? 'services' : 'transport')
+                                    : undefined}
+                            />
                         </div>
                     )}
                 </div>

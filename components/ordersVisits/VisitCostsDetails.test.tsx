@@ -12,10 +12,10 @@ jest.mock('../../services/dataService', () => ({
     },
 }));
 
-const renderDetails = (kind: 'services' | 'vehicles') =>
+const renderDetails = (kind: 'services' | 'vehicles', onItemClick?: () => void) =>
     render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-            <VisitCostsDetails visitId="7" kind={kind} />
+            <VisitCostsDetails visitId="7" kind={kind} onItemClick={onItemClick} />
         </QueryClientProvider>
     );
 
@@ -59,4 +59,26 @@ describe('VisitCostsDetails', () => {
         renderDetails('vehicles');
         expect(await screen.findByText('Nenhum lançamento.')).toBeInTheDocument();
     });
+
+    it('clicar no item abre a visita para editar', async () => {
+        mockServices.mockResolvedValue([
+            { id: '1', ovId: '7', serviceCode: 'S01', serviceDescription: 'Troca de selo', amount: 1, valueUnit: 10, discount: 1, valueTotal: 10, versionMode: 'live' },
+        ]);
+        const onItemClick = jest.fn();
+        renderDetails('services', onItemClick);
+        const item = await screen.findByRole('button', { name: /S01 – Troca de selo/ });
+        expect(item).toHaveAttribute('title', 'Abrir na visita para editar');
+        item.click();
+        expect(onItemClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('sem onItemClick os itens não são clicáveis', async () => {
+        mockServices.mockResolvedValue([
+            { id: '1', ovId: '7', serviceCode: 'S01', serviceDescription: 'Troca de selo', amount: 1, valueUnit: 10, discount: 1, valueTotal: 10, versionMode: 'live' },
+        ]);
+        renderDetails('services');
+        await screen.findByText('S01 – Troca de selo');
+        expect(screen.queryByRole('button')).toBeNull();
+    });
 });
+
