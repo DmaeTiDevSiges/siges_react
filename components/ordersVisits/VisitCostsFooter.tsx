@@ -116,9 +116,8 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
                 // Motivo da rejeição (ou do estorno) em toda a largura do card, abaixo dos valores.
                 <div
                     data-testid="visit-costs-rejection-reason"
-                    className="basis-full flex items-start gap-1.5 px-2.5 py-1.5 rounded-xl border bg-red-500/5 border-red-500/20 text-red-700 dark:text-red-300"
+                    className="basis-full px-2.5 py-1.5 rounded-xl border bg-red-500/5 border-red-500/20 text-red-700 dark:text-red-300"
                 >
-                    <span className="material-symbols-outlined text-[14px] leading-none mt-px" aria-hidden="true">error</span>
                     <p className="text-[11px] leading-snug break-words min-w-0">
                         <span className="text-[8px] font-black uppercase tracking-wide mr-1">Motivo da rejeição:</span>
                         {rejectionText}

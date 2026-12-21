@@ -152,6 +152,7 @@ describe('VisitCostsFooter - motivo da rejeição abaixo dos valores', () => {
         expect(reason).toHaveTextContent('Motivo da rejeição:');
         expect(reason).toHaveTextContent('material lançado em dobro');
         expect(reason.className).toMatch(/\bbasis-full\b/);
+        expect(reason.querySelector('.material-symbols-outlined')).toBeNull();
         expect(screen.getByTestId('visit-costs-footer')).toContainElement(reason);
     });
 
