@@ -1620,7 +1620,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 teamMembers={visitTeams[visit.id] || []}
                                 onClick={() => onSelectVisit(visit)}
                                 canRevertFinancial={canRevertFinancialFor(visitCards[index])}
-                                onFinancialReverted={() => loadData(true)}
+                                onFinancialReverted={() => loadData(false)}
                             />
                         ))}
                     </div>

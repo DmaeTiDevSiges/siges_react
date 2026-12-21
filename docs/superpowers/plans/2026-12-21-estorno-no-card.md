@@ -24,7 +24,7 @@
 1. **Clique no botão ou dentro do modal abre a visita** (o card inteiro tem `onClick`): o botão e o modal param a propagação. Teste na Task 2.
 2. **Viewer do contrato vê o botão:** a lista de contratos da tela inclui viewers; a lista do botão é só `manager`. Teste na Task 1.
 3. **Card com custos rejeitados sem motivo** (rejeições antigas): sem ícone e sem tooltip vazio. Teste na Task 2.
-4. **Depois do estorno o card continua "APROVADO"**: a tela recarrega a lista (`loadData(true)`); a camada offline já marca as cópias como velhas (PR #57).
+4. **Depois do estorno o card continua "APROVADO"**: a tela recarrega a lista sem skeleton (`loadData(false)`); a camada offline já marca as cópias como velhas (PR #57).
 5. **Usuário sem contrato de gestor e não admin:** nenhum botão, sem erro. Coberto pela Task 1 (lista vazia).
 
 ---
@@ -78,6 +78,6 @@
 **Interfaces:**
 - Consumes: `dataService.getManagerContractIds` (Task 1); props do card (Task 2).
 
-- [ ] **Step 1:** `useQuery({ queryKey: ['contracts_managers', 'manager-contract-ids', currentUser.id], queryFn: () => dataService.getManagerContractIds(String(currentUser.id)), enabled: !currentUser.isAdminSuper })`; `canRevertFinancial = !!currentUser.isAdminSuper || ids.includes(String(visit.contractId))`; `onFinancialReverted={() => loadData(true)}`.
+- [ ] **Step 1:** `useQuery({ queryKey: ['contracts_managers', 'manager-contract-ids', currentUser.id], queryFn: () => dataService.getManagerContractIds(String(currentUser.id)), enabled: !currentUser.isAdminSuper })`; `canRevertFinancial = !!currentUser.isAdminSuper || ids.includes(String(visit.contractId))`; `onFinancialReverted={() => loadData(false)}` (recarga silenciosa, como o tempo real).
 - [ ] **Step 2:** verificação completa `npx tsc --noEmit && npm test && npm run lint:eslint` → tudo passa, ESLint sem erros.
 - [ ] **Step 3:** commit `feat(visitas): botão de estorno nos cards de Gestão → Visitas`.
