@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { VisitCostsFooter } from './VisitCostsFooter';
 
 describe('VisitCostsFooter - motivo da rejeição', () => {
@@ -22,3 +22,23 @@ describe('VisitCostsFooter - motivo da rejeição', () => {
         expect(container.querySelector('[title^="Motivo:"]')).toBeNull();
     });
 });
+
+describe('VisitCostsFooter - destaque e ação do total', () => {
+    it('total rejeitado em vermelho', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="rejected" />);
+        expect(screen.getByTestId('visit-costs-total').className).toMatch(/red/);
+        expect(screen.getByTestId('visit-costs-total').className).not.toMatch(/emerald/);
+    });
+
+    it('demais situações continuam em verde', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" />);
+        expect(screen.getByTestId('visit-costs-total').className).toMatch(/emerald/);
+    });
+
+    it('ação do total fica logo à esquerda do total', () => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" totalAction={<button>Estornar aprovação</button>} />);
+        const action = screen.getByRole('button', { name: 'Estornar aprovação' });
+        expect(action.parentElement?.nextElementSibling).toBe(screen.getByTestId('visit-costs-total'));
+    });
+});
+
