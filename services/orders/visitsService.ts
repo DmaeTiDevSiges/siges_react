@@ -6,7 +6,7 @@ import { r2Service } from '../media/r2Service';
 import { getBrazilNaiveTimestamp, getBrazilTimestamp } from '../../utils/dateUtils';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { formatRelativeTime, getBrazilDateInputValue, toBrazilNaiveDateTime } from '../../utils/formatters';
-import type { Order, User, OrderVisit, OrderVisitTeam, OrderVisitVehicle, OrderVisitService, OrderVisitAssetView, OrderVisitAssetActivity, OrderVisitAssetMaterial, ServiceHistoryItem, Activity, Material, OrderVisitChatMessage, OrderVisitChatParticipant, MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetLockResult, OrderVisitAssetUnlockResult, OrderVisitAssetsLocks } from '../../types';
+import type { Order, User, OrderVisit, OrderVisitTeam, OrderVisitVehicle, OrderVisitService, OrderVisitAssetView, OrderVisitAssetActivity, OrderVisitAssetMaterial, ServiceHistoryItem, Activity, Material, OrderVisitChatMessage, OrderVisitChatParticipant, MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetLockResult, OrderVisitAssetUnlockResult, OrderVisitAssetsLocks, VisitCostsRevert } from '../../types';
 import { ordersService } from './ordersService';
 import { isVisitEligibleForBatchFiling, normalizePaymentDoc } from './visitsBatchFiling';
 import { vehicleRentalService } from './vehicleRentalService';
@@ -5333,6 +5333,47 @@ export const visitsService = {
             console.error('[visitsService] Error resetting visit costs status:', error);
             throw error;
         }
+    },
+
+    /**
+     * Estorna a aprovação financeira (approved → rejected com motivo).
+     * As regras (quem pode, nota vinculada, visita arquivada) ficam na função
+     * fc_visit_costs_revert; a mensagem de recusa dela chega intacta à tela.
+     */
+    async revertVisitFinancialApproval(visitId: string, reason: string): Promise<void> {
+        const { error } = await supabase.rpc('fc_visit_costs_revert', {
+            p_ov_id: Number(visitId),
+            p_reason: reason,
+        });
+        if (error) throw new Error(error.message);
+    },
+
+    /** Algum serviço ativo da visita tem nota fiscal vinculada? (bloqueia o estorno) */
+    async hasVisitServiceInvoiceLinked(visitId: string): Promise<boolean> {
+        const { data, error } = await supabase
+            .from('orders_visits_services')
+            .select('id, orders_visits_services_invoices!inner(id)')
+            .eq('ov_id', Number(visitId))
+            .eq('is_deleted', false)
+            .limit(1);
+        if (error) throw error;
+        return (data?.length ?? 0) > 0;
+    },
+
+    /** Último estorno da aprovação financeira; null se a visita nunca foi estornada. */
+    async getVisitCostsRevert(visitId: string): Promise<VisitCostsRevert | null> {
+        const { data, error } = await supabase
+            .from('orders_visits')
+            .select('ov_costs_reverted_at, ov_costs_reverted_user_id, ov_costs_reverted_reason')
+            .eq('id', Number(visitId))
+            .maybeSingle();
+        if (error) throw error;
+        if (!data?.ov_costs_reverted_at) return null;
+        return {
+            revertedAt: data.ov_costs_reverted_at,
+            revertedUserId: data.ov_costs_reverted_user_id?.toString() ?? null,
+            reason: data.ov_costs_reverted_reason ?? null,
+        };
     },
 
     /**
