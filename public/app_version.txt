@@ -1,4 +1,4 @@
 {
-  "version_app_mask": "2.0.5",
-  "timestamp": "2026-12-20T20:32:36.864Z"
+  "version_app_mask": "2.0.6",
+  "timestamp": "2026-12-21T01:00:45.800Z"
 }
