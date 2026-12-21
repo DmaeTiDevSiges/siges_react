@@ -85,3 +85,27 @@ describe('VisitCostsFooter - ícone da situação financeira', () => {
     });
 });
 
+describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () => {
+    it('com detalhe disponível e valor, viram botões que avisam o clique', () => {
+        const onToggleDetails = jest.fn();
+        render(<VisitCostsFooter servicesValue={10} vehiclesValue={5} onToggleDetails={onToggleDetails} openDetails="services" />);
+        const services = screen.getByRole('button', { name: /serviços/i });
+        const vehicles = screen.getByRole('button', { name: /transp\./i });
+        expect(services).toHaveAttribute('aria-expanded', 'true');
+        expect(vehicles).toHaveAttribute('aria-expanded', 'false');
+        services.click();
+        vehicles.click();
+        expect(onToggleDetails.mock.calls).toEqual([['services'], ['vehicles']]);
+    });
+
+    it('valor zero não fica clicável', () => {
+        render(<VisitCostsFooter servicesValue={0} vehiclesValue={0} onToggleDetails={jest.fn()} />);
+        expect(screen.queryByRole('button', { name: /serviços|transp\./i })).toBeNull();
+    });
+
+    it('sem detalhe disponível, nada é clicável', () => {
+        render(<VisitCostsFooter servicesValue={10} vehiclesValue={5} />);
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+});
+

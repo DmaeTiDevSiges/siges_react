@@ -1,6 +1,7 @@
 import React from 'react';
 import type { OrderVisit } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
+import type { VisitCostsDetailsKind } from './VisitCostsDetails';
 
 export interface VisitCostsStage {
     processingId?: number;
@@ -16,14 +17,58 @@ interface Props extends VisitCostsStage {
     rejectionReason?: string | null;
     /** Ação mostrada logo à esquerda do total (ex.: estornar a aprovação). */
     totalAction?: React.ReactNode;
+    /** Com esta função, as caixas Serviços e Transp. (com valor) abrem/recolhem o detalhe. */
+    onToggleDetails?: (kind: VisitCostsDetailsKind) => void;
+    /** Detalhe aberto no momento (para a setinha e o aria-expanded). */
+    openDetails?: VisitCostsDetailsKind | null;
 }
+
+/** Caixa de valor; vira botão quando abre um detalhe. */
+const ValueBox: React.FC<{
+    label: string;
+    value?: number;
+    tone: { box: string; label: string; value: string };
+    kind?: VisitCostsDetailsKind;
+    onToggle?: (kind: VisitCostsDetailsKind) => void;
+    isOpen?: boolean;
+}> = ({ label, value, tone, kind, onToggle, isOpen = false }) => {
+    const body = (
+        <>
+            <span className={`flex items-center gap-0.5 text-[8px] font-black uppercase leading-none ${tone.label}`}>
+                {label}
+                {kind && onToggle && (
+                    <span className={`material-symbols-outlined text-[12px] leading-none transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
+                )}
+            </span>
+            <span className={`text-[11px] font-bold leading-none ${tone.value}`}>{formatCurrency(value || 0)}</span>
+        </>
+    );
+    const boxClass = `flex flex-col gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
+    if (kind && onToggle && (Number(value) || 0) > 0) {
+        return (
+            <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={(e) => { e.stopPropagation(); onToggle(kind); }}
+                className={`${boxClass} text-left cursor-pointer transition-colors hover:brightness-95 ${isOpen ? 'ring-1 ring-current' : ''}`}
+            >
+                {body}
+            </button>
+        );
+    }
+    return <div className={boxClass}>{body}</div>;
+};
+
+const SERVICES_TONE = { box: 'bg-blue-500/5 border-blue-500/10', label: 'text-blue-500 dark:text-blue-400/70', value: 'text-blue-600 dark:text-blue-400' };
+const MATERIALS_TONE = { box: 'bg-amber-500/5 border-amber-500/10', label: 'text-amber-500 dark:text-amber-400/70', value: 'text-amber-600 dark:text-amber-400' };
+const VEHICLES_TONE = { box: 'bg-purple-500/5 border-purple-500/10', label: 'text-purple-500 dark:text-purple-400/70', value: 'text-purple-600 dark:text-purple-400' };
 
 const COSTS_SUFFIX: Record<string, string> = { pending: 'A ENVIAR', waiting: 'EM ANALISE', approved: 'APROVADO', rejected: 'REJEITADO' };
 // Mesmos ícones dos cards de custos do painel de visitas; no rejeitado, o ⓘ indica o motivo no hover.
 const COSTS_ICON: Record<string, string> = { pending: 'receipt_long', waiting: 'hourglass_top', approved: 'check_circle', rejected: 'info' };
 
 /** Rodapé de custos dos cards da visita e dos ativos da visita. */
-export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValue, vehiclesValue, totalValue, processingId, costsStatus, rejectionReason, totalAction }) => {
+export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValue, vehiclesValue, totalValue, processingId, costsStatus, rejectionReason, totalAction, onToggleDetails, openDetails = null }) => {
     // Situação financeira ao lado do TOTAL (só na etapa financeira, processamento 5)
     const costsSuffix = processingId === 5 ? COSTS_SUFFIX[costsStatus || 'pending'] : undefined;
     const costsIcon = processingId === 5 ? COSTS_ICON[costsStatus || 'pending'] : undefined;
@@ -37,18 +82,9 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
         : { box: 'bg-emerald-500/10 border-emerald-500/20', label: 'text-emerald-600 dark:text-emerald-500/70', value: 'text-emerald-600 dark:text-emerald-500' };
     return (
         <div data-testid="visit-costs-footer" className="flex flex-wrap items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
-            <div className="flex flex-col gap-0.5 px-2.5 py-1.5 bg-blue-500/5 border border-blue-500/10 rounded-xl min-w-[70px]">
-                <span className="text-[8px] font-black text-blue-500 dark:text-blue-400/70 uppercase leading-none">Serviços</span>
-                <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 leading-none">{formatCurrency(servicesValue || 0)}</span>
-            </div>
-            <div className="flex flex-col gap-0.5 px-2.5 py-1.5 bg-amber-500/5 border border-amber-500/10 rounded-xl min-w-[70px]">
-                <span className="text-[8px] font-black text-amber-500 dark:text-amber-400/70 uppercase leading-none">Materiais</span>
-                <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 leading-none">{formatCurrency(materialsValue || 0)}</span>
-            </div>
-            <div className="flex flex-col gap-0.5 px-2.5 py-1.5 bg-purple-500/5 border border-purple-500/10 rounded-xl min-w-[70px]">
-                <span className="text-[8px] font-black text-purple-500 dark:text-purple-400/70 uppercase leading-none">Transp.</span>
-                <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 leading-none">{formatCurrency(vehiclesValue || 0)}</span>
-            </div>
+            <ValueBox label="Serviços" value={servicesValue} tone={SERVICES_TONE} kind="services" onToggle={onToggleDetails} isOpen={openDetails === 'services'} />
+            <ValueBox label="Materiais" value={materialsValue} tone={MATERIALS_TONE} />
+            <ValueBox label="Transp." value={vehiclesValue} tone={VEHICLES_TONE} kind="vehicles" onToggle={onToggleDetails} isOpen={openDetails === 'vehicles'} />
             {totalAction && <div className="ml-auto flex self-stretch">{totalAction}</div>}
             <div
                 data-testid="visit-costs-total"

@@ -1,8 +1,11 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 jest.mock('../../../hooks/useTeamConflicts', () => ({ useTeamConflicts: () => () => undefined }));
 jest.mock('../../reports/VisitReportPDFButton', () => ({ VisitReportPDFButton: () => <span>pdf</span> }));
+jest.mock('../../ordersVisits/VisitCostsDetails', () => ({
+    VisitCostsDetails: ({ kind }: { kind: string }) => <div data-testid="costs-details">{kind}</div>,
+}));
 jest.mock('../../ordersVisits/RevertFinancialApprovalButton', () => ({
     RevertFinancialApprovalButton: () => <button>Estornar aprovação</button>,
 }));
@@ -65,4 +68,40 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             expect(revertButton()).toBeNull();
         });
     });
+
+    describe('detalhes de serviços e transporte', () => {
+        const visit = { id: '1', ovMask: '1.1', servicesValue: 10, vehiclesValue: 5 } as any;
+        const details = () => screen.queryByTestId('costs-details');
+
+        it('clicar em Serviços abre e recolhe, sem abrir a visita', () => {
+            const onClick = jest.fn();
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} onClick={onClick} showCostsDetails />);
+            fireEvent.click(screen.getByRole('button', { name: /serviços/i }));
+            expect(details()).toHaveTextContent('services');
+            fireEvent.click(screen.getByRole('button', { name: /serviços/i }));
+            expect(details()).toBeNull();
+            expect(onClick).not.toHaveBeenCalled();
+        });
+
+        it('abrir Transp. troca o detalhe aberto', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} showCostsDetails />);
+            fireEvent.click(screen.getByRole('button', { name: /serviços/i }));
+            fireEvent.click(screen.getByRole('button', { name: /transp\./i }));
+            expect(details()).toHaveTextContent('vehicles');
+        });
+
+        it('clique dentro do detalhe não abre a visita', () => {
+            const onClick = jest.fn();
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} onClick={onClick} showCostsDetails />);
+            fireEvent.click(screen.getByRole('button', { name: /serviços/i }));
+            fireEvent.click(details()!);
+            expect(onClick).not.toHaveBeenCalled();
+        });
+
+        it('sem showCostsDetails as caixas não são clicáveis', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} />);
+            expect(screen.queryByRole('button', { name: /serviços/i })).toBeNull();
+        });
+    });
 });
+

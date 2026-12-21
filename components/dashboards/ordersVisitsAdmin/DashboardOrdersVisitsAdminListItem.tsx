@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
 import { OrderVisit, OrderVisitTeam } from '../../../types';
 import { Card } from '../../ui/Card';
 import { UserAvatar } from '../../ui/UserAvatar';
@@ -9,6 +9,7 @@ import { VisitCostsFooter } from '../../ordersVisits/VisitCostsFooter';
 import { IconButton } from '../../ui/IconButton';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
 import { RevertFinancialApprovalButton } from '../../ordersVisits/RevertFinancialApprovalButton';
+import { VisitCostsDetails, type VisitCostsDetailsKind } from '../../ordersVisits/VisitCostsDetails';
 
 interface DashboardOrdersVisitsAdminListItemProps {
     visit: OrderVisit;
@@ -18,6 +19,8 @@ interface DashboardOrdersVisitsAdminListItemProps {
     canRevertFinancial?: boolean;
     /** Chamado depois de um estorno bem-sucedido (a tela recarrega a lista). */
     onFinancialReverted?: () => void;
+    /** Caixas Serviços e Transp. do rodapé abrem os lançamentos da visita no próprio card. */
+    showCostsDetails?: boolean;
 }
 
 const getStatusIcon = (statusId: number): { icon: string; bgColor: string; textColor: string; title: string } => {
@@ -79,9 +82,12 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     teamMembers = [],
     onClick,
     canRevertFinancial = false,
-    onFinancialReverted
+    onFinancialReverted,
+    showCostsDetails = false
 }) => {
     const conflictOf = useTeamConflicts(visit, teamMembers);
+    const [openDetails, setOpenDetails] = useState<VisitCostsDetailsKind | null>(null);
+    const toggleDetails = (kind: VisitCostsDetailsKind) => setOpenDetails(current => (current === kind ? null : kind));
     const showRevert = canRevertFinancial && visit.ovCostsStatus === 'approved' && !visit.isFiled;
 
     return (
@@ -261,7 +267,15 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                         totalAction={showRevert
                             ? <RevertFinancialApprovalButton visitId={visit.id} onReverted={() => onFinancialReverted?.()} />
                             : undefined}
+                        onToggleDetails={showCostsDetails ? toggleDetails : undefined}
+                        openDetails={openDetails}
                     />
+                    {showCostsDetails && openDetails && (
+                        // O card inteiro abre a visita: clique no detalhe para aqui.
+                        <div onClick={(e) => e.stopPropagation()}>
+                            <VisitCostsDetails visitId={visit.id} kind={openDetails} />
+                        </div>
+                    )}
                 </div>
             </div>
         </Card>
