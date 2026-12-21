@@ -1621,6 +1621,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 onClick={() => onSelectVisit(visit)}
                                 canRevertFinancial={canRevertFinancialFor(visitCards[index])}
                                 onFinancialReverted={() => loadData(false)}
+                                showCostsDetails
                             />
                         ))}
                     </div>
