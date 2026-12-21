@@ -524,6 +524,8 @@ const AppContent: React.FC = () => {
   // Material aberto pelas Compras volta para lá; nos demais casos, para a busca.
   const [materialBackScreen, setMaterialBackScreen] = useState<'materials-search' | 'materials-dashboard'>('materials-search');
   const [materialDefaultTab, setMaterialDefaultTab] = useState<'almoxarifados' | 'compras'>('almoxarifados');
+  // Empresa selecionada na busca de materiais: define o processo de compra (direta/autorizada) no detalhe.
+  const [materialFlowCompanyId, setMaterialFlowCompanyId] = useState<string | undefined>(undefined);
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
   // Detalhe aberto pela aba Contratos da Gestão: o voltar retorna para ela.
   const [contractOpenedFromManagement, setContractOpenedFromManagement] = useState(false);
@@ -2146,9 +2148,10 @@ const AppContent: React.FC = () => {
     }
   };
 
-  const handleMaterialSelect = (material: import('./types').Material) => {
+  const handleMaterialSelect = (material: import('./types').Material, flowCompanyId?: string) => {
     routeMaterial.cancel();
     setSelectedMaterial(material);
+    setMaterialFlowCompanyId(flowCompanyId);
     setMaterialBackScreen(currentScreen === 'materials-dashboard' ? 'materials-dashboard' : 'materials-search');
     setCurrentScreen('material-details');
   };
@@ -2366,7 +2369,7 @@ const AppContent: React.FC = () => {
             handleUnitSelect, handleSaveUnit,
             selectedActivity, handleActivitySelect, handleSaveActivity,
             selectedService, handleServiceSelect, handleSaveService,
-            selectedMaterial, setSelectedMaterial, materialDefaultTab, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset,
+            selectedMaterial, setSelectedMaterial, materialDefaultTab, materialFlowCompanyId, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset,
             selectedPriority, handlePrioritySelect, handleSavePriority,
             selectedOrderType, handleOrderTypeSelect, handleSaveOrderType,
             selectedOrderSubType, handleOrderSubTypeSelect, handleSaveOrderSubType,

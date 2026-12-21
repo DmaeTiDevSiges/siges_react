@@ -20,7 +20,8 @@ interface WarehouseStock {
 
 interface MaterialsSearchProps {
     currentUser?: User;
-    onSelectMaterial?: (material: Material) => void;
+    /** `companyId`: empresa selecionada no filtro (define o processo de compra no detalhe). */
+    onSelectMaterial?: (material: Material, companyId?: string) => void;
     onAdd?: () => void;
     onDashboard?: () => void;
 }
@@ -299,7 +300,7 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
                             className="bg-white dark:bg-surface-dark rounded-xl border border-slate-200 dark:border-slate-800 hover:border-primary dark:hover:border-primary transition-colors cursor-pointer"
                         >
                             <div
-                                onClick={() => onSelectMaterial?.(material)}
+                                onClick={() => onSelectMaterial?.(material, companyFilter || undefined)}
                                 className="p-4 flex items-center justify-between gap-4"
                             >
                                 <div className="flex-1 min-w-0">

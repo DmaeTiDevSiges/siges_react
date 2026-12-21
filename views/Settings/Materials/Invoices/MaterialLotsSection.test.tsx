@@ -72,6 +72,14 @@ describe('estoque por nota no material', () => {
         expect(screen.queryByRole('button', { name: /Almoxarifado$/ })).not.toBeInTheDocument();
     });
 
+    it('a empresa selecionada na busca define o processo de compra', async () => {
+        svc.getMaterialOwnership.mockResolvedValue({ isOwn: false, providerCompanyId: '1' });
+        svc.getPurchaseFlow.mockImplementation(async (id: string) => (id === '30' ? 'direct' : 'approval'));
+        wrap(<MaterialDetails material={material} onEdit={jest.fn()} flowCompanyId="30" />);
+        await screen.findByRole('button', { name: 'Ver extrato de Central' }, { timeout: 8000 });
+        expect(svc.getPurchaseFlow).toHaveBeenCalledWith('30');
+    });
+
     it('o extrato só aparece pelo botão do almoxarifado', async () => {
         details();
         await screen.findByRole('button', { name: 'Ver extrato de Central' }, { timeout: 8000 });

@@ -183,7 +183,8 @@ export interface SettingsRouterContext {
   selectedMaterial: any | null;
   setSelectedMaterial: (m: any) => void;
   materialDefaultTab: string;
-  handleMaterialSelect: (m: any) => void;
+  materialFlowCompanyId?: string;
+  handleMaterialSelect: (m: any, flowCompanyId?: string) => void;
   handleSaveMaterial: (m: any) => Promise<void>;
   handleOpenMaterialVisitAsset: (ovaId: string) => void;
 
@@ -324,7 +325,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
     handleUnitSelect, handleSaveUnit,
     selectedActivity, handleActivitySelect, handleSaveActivity,
     selectedService, handleServiceSelect, handleSaveService,
-    selectedMaterial, setSelectedMaterial, materialDefaultTab, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset,
+    selectedMaterial, setSelectedMaterial, materialDefaultTab, materialFlowCompanyId, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset,
     selectedPriority, handlePrioritySelect, handleSavePriority,
     selectedOrderType, handleOrderTypeSelect, handleSaveOrderType,
     selectedOrderSubType, handleOrderSubTypeSelect, handleSaveOrderSubType,
@@ -476,7 +477,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
         : null;
     case 'material-details':
       return selectedMaterial
-        ? <MaterialDetails material={selectedMaterial} onEdit={() => nav('material-edit')} onUpdate={(updated: any) => setSelectedMaterial(updated)} defaultTab={materialDefaultTab} onOpenVisitAsset={handleOpenMaterialVisitAsset} />
+        ? <MaterialDetails material={selectedMaterial} onEdit={() => nav('material-edit')} onUpdate={(updated: any) => setSelectedMaterial(updated)} defaultTab={materialDefaultTab} flowCompanyId={materialFlowCompanyId} onOpenVisitAsset={handleOpenMaterialVisitAsset} />
         : null;
     case 'material-suppliers':
       return <SuppliersList onBack={handleBack} />;
