@@ -98,9 +98,16 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
         expect(onToggleDetails.mock.calls).toEqual([['services'], ['vehicles']]);
     });
 
-    it('valor zero não fica clicável', () => {
-        render(<VisitCostsFooter servicesValue={0} vehiclesValue={0} onToggleDetails={jest.fn()} />);
+    it('valor zero não fica clicável nem mostra a setinha', () => {
+        const { container } = render(<VisitCostsFooter servicesValue={0} vehiclesValue={0} onToggleDetails={jest.fn()} />);
         expect(screen.queryByRole('button', { name: /serviços|transp\./i })).toBeNull();
+        expect(container.textContent).not.toContain('expand_more');
+    });
+
+    it('setinha só na caixa que abre a lista', () => {
+        const { container } = render(<VisitCostsFooter servicesValue={10} vehiclesValue={0} onToggleDetails={jest.fn()} />);
+        expect(container.textContent?.match(/expand_more/g)).toHaveLength(1);
+        expect(screen.getByRole('button', { name: /serviços/i })).toHaveTextContent('expand_more');
     });
 
     it('sem detalhe disponível, nada é clicável', () => {

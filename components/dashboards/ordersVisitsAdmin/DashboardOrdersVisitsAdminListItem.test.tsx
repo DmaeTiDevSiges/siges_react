@@ -4,7 +4,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 jest.mock('../../../hooks/useTeamConflicts', () => ({ useTeamConflicts: () => () => undefined }));
 jest.mock('../../reports/VisitReportPDFButton', () => ({ VisitReportPDFButton: () => <span>pdf</span> }));
 jest.mock('../../ordersVisits/VisitCostsDetails', () => ({
-    VisitCostsDetails: ({ kind }: { kind: string }) => <div data-testid="costs-details">{kind}</div>,
+    VisitCostsDetails: ({ kind, onItemClick }: { kind: string; onItemClick?: () => void }) => (
+        <div data-testid="costs-details">{kind}<button onClick={onItemClick}>item</button></div>
+    ),
 }));
 jest.mock('../../ordersVisits/RevertFinancialApprovalButton', () => ({
     RevertFinancialApprovalButton: () => <button>Estornar aprovação</button>,
@@ -95,6 +97,19 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             render(<DashboardOrdersVisitsAdminListItem visit={visit} onClick={onClick} showCostsDetails />);
             fireEvent.click(screen.getByRole('button', { name: /serviços/i }));
             fireEvent.click(details()!);
+            expect(onClick).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            [/serviços/i, 'services'],
+            [/transp\./i, 'transport'],
+        ])('clicar no item abre a visita na aba certa (%s)', (box, tab) => {
+            const onClick = jest.fn();
+            const onOpenVisitTab = jest.fn();
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} onClick={onClick} showCostsDetails onOpenVisitTab={onOpenVisitTab} />);
+            fireEvent.click(screen.getByRole('button', { name: box }));
+            fireEvent.click(screen.getByRole('button', { name: 'item' }));
+            expect(onOpenVisitTab).toHaveBeenCalledWith(tab);
             expect(onClick).not.toHaveBeenCalled();
         });
 
