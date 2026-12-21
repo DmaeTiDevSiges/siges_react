@@ -98,7 +98,7 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
             <ValueBox label="Transp." value={vehiclesValue} tone={VEHICLES_TONE} kind="vehicles" onToggle={onToggleDetails} isOpen={openDetails === 'vehicles'} />
             <div
                 data-testid="visit-costs-total"
-                className={`flex flex-col items-end justify-between gap-0.5 px-3 py-1.5 border rounded-xl ${totalTone.box} ml-auto${reasonTitle ? ' cursor-help' : ''}`}
+                className={`flex flex-col items-end justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl ${totalTone.box} ml-auto${reasonTitle ? ' cursor-help' : ''}`}
                 title={reasonTitle}
             >
                 <span className={`text-[8px] font-black uppercase leading-none ${totalTone.label}`}>

@@ -135,3 +135,13 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
     });
 });
 
+describe('VisitCostsFooter - espaçamento', () => {
+    it('todas as caixas de valores com o mesmo padding', () => {
+        render(<VisitCostsFooter servicesValue={1} materialsValue={0} vehiclesValue={1} totalValue={2} processingId={5} costsStatus="approved" onToggleDetails={jest.fn()} />);
+        const boxes = Array.from(screen.getByTestId('visit-costs-footer').children) as HTMLElement[];
+        expect(boxes).toHaveLength(4);
+        const paddings = boxes.map(b => (b.className.match(/\b(px|py)-[^\s]+/g) || []).sort().join(' '));
+        expect(new Set(paddings)).toEqual(new Set(['px-2.5 py-1.5']));
+    });
+});
+
