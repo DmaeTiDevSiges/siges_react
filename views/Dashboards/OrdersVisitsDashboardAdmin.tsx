@@ -1701,6 +1701,9 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 onClick={() => openVisit(visit)}
                                 canRevertFinancial={canRevertFinancialFor(visitCards[index])}
                                 onFinancialReverted={() => loadData(false)}
+                                canDecideFinancial={canRevertFinancialFor(visitCards[index])}
+                                currentUserId={String(currentUser.id)}
+                                onFinancialDecided={() => loadData(false)}
                                 showCostsDetails
                                 onOpenVisitTab={tab => openVisit(visit, tab)}
                                 onOpenAssetReport={onOpenVisitAsset ? ovaId => openAssetReport(visit, ovaId) : undefined}

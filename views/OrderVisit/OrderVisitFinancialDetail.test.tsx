@@ -8,6 +8,8 @@ let mockCanCosts = true;
 let mockOnline = true;
 const mockRevert = jest.fn();
 const mockGetRevert = jest.fn();
+const mockApprove = jest.fn();
+const mockReject = jest.fn();
 
 jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => mockCanCosts }) }));
 jest.mock('../../hooks/useNetworkStatus', () => ({ useNetworkStatus: () => ({ isConnected: mockOnline }) }));
@@ -20,6 +22,9 @@ jest.mock('../../services/dataService', () => ({
     dataService: {
         revertVisitFinancialApproval: (...a: any[]) => mockRevert(...a),
         getVisitCostsRevert: (...a: any[]) => mockGetRevert(...a),
+        approveVisitFinancial: (...a: any[]) => mockApprove(...a),
+        rejectVisitFinancial: (...a: any[]) => mockReject(...a),
+        getVisitVehiclePending: async () => ({ pending: false, estimated: 0 }),
     },
 }));
 
@@ -42,6 +47,8 @@ beforeEach(() => {
     mockOnline = true;
     mockRevert.mockReset().mockResolvedValue(undefined);
     mockGetRevert.mockReset().mockResolvedValue(null);
+    mockApprove.mockReset().mockResolvedValue(true);
+    mockReject.mockReset().mockResolvedValue(true);
     jest.spyOn(window, 'alert').mockImplementation(() => {});
 });
 
@@ -126,3 +133,29 @@ describe('OrderVisitFinancialDetail - aviso de estorno', () => {
         expect(screen.queryByText(/aprovação estornada por/i)).toBeNull();
     });
 });
+
+describe('OrderVisitFinancialDetail - aprovar e rejeitar (aba Financeiro)', () => {
+    const waiting = { id: '1', ovProcessingId: 5, ovCostsStatus: 'waiting', servicesValue: 10, materialsValue: 2, vehiclesValue: 5 } as any;
+
+    it('aprovar congela os valores da visita', async () => {
+        const onVisitUpdated = jest.fn();
+        renderDetail({ visit: waiting, isApprover: true, currentUser: user, onVisitUpdated });
+        await userEvent.click(screen.getByRole('button', { name: 'APROVAR' }));
+        await userEvent.click(screen.getByRole('button', { name: /confirmar aprovação/i }));
+        await waitFor(() => expect(mockApprove).toHaveBeenCalledWith('1', '3', {
+            total: 17, services: 10, materials: 2, vehicles: 5, vehiclePending: false, vehicleEstimated: null,
+        }));
+        expect(onVisitUpdated).toHaveBeenCalled();
+    });
+
+    it('rejeitar exige motivo e envia o motivo', async () => {
+        renderDetail({ visit: waiting, isApprover: true, currentUser: user });
+        await userEvent.click(screen.getByRole('button', { name: 'REJEITAR' }));
+        const confirm = screen.getByRole('button', { name: /confirmar rejeição/i });
+        expect(confirm).toBeDisabled();
+        await userEvent.type(screen.getByLabelText(/justificativa da rejeição/i), 'valor errado');
+        await userEvent.click(confirm);
+        await waitFor(() => expect(mockReject).toHaveBeenCalledWith('1', '3', 'valor errado'));
+    });
+});
+
