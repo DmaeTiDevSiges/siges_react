@@ -44,12 +44,10 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
 
     const [search, setSearch] = useState(materialsSearchCache?.search || '');
     const [statusFilter, setStatusFilter] = useState<number | 'all'>(materialsSearchCache?.statusFilter ?? 'all');
-    const isSuper = !!currentUser?.isAdminSuper;
     const [companyFilter, setCompanyFilter] = useState(materialsSearchCache?.companyFilter || currentUser?.companyId || '');
     const { data: companies = [] } = useQuery({
         queryKey: ['materialProviderCompanies'],
         queryFn: () => dataService.getMaterialProviderCompanies(),
-        enabled: isSuper,
     });
     const [materials, setMaterials] = useState<Material[]>(materialsSearchCache?.materials || []);
     const [total, setTotal] = useState(materialsSearchCache?.total || 0);
@@ -194,7 +192,7 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
     return (
         <div className="flex flex-col h-full">
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-4">
-                {isSuper && (
+                {companies.length > 0 && (
                     <Select
                         label="Empresa"
                         value={companyFilter}
