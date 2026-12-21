@@ -8,6 +8,9 @@ jest.mock('../../ordersVisits/VisitCostsDetails', () => ({
         <div data-testid="costs-details">{kind}<button onClick={() => onItemClick?.('44')}>item</button></div>
     ),
 }));
+jest.mock('../../ordersVisits/FinancialDecisionMenu', () => ({
+    FinancialDecisionMenu: () => <button>Aprovar ou rejeitar custos</button>,
+}));
 jest.mock('../../ordersVisits/RevertFinancialApprovalButton', () => ({
     RevertFinancialApprovalButton: () => <button>Estornar aprovação</button>,
 }));
@@ -147,6 +150,26 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
         it('sem showCostsDetails as caixas não são clicáveis', () => {
             render(<DashboardOrdersVisitsAdminListItem visit={visit} />);
             expect(screen.queryByRole('button', { name: /serviços/i })).toBeNull();
+        });
+    });
+
+    describe('aprovar ou rejeitar no total em análise', () => {
+        const waiting = { id: '1', ovMask: '1.1', ovProcessingId: 5, ovCostsStatus: 'waiting' } as any;
+        const menu = () => screen.queryByRole('button', { name: 'Aprovar ou rejeitar custos' });
+
+        it('quem aprova vê o menu no lugar do ícone de análise', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={waiting} canDecideFinancial currentUserId="3" />);
+            expect(screen.getByTestId('visit-costs-total')).toContainElement(menu());
+            expect(screen.queryByTestId('visit-costs-total-icon')).toBeNull();
+        });
+
+        it.each([
+            ['sem permissão', waiting, false],
+            ['custos aprovados', { ...waiting, ovCostsStatus: 'approved' }, true],
+            ['visita arquivada', { ...waiting, isFiled: true }, true],
+        ])('não aparece: %s', (_label, visit, can) => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} canDecideFinancial={can} currentUserId="3" />);
+            expect(menu()).toBeNull();
         });
     });
 });
