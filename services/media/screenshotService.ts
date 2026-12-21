@@ -27,32 +27,35 @@ export function getThemeBackgroundColor(): string {
   return document.documentElement.classList.contains('dark') ? THEME_BG_DARK : THEME_BG_LIGHT;
 }
 
-/** URLs do CSS das fontes usadas no app (fetch com CORS — evita ler cssRules cross-origin) */
-const FONT_CSS_URLS = [
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
-  'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap',
-];
-
 let fontEmbedCssCache: string | null = null;
 
+/** @font-face do próprio app (fonts.css), com a URL do arquivo absoluta. Folhas de outro domínio são puladas. */
+function localFontFaces(): string {
+  let css = '';
+  for (const sheet of Array.from(document.styleSheets)) {
+    let rules: CSSRule[];
+    try {
+      rules = Array.from(sheet.cssRules);
+    } catch {
+      continue; // cross-origin (ex.: Leaflet): o navegador não deixa ler
+    }
+    const base = sheet.href || document.baseURI;
+    for (const rule of rules) {
+      if (!rule.cssText.startsWith('@font-face')) continue;
+      css += '\n' + rule.cssText.replace(/url\((['"]?)([^)'"]+)\1\)/g, (_m, _q, url) => `url("${new URL(url, base).href}")`);
+    }
+  }
+  return css;
+}
+
 /**
- * Monta o CSS de fontes embutido buscando o CSS do Google Fonts via fetch
- * (CORS liberado) e convertendo os arquivos de fonte em data URLs.
- * Evita que o html-to-image tente ler cssRules de stylesheets cross-origin
- * (SecurityError: Google Fonts, Leaflet etc.).
+ * CSS das fontes com os arquivos embutidos como data URL, para o texto e os ícones
+ * saírem certos na captura. Lê as fontes locais do app: funciona sem internet.
  */
 async function buildFontEmbedCSS(): Promise<string> {
   if (fontEmbedCssCache !== null) return fontEmbedCssCache;
 
-  let css = '';
-  for (const url of FONT_CSS_URLS) {
-    try {
-      const res = await fetch(url);
-      if (res.ok) css += `\n${await res.text()}`;
-    } catch {
-      // ignora falha ao baixar CSS desta fonte
-    }
-  }
+  let css = localFontFaces();
 
   const urlMatches = [...css.matchAll(/url\((['"]?)([^)'"]+)\1\)/g)];
   for (const match of urlMatches) {
