@@ -1,5 +1,5 @@
 import type { OrderBudgetOverview } from '../types';
-import { daysWaiting, filterBudgets, periodStart, summarizeOverview } from './orderBudgetsDashboard';
+import { daysWaiting, defaultBudgetFilters, filterBudgets, summarizeOverview } from './orderBudgetsDashboard';
 
 const values = (services: number, materials = 0) => ({ services, materials, vehicles: 0 });
 const item = (extra: Partial<OrderBudgetOverview>): OrderBudgetOverview => ({
@@ -10,11 +10,8 @@ const item = (extra: Partial<OrderBudgetOverview>): OrderBudgetOverview => ({
 const TODAY = '2026-12-22';
 
 describe('período', () => {
-    it('calcula o início', () => {
-        expect(periodStart('all', TODAY)).toBeNull();
-        expect(periodStart('year', TODAY)).toBe('2026-01-01');
-        expect(periodStart('30d', TODAY)).toBe('2026-11-23');
-        expect(periodStart('90d', TODAY)).toBe('2026-09-24');
+    it('padrão vai do início do ano até hoje', () => {
+        expect(defaultBudgetFilters(TODAY)).toEqual({ start: '2026-01-01', end: TODAY, contractIds: [] });
     });
 
     it('dias em análise contam do envio', () => {
@@ -28,18 +25,20 @@ describe('filtro', () => {
         item({ id: '1', status: 'waiting', submittedAt: '2025-01-01T00:00:00' }),
         item({ id: '2', status: 'approved', final: values(800), decidedAt: '2026-12-10T09:00:00' }),
         item({ id: '3', status: 'approved', final: values(800), decidedAt: '2026-06-10T09:00:00' }),
-        item({ id: '4', status: 'rejected', decidedAt: '2026-12-15T09:00:00', contractId: '8', companyId: '5' }),
+        item({ id: '4', status: 'rejected', decidedAt: '2026-12-22T23:00:00', contractId: '8' }),
+        item({ id: '5', status: 'approved', final: values(800), decidedAt: '2026-12-01T00:00:00', contractId: null }),
     ];
-    const ids = (filters: Parameters<typeof filterBudgets>[1]) => filterBudgets(list, filters, TODAY).map(i => i.id);
+    const ids = (filters: Partial<Parameters<typeof filterBudgets>[1]>) =>
+        filterBudgets(list, { start: '2026-12-01', end: TODAY, contractIds: [], ...filters }).map(i => i.id);
 
-    it('período vale só para os decididos; em análise aparece sempre', () => {
-        expect(ids({ period: '30d', contractId: '', companyId: '' })).toEqual(['1', '2', '4']);
-        expect(ids({ period: 'all', contractId: '', companyId: '' })).toEqual(['1', '2', '3', '4']);
+    it('período (inclusive) vale só para os decididos; em análise aparece sempre', () => {
+        expect(ids({})).toEqual(['1', '2', '4', '5']);
+        expect(ids({ start: '2026-01-01', end: '2026-06-30' })).toEqual(['1', '3']);
     });
 
-    it('contrato e empresa valem para todos', () => {
-        expect(ids({ period: 'all', contractId: '8', companyId: '' })).toEqual(['4']);
-        expect(ids({ period: 'all', contractId: '', companyId: '3' })).toEqual(['1', '2', '3']);
+    it('contrato vale para todos, inclusive os em análise', () => {
+        expect(ids({ contractIds: ['8'] })).toEqual(['4']);
+        expect(ids({ contractIds: ['7'] })).toEqual(['1', '2']);
     });
 });
 

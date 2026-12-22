@@ -6,50 +6,36 @@ import { budgetTotal } from './orderBudgets';
  * Valores somados em centavos (mesma regra de utils/orderBudgets).
  */
 
-export type BudgetPeriod = '30d' | '90d' | 'year' | 'all';
-
-export const BUDGET_PERIODS: { value: BudgetPeriod; label: string }[] = [
-    { value: '30d', label: 'Últimos 30 dias' },
-    { value: '90d', label: 'Últimos 90 dias' },
-    { value: 'year', label: 'Este ano' },
-    { value: 'all', label: 'Tudo' },
-];
-
 export interface BudgetFilters {
-    period: BudgetPeriod;
-    /** `''` = todos */
-    contractId: string;
-    /** `''` = todas */
-    companyId: string;
+    /** Período das decisões, YYYY-MM-DD (inclusive). */
+    start: string;
+    end: string;
+    /** Vazio = todos. */
+    contractIds: string[];
 }
+
+/** Período padrão: do início do ano até hoje. */
+export const defaultBudgetFilters = (today: string): BudgetFilters => ({ start: `${today.slice(0, 4)}-01-01`, end: today, contractIds: [] });
 
 const DAY = 86_400_000;
 const dayOf = (value: string) => Date.parse(`${value.slice(0, 10)}T00:00:00Z`);
 const cents = (value: number) => Math.round(value * 100);
-
-/** Primeiro dia do período (YYYY-MM-DD), ou null para "Tudo". `today` em YYYY-MM-DD. */
-export const periodStart = (period: BudgetPeriod, today: string): string | null => {
-    if (period === 'all') return null;
-    if (period === 'year') return `${today.slice(0, 4)}-01-01`;
-    const days = period === '30d' ? 29 : 89;
-    return new Date(dayOf(today) - days * DAY).toISOString().slice(0, 10);
-};
 
 /** Dias inteiros desde o envio. */
 export const daysWaiting = (submittedAt: string | undefined, today: string): number =>
     submittedAt ? Math.max(0, Math.round((dayOf(today) - dayOf(submittedAt)) / DAY)) : 0;
 
 /**
- * Contrato e empresa valem para todos. O período vale só para os decididos
- * (pela data da decisão): o que está em análise aparece sempre.
+ * O contrato vale para todos. O período vale só para os decididos (pela data
+ * da decisão): o que está em análise aparece sempre.
  */
-export const filterBudgets = (items: OrderBudgetOverview[], filters: BudgetFilters, today: string) => {
-    const start = periodStart(filters.period, today);
-    return items.filter(item =>
-        (!filters.contractId || item.contractId === filters.contractId)
-        && (!filters.companyId || item.companyId === filters.companyId)
-        && (item.status === 'waiting' || !start || (!!item.decidedAt && item.decidedAt.slice(0, 10) >= start)));
-};
+export const filterBudgets = (items: OrderBudgetOverview[], filters: BudgetFilters) =>
+    items.filter(item => {
+        if (filters.contractIds.length && !filters.contractIds.includes(item.contractId ?? '')) return false;
+        if (item.status === 'waiting') return true;
+        const decided = item.decidedAt?.slice(0, 10);
+        return !!decided && decided >= filters.start && decided <= filters.end;
+    });
 
 export interface SavingsGroup {
     id: string;
