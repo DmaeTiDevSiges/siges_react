@@ -175,13 +175,6 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 </div>
             )}
 
-            {(budget.submittedAt || budget.submittedBy) && (
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {`Enviado por ${budget.submittedBy ?? '—'}`}
-                    {budget.submittedAt && ` em ${formatDateInBrazil(budget.submittedAt, 'date')}`}
-                </p>
-            )}
-
             {(canManage || canRemove || canDecide) && (
                 <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                     {canRemove && <Button type="button" size="sm" variant="danger" onClick={onDelete}>Excluir</Button>}

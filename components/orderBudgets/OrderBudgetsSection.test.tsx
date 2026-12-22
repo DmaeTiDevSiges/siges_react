@@ -108,6 +108,7 @@ describe('consulta', () => {
         expect(card).toContain('Bia');
         expect(card).toContain('Aprovado com novo orçamento');
         expect(card).not.toContain('Empresa X');
+        expect(card).not.toContain('Enviado por');
         expect(card).toContain('nº 154 · 17/12/2026');
     });
 
