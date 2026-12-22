@@ -91,10 +91,9 @@ it('tocar no orçamento abre a OS', async () => {
 it('mostra a economia por empresa e por contrato', async () => {
     open();
     await screen.findAllByRole('listitem');
-    const tableOf = (label: string) => screen.getByText(label).closest('section') as HTMLElement;
-    expect(text(tableOf('Empresas'))).toContain('Empresa X1R$ 1.500,00');
-    expect(text(tableOf('Contratos'))).toContain('Contrato A1R$ 1.500,00');
-    expect(screen.getAllByRole('heading', { name: 'Economia' })).toHaveLength(2);
+    expect(text(screen.getByRole('region', { name: 'Economia por empresas' }))).toContain('Empresa X1R$ 1.500,00');
+    expect(text(screen.getByRole('region', { name: 'Economia por contratos' }))).toContain('Contrato A1R$ 1.500,00');
+    expect(screen.queryByRole('heading', { name: 'Economia' })).toBeNull();
 });
 
 it('lista de contratos vem dos contratos em que o usuário é manager ou viewer; "Todos" fica nesses contratos', async () => {
