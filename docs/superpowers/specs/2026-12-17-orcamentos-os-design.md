@@ -45,7 +45,7 @@ Com isso se sabe quanto foi pedido, quanto foi aprovado e quanto a negociação 
 
 | Campo | Regra |
 |---|---|
-| Empresa | A empresa do usuário criador, preenchida pelo banco e não editável [S] |
+| Empresa | A prestadora da OS (`orders.provider_company_id`), preenchida pelo banco e não editável. OS sem prestadora não recebe orçamento (migration `20261272`) [S] |
 | Descrição | Obrigatória |
 | Número | Opcional, referência da empresa |
 | Data | Obrigatória, hoje por padrão |
@@ -56,7 +56,7 @@ Com isso se sabe quanto foi pedido, quanto foi aprovado e quanto a negociação 
 
 Usuário sem empresa cadastrada não cria orçamento e recebe uma mensagem explicando o motivo.
 
-Empresa do usuário é a da equipe dele; sem equipe, a do cadastro do usuário (mesma regra dos cargos). A tela lê a empresa pela mesma função que o banco usa para gravar.
+Desde a `20261272`, o rascunho não é exclusivo da empresa: quem enxerga o orçamento (empresa do orçamento, cliente ou gestor do contrato, super) e tem a permissão da rota edita, anexa, envia e exclui. O rascunho é visível para os mesmos que veem o orçamento enviado.
 
 A empresa fica gravada no orçamento: se o usuário mudar de empresa depois, o orçamento não muda.
 

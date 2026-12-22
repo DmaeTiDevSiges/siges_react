@@ -59,11 +59,11 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
         queryFn: () => dataService.getContractManagers(order.contractId!),
         enabled: isConnected && !!order.contractId && !isSuper,
     });
-    // `null` = usuário sem empresa; `undefined` = ainda carregando.
+    // O orçamento é sempre da prestadora da OS (o banco grava). `null` = OS sem prestadora; `undefined` = carregando.
     const { data: company } = useQuery({
-        queryKey: ['order-budget-company', currentUser?.id],
-        queryFn: () => dataService.getOrderBudgetCompany(),
-        enabled: isConnected && !!currentUser,
+        queryKey: ['order-budget-company', order.id],
+        queryFn: () => dataService.getOrderBudgetCompany(order.id),
+        enabled: isConnected,
     });
 
     const canDecide = isSuper || managers.some(manager =>
@@ -99,7 +99,7 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                             Novo orçamento
                         </Button>
                         {company === null && (
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">Seu usuário não tem empresa cadastrada.</p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">A OS ainda não tem empresa responsável.</p>
                         )}
                     </div>
                 )}
@@ -117,13 +117,13 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
             ) : (
                 <ul className="space-y-3">
                     {budgets.map(budget => {
-                        const ownDraft = budget.status === 'draft' && budget.companyId === company?.id;
+                        const draft = budget.status === 'draft';
                         return (
                             <OrderBudgetCard
                                 key={budget.id}
                                 budget={budget}
-                                canManage={ownDraft && canEdit(ROUTE)}
-                                canRemove={ownDraft && canDelete(ROUTE)}
+                                canManage={draft && canEdit(ROUTE)}
+                                canRemove={draft && canDelete(ROUTE)}
                                 canDecide={budget.status === 'waiting' && canDecide}
                                 onEdit={() => setDialog({ kind: 'form', budget })}
                                 onDelete={() => setDialog({ kind: 'delete', budget })}

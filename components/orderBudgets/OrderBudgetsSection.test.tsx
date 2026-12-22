@@ -33,6 +33,7 @@ const budget = (extra: Record<string, unknown> = {}) => ({
 });
 const approved = { status: 'approved', final: values(6000, 2500), finalSource: 'new', decisionComments: 'desconto negociado', submittedBy: 'Ana', decidedBy: 'Bia' };
 /** Empresa segundo o banco (equipe e, sem equipe, cadastro do usuário). */
+/** Prestadora da OS: a empresa do orçamento. */
 const companyIs = (company: { id: string; name: string } | null) => mockData.getOrderBudgetCompany.mockResolvedValue(company);
 const open = (user: Partial<User> = {}) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -152,7 +153,7 @@ describe('consulta', () => {
 });
 
 describe('quem pode o quê', () => {
-    it('rascunho da própria empresa tem editar, excluir e enviar, mas não decidir', async () => {
+    it('rascunho tem editar, excluir e enviar, mas não decidir', async () => {
         open({ isAdminSuper: true });
         await screen.findByRole('button', { name: 'Editar' });
         for (const name of ['Novo orçamento', 'Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeInTheDocument();
@@ -166,18 +167,18 @@ describe('quem pode o quê', () => {
         for (const name of ['Novo orçamento', 'Editar', 'Enviar para análise']) expect(button(name)).toBeNull();
     });
 
-    it('rascunho de outra empresa não tem ações', async () => {
+    it('rascunho de outra empresa também é editável por quem tem a permissão', async () => {
         companyIs({ id: '8', name: 'Empresa Z' });
-        open({ isAdminSuper: true });
+        open({ companyId: '1' });
         await screen.findByText('Reforma da bomba');
-        await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
-        for (const name of ['Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeNull();
+        for (const name of ['Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeInTheDocument();
     });
 
-    it('usuário sem empresa não cria', async () => {
+    it('OS sem empresa responsável não recebe orçamento', async () => {
         companyIs(null);
         open({ companyId: '3' });
-        expect(await screen.findByText('Seu usuário não tem empresa cadastrada.')).toBeInTheDocument();
+        expect(await screen.findByText('A OS ainda não tem empresa responsável.')).toBeInTheDocument();
+        expect(mockData.getOrderBudgetCompany).toHaveBeenCalledWith('9');
         expect(button('Novo orçamento')).toBeDisabled();
     });
 
@@ -239,7 +240,7 @@ describe('ações', () => {
         await waitFor(() => expect(mockData.deleteOrderBudget).toHaveBeenCalledWith('4'));
     });
 
-    it('abre o formulário com a empresa do usuário e a decisão', async () => {
+    it('abre o formulário com a empresa da OS e a decisão', async () => {
         mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
         companyIs({ id: '8', name: 'Empresa Y' });
         open({ isAdminSuper: true, companyName: 'Outra' });

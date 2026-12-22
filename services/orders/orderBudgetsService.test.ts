@@ -176,20 +176,20 @@ describe('passagens de situação', () => {
     });
 });
 
-describe('empresa do usuário', () => {
-    it('vem da mesma função que o banco usa para gravar', async () => {
-        mockRpc.mockResolvedValue({ data: [{ user_id: 1, company_id: 3, is_super: false }], error: null });
+describe('empresa do orçamento', () => {
+    it('é a prestadora da OS', async () => {
+        const orders = chain({ data: { provider_company_id: 3 } });
         const companies = chain({ data: { description: 'Empresa X' } });
-        tables({ cfg_companies: companies });
-        await expect(orderBudgetsService.getOrderBudgetCompany()).resolves.toEqual({ id: '3', name: 'Empresa X' });
-        expect(mockRpc).toHaveBeenCalledWith('fc_order_budget_user');
+        tables({ orders, cfg_companies: companies });
+        await expect(orderBudgetsService.getOrderBudgetCompany('9')).resolves.toEqual({ id: '3', name: 'Empresa X' });
+        expect(orders.eq).toHaveBeenCalledWith('id', '9');
         expect(companies.eq).toHaveBeenCalledWith('id', 3);
     });
 
-    it('sem empresa devolve null; erro sobe', async () => {
-        mockRpc.mockResolvedValue({ data: [{ user_id: 1, company_id: null, is_super: false }], error: null });
-        await expect(orderBudgetsService.getOrderBudgetCompany()).resolves.toBeNull();
-        mockRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
-        await expect(orderBudgetsService.getOrderBudgetCompany()).rejects.toMatchObject({ message: 'x' });
+    it('OS sem prestadora devolve null; erro sobe', async () => {
+        tables({ orders: chain({ data: { provider_company_id: null } }) });
+        await expect(orderBudgetsService.getOrderBudgetCompany('9')).resolves.toBeNull();
+        tables({ orders: chain({ error: { message: 'x' } }) });
+        await expect(orderBudgetsService.getOrderBudgetCompany('9')).rejects.toMatchObject({ message: 'x' });
     });
 });
