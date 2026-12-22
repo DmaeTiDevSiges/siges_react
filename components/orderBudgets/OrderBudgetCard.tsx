@@ -115,10 +115,11 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-slate-800 dark:text-white break-words">{budget.description}</p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {budget.companyDescription}
-                        {budget.number && ` · nº ${budget.number}`}
-                        {` · ${formatDateInBrazil(budget.budgetDate, 'date')}`}
-                        {budget.expiresAt && ` · válido até ${formatDateInBrazil(budget.expiresAt, 'date')}`}
+                        {[
+                            budget.number && `nº ${budget.number}`,
+                            formatDateInBrazil(budget.budgetDate, 'date'),
+                            budget.expiresAt && `válido até ${formatDateInBrazil(budget.expiresAt, 'date')}`,
+                        ].filter(Boolean).join(' · ')}
                     </p>
                 </div>
                 <StatusBadge status={badge} label={label} size="sm" />

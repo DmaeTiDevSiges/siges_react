@@ -107,6 +107,8 @@ describe('consulta', () => {
         expect(card).toContain('Justificativa: desconto negociado');
         expect(card).toContain('Bia');
         expect(card).toContain('Aprovado com novo orçamento');
+        expect(card).not.toContain('Empresa X');
+        expect(card).toContain('nº 154 · 17/12/2026');
     });
 
     it('em análise não tem valor final; rejeitado mostra o motivo', async () => {
