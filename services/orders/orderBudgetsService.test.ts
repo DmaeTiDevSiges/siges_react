@@ -12,7 +12,7 @@ import { orderBudgetsService } from './orderBudgetsService';
 /** Consulta encadeável que resolve no resultado dado. */
 const chain = (result: { data?: unknown; error?: unknown }) => {
     const query: any = { then: (ok: any, fail: any) => Promise.resolve({ data: null, error: null, ...result }).then(ok, fail) };
-    for (const name of ['select', 'insert', 'update', 'eq', 'order', 'single']) query[name] = jest.fn(() => query);
+    for (const name of ['select', 'insert', 'update', 'eq', 'neq', 'in', 'order', 'single']) query[name] = jest.fn(() => query);
     return query;
 };
 const tables = (map: Record<string, any>) => mockFrom.mockImplementation((table: string) => map[table]);
@@ -191,5 +191,28 @@ describe('empresa do orçamento', () => {
         await expect(orderBudgetsService.getOrderBudgetCompany('9')).resolves.toBeNull();
         tables({ orders: chain({ error: { message: 'x' } }) });
         await expect(orderBudgetsService.getOrderBudgetCompany('9')).rejects.toMatchObject({ message: 'x' });
+    });
+});
+
+describe('visão geral (Gestão)', () => {
+    it('traz os enviados com a OS e o contrato', async () => {
+        const budgets = chain({ data: [row({ orders: { id: 9, order_mask: 'OS-2026-9', contract_id: 7 } }), row({ id: 5, orders: null })] });
+        const contracts = chain({ data: [{ id: 7, description: 'Contrato A', code: 'C1' }] });
+        tables({ orders_budgets: budgets, contracts });
+        const [first, second] = await orderBudgetsService.getOrderBudgetsOverview();
+        expect(budgets.neq).toHaveBeenCalledWith('status', 'draft');
+        expect(budgets.eq).toHaveBeenCalledWith('is_deleted', false);
+        expect(contracts.in).toHaveBeenCalledWith('id', [7]);
+        expect(first).toMatchObject({ id: '4', orderMask: 'OS-2026-9', contractId: '7', contractDescription: 'Contrato A' });
+        expect(second).toMatchObject({ id: '5', orderMask: '', contractId: null, contractDescription: 'Sem contrato' });
+    });
+
+    it('sem acesso ao contrato mostra o número', async () => {
+        tables({
+            orders_budgets: chain({ data: [row({ orders: { id: 9, order_mask: 'OS', contract_id: 7 } })] }),
+            contracts: chain({ data: null, error: { message: 'negado' } }),
+        });
+        const [item] = await orderBudgetsService.getOrderBudgetsOverview();
+        expect(item.contractDescription).toBe('Contrato 7');
     });
 });

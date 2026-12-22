@@ -69,6 +69,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   const hasGrant = canView('orders_timeline');
   const hasTeamShifts = canView('dashboard_teams_shifts');
   const hasDailySchedule = canView('orders_daily_schedule');
+  const hasBudgets = canView('orders_budgets_dashboard');
 
   const isDashboardScreen =
     currentScreen === 'ss-dashboard' ||
@@ -89,6 +90,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
     currentScreen === 'vehicles' ||
     currentScreen === 'grant-dashboard' ||
     currentScreen === 'orders-daily-schedule' ||
+    currentScreen === 'budgets-dashboard' ||
     currentScreen === 'team-shifts';
 
   if (!isDashboardScreen) return null;
@@ -156,6 +158,17 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
           >
             Visitas
             {(currentScreen === 'visits-dashboard' || (currentScreen === 'orders-dashboard' && ordersDashboardTab === 'VISITAS')) && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
+            )}
+          </button>
+        )}
+        {hasBudgets && (
+          <button
+            onClick={() => { setCurrentScreen('budgets-dashboard'); setActiveTab('budgets-dashboard' as any); }}
+            className={`pb-4 px-2 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${currentScreen === 'budgets-dashboard' ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}
+          >
+            Orçamentos
+            {currentScreen === 'budgets-dashboard' && (
               <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
             )}
           </button>

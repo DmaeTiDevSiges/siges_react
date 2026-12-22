@@ -1146,6 +1146,7 @@ export const dataService = {
     getOrderBudgets: (...args: Parameters<typeof orderBudgetsService.getOrderBudgets>): ReturnType<typeof orderBudgetsService.getOrderBudgets> => orderBudgetsService.getOrderBudgets(...args),
 
 
+    getOrderBudgetsOverview: (...args: Parameters<typeof orderBudgetsService.getOrderBudgetsOverview>): ReturnType<typeof orderBudgetsService.getOrderBudgetsOverview> => orderBudgetsService.getOrderBudgetsOverview(...args),
     getOrderBudgetCompany: (...args: Parameters<typeof orderBudgetsService.getOrderBudgetCompany>): ReturnType<typeof orderBudgetsService.getOrderBudgetCompany> => orderBudgetsService.getOrderBudgetCompany(...args),
     createOrderBudget: (...args: Parameters<typeof orderBudgetsService.createOrderBudget>): ReturnType<typeof orderBudgetsService.createOrderBudget> => orderBudgetsService.createOrderBudget(...args),
 

@@ -430,6 +430,13 @@ export interface OrderBudget extends OrderBudgetFields {
   documents: OrderBudgetDocument[];
 }
 
+/** Orçamento na aba Orçamentos de Gestão: com a OS e o contrato. */
+export interface OrderBudgetOverview extends OrderBudget {
+  orderMask: string;
+  contractId: string | null;
+  contractDescription: string;
+}
+
 export interface UnitType {
   id: string;
   parentId?: string;
