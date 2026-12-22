@@ -133,10 +133,23 @@ export const orderBudgetsService = {
             const { data: list } = await supabase.from('contracts').select('id, description, code').in('id', contractIds);
             for (const c of list ?? []) contracts.set(String(c.id), c.description || c.code || '');
         }
+        // Códigos do selo da OS (tipo, subtipo, finalidade, prioridade); sem acesso, o selo sai só com o número.
+        const orderIds = [...new Set(rows.map((row: any) => row.order_id).filter(Boolean))];
+        const seals = new Map<string, any>();
+        if (orderIds.length) {
+            const { data: list } = await supabase.from('v_orders')
+                .select('id, type_code, type_sub_code, object_code, priority_code').in('id', orderIds);
+            for (const o of list ?? []) seals.set(String(o.id), o);
+        }
         return rows.map((row: any) => {
             const contractId = row.orders?.contract_id ? String(row.orders.contract_id) : null;
+            const seal = seals.get(String(row.order_id));
             return {
                 ...toBudget(row),
+                orderTypeCode: seal?.type_code ?? '',
+                orderTypeSubCode: seal?.type_sub_code ?? '',
+                orderObjectCode: seal?.object_code ?? '',
+                orderPriorityCode: seal?.priority_code ?? '',
                 orderMask: row.orders?.order_mask ?? '',
                 contractId,
                 contractDescription: contractId ? contracts.get(contractId) || `Contrato ${contractId}` : 'Sem contrato',

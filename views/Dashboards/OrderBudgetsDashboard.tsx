@@ -10,6 +10,7 @@ import { FilterSelectionContent } from '../../components/ui/FilterSelectionConte
 import { Modal } from '../../components/ui/Modal';
 import { contractFilterOptions } from '../../utils/contractFilterOption';
 import { StatusBadge, type StatusType } from '../../components/ui/StatusBadge';
+import { OrderSealButton } from '../../components/orderRequests/OrderSealButton';
 import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
 import { formatCurrency, formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
 import { budgetDifference, budgetTotal, formatDifference } from '../../utils/orderBudgets';
@@ -65,14 +66,15 @@ const BudgetRow: React.FC<{ item: OrderBudgetOverview; today: string; onOpen: ()
     const final = item.final ? budgetTotal(item.final) : null;
     const difference = final === null ? null : budgetDifference(initial, final);
     return (
-        <li>
-            <button type="button" onClick={onOpen}
-                className={`${CARD} w-full p-3 text-left hover:border-primary/40 transition-colors space-y-1`}>
+        <li className={`${CARD} p-3 flex items-start gap-3`}>
+            <OrderSealButton orderMask={item.orderMask} typeCode={item.orderTypeCode} typeSubCode={item.orderTypeSubCode}
+                objectCode={item.orderObjectCode} priorityCode={item.orderPriorityCode} onClick={onOpen} />
+            <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-slate-800 dark:text-white break-words">{item.description}</p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 break-words">
-                            {[item.orderMask && `OS ${item.orderMask}`, item.companyDescription, item.contractDescription].filter(Boolean).join(' · ')}
+                            {[item.companyDescription, item.contractDescription].filter(Boolean).join(' · ')}
                         </p>
                     </div>
                     {status && <StatusBadge status={status.badge} label={status.label} size="sm" />}
@@ -94,7 +96,7 @@ const BudgetRow: React.FC<{ item: OrderBudgetOverview; today: string; onOpen: ()
                         <span>{`Decidido em ${formatDateInBrazil(item.decidedAt, 'date')}`}</span>
                     ) : null}
                 </div>
-            </button>
+            </div>
         </li>
     );
 };
@@ -260,10 +262,13 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                 )}
             </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <GroupTable nameLabel="Empresas" groups={summary.byCompany} />
-                <GroupTable nameLabel="Contratos" groups={summary.byContract} />
-            </div>
+            <section className="space-y-2">
+                <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Economia</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <GroupTable nameLabel="Empresas" groups={summary.byCompany} />
+                    <GroupTable nameLabel="Contratos" groups={summary.byContract} />
+                </div>
+            </section>
         </div>
     );
 };
