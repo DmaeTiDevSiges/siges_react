@@ -1,4 +1,4 @@
-import type { OrderBudget, OrderBudgetFields, OrderBudgetFinalSource, OrderBudgetValues } from '../../types';
+import type { OrderBudget, OrderBudgetFields, OrderBudgetFinalSource, OrderBudgetOverview, OrderBudgetValues } from '../../types';
 import { titleFromFileName } from '../../utils/unitDocuments';
 import { supabase } from '../core/supabase';
 import { r2Service } from '../media/r2Service';
@@ -112,6 +112,36 @@ export const orderBudgetsService = {
             .order('id', { ascending: false });
         if (error) throw error;
         return (data ?? []).map(toBudget);
+    },
+
+    /**
+     * Enviados de todas as OSs que a RLS libera (aba Orçamentos de Gestão).
+     * Contrato em consulta à parte: orders não tem FK para contracts.
+     */
+    async getOrderBudgetsOverview(): Promise<OrderBudgetOverview[]> {
+        const { data, error } = await supabase.from(BUDGETS)
+            .select(`${SELECT}, orders(id, order_mask, contract_id)`)
+            .eq('is_deleted', false)
+            .neq('status', 'draft')
+            .order('id', { ascending: false });
+        if (error) throw error;
+        const rows = data ?? [];
+        const contractIds = [...new Set(rows.map((row: any) => row.orders?.contract_id).filter(Boolean))];
+        const contracts = new Map<string, string>();
+        if (contractIds.length) {
+            // Sem acesso ao contrato a tela mostra só o número: não é motivo para falhar.
+            const { data: list } = await supabase.from('contracts').select('id, description, code').in('id', contractIds);
+            for (const c of list ?? []) contracts.set(String(c.id), c.description || c.code || '');
+        }
+        return rows.map((row: any) => {
+            const contractId = row.orders?.contract_id ? String(row.orders.contract_id) : null;
+            return {
+                ...toBudget(row),
+                orderMask: row.orders?.order_mask ?? '',
+                contractId,
+                contractDescription: contractId ? contracts.get(contractId) || `Contrato ${contractId}` : 'Sem contrato',
+            };
+        });
     },
 
     /**

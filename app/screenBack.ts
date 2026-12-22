@@ -18,6 +18,7 @@ const SCREENS_WITHOUT_HEADER_BACK: ReadonlySet<string> = new Set([
     'dashboard-contracts-evaluations',
     'contracts-dashboard',
     'team-shifts',
+    'budgets-dashboard',
     'leader-ranking',
     'services-history',
     'companies',

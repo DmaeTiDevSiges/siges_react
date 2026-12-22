@@ -102,6 +102,7 @@ export const DashboardUnitsPowerElectric = lazyWithRetry(() => import('../views/
 export const DashboardUnitsAssetsTags = lazyWithRetry(() => import('../views/Dashboards/DashboardUnitsAssetsTags').then(m => ({ default: m.DashboardUnitsAssetsTags })));
 export const OrdersDailyScheduleScreen = lazyWithRetry(() => import('../views/Dashboards/OrdersDailyScheduleScreen').then(m => ({ default: m.OrdersDailyScheduleScreen })));
 export const DashboardOrdersAdminCalendarScreen = lazyWithRetry(() => import('../views/Dashboards/DashboardOrdersAdminCalendarScreen').then(m => ({ default: m.DashboardOrdersAdminCalendarScreen })));
+export const OrderBudgetsDashboard = lazyWithRetry(() => import('../views/Dashboards/OrderBudgetsDashboard').then(m => ({ default: m.OrderBudgetsDashboard })));
 export const DashboardServicesAdminScreen = lazyWithRetry(() => import('../views/Dashboards/DashboardServicesAdminScreen').then(m => ({ default: m.DashboardServicesAdminScreen })));
 export const DashboardAdminContractsEvaluationsRequirements = lazyWithRetry(() => import('../views/Dashboards/DashboardAdminContractsEvaluationsRequirements').then(m => ({ default: m.DashboardAdminContractsEvaluationsRequirements })));
 export const LeaderRankingDashboard = lazyWithRetry(() => import('../views/Dashboards/LeaderRankingDashboard').then(m => ({ default: m.LeaderRankingDashboard })));
