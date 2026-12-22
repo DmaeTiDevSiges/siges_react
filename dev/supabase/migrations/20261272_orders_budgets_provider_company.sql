@@ -11,6 +11,9 @@
 -- 3. Leitura: o rascunho passa a ser visível para os mesmos que veem o enviado
 --    (empresa do orçamento, cliente do contrato, gestores do contrato, super).
 -- 4. Caminho da rota orders_budgets: /orders/budgets → /orders_budgets.
+-- 5. Aprovar/rejeitar passa a exigir a permissão "ver" da rota nova
+--    orders_budgets_approve_disapprove (antes: gestor do contrato). Super admin
+--    continua liberado. Nenhum perfil recebe a permissão automaticamente.
 -- Idempotente.
 -- ============================================================================
 
@@ -24,6 +27,29 @@ BEGIN
     END IF;
 END $$;
 
+-- ── 0) Rota de aprovar/rejeitar ───────────────────────────────────────────
+SELECT setval(
+    pg_get_serial_sequence('public.cfg_routes', 'id'),
+    GREATEST(
+        (SELECT COALESCE(MAX(id), 1) FROM public.cfg_routes),
+        (SELECT last_value FROM public.cfg_routes_id_seq)
+    )
+);
+
+INSERT INTO public.cfg_routes (route_key, route_path, description, icon, parent_id, order_index, is_available)
+VALUES ('orders_budgets_approve_disapprove', '/orders_budgets_approve_disapprove', 'Aprovar/rejeitar orçamentos da OS',
+        'gavel', (SELECT id FROM public.cfg_routes WHERE route_key = 'orders'), 33, true)
+ON CONFLICT (route_key) DO NOTHING;
+
+-- ── 0b) Quem decide: permissão da rota (super admin incluso) ──────────────
+CREATE OR REPLACE FUNCTION public.fc_order_budget_can_decide(p_order_id bigint)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT public.fc_has_route_permission('orders_budgets_approve_disapprove', 'view');
+$$;
+
 -- ── 1) Leitura (p_status mantido na assinatura; não restringe mais) ────────
 CREATE OR REPLACE FUNCTION public.fc_order_budget_can_read(p_order_id bigint, p_company_id bigint, p_status text)
 RETURNS boolean
@@ -36,6 +62,7 @@ AS $$
           FROM public.fc_order_budget_user() me
          WHERE me.is_super
             OR me.company_id = p_company_id
+            OR public.fc_has_route_permission('orders_budgets_approve_disapprove', 'view')
             OR EXISTS (
                 SELECT 1
                   FROM public.orders o
@@ -219,4 +246,4 @@ COMMIT;
 -- Conferência (rodar depois):
 --   SELECT policyname, qual FROM pg_policies WHERE tablename = 'orders_budgets' AND policyname = 'orders_budgets_update';
 --   -- deve citar fc_order_budget_can_read e não company_id = ...
---   SELECT route_path FROM public.cfg_routes WHERE route_key = 'orders_budgets';  -- /orders_budgets
+--   SELECT route_key, route_path FROM public.cfg_routes WHERE route_key LIKE 'orders_budgets%';  -- 2 linhas

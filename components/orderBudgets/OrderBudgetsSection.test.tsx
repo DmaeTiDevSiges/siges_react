@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const mockData = {
-    getOrderBudgets: jest.fn(), getContractManagers: jest.fn(), getOrderBudgetCompany: jest.fn(),
+    getOrderBudgets: jest.fn(), getOrderBudgetCompany: jest.fn(),
     submitOrderBudget: jest.fn(), deleteOrderBudget: jest.fn(), approveOrderBudget: jest.fn(),
 };
 let mockAllowed: string[] = [];
@@ -14,6 +14,7 @@ jest.mock('../../services/media/r2Service', () => ({ getMaxUploadBytes: () => nu
 jest.mock('../../utils/storedDocument', () => ({ saveStoredDocument: (d: unknown) => mockSave(d) }));
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({
+        canView: (route: string) => route === 'orders_budgets_approve_disapprove' && mockAllowed.includes('decide'),
         canCreate: () => mockAllowed.includes('create'),
         canEdit: () => mockAllowed.includes('edit'),
         canDelete: () => mockAllowed.includes('delete'),
@@ -54,7 +55,6 @@ beforeEach(() => {
     mockAllowed = ['create', 'edit', 'delete'];
     mockOnline = true;
     mockData.getOrderBudgets.mockResolvedValue([budget()]);
-    mockData.getContractManagers.mockResolvedValue([]);
     companyIs({ id: '3', name: 'Empresa X' });
     mockData.submitOrderBudget.mockResolvedValue(undefined);
     mockData.deleteOrderBudget.mockResolvedValue(undefined);
@@ -154,7 +154,8 @@ describe('consulta', () => {
 
 describe('quem pode o quê', () => {
     it('rascunho tem editar, excluir e enviar, mas não decidir', async () => {
-        open({ isAdminSuper: true });
+        mockAllowed = ['create', 'edit', 'delete', 'decide'];
+        open();
         await screen.findByRole('button', { name: 'Editar' });
         for (const name of ['Novo orçamento', 'Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeInTheDocument();
         expect(button('Aprovar')).toBeNull();
@@ -182,33 +183,24 @@ describe('quem pode o quê', () => {
         expect(button('Novo orçamento')).toBeDisabled();
     });
 
-    it.each([['manager', true], ['Manager', true], ['viewer', false]])('gestor %s decide: %s', async (role, decides) => {
+    it.each([[true], [false]])('permissão orders_budgets_approve_disapprove libera aprovar e rejeitar: %s', async (allowed) => {
+        mockAllowed = allowed ? ['decide'] : ['create', 'edit', 'delete'];
         mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
-        mockData.getContractManagers.mockResolvedValue([{ managerId: '1', role }]);
-        companyIs({ id: '8', name: 'Empresa Z' });
         open();
         await screen.findByText('Reforma da bomba');
-        if (decides) expect(await screen.findByRole('button', { name: 'Aprovar' })).toBeInTheDocument();
-        else {
-            await waitFor(() => expect(mockData.getContractManagers).toHaveBeenCalledWith('7'));
-            expect(button('Aprovar')).toBeNull();
+        for (const name of ['Aprovar', 'Rejeitar']) {
+            if (allowed) expect(button(name)).toBeInTheDocument();
+            else expect(button(name)).toBeNull();
         }
     });
 
-    it('super admin decide; decidido não tem ação nenhuma', async () => {
+    it('decidido não tem ação nenhuma', async () => {
+        mockAllowed = ['create', 'edit', 'delete', 'decide'];
         mockData.getOrderBudgets.mockResolvedValue([budget({ id: '1', status: 'waiting' }), budget({ id: '2', ...approved })]);
-        open({ isAdminSuper: true });
+        open();
         await screen.findAllByText('Reforma da bomba');
         expect(screen.getAllByRole('button', { name: 'Aprovar' })).toHaveLength(1);
         expect(button('Editar')).toBeNull();
-    });
-
-    it('falha ao carregar gestores não esconde os orçamentos', async () => {
-        mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
-        mockData.getContractManagers.mockRejectedValue(new Error('rede'));
-        open();
-        expect(await screen.findByText('Reforma da bomba')).toBeInTheDocument();
-        expect(button('Aprovar')).toBeNull();
     });
 });
 
@@ -243,7 +235,8 @@ describe('ações', () => {
     it('abre o formulário com a empresa da OS e a decisão', async () => {
         mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
         companyIs({ id: '8', name: 'Empresa Y' });
-        open({ isAdminSuper: true, companyName: 'Outra' });
+        mockAllowed = ['create', 'decide'];
+        open({ companyName: 'Outra' });
         await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
         fireEvent.click(button('Novo orçamento')!);
         expect(await screen.findByText('Empresa Y')).toBeInTheDocument();

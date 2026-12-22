@@ -187,6 +187,29 @@ BEGIN
 END;
 $$;
 
+/* Mesma regra da aprovação de custos da visita: gestor do contrato ou super admin. */
+CREATE OR REPLACE FUNCTION public.fc_order_budget_can_decide(p_order_id bigint)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+          FROM public.fc_order_budget_user() me
+         WHERE me.is_super
+            OR EXISTS (SELECT 1
+                         FROM public.orders o
+                         JOIN public.contracts_managers m ON m.contract_id = o.contract_id
+                        WHERE o.id = p_order_id
+                          AND m.manager_id = me.user_id
+                          AND lower(m.role) = 'manager'
+                          AND COALESCE(m.is_deleted, false) = false));
+$$;
+
+DELETE FROM public.cfg_profiles_access
+ WHERE route_id IN (SELECT id FROM public.cfg_routes WHERE route_key = 'orders_budgets_approve_disapprove');
+DELETE FROM public.cfg_routes WHERE route_key = 'orders_budgets_approve_disapprove';
+
 UPDATE public.cfg_routes SET route_path = '/orders/budgets'
  WHERE route_key = 'orders_budgets' AND route_path = '/orders_budgets';
 

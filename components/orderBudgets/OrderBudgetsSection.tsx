@@ -16,6 +16,7 @@ import { OrderBudgetDecisionModal } from './OrderBudgetDecisionModal';
 import { OrderBudgetFormModal } from './OrderBudgetFormModal';
 
 const ROUTE = 'orders_budgets';
+const DECIDE_ROUTE = 'orders_budgets_approve_disapprove';
 
 type Dialog =
     | { kind: 'form'; budget?: OrderBudget }
@@ -39,25 +40,17 @@ const Summary: React.FC<{ budgets: OrderBudget[] }> = ({ budgets }) => {
 };
 
 /** Aba Orçamentos da OS. Só funciona com internet; as regras valem também no banco. */
-export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | null }> = ({ order, currentUser }) => {
+export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | null }> = ({ order }) => {
     const { isConnected } = useNetworkStatus();
-    const { canCreate, canEdit, canDelete } = usePermissions();
+    const { canView, canCreate, canEdit, canDelete } = usePermissions();
     const queryClient = useQueryClient();
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const [busy, setBusy] = useState(false);
-
-    const isSuper = !!currentUser?.isAdminSuper;
 
     const { data: budgets = [], isPending, isError, refetch } = useQuery({
         queryKey: ['order-budgets', order.id],
         queryFn: () => dataService.getOrderBudgets(order.id),
         enabled: isConnected,
-    });
-    // Se falhar, a lista continua visível, só sem os botões de decisão.
-    const { data: managers = [] } = useQuery({
-        queryKey: ['contract-managers', order.contractId],
-        queryFn: () => dataService.getContractManagers(order.contractId!),
-        enabled: isConnected && !!order.contractId && !isSuper,
     });
     // O orçamento é sempre da prestadora da OS (o banco grava). `null` = OS sem prestadora; `undefined` = carregando.
     const { data: company } = useQuery({
@@ -66,8 +59,8 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
         enabled: isConnected,
     });
 
-    const canDecide = isSuper || managers.some(manager =>
-        String(manager.managerId) === String(currentUser?.id) && manager.role?.toLowerCase() === 'manager');
+    /** Aprovar e rejeitar: permissão própria (o banco confere a mesma). */
+    const canDecide = canView(DECIDE_ROUTE);
 
     const reload = () => queryClient.invalidateQueries({ queryKey: ['order-budgets', order.id] });
     const closeAndReload = () => {
