@@ -2,8 +2,7 @@ import React from 'react';
 import type { OrderBudget, OrderBudgetDocument, OrderBudgetStatus } from '../../types';
 import { formatCurrency, formatDateInBrazil } from '../../utils/formatters';
 import { budgetDifference, budgetTotal, formatDifference } from '../../utils/orderBudgets';
-import { openStoredDocument, saveStoredDocument } from '../../utils/storedDocument';
-import { formatFileSize } from '../../utils/unitDocuments';
+import { saveStoredDocument } from '../../utils/storedDocument';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { StatusBadge, type StatusType } from '../ui/StatusBadge';
@@ -42,25 +41,6 @@ const Row: React.FC<{ label: string; initial: number; final: number | null; stro
         </span>
     </div>
 );
-
-const DocumentList: React.FC<{ title?: string; documents: OrderBudgetDocument[] }> = ({ title, documents }) => {
-    if (!documents.length) return null;
-    return (
-        <div className="space-y-1">
-            {title && <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500">{title}</p>}
-            {documents.map(doc => (
-                <div key={doc.id} className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">attach_file</span>
-                    <span className="flex-1 min-w-0 break-words">{`${doc.originalFileName} · ${formatFileSize(doc.fileSizeBytes)}`}</span>
-                    <IconButton icon="open_in_new" size="sm" ariaLabel={`Abrir ${doc.originalFileName}`}
-                        onClick={() => void openStoredDocument(doc)} />
-                    <IconButton icon="download" size="sm" ariaLabel={`Baixar ${doc.originalFileName}`}
-                        onClick={() => void saveStoredDocument(doc)} />
-                </div>
-            ))}
-        </div>
-    );
-};
 
 /** Botões de baixar de uma coluna da linha Documentos; "—" quando não há documento. */
 const DownloadCell: React.FC<{ documents: OrderBudgetDocument[] }> = ({ documents }) => (
@@ -137,9 +117,6 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                     {budget.finalSource === 'new' ? 'Aprovado com novo orçamento' : 'Aprovado o orçamento inicial'}
                 </p>
             )}
-
-            <DocumentList title={finalDocuments.length ? 'Documentos do orçamento inicial' : undefined} documents={initialDocuments} />
-            <DocumentList title="Documentos do novo orçamento" documents={finalDocuments} />
 
             {(budget.submittedAt || budget.submittedBy || budget.decidedBy) && (
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">

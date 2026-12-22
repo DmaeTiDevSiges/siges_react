@@ -8,11 +8,10 @@ const mockData = {
 let mockAllowed: string[] = [];
 let mockOnline = true;
 const mockToastError = jest.fn();
-const mockOpen = jest.fn();
 const mockSave = jest.fn();
 jest.mock('../../services/dataService', () => ({ dataService: mockData }));
 jest.mock('../../services/media/r2Service', () => ({ getMaxUploadBytes: () => null }));
-jest.mock('../../utils/storedDocument', () => ({ openStoredDocument: (d: unknown) => mockOpen(d), saveStoredDocument: (d: unknown) => mockSave(d) }));
+jest.mock('../../utils/storedDocument', () => ({ saveStoredDocument: (d: unknown) => mockSave(d) }));
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({
         canCreate: () => mockAllowed.includes('create'),
@@ -110,15 +109,6 @@ describe('consulta', () => {
         expect(card).toContain('Aprovado com novo orçamento');
     });
 
-    it('separa os documentos do orçamento inicial e do novo', async () => {
-        const doc = (id: string, name: string, stage: string) =>
-            ({ id, title: name, filePath: 'p', fileName: `${id}.pdf`, originalFileName: name, fileSizeBytes: 10, stage });
-        mockData.getOrderBudgets.mockResolvedValue([budget({ ...approved, documents: [doc('1', 'antigo.pdf', 'initial'), doc('2', 'novo.pdf', 'final')] })]);
-        open();
-        const card = text(await screen.findByRole('listitem'));
-        expect(card).toMatch(/Documentos do orçamento inicial.*antigo\.pdf.*Documentos do novo orçamento.*novo\.pdf/);
-    });
-
     it('em análise não tem valor final; rejeitado mostra o motivo', async () => {
         mockData.getOrderBudgets.mockResolvedValue([
             budget({ id: '1', status: 'waiting' }), budget({ id: '2', status: 'rejected', decisionComments: 'caro' }),
@@ -156,13 +146,6 @@ describe('consulta', () => {
         expect(finalOf(rowWaiting)).toHaveTextContent('—');
     });
 
-    it('abre o documento anexo', async () => {
-        const doc = { id: '2', title: 'p', filePath: 'p', fileName: 'a.pdf', originalFileName: 'proposta.pdf', fileSizeBytes: 10 };
-        mockData.getOrderBudgets.mockResolvedValue([budget({ documents: [doc] })]);
-        open();
-        fireEvent.click(await screen.findByRole('button', { name: 'Abrir proposta.pdf' }));
-        expect(mockOpen).toHaveBeenCalledWith(doc);
-    });
 });
 
 describe('quem pode o quê', () => {
