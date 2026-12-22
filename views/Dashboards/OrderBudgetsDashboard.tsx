@@ -34,7 +34,7 @@ const CARD = 'bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark
 
 const percent = (value: number | null) => (value === null ? '' : ` (${value.toFixed(1).replace('.', ',')}%)`);
 
-const GroupTable: React.FC<{ title: string; groups: SavingsGroup[] }> = ({ title, groups }) => (
+const GroupTable: React.FC<{ title: string; nameLabel: string; groups: SavingsGroup[] }> = ({ title, nameLabel, groups }) => (
     <section className={`${CARD} p-4`}>
         <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">{title}</h3>
         {groups.length === 0 ? (
@@ -42,7 +42,7 @@ const GroupTable: React.FC<{ title: string; groups: SavingsGroup[] }> = ({ title
         ) : (
             <div className="text-[11px] sm:text-xs tabular-nums">
                 <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                    <span>Nome</span><span className="text-right">Aprovados</span><span className="text-right">Economia</span>
+                    <span>{nameLabel}</span><span className="text-right">Aprovados</span><span className="text-right">Economia</span>
                 </div>
                 {groups.map(group => (
                     <div key={group.id} className="grid grid-cols-[1fr_auto_auto] gap-x-3 py-1 border-t border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300">
@@ -260,8 +260,8 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
             </section>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <GroupTable title="Economia por empresa" groups={summary.byCompany} />
-                <GroupTable title="Economia por contrato" groups={summary.byContract} />
+                <GroupTable title="Economia" nameLabel="Empresas" groups={summary.byCompany} />
+                <GroupTable title="Economia" nameLabel="Contratos" groups={summary.byContract} />
             </div>
         </div>
     );
