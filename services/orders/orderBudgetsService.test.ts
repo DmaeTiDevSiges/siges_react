@@ -52,26 +52,28 @@ describe('leitura', () => {
         expect(query.order).toHaveBeenCalledWith('id', { ascending: false });
         expect(item).toMatchObject({
             id: '4', orderId: '9', companyId: '3', companyDescription: 'Empresa X', number: '', notes: '', status: 'waiting',
-            initial: { services: 7000, materials: 3000, vehicles: 0 }, final: null, submittedBy: 'Ana', decisionComments: '',
+            initial: { services: 7000, materials: 3000, vehicles: 0 }, final: null, finalSource: null, submittedBy: 'Ana', decisionComments: '',
         });
         expect(item.decidedBy).toBeUndefined();
     });
 
     it('converte os valores finais e descarta documentos excluídos', async () => {
-        const doc = (id: number, is_deleted: boolean) =>
-            ({ id, title: 'p', file_path: 'pasta', file_name: 'a.pdf', original_file_name: 'p.pdf', file_size_bytes: '10', is_deleted });
+        const doc = (id: number, is_deleted: boolean, stage = 'initial') =>
+            ({ id, title: 'p', file_path: 'pasta', file_name: 'a.pdf', original_file_name: 'p.pdf', file_size_bytes: '10', is_deleted, stage });
         tables({
             orders_budgets: chain({
                 data: [row({
                     status: 'approved', final_services: '6000.00', final_materials: '2500.00', final_vehicles: '0.00',
-                    orders_budgets_documents: [doc(2, false), doc(1, true)],
+                    final_source: 'new', orders_budgets_documents: [doc(2, false), doc(1, true), doc(3, false, 'final')],
                 })],
             }),
         });
         const [item] = await orderBudgetsService.getOrderBudgets('9');
         expect(item.final).toEqual({ services: 6000, materials: 2500, vehicles: 0 });
+        expect(item.finalSource).toBe('new');
         expect(item.documents).toEqual([
-            { id: '2', title: 'p', filePath: 'pasta', fileName: 'a.pdf', originalFileName: 'p.pdf', fileSizeBytes: 10 },
+            { id: '2', title: 'p', filePath: 'pasta', fileName: 'a.pdf', originalFileName: 'p.pdf', fileSizeBytes: 10, stage: 'initial' },
+            { id: '3', title: 'p', filePath: 'pasta', fileName: 'a.pdf', originalFileName: 'p.pdf', fileSizeBytes: 10, stage: 'final' },
         ]);
     });
 });
@@ -132,13 +134,40 @@ describe('anexos', () => {
 describe('passagens de situação', () => {
     it('chama as funções do banco', async () => {
         await orderBudgetsService.submitOrderBudget('4');
-        await orderBudgetsService.approveOrderBudget('4', { services: 6000, materials: 2500, vehicles: 0 }, 'desconto');
+        await orderBudgetsService.approveOrderBudget(budget,
+            { source: 'initial', final: { services: 7000, materials: 3000, vehicles: 0 }, comments: '', files: [sheet] });
         await orderBudgetsService.rejectOrderBudget('4', 'caro');
         expect(mockRpc.mock.calls).toEqual([
             ['fn_order_budget_submit', { p_budget_id: 4 }],
-            ['fn_order_budget_approve', { p_budget_id: 4, p_services: 6000, p_materials: 2500, p_vehicles: 0, p_comments: 'desconto' }],
+            ['fn_order_budget_approve', {
+                p_budget_id: 4, p_source: 'initial', p_services: 7000, p_materials: 3000, p_vehicles: 0, p_comments: '', p_documents: [],
+            }],
             ['fn_order_budget_reject', { p_budget_id: 4, p_comments: 'caro' }],
         ]);
+        expect(mockUpload).not.toHaveBeenCalled();
+    });
+
+    it('novo orçamento: envia os arquivos e passa os registros para a função', async () => {
+        const progress = jest.fn();
+        mockUpload.mockImplementation(async (_file: File, _path: string, onProgress?: (p: number) => void) => onProgress?.(50));
+        await orderBudgetsService.approveOrderBudget(budget,
+            { source: 'new', final: { services: 6000, materials: 2500, vehicles: 0 }, comments: 'desconto', files: [sheet] }, progress);
+        const path = mockUpload.mock.calls[0][1] as string;
+        expect(path).toMatch(/^companies\/3\/orders\/9\/budgets\/4\/\d+-[a-z0-9]{6}\.xlsx$/);
+        expect(progress).toHaveBeenCalledWith(0, 1, 50);
+        expect(mockRpc).toHaveBeenCalledWith('fn_order_budget_approve', {
+            p_budget_id: 4, p_source: 'new', p_services: 6000, p_materials: 2500, p_vehicles: 0, p_comments: 'desconto',
+            p_documents: [{
+                title: 'Planilha de custos', file_name: path.split('/').pop(), original_file_name: 'Planilha_de custos.XLSX', file_size_bytes: 10,
+            }],
+        });
+    });
+
+    it('novo orçamento: falha no envio não aprova', async () => {
+        mockUpload.mockRejectedValue(new Error('rede'));
+        await expect(orderBudgetsService.approveOrderBudget(budget,
+            { source: 'new', final: { services: 1, materials: 0, vehicles: 0 }, comments: '', files: [sheet] })).rejects.toThrow('rede');
+        expect(mockRpc).not.toHaveBeenCalled();
     });
 
     it('erro do banco sobe com a mensagem', async () => {
@@ -147,20 +176,20 @@ describe('passagens de situação', () => {
     });
 });
 
-describe('empresa do usuário', () => {
-    it('vem da mesma função que o banco usa para gravar', async () => {
-        mockRpc.mockResolvedValue({ data: [{ user_id: 1, company_id: 3, is_super: false }], error: null });
+describe('empresa do orçamento', () => {
+    it('é a prestadora da OS', async () => {
+        const orders = chain({ data: { provider_company_id: 3 } });
         const companies = chain({ data: { description: 'Empresa X' } });
-        tables({ cfg_companies: companies });
-        await expect(orderBudgetsService.getOrderBudgetCompany()).resolves.toEqual({ id: '3', name: 'Empresa X' });
-        expect(mockRpc).toHaveBeenCalledWith('fc_order_budget_user');
+        tables({ orders, cfg_companies: companies });
+        await expect(orderBudgetsService.getOrderBudgetCompany('9')).resolves.toEqual({ id: '3', name: 'Empresa X' });
+        expect(orders.eq).toHaveBeenCalledWith('id', '9');
         expect(companies.eq).toHaveBeenCalledWith('id', 3);
     });
 
-    it('sem empresa devolve null; erro sobe', async () => {
-        mockRpc.mockResolvedValue({ data: [{ user_id: 1, company_id: null, is_super: false }], error: null });
-        await expect(orderBudgetsService.getOrderBudgetCompany()).resolves.toBeNull();
-        mockRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
-        await expect(orderBudgetsService.getOrderBudgetCompany()).rejects.toMatchObject({ message: 'x' });
+    it('OS sem prestadora devolve null; erro sobe', async () => {
+        tables({ orders: chain({ data: { provider_company_id: null } }) });
+        await expect(orderBudgetsService.getOrderBudgetCompany('9')).resolves.toBeNull();
+        tables({ orders: chain({ error: { message: 'x' } }) });
+        await expect(orderBudgetsService.getOrderBudgetCompany('9')).rejects.toMatchObject({ message: 'x' });
     });
 });

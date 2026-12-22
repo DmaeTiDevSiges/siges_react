@@ -2,20 +2,21 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const mockData = {
-    getOrderBudgets: jest.fn(), getContractManagers: jest.fn(), getOrderBudgetCompany: jest.fn(),
+    getOrderBudgets: jest.fn(), getOrderBudgetCompany: jest.fn(),
     submitOrderBudget: jest.fn(), deleteOrderBudget: jest.fn(), approveOrderBudget: jest.fn(),
 };
 let mockAllowed: string[] = [];
 let mockOnline = true;
 const mockToastError = jest.fn();
-const mockOpen = jest.fn();
+const mockSave = jest.fn();
 jest.mock('../../services/dataService', () => ({ dataService: mockData }));
 jest.mock('../../services/media/r2Service', () => ({ getMaxUploadBytes: () => null }));
-jest.mock('../../utils/storedDocument', () => ({ openStoredDocument: (d: unknown) => mockOpen(d), saveStoredDocument: jest.fn() }));
+jest.mock('../../utils/storedDocument', () => ({ saveStoredDocument: (d: unknown) => mockSave(d) }));
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({
+        canView: (route: string) => route === 'orders_budgets_approve_disapprove' && mockAllowed.includes('decide'),
         canCreate: () => mockAllowed.includes('create'),
-        canEdit: () => mockAllowed.includes('edit'),
+        canEdit: (route: string) => mockAllowed.includes(route === 'orders_budgets_send_to_approve' ? 'submit' : 'edit'),
         canDelete: () => mockAllowed.includes('delete'),
     }),
 }));
@@ -31,8 +32,9 @@ const budget = (extra: Record<string, unknown> = {}) => ({
     budgetDate: '2026-12-17', expiresAt: null, notes: '', status: 'draft', initial: values(7000, 3000), final: null,
     decisionComments: '', documents: [], ...extra,
 });
-const approved = { status: 'approved', final: values(6000, 2500), decisionComments: 'desconto negociado', submittedBy: 'Ana', decidedBy: 'Bia' };
+const approved = { status: 'approved', final: values(6000, 2500), finalSource: 'new', decisionComments: 'desconto negociado', submittedBy: 'Ana', decidedBy: 'Bia' };
 /** Empresa segundo o banco (equipe e, sem equipe, cadastro do usuário). */
+/** Prestadora da OS: a empresa do orçamento. */
 const companyIs = (company: { id: string; name: string } | null) => mockData.getOrderBudgetCompany.mockResolvedValue(company);
 const open = (user: Partial<User> = {}) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -50,10 +52,9 @@ const text = (element: HTMLElement) => element.textContent!.replace(/\s/g, ' ');
 beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, 'error').mockImplementation(() => { });
-    mockAllowed = ['create', 'edit', 'delete'];
+    mockAllowed = ['create', 'edit', 'delete', 'submit'];
     mockOnline = true;
     mockData.getOrderBudgets.mockResolvedValue([budget()]);
-    mockData.getContractManagers.mockResolvedValue([]);
     companyIs({ id: '3', name: 'Empresa X' });
     mockData.submitOrderBudget.mockResolvedValue(undefined);
     mockData.deleteOrderBudget.mockResolvedValue(undefined);
@@ -80,16 +81,21 @@ describe('consulta', () => {
         expect(await screen.findByText('Reforma da bomba')).toBeInTheDocument();
     });
 
-    it('resumo soma os aprovados e separa os em análise', async () => {
+    it('resumo mostra só os em análise, sem o total dos aprovados', async () => {
         mockData.getOrderBudgets.mockResolvedValue([
             budget({ id: '1', ...approved }), budget({ id: '2', status: 'waiting', initial: values(2300) }), budget({ id: '3' }),
         ]);
         open();
         const summary = text(await screen.findByTestId('budgets-summary'));
-        expect(summary).toContain('R$ 10.000,00');
-        expect(summary).toContain('R$ 8.500,00');
-        expect(summary).toContain('-R$ 1.500,00 (-15,0%)');
         expect(summary).toContain('1 orçamento · R$ 2.300,00');
+        expect(summary).not.toContain('Aprovados');
+    });
+
+    it('sem orçamento em análise não há resumo', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget(approved)]);
+        open();
+        await screen.findByRole('listitem');
+        expect(screen.queryByTestId('budgets-summary')).toBeNull();
     });
 
     it('aprovado mostra final, diferença, justificativa e quem decidiu', async () => {
@@ -98,9 +104,13 @@ describe('consulta', () => {
         const card = text(await screen.findByRole('listitem'));
         expect(card).toContain('10.000,00');
         expect(card).toContain('8.500,00');
-        expect(card).toContain('(-15,0%)');
+        expect(card).toContain('-1.500,00(-15,0%)');
         expect(card).toContain('Justificativa: desconto negociado');
         expect(card).toContain('Bia');
+        expect(card).toContain('Aprovado com novo orçamento');
+        expect(card).not.toContain('Empresa X');
+        expect(card).not.toContain('Enviado por');
+        expect(card).toContain('nº 154 · 17/12/2026');
     });
 
     it('em análise não tem valor final; rejeitado mostra o motivo', async () => {
@@ -113,21 +123,51 @@ describe('consulta', () => {
         expect(text(rejected)).toContain('Motivo: caro');
     });
 
-    it('abre o documento anexo', async () => {
-        const doc = { id: '2', title: 'p', filePath: 'p', fileName: 'a.pdf', originalFileName: 'proposta.pdf', fileSizeBytes: 10 };
-        mockData.getOrderBudgets.mockResolvedValue([budget({ documents: [doc] })]);
+    it('linha Documentos baixa o inicial e o do novo orçamento', async () => {
+        const doc = (id: string, name: string, stage: string) =>
+            ({ id, title: name, filePath: 'p', fileName: `${id}.pdf`, originalFileName: name, fileSizeBytes: 10, stage });
+        const initial = doc('1', 'antigo.pdf', 'initial');
+        const final = doc('2', 'novo.pdf', 'final');
+        mockData.getOrderBudgets.mockResolvedValue([budget({ ...approved, documents: [initial, final] })]);
         open();
-        fireEvent.click(await screen.findByRole('button', { name: 'Abrir proposta.pdf' }));
-        expect(mockOpen).toHaveBeenCalledWith(doc);
+        const row = await screen.findByText('Documentos');
+        const [inInitial, inFinal] = [row.nextElementSibling!, row.nextElementSibling!.nextElementSibling!] as HTMLElement[];
+        fireEvent.click(within(inInitial).getByRole('button', { name: 'Baixar antigo.pdf' }));
+        fireEvent.click(within(inFinal).getByRole('button', { name: 'Baixar novo.pdf' }));
+        expect(mockSave.mock.calls).toEqual([[initial], [final]]);
     });
+
+    it('aprovado o orçamento inicial: a coluna Final baixa o mesmo documento; em análise fica sem', async () => {
+        const initial = { id: '1', title: 'a', filePath: 'p', fileName: '1.pdf', originalFileName: 'antigo.pdf', fileSizeBytes: 10, stage: 'initial' };
+        mockData.getOrderBudgets.mockResolvedValue([
+            budget({ id: '1', ...approved, finalSource: 'initial', documents: [initial] }),
+            budget({ id: '2', status: 'waiting', documents: [initial] }),
+        ]);
+        open();
+        const [rowApproved, rowWaiting] = await screen.findAllByText('Documentos');
+        const finalOf = (row: HTMLElement) => row.nextElementSibling!.nextElementSibling as HTMLElement;
+        expect(within(finalOf(rowApproved)).getByRole('button', { name: 'Baixar antigo.pdf' })).toBeInTheDocument();
+        expect(finalOf(rowWaiting)).toHaveTextContent('—');
+    });
+
 });
 
 describe('quem pode o quê', () => {
-    it('rascunho da própria empresa tem editar, excluir e enviar, mas não decidir', async () => {
-        open({ isAdminSuper: true });
+    it('rascunho tem editar, excluir e enviar, mas não decidir', async () => {
+        mockAllowed = ['create', 'edit', 'delete', 'submit', 'decide'];
+        open();
         await screen.findByRole('button', { name: 'Editar' });
         for (const name of ['Novo orçamento', 'Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeInTheDocument();
         expect(button('Aprovar')).toBeNull();
+    });
+
+    it.each([
+        ['edit', 'Editar'], ['submit', 'Enviar para análise'], ['delete', 'Excluir'],
+    ])('permissão %s libera só o botão %s', async (permission, label) => {
+        mockAllowed = [permission];
+        open();
+        await screen.findByRole('button', { name: label });
+        for (const name of ['Editar', 'Enviar para análise', 'Excluir'].filter(n => n !== label)) expect(button(name)).toBeNull();
     });
 
     it('cada permissão libera só a sua ação', async () => {
@@ -137,48 +177,39 @@ describe('quem pode o quê', () => {
         for (const name of ['Novo orçamento', 'Editar', 'Enviar para análise']) expect(button(name)).toBeNull();
     });
 
-    it('rascunho de outra empresa não tem ações', async () => {
+    it('rascunho de outra empresa também é editável por quem tem a permissão', async () => {
         companyIs({ id: '8', name: 'Empresa Z' });
-        open({ isAdminSuper: true });
+        open({ companyId: '1' });
         await screen.findByText('Reforma da bomba');
-        await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
-        for (const name of ['Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeNull();
+        for (const name of ['Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeInTheDocument();
     });
 
-    it('usuário sem empresa não cria', async () => {
+    it('OS sem empresa responsável não recebe orçamento', async () => {
         companyIs(null);
         open({ companyId: '3' });
-        expect(await screen.findByText('Seu usuário não tem empresa cadastrada.')).toBeInTheDocument();
+        expect(await screen.findByText('A OS ainda não tem empresa responsável.')).toBeInTheDocument();
+        expect(mockData.getOrderBudgetCompany).toHaveBeenCalledWith('9');
         expect(button('Novo orçamento')).toBeDisabled();
     });
 
-    it.each([['manager', true], ['Manager', true], ['viewer', false]])('gestor %s decide: %s', async (role, decides) => {
+    it.each([[true], [false]])('permissão orders_budgets_approve_disapprove libera aprovar e rejeitar: %s', async (allowed) => {
+        mockAllowed = allowed ? ['decide'] : ['create', 'edit', 'delete'];
         mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
-        mockData.getContractManagers.mockResolvedValue([{ managerId: '1', role }]);
-        companyIs({ id: '8', name: 'Empresa Z' });
         open();
         await screen.findByText('Reforma da bomba');
-        if (decides) expect(await screen.findByRole('button', { name: 'Aprovar' })).toBeInTheDocument();
-        else {
-            await waitFor(() => expect(mockData.getContractManagers).toHaveBeenCalledWith('7'));
-            expect(button('Aprovar')).toBeNull();
+        for (const name of ['Aprovar', 'Rejeitar']) {
+            if (allowed) expect(button(name)).toBeInTheDocument();
+            else expect(button(name)).toBeNull();
         }
     });
 
-    it('super admin decide; decidido não tem ação nenhuma', async () => {
+    it('decidido não tem ação nenhuma', async () => {
+        mockAllowed = ['create', 'edit', 'delete', 'decide'];
         mockData.getOrderBudgets.mockResolvedValue([budget({ id: '1', status: 'waiting' }), budget({ id: '2', ...approved })]);
-        open({ isAdminSuper: true });
+        open();
         await screen.findAllByText('Reforma da bomba');
         expect(screen.getAllByRole('button', { name: 'Aprovar' })).toHaveLength(1);
         expect(button('Editar')).toBeNull();
-    });
-
-    it('falha ao carregar gestores não esconde os orçamentos', async () => {
-        mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
-        mockData.getContractManagers.mockRejectedValue(new Error('rede'));
-        open();
-        expect(await screen.findByText('Reforma da bomba')).toBeInTheDocument();
-        expect(button('Aprovar')).toBeNull();
     });
 });
 
@@ -210,10 +241,11 @@ describe('ações', () => {
         await waitFor(() => expect(mockData.deleteOrderBudget).toHaveBeenCalledWith('4'));
     });
 
-    it('abre o formulário com a empresa do usuário e a decisão', async () => {
+    it('abre o formulário com a empresa da OS e a decisão', async () => {
         mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
         companyIs({ id: '8', name: 'Empresa Y' });
-        open({ isAdminSuper: true, companyName: 'Outra' });
+        mockAllowed = ['create', 'decide'];
+        open({ companyName: 'Outra' });
         await waitFor(() => expect(button('Novo orçamento')).toBeEnabled());
         fireEvent.click(button('Novo orçamento')!);
         expect(await screen.findByText('Empresa Y')).toBeInTheDocument();

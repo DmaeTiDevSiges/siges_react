@@ -49,7 +49,8 @@ const sign = (value: number): string => (value > 0 ? '+' : value < 0 ? '-' : '')
 export const formatDifference = ({ value, percent }: BudgetDifference): string => {
     const amount = `${sign(value)}${formatCurrency(Math.abs(value))}`;
     if (percent === null) return amount;
-    return `${amount} (${sign(percent)}${Math.abs(percent).toFixed(1).replace('.', ',')}%)`;
+    // Percentual primeiro: é o que se lê de relance.
+    return `(${sign(percent)}${Math.abs(percent).toFixed(1).replace('.', ',')}%) ${amount}`;
 };
 
 /** Mensagem do problema, ou null quando o arquivo pode ser enviado. */

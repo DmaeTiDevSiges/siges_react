@@ -45,7 +45,7 @@ Com isso se sabe quanto foi pedido, quanto foi aprovado e quanto a negociação 
 
 | Campo | Regra |
 |---|---|
-| Empresa | A empresa do usuário criador, preenchida pelo banco e não editável [S] |
+| Empresa | A prestadora da OS (`orders.provider_company_id`), preenchida pelo banco e não editável. OS sem prestadora não recebe orçamento (migration `20261272`) [S] |
 | Descrição | Obrigatória |
 | Número | Opcional, referência da empresa |
 | Data | Obrigatória, hoje por padrão |
@@ -56,7 +56,7 @@ Com isso se sabe quanto foi pedido, quanto foi aprovado e quanto a negociação 
 
 Usuário sem empresa cadastrada não cria orçamento e recebe uma mensagem explicando o motivo.
 
-Empresa do usuário é a da equipe dele; sem equipe, a do cadastro do usuário (mesma regra dos cargos). A tela lê a empresa pela mesma função que o banco usa para gravar.
+Desde a `20261272`, o rascunho não é exclusivo da empresa: quem enxerga o orçamento (empresa do orçamento, cliente ou gestor do contrato, super) e tem a permissão da rota edita, anexa, envia e exclui. O rascunho é visível para os mesmos que veem o orçamento enviado.
 
 A empresa fica gravada no orçamento: se o usuário mudar de empresa depois, o orçamento não muda.
 
@@ -66,8 +66,8 @@ A empresa fica gravada no orçamento: se o usuário mudar de empresa depois, o o
 
 | Passagem | Quem | O que acontece |
 |---|---|---|
-| Enviar para análise | Usuário da empresa do orçamento, com permissão de editar | Total precisa ser maior que zero. Valores iniciais, dados e documentos ficam travados |
-| Aprovar | Gestor do contrato da OS ou `isAdminSuper` | Valores finais vêm preenchidos com os iniciais e podem ser alterados. Se algum for diferente, a justificativa é obrigatória |
+| Enviar para análise | Quem enxerga o orçamento e tem a permissão "editar" da rota `orders_budgets_send_to_approve` (desde a `20261272`) | Total precisa ser maior que zero. Valores iniciais, dados e documentos ficam travados |
+| Aprovar | Quem tem a permissão "ver" da rota `orders_budgets_approve_disapprove` (super admin incluso; desde a `20261272`, antes era o gestor do contrato) | Quem aprova informa o que está aprovando: **orçamento inicial** (mesmo documento e mesmos valores) ou **novo orçamento** (anexa ao menos um documento novo e informa os valores finais; se algum for diferente do inicial, a justificativa é obrigatória). Gravado em `final_source`; os anexos da aprovação têm `stage = 'final'` (migration `20261271`) |
 | Rejeitar | Mesmo aprovador | Motivo obrigatório |
 
 - Aprovado e Rejeitado são definitivos. Para corrigir um rejeitado, cria-se outro orçamento, e o anterior fica no histórico. [P]

@@ -31,9 +31,9 @@ describe('cálculo', () => {
         ])).toEqual({ approved: { count: 2, initial: 12000, final: 10800 }, waiting: { count: 1, total: 2300 } });
     });
     it('formata a diferença', () => {
-        expect(plain(formatDifference({ value: -1500, percent: -15 }))).toBe('-R$ 1.500,00 (-15,0%)');
-        expect(plain(formatDifference({ value: 250, percent: 25 }))).toBe('+R$ 250,00 (+25,0%)');
-        expect(plain(formatDifference({ value: 0, percent: 0 }))).toBe('R$ 0,00 (0,0%)');
+        expect(plain(formatDifference({ value: -1500, percent: -15 }))).toBe('(-15,0%) -R$ 1.500,00');
+        expect(plain(formatDifference({ value: 250, percent: 25 }))).toBe('(+25,0%) +R$ 250,00');
+        expect(plain(formatDifference({ value: 0, percent: 0 }))).toBe('(0,0%) R$ 0,00');
         expect(plain(formatDifference({ value: 200, percent: null }))).toBe('+R$ 200,00');
     });
 });

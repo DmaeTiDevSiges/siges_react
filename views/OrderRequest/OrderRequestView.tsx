@@ -731,7 +731,10 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
                         )}
 
                         {activeTab === 'Orçamentos' && canViewBudgets && (
-                            <OrderBudgetsSection key={order.id} order={order} currentUser={currentUser} />
+                            // Compensa parte do space-y-8 do contêiner: o botão Novo orçamento fica perto das abas.
+                            <div className="-mt-5">
+                                <OrderBudgetsSection key={order.id} order={order} currentUser={currentUser} />
+                            </div>
                         )}
 
                         {activeTab === 'Histórico' && (

@@ -1,4 +1,4 @@
-import type { OrderBudget, OrderBudgetFields, OrderBudgetValues } from '../../types';
+import type { OrderBudget, OrderBudgetFields, OrderBudgetFinalSource, OrderBudgetValues } from '../../types';
 import { titleFromFileName } from '../../utils/unitDocuments';
 import { supabase } from '../core/supabase';
 import { r2Service } from '../media/r2Service';
@@ -14,6 +14,15 @@ const DOCUMENTS = 'orders_budgets_documents';
 
 /** O que o envio de anexo precisa saber do orçamento. */
 export type OrderBudgetRef = Pick<OrderBudget, 'id' | 'orderId' | 'companyId'>;
+
+/** Decisão de aprovar. Com `source: 'initial'` os valores finais são os iniciais (o banco garante). */
+export interface OrderBudgetApproval {
+    source: OrderBudgetFinalSource;
+    final: OrderBudgetValues;
+    comments: string;
+    /** Documentos do novo orçamento (obrigatório com `source: 'new'`). */
+    files: File[];
+}
 
 const SELECT = `*, cfg_companies(description), ${DOCUMENTS}(*), `
     + `submitted:users!${BUDGETS}_submitted_user_id_fkey(name_short), `
@@ -51,6 +60,7 @@ const toBudget = (row: any): OrderBudget => ({
         materials: Number(row.final_materials),
         vehicles: Number(row.final_vehicles),
     } : null,
+    finalSource: row.status === 'approved' ? (row.final_source ?? 'initial') : null,
     decisionComments: row.decision_comments ?? '',
     submittedAt: row.submitted_at ?? undefined,
     submittedBy: row.submitted?.name_short ?? undefined,
@@ -63,6 +73,7 @@ const toBudget = (row: any): OrderBudget => ({
         fileName: doc.file_name,
         originalFileName: doc.original_file_name,
         fileSizeBytes: Number(doc.file_size_bytes),
+        stage: doc.stage === 'final' ? 'final' : 'initial',
     })),
 });
 
@@ -71,6 +82,21 @@ const updateRow = async (table: string, id: string, values: Record<string, unkno
     const { data, error } = await supabase.from(table).update(values).eq('id', id).select('id');
     if (error) throw error;
     if (!data?.length) throw new Error('Nada foi alterado: o orçamento já foi enviado ou você não tem permissão.');
+};
+
+/** Envia o arquivo ao R2, na pasta do orçamento. O registro é gravado por quem chama. */
+const uploadBudgetFile = async (budget: OrderBudgetRef, file: File, onProgress?: (progress: number) => void) => {
+    const folder = `companies/${budget.companyId}/orders/${budget.orderId}/budgets/${budget.id}`;
+    const extension = file.name.split('.').pop()!.toLowerCase();
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8).padEnd(6, '0')}.${extension}`;
+    await r2Service.uploadFile(file, `${folder}/${fileName}`, onProgress);
+    return {
+        title: titleFromFileName(file.name) || file.name.slice(0, 200),
+        file_path: folder,
+        file_name: fileName,
+        original_file_name: file.name,
+        file_size_bytes: file.size,
+    };
 };
 
 const callFunction = async (name: string, args: Record<string, unknown>): Promise<void> => {
@@ -89,18 +115,18 @@ export const orderBudgetsService = {
     },
 
     /**
-     * Empresa que o banco gravará no orçamento. Não usar currentUser.companyId:
-     * ele só considera a equipe, e o usuário pode ter empresa sem ter equipe.
+     * Empresa que o banco gravará no orçamento: a prestadora da OS.
+     * `null` quando a OS ainda não tem prestadora (o banco recusa o orçamento).
      */
-    async getOrderBudgetCompany(): Promise<{ id: string; name: string } | null> {
-        const { data, error } = await supabase.rpc('fc_order_budget_user');
+    async getOrderBudgetCompany(orderId: string): Promise<{ id: string; name: string } | null> {
+        const { data, error } = await supabase.from('orders').select('provider_company_id').eq('id', orderId).single();
         if (error) throw error;
-        const companyId = data?.[0]?.company_id;
+        const companyId = data?.provider_company_id;
         if (!companyId) return null;
         const { data: company, error: companyError } = await supabase.from('cfg_companies')
             .select('description').eq('id', companyId).single();
         if (companyError) throw companyError;
-        return { id: String(companyId), name: company.description ?? '' };
+        return { id: String(companyId), name: company?.description ?? '' };
     },
 
     async createOrderBudget(orderId: string, fields: OrderBudgetFields): Promise<OrderBudgetRef> {
@@ -125,19 +151,8 @@ export const orderBudgetsService = {
      * no armazenamento: anexos de orçamento não podem ser apagados.
      */
     async uploadOrderBudgetDocument(budget: OrderBudgetRef, file: File, onProgress?: (progress: number) => void): Promise<void> {
-        const folder = `companies/${budget.companyId}/orders/${budget.orderId}/budgets/${budget.id}`;
-        const extension = file.name.split('.').pop()!.toLowerCase();
-        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8).padEnd(6, '0')}.${extension}`;
-        await r2Service.uploadFile(file, `${folder}/${fileName}`, onProgress);
-
-        const { error } = await supabase.from(DOCUMENTS).insert({
-            budget_id: Number(budget.id),
-            title: titleFromFileName(file.name) || file.name.slice(0, 200),
-            file_path: folder,
-            file_name: fileName,
-            original_file_name: file.name,
-            file_size_bytes: file.size,
-        });
+        const uploaded = await uploadBudgetFile(budget, file, onProgress);
+        const { error } = await supabase.from(DOCUMENTS).insert({ budget_id: Number(budget.id), ...uploaded });
         if (error) throw error;
     },
 
@@ -150,13 +165,30 @@ export const orderBudgetsService = {
         await callFunction('fn_order_budget_submit', { p_budget_id: Number(id) });
     },
 
-    async approveOrderBudget(id: string, final: OrderBudgetValues, comments: string): Promise<void> {
+    /**
+     * Com novo orçamento, envia os arquivos ao R2 e a função grava os registros e a
+     * decisão juntos. Se a função falhar, os arquivos ficam no R2 sem registro.
+     */
+    async approveOrderBudget(
+        budget: OrderBudgetRef,
+        approval: OrderBudgetApproval,
+        onProgress?: (done: number, total: number, percent: number) => void,
+    ): Promise<void> {
+        const files = approval.source === 'new' ? approval.files : [];
+        const documents = [];
+        for (const [index, file] of files.entries()) {
+            const { file_path: _folder, ...doc } = await uploadBudgetFile(budget, file,
+                percent => onProgress?.(index, files.length, percent));
+            documents.push(doc);
+        }
         await callFunction('fn_order_budget_approve', {
-            p_budget_id: Number(id),
-            p_services: final.services,
-            p_materials: final.materials,
-            p_vehicles: final.vehicles,
-            p_comments: comments,
+            p_budget_id: Number(budget.id),
+            p_source: approval.source,
+            p_services: approval.final.services,
+            p_materials: approval.final.materials,
+            p_vehicles: approval.final.vehicles,
+            p_comments: approval.comments,
+            p_documents: documents,
         });
     },
 

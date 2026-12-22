@@ -6,10 +6,10 @@ import { getMaxUploadBytes } from '../../services/media/r2Service';
 import { formatCurrency, getBrazilDateInputValue } from '../../utils/formatters';
 import { BUDGET_FILE_ACCEPT, budgetTotal, validateBudgetFields, validateBudgetFile } from '../../utils/orderBudgets';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
-import { IconButton } from '../ui/IconButton';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { Textarea } from '../ui/Textarea';
+import { BudgetFileRow } from './BudgetFileRow';
 import { BudgetValueFields } from './BudgetValueFields';
 
 interface OrderBudgetFormModalProps {
@@ -30,14 +30,6 @@ const initialFields = (budget?: OrderBudget): OrderBudgetFields => ({
     notes: budget?.notes ?? '',
     initial: budget?.initial ?? { services: 0, materials: 0, vehicles: 0 },
 });
-
-const FileRow: React.FC<{ name: string; disabled: boolean; onRemove: () => void }> = ({ name, disabled, onRemove }) => (
-    <li className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">attach_file</span>
-        <span className="flex-1 min-w-0 break-words">{name}</span>
-        <IconButton icon="close" size="sm" variant="ghost" ariaLabel={`Remover ${name}`} disabled={disabled} onClick={onRemove} />
-    </li>
-);
 
 /** Cadastro e edição do rascunho, com vários anexos. Montar de novo a cada abertura. */
 export const OrderBudgetFormModal: React.FC<OrderBudgetFormModalProps> = ({ orderId, companyName, budget, onClose, onSaved }) => {
@@ -178,10 +170,10 @@ export const OrderBudgetFormModal: React.FC<OrderBudgetFormModalProps> = ({ orde
                     {(documents.length > 0 || files.length > 0) && (
                         <ul className="space-y-1">
                             {documents.map(doc => (
-                                <FileRow key={doc.id} name={doc.originalFileName} disabled={busy} onRemove={() => setRemoving(doc)} />
+                                <BudgetFileRow key={doc.id} name={doc.originalFileName} disabled={busy} onRemove={() => setRemoving(doc)} />
                             ))}
                             {files.map((file, index) => (
-                                <FileRow key={`novo-${index}`} name={file.name} disabled={busy}
+                                <BudgetFileRow key={`novo-${index}`} name={file.name} disabled={busy}
                                     onRemove={() => setFiles(current => current.filter(item => item !== file))} />
                             ))}
                         </ul>

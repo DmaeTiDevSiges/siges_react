@@ -6,7 +6,7 @@ import { usePermissions } from '../../contexts/PermissionsContext';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { dataService } from '../../services/dataService';
 import { formatCurrency } from '../../utils/formatters';
-import { budgetDifference, formatDifference, summarizeBudgets } from '../../utils/orderBudgets';
+import { summarizeBudgets } from '../../utils/orderBudgets';
 import { Button } from '../ui/Button';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { Loading } from '../ui/Loading';
@@ -16,6 +16,8 @@ import { OrderBudgetDecisionModal } from './OrderBudgetDecisionModal';
 import { OrderBudgetFormModal } from './OrderBudgetFormModal';
 
 const ROUTE = 'orders_budgets';
+const DECIDE_ROUTE = 'orders_budgets_approve_disapprove';
+const SUBMIT_ROUTE = 'orders_budgets_send_to_approve';
 
 type Dialog =
     | { kind: 'form'; budget?: OrderBudget }
@@ -26,57 +28,40 @@ const Message: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const Summary: React.FC<{ budgets: OrderBudget[] }> = ({ budgets }) => {
-    const { approved, waiting } = summarizeBudgets(budgets);
-    if (!approved.count && !waiting.count) return null;
+    const { waiting } = summarizeBudgets(budgets);
+    if (!waiting.count) return null;
     return (
         <div data-testid="budgets-summary" className="flex-1 min-w-[220px] space-y-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
-            {approved.count > 0 && (
-                <p>
-                    <strong>Aprovados: </strong>
-                    {`inicial ${formatCurrency(approved.initial)} · final ${formatCurrency(approved.final)} · `}
-                    <strong>{formatDifference(budgetDifference(approved.initial, approved.final))}</strong>
-                </p>
-            )}
-            {waiting.count > 0 && (
-                <p>
-                    <strong>Em análise: </strong>
-                    {`${waiting.count} ${waiting.count === 1 ? 'orçamento' : 'orçamentos'} · ${formatCurrency(waiting.total)}`}
-                </p>
-            )}
+            <p>
+                <strong>Em análise: </strong>
+                {`${waiting.count} ${waiting.count === 1 ? 'orçamento' : 'orçamentos'} · ${formatCurrency(waiting.total)}`}
+            </p>
         </div>
     );
 };
 
 /** Aba Orçamentos da OS. Só funciona com internet; as regras valem também no banco. */
-export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | null }> = ({ order, currentUser }) => {
+export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | null }> = ({ order }) => {
     const { isConnected } = useNetworkStatus();
-    const { canCreate, canEdit, canDelete } = usePermissions();
+    const { canView, canCreate, canEdit, canDelete } = usePermissions();
     const queryClient = useQueryClient();
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const [busy, setBusy] = useState(false);
-
-    const isSuper = !!currentUser?.isAdminSuper;
 
     const { data: budgets = [], isPending, isError, refetch } = useQuery({
         queryKey: ['order-budgets', order.id],
         queryFn: () => dataService.getOrderBudgets(order.id),
         enabled: isConnected,
     });
-    // Se falhar, a lista continua visível, só sem os botões de decisão.
-    const { data: managers = [] } = useQuery({
-        queryKey: ['contract-managers', order.contractId],
-        queryFn: () => dataService.getContractManagers(order.contractId!),
-        enabled: isConnected && !!order.contractId && !isSuper,
-    });
-    // `null` = usuário sem empresa; `undefined` = ainda carregando.
+    // O orçamento é sempre da prestadora da OS (o banco grava). `null` = OS sem prestadora; `undefined` = carregando.
     const { data: company } = useQuery({
-        queryKey: ['order-budget-company', currentUser?.id],
-        queryFn: () => dataService.getOrderBudgetCompany(),
-        enabled: isConnected && !!currentUser,
+        queryKey: ['order-budget-company', order.id],
+        queryFn: () => dataService.getOrderBudgetCompany(order.id),
+        enabled: isConnected,
     });
 
-    const canDecide = isSuper || managers.some(manager =>
-        String(manager.managerId) === String(currentUser?.id) && manager.role?.toLowerCase() === 'manager');
+    /** Aprovar e rejeitar: permissão própria (o banco confere a mesma). */
+    const canDecide = canView(DECIDE_ROUTE);
 
     const reload = () => queryClient.invalidateQueries({ queryKey: ['order-budgets', order.id] });
     const closeAndReload = () => {
@@ -108,7 +93,7 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                             Novo orçamento
                         </Button>
                         {company === null && (
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">Seu usuário não tem empresa cadastrada.</p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">A OS ainda não tem empresa responsável.</p>
                         )}
                     </div>
                 )}
@@ -126,13 +111,14 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
             ) : (
                 <ul className="space-y-3">
                     {budgets.map(budget => {
-                        const ownDraft = budget.status === 'draft' && budget.companyId === company?.id;
+                        const draft = budget.status === 'draft';
                         return (
                             <OrderBudgetCard
                                 key={budget.id}
                                 budget={budget}
-                                canManage={ownDraft && canEdit(ROUTE)}
-                                canRemove={ownDraft && canDelete(ROUTE)}
+                                canManage={draft && canEdit(ROUTE)}
+                                canSubmit={draft && canEdit(SUBMIT_ROUTE)}
+                                canRemove={draft && canDelete(ROUTE)}
                                 canDecide={budget.status === 'waiting' && canDecide}
                                 onEdit={() => setDialog({ kind: 'form', budget })}
                                 onDelete={() => setDialog({ kind: 'delete', budget })}
