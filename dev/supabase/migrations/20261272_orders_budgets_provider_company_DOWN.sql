@@ -207,8 +207,9 @@ AS $$
 $$;
 
 DELETE FROM public.cfg_profiles_access
- WHERE route_id IN (SELECT id FROM public.cfg_routes WHERE route_key = 'orders_budgets_approve_disapprove');
-DELETE FROM public.cfg_routes WHERE route_key = 'orders_budgets_approve_disapprove';
+ WHERE route_id IN (SELECT id FROM public.cfg_routes
+                     WHERE route_key IN ('orders_budgets_approve_disapprove', 'orders_budgets_send_to_approve'));
+DELETE FROM public.cfg_routes WHERE route_key IN ('orders_budgets_approve_disapprove', 'orders_budgets_send_to_approve');
 
 UPDATE public.cfg_routes SET route_path = '/orders/budgets'
  WHERE route_key = 'orders_budgets' AND route_path = '/orders_budgets';

@@ -16,7 +16,7 @@ jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({
         canView: (route: string) => route === 'orders_budgets_approve_disapprove' && mockAllowed.includes('decide'),
         canCreate: () => mockAllowed.includes('create'),
-        canEdit: () => mockAllowed.includes('edit'),
+        canEdit: (route: string) => mockAllowed.includes(route === 'orders_budgets_send_to_approve' ? 'submit' : 'edit'),
         canDelete: () => mockAllowed.includes('delete'),
     }),
 }));
@@ -52,7 +52,7 @@ const text = (element: HTMLElement) => element.textContent!.replace(/\s/g, ' ');
 beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, 'error').mockImplementation(() => { });
-    mockAllowed = ['create', 'edit', 'delete'];
+    mockAllowed = ['create', 'edit', 'delete', 'submit'];
     mockOnline = true;
     mockData.getOrderBudgets.mockResolvedValue([budget()]);
     companyIs({ id: '3', name: 'Empresa X' });
@@ -154,11 +154,20 @@ describe('consulta', () => {
 
 describe('quem pode o quê', () => {
     it('rascunho tem editar, excluir e enviar, mas não decidir', async () => {
-        mockAllowed = ['create', 'edit', 'delete', 'decide'];
+        mockAllowed = ['create', 'edit', 'delete', 'submit', 'decide'];
         open();
         await screen.findByRole('button', { name: 'Editar' });
         for (const name of ['Novo orçamento', 'Editar', 'Excluir', 'Enviar para análise']) expect(button(name)).toBeInTheDocument();
         expect(button('Aprovar')).toBeNull();
+    });
+
+    it.each([
+        ['edit', 'Editar'], ['submit', 'Enviar para análise'], ['delete', 'Excluir'],
+    ])('permissão %s libera só o botão %s', async (permission, label) => {
+        mockAllowed = [permission];
+        open();
+        await screen.findByRole('button', { name: label });
+        for (const name of ['Editar', 'Enviar para análise', 'Excluir'].filter(n => n !== label)) expect(button(name)).toBeNull();
     });
 
     it('cada permissão libera só a sua ação', async () => {

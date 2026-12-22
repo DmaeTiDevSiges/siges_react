@@ -14,6 +14,8 @@
 -- 5. Aprovar/rejeitar passa a exigir a permissão "ver" da rota nova
 --    orders_budgets_approve_disapprove (antes: gestor do contrato). Super admin
 --    continua liberado. Nenhum perfil recebe a permissão automaticamente.
+-- 6. Enviar para análise passa a exigir a permissão "editar" da rota nova
+--    orders_budgets_send_to_approve (antes: "editar" de orders_budgets).
 -- Idempotente.
 -- ============================================================================
 
@@ -39,6 +41,11 @@ SELECT setval(
 INSERT INTO public.cfg_routes (route_key, route_path, description, icon, parent_id, order_index, is_available)
 VALUES ('orders_budgets_approve_disapprove', '/orders_budgets_approve_disapprove', 'Aprovar/rejeitar orçamentos da OS',
         'gavel', (SELECT id FROM public.cfg_routes WHERE route_key = 'orders'), 33, true)
+ON CONFLICT (route_key) DO NOTHING;
+
+INSERT INTO public.cfg_routes (route_key, route_path, description, icon, parent_id, order_index, is_available)
+VALUES ('orders_budgets_send_to_approve', '/orders_budgets_send_to_approve', 'Enviar orçamentos da OS para análise',
+        'send', (SELECT id FROM public.cfg_routes WHERE route_key = 'orders'), 34, true)
 ON CONFLICT (route_key) DO NOTHING;
 
 -- ── 0b) Quem decide: permissão da rota (super admin incluso) ──────────────
@@ -196,7 +203,7 @@ CREATE POLICY orders_budgets_update ON public.orders_budgets
                 OR public.fc_has_route_permission('orders_budgets', 'delete')))
     WITH CHECK (status = 'draft');
 
--- ── 5) Envio: sem exigir a mesma empresa ───────────────────────────────────
+-- ── 5) Envio: sem exigir a mesma empresa; permissão da rota de envio ───────
 CREATE OR REPLACE FUNCTION public.fn_order_budget_submit(p_budget_id bigint)
 RETURNS void
 LANGUAGE plpgsql
@@ -215,7 +222,7 @@ BEGIN
        OR NOT public.fc_order_budget_can_read(v_budget.order_id, v_budget.company_id, v_budget.status) THEN
         RAISE EXCEPTION 'Orçamento não encontrado.';
     END IF;
-    IF NOT public.fc_has_route_permission('orders_budgets', 'edit') THEN
+    IF NOT public.fc_has_route_permission('orders_budgets_send_to_approve', 'edit') THEN
         RAISE EXCEPTION 'Sem permissão para enviar este orçamento.' USING ERRCODE = '42501';
     END IF;
     IF v_budget.status <> 'draft' THEN
@@ -246,4 +253,4 @@ COMMIT;
 -- Conferência (rodar depois):
 --   SELECT policyname, qual FROM pg_policies WHERE tablename = 'orders_budgets' AND policyname = 'orders_budgets_update';
 --   -- deve citar fc_order_budget_can_read e não company_id = ...
---   SELECT route_key, route_path FROM public.cfg_routes WHERE route_key LIKE 'orders_budgets%';  -- 2 linhas
+--   SELECT route_key, route_path FROM public.cfg_routes WHERE route_key LIKE 'orders_budgets%';  -- 3 linhas

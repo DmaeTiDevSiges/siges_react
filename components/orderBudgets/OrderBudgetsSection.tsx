@@ -17,6 +17,7 @@ import { OrderBudgetFormModal } from './OrderBudgetFormModal';
 
 const ROUTE = 'orders_budgets';
 const DECIDE_ROUTE = 'orders_budgets_approve_disapprove';
+const SUBMIT_ROUTE = 'orders_budgets_send_to_approve';
 
 type Dialog =
     | { kind: 'form'; budget?: OrderBudget }
@@ -116,6 +117,7 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                                 key={budget.id}
                                 budget={budget}
                                 canManage={draft && canEdit(ROUTE)}
+                                canSubmit={draft && canEdit(SUBMIT_ROUTE)}
                                 canRemove={draft && canDelete(ROUTE)}
                                 canDecide={budget.status === 'waiting' && canDecide}
                                 onEdit={() => setDialog({ kind: 'form', budget })}

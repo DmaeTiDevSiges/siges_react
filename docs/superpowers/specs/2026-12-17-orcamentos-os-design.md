@@ -66,7 +66,7 @@ A empresa fica gravada no orçamento: se o usuário mudar de empresa depois, o o
 
 | Passagem | Quem | O que acontece |
 |---|---|---|
-| Enviar para análise | Usuário da empresa do orçamento, com permissão de editar | Total precisa ser maior que zero. Valores iniciais, dados e documentos ficam travados |
+| Enviar para análise | Quem enxerga o orçamento e tem a permissão "editar" da rota `orders_budgets_send_to_approve` (desde a `20261272`) | Total precisa ser maior que zero. Valores iniciais, dados e documentos ficam travados |
 | Aprovar | Quem tem a permissão "ver" da rota `orders_budgets_approve_disapprove` (super admin incluso; desde a `20261272`, antes era o gestor do contrato) | Quem aprova informa o que está aprovando: **orçamento inicial** (mesmo documento e mesmos valores) ou **novo orçamento** (anexa ao menos um documento novo e informa os valores finais; se algum for diferente do inicial, a justificativa é obrigatória). Gravado em `final_source`; os anexos da aprovação têm `stage = 'final'` (migration `20261271`) |
 | Rejeitar | Mesmo aprovador | Motivo obrigatório |
 

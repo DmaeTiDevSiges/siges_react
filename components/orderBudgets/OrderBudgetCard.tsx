@@ -20,8 +20,9 @@ const withoutSymbol = (text: string) => text.replace(/R\$\s*/, '');
 
 interface OrderBudgetCardProps {
     budget: OrderBudget;
-    /** Editar e enviar. */
     canManage: boolean;
+    /** Enviar para análise (permissão própria). */
+    canSubmit: boolean;
     canRemove: boolean;
     canDecide: boolean;
     onEdit: () => void;
@@ -97,7 +98,7 @@ const DECISION: Record<'approved' | 'rejected', { icon: string; box: string; tit
 };
 
 export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
-    budget, canManage, canRemove, canDecide, onEdit, onDelete, onSubmit, onApprove, onReject,
+    budget, canManage, canSubmit, canRemove, canDecide, onEdit, onDelete, onSubmit, onApprove, onReject,
 }) => {
     const { label, badge } = STATUS[budget.status];
     const initialTotal = budgetTotal(budget.initial);
@@ -175,11 +176,11 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 </div>
             )}
 
-            {(canManage || canRemove || canDecide) && (
+            {(canManage || canSubmit || canRemove || canDecide) && (
                 <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                     {canRemove && <Button type="button" size="sm" variant="danger" onClick={onDelete}>Excluir</Button>}
                     {canManage && <Button type="button" size="sm" variant="secondary" onClick={onEdit}>Editar</Button>}
-                    {canManage && <Button type="button" size="sm" onClick={onSubmit}>Enviar para análise</Button>}
+                    {canSubmit && <Button type="button" size="sm" onClick={onSubmit}>Enviar para análise</Button>}
                     {canDecide && <Button type="button" size="sm" variant="secondary" onClick={onReject}>Rejeitar</Button>}
                     {canDecide && <Button type="button" size="sm" onClick={onApprove}>Aprovar</Button>}
                 </div>
