@@ -149,7 +149,7 @@ GRANT UPDATE (is_deleted) ON public.orders_budgets_documents TO authenticated;
   - `approve`: `fc_order_budget_can_decide` e `view`, senão `'Sem permissão para decidir este orçamento.'`; situação `waiting`, senão `'Este orçamento já foi decidido.'`; parâmetros não nulos e ≥ 0, arredondados a 2 casas; total > 0, senão `'O valor final deve ser maior que zero. Para recusar, use Rejeitar.'`; se qualquer categoria mudou, comentário obrigatório, senão `'Justifique a diferença entre o valor inicial e o final.'`.
   - `reject`: mesmas permissões e situação; comentário obrigatório, senão `'Informe o motivo da rejeição.'`. Finais ficam nulos.
 
-- [ ] **Step 7: Rota.** `('orders_budgets', '/orders/budgets', 'Orçamentos da OS', 'request_quote', <id de 'orders'>, 32, true) ON CONFLICT (route_key) DO NOTHING`. Nenhum perfil recebe a permissão automaticamente.
+- [ ] **Step 7: Rota.** `('orders_budgets', '/orders_budgets', 'Orçamentos da OS', 'request_quote', <id de 'orders'>, 32, true) ON CONFLICT (route_key) DO NOTHING`. Nenhum perfil recebe a permissão automaticamente.
 
 - [ ] **Step 8: `_DOWN.sql`.** Remove permissões dos perfis para a rota, a rota, as tabelas e as funções. Aviso no topo: apaga os orçamentos cadastrados.
 

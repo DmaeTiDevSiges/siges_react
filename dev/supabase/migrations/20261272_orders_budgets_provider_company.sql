@@ -10,6 +10,7 @@
 --    a permissão da rota (edit/delete) edita, anexa, envia e exclui.
 -- 3. Leitura: o rascunho passa a ser visível para os mesmos que veem o enviado
 --    (empresa do orçamento, cliente do contrato, gestores do contrato, super).
+-- 4. Caminho da rota orders_budgets: /orders/budgets → /orders_budgets.
 -- Idempotente.
 -- ============================================================================
 
@@ -205,6 +206,10 @@ BEGIN
 END;
 $$;
 
+-- ── 6) Caminho da rota ─────────────────────────────────────────────────────
+UPDATE public.cfg_routes SET route_path = '/orders_budgets'
+ WHERE route_key = 'orders_budgets' AND route_path = '/orders/budgets';
+
 COMMENT ON COLUMN public.orders_budgets.company_id IS 'Empresa prestadora da OS na data da criação (definida pelo gatilho)';
 
 NOTIFY pgrst, 'reload schema';
@@ -214,3 +219,4 @@ COMMIT;
 -- Conferência (rodar depois):
 --   SELECT policyname, qual FROM pg_policies WHERE tablename = 'orders_budgets' AND policyname = 'orders_budgets_update';
 --   -- deve citar fc_order_budget_can_read e não company_id = ...
+--   SELECT route_path FROM public.cfg_routes WHERE route_key = 'orders_budgets';  -- /orders_budgets

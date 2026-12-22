@@ -110,7 +110,7 @@ SELECT setval(
 );
 
 INSERT INTO public.cfg_routes (route_key, route_path, description, icon, parent_id, order_index, is_available)
-VALUES ('orders_budgets', '/orders/budgets', 'Orçamentos da OS', 'request_quote',
+VALUES ('orders_budgets', '/orders_budgets', 'Orçamentos da OS', 'request_quote',
         (SELECT id FROM public.cfg_routes WHERE route_key = 'orders'), 32, true)
 ON CONFLICT (route_key) DO NOTHING;
 

@@ -187,6 +187,9 @@ BEGIN
 END;
 $$;
 
+UPDATE public.cfg_routes SET route_path = '/orders/budgets'
+ WHERE route_key = 'orders_budgets' AND route_path = '/orders_budgets';
+
 COMMENT ON COLUMN public.orders_budgets.company_id IS 'Empresa do usuário criador na data da criação (definida pelo gatilho)';
 
 NOTIFY pgrst, 'reload schema';
