@@ -1076,7 +1076,7 @@ const AppContent: React.FC = () => {
       // Aviso de visita aberta além da jornada (migration 20261254): abre a visita para encerrar
       setSelectedVisit({ id: notification.ovId } as any);
       setCurrentScreen('order-visit-execute');
-    } else if ((notification.type === 'Orçamento Aprovado' || notification.type === 'Orçamento Rejeitado' || notification.type === 'Orçamento em Análise') && notification.orderId) {
+    } else if ((notification.type === 'Orçamento Aprovado' || notification.type === 'Orçamento Rejeitado' || notification.type === 'Orçamento em Análise' || notification.type === 'Orçamento Final Alterado') && notification.orderId) {
       // Orçamento enviado ou decidido (migrations 20261277/20261278): abre a OS na aba Orçamentos
       try {
         const order = await dataService.getOrderById(notification.orderId);

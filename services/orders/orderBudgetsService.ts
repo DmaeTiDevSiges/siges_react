@@ -71,6 +71,8 @@ const toBudget = (row: any): OrderBudget => ({
         vehicles: Number(row.final_vehicles),
     } : null,
     finalSource: row.status === 'approved' ? (row.final_source ?? 'initial') : null,
+    finalProposedAt: row.final_proposed_at ?? undefined,
+    finalNotifiedAt: row.final_notified_at ?? undefined,
     decisionComments: row.decision_comments ?? '',
     submittedAt: row.submitted_at ?? undefined,
     submittedBy: row.submitted?.name_short ?? undefined,
@@ -265,6 +267,13 @@ export const orderBudgetsService = {
             p_documents: documents,
             p_remove_document_ids: proposal.removeDocumentIds.map(Number),
         });
+    },
+
+    /** Avisa os gestores do contrato que o orçamento final foi incluído/alterado. Devolve quantos receberam. */
+    async notifyOrderBudgetFinalChange(id: string): Promise<number> {
+        const { data, error } = await supabase.rpc('fn_order_budget_notify_final_change', { p_budget_id: Number(id) });
+        if (error) throw error;
+        return Number(data ?? 0);
     },
 
     async rejectOrderBudget(id: string, comments: string): Promise<void> {

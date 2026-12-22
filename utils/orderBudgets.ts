@@ -27,6 +27,11 @@ export const budgetDifference = (initial: number, final: number): BudgetDifferen
     return { value: diff / 100, percent: cents(initial) ? (diff / cents(initial)) * 100 : null };
 };
 
+/** Orçamento final incluído/alterado em análise e ainda não avisado aos gestores. */
+export const hasPendingFinalNotice = (budget: Pick<OrderBudget, 'status' | 'finalProposedAt' | 'finalNotifiedAt'>): boolean =>
+    budget.status === 'waiting' && !!budget.finalProposedAt
+    && (!budget.finalNotifiedAt || budget.finalNotifiedAt < budget.finalProposedAt);
+
 export const valuesChanged = (a: OrderBudgetValues, b: OrderBudgetValues): boolean =>
     cents(a.services) !== cents(b.services)
     || cents(a.materials) !== cents(b.materials)

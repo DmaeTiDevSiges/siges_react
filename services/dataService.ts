@@ -1161,6 +1161,7 @@ export const dataService = {
     submitOrderBudget: (...args: Parameters<typeof orderBudgetsService.submitOrderBudget>): ReturnType<typeof orderBudgetsService.submitOrderBudget> => orderBudgetsService.submitOrderBudget(...args),
 
     proposeOrderBudgetFinal: (...args: Parameters<typeof orderBudgetsService.proposeOrderBudgetFinal>): ReturnType<typeof orderBudgetsService.proposeOrderBudgetFinal> => orderBudgetsService.proposeOrderBudgetFinal(...args),
+    notifyOrderBudgetFinalChange: (...args: Parameters<typeof orderBudgetsService.notifyOrderBudgetFinalChange>): ReturnType<typeof orderBudgetsService.notifyOrderBudgetFinalChange> => orderBudgetsService.notifyOrderBudgetFinalChange(...args),
     approveOrderBudget: (...args: Parameters<typeof orderBudgetsService.approveOrderBudget>): ReturnType<typeof orderBudgetsService.approveOrderBudget> => orderBudgetsService.approveOrderBudget(...args),
 
     rejectOrderBudget: (...args: Parameters<typeof orderBudgetsService.rejectOrderBudget>): ReturnType<typeof orderBudgetsService.rejectOrderBudget> => orderBudgetsService.rejectOrderBudget(...args),

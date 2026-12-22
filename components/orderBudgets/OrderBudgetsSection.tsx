@@ -121,6 +121,7 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                                 canSubmit={draft && canView(SUBMIT_ROUTE)}
                                 canProposeFinal={budget.status === 'waiting' && canView(SUBMIT_ROUTE)}
                                 onProposeFinal={() => setDialog({ kind: 'final', budget })}
+                                onNotifyFinal={() => void run(async () => { await dataService.notifyOrderBudgetFinalChange(budget.id); }, 'Gestores notificados.')}
                                 canRemove={draft && canDelete(ROUTE)}
                                 canDecide={budget.status === 'waiting' && canDecide}
                                 onEdit={() => setDialog({ kind: 'form', budget })}

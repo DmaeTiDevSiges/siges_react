@@ -1,5 +1,6 @@
 import type { OrderBudget, OrderBudgetFields, OrderBudgetValues } from '../types';
 import {
+    hasPendingFinalNotice,
     budgetDifference, budgetTotal, formatDifference, summarizeBudgets, validateBudgetFields, validateBudgetFile, valuesChanged,
 } from './orderBudgets';
 
@@ -60,5 +61,15 @@ describe('validateBudgetFields', () => {
     it('validade não pode ser anterior à data', () => {
         expect(validateBudgetFields(fields({ expiresAt: '2026-12-16' }))).toBe('A validade não pode ser anterior à data.');
         expect(validateBudgetFields(fields({ expiresAt: '2026-12-17' }))).toBeNull();
+    });
+});
+
+describe('aviso do orçamento final', () => {
+    it('pendente só em análise, com alteração depois do último aviso', () => {
+        expect(hasPendingFinalNotice({ status: 'waiting', finalProposedAt: '2026-12-22T10:00:00' })).toBe(true);
+        expect(hasPendingFinalNotice({ status: 'waiting', finalProposedAt: '2026-12-22T10:00:00', finalNotifiedAt: '2026-12-22T11:00:00' })).toBe(false);
+        expect(hasPendingFinalNotice({ status: 'waiting', finalProposedAt: '2026-12-22T12:00:00', finalNotifiedAt: '2026-12-22T11:00:00' })).toBe(true);
+        expect(hasPendingFinalNotice({ status: 'waiting' })).toBe(false);
+        expect(hasPendingFinalNotice({ status: 'approved', finalProposedAt: '2026-12-22T10:00:00' })).toBe(false);
     });
 });

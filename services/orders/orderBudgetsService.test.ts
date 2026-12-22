@@ -186,6 +186,12 @@ describe('passagens de situação', () => {
         expect(item).toMatchObject({ status: 'waiting', final: { services: 5000, materials: 0, vehicles: 0 }, finalSource: null });
     });
 
+    it('notifica os gestores e devolve quantos receberam', async () => {
+        mockRpc.mockResolvedValue({ data: 3, error: null });
+        await expect(orderBudgetsService.notifyOrderBudgetFinalChange('4')).resolves.toBe(3);
+        expect(mockRpc).toHaveBeenCalledWith('fn_order_budget_notify_final_change', { p_budget_id: 4 });
+    });
+
     it('erro do banco sobe com a mensagem', async () => {
         mockRpc.mockResolvedValue({ data: null, error: { message: 'Este orçamento já foi decidido.' } });
         await expect(orderBudgetsService.rejectOrderBudget('4', 'x')).rejects.toMatchObject({ message: 'Este orçamento já foi decidido.' });
