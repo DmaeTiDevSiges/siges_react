@@ -10,6 +10,7 @@ import { FilterSelectionContent } from '../../components/ui/FilterSelectionConte
 import { Modal } from '../../components/ui/Modal';
 import { contractFilterOptions } from '../../utils/contractFilterOption';
 import { StatusBadge, type StatusType } from '../../components/ui/StatusBadge';
+import { OrderSealButton } from '../../components/orderRequests/OrderSealButton';
 import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
 import { formatCurrency, formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
 import { budgetDifference, budgetTotal, formatDifference } from '../../utils/orderBudgets';
@@ -34,29 +35,30 @@ const CARD = 'bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark
 
 const percent = (value: number | null) => (value === null ? '' : ` (${value.toFixed(1).replace('.', ',')}%)`);
 
-const GroupTable: React.FC<{ title: string; groups: SavingsGroup[] }> = ({ title, groups }) => (
-    <section className={`${CARD} p-4`}>
-        <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">{title}</h3>
-        {groups.length === 0 ? (
-            <p className="text-xs text-slate-400">Nenhum orçamento aprovado no filtro.</p>
-        ) : (
-            <div className="text-[11px] sm:text-xs tabular-nums">
-                <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                    <span>Nome</span><span className="text-right">Aprovados</span><span className="text-right">Economia</span>
-                </div>
-                {groups.map(group => (
-                    <div key={group.id} className="grid grid-cols-[1fr_auto_auto] gap-x-3 py-1 border-t border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300">
-                        <span className="min-w-0 break-words">{group.name}</span>
-                        <span className="text-right">{group.count}</span>
-                        <span className={`text-right font-bold ${group.savings > 0 ? 'text-emerald-600 dark:text-emerald-400' : group.savings < 0 ? 'text-amber-600 dark:text-amber-400' : ''}`}>
+/** Uma grade só para cabeçalho e linhas: as colunas ficam alinhadas. */
+const GroupTable: React.FC<{ nameLabel: string; groups: SavingsGroup[] }> = ({ nameLabel, groups }) => {
+    const cell = 'py-1 border-t border-slate-100 dark:border-slate-800';
+    return (
+        <section className={`${CARD} p-4`} aria-label={`Economia por ${nameLabel.toLowerCase()}`}>
+            <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 text-[11px] sm:text-xs tabular-nums">
+                <span className="pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">{nameLabel}</span>
+                <span className="pb-1 text-right text-[10px] font-black uppercase tracking-wider text-slate-400">Aprovados</span>
+                <span className="pb-1 text-right text-[10px] font-black uppercase tracking-wider text-slate-400">Economia</span>
+                {groups.length === 0 ? (
+                    <p className={`${cell} col-span-3 text-slate-400`}>Nenhum orçamento aprovado no filtro.</p>
+                ) : groups.map(group => (
+                    <React.Fragment key={group.id}>
+                        <span className={`${cell} min-w-0 break-words text-slate-600 dark:text-slate-300`}>{group.name}</span>
+                        <span className={`${cell} text-right text-slate-600 dark:text-slate-300`}>{group.count}</span>
+                        <span className={`${cell} text-right font-bold ${group.savings > 0 ? 'text-emerald-600 dark:text-emerald-400' : group.savings < 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'}`}>
                             {formatCurrency(group.savings)}
                         </span>
-                    </div>
+                    </React.Fragment>
                 ))}
             </div>
-        )}
-    </section>
-);
+        </section>
+    );
+};
 
 const BudgetRow: React.FC<{ item: OrderBudgetOverview; today: string; onOpen: () => void }> = ({ item, today, onOpen }) => {
     const status = STATUS[item.status as keyof typeof STATUS];
@@ -64,14 +66,15 @@ const BudgetRow: React.FC<{ item: OrderBudgetOverview; today: string; onOpen: ()
     const final = item.final ? budgetTotal(item.final) : null;
     const difference = final === null ? null : budgetDifference(initial, final);
     return (
-        <li>
-            <button type="button" onClick={onOpen}
-                className={`${CARD} w-full p-3 text-left hover:border-primary/40 transition-colors space-y-1`}>
+        <li className={`${CARD} p-3 flex items-start gap-3`}>
+            <OrderSealButton orderMask={item.orderMask} typeCode={item.orderTypeCode} typeSubCode={item.orderTypeSubCode}
+                objectCode={item.orderObjectCode} priorityCode={item.orderPriorityCode} onClick={onOpen} />
+            <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-slate-800 dark:text-white break-words">{item.description}</p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 break-words">
-                            {[item.orderMask && `OS ${item.orderMask}`, item.companyDescription, item.contractDescription].filter(Boolean).join(' · ')}
+                            {[item.companyDescription, item.contractDescription].filter(Boolean).join(' · ')}
                         </p>
                     </div>
                     {status && <StatusBadge status={status.badge} label={status.label} size="sm" />}
@@ -93,7 +96,7 @@ const BudgetRow: React.FC<{ item: OrderBudgetOverview; today: string; onOpen: ()
                         <span>{`Decidido em ${formatDateInBrazil(item.decidedAt, 'date')}`}</span>
                     ) : null}
                 </div>
-            </button>
+            </div>
         </li>
     );
 };
@@ -259,10 +262,13 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                 )}
             </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <GroupTable title="Economia por prestadora" groups={summary.byCompany} />
-                <GroupTable title="Economia por contrato" groups={summary.byContract} />
-            </div>
+            <section className="space-y-2">
+                <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Economia</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <GroupTable nameLabel="Empresas" groups={summary.byCompany} />
+                    <GroupTable nameLabel="Contratos" groups={summary.byContract} />
+                </div>
+            </section>
         </div>
     );
 };

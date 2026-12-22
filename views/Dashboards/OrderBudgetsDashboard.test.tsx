@@ -21,7 +21,7 @@ const values = (services: number) => ({ services, materials: 0, vehicles: 0 });
 const item = (extra: Partial<OrderBudgetOverview>): OrderBudgetOverview => ({
     id: '1', orderId: '9', companyId: '3', companyDescription: 'Empresa X', description: 'Bomba', number: '', budgetDate: '2026-12-01',
     expiresAt: null, notes: '', status: 'waiting', initial: values(1000), final: null, finalSource: null, decisionComments: '',
-    documents: [], orderMask: '2026-9', contractId: '7', contractDescription: 'Contrato A', ...extra,
+    documents: [], orderMask: '2026-9', orderTypeCode: 'C', orderTypeSubCode: 'EL', orderObjectCode: 'M', orderPriorityCode: '3', contractId: '7', contractDescription: 'Contrato A', ...extra,
 });
 const onOpenOrder = jest.fn();
 const open = (user: Partial<User> = { id: '1' }) => render(
@@ -81,18 +81,21 @@ it('período padrão é o ano; o calendário abre no período atual', async () =
     expect(screen.getByText('Aplicar Período')).toBeInTheDocument();
 });
 
-it('tocar no orçamento abre a OS', async () => {
+it('selo da OS abre a OS', async () => {
     open();
     const [first] = await screen.findAllByRole('listitem');
-    fireEvent.click(within(first).getByRole('button'));
+    const seal = within(first).getByRole('button', { name: 'Abrir OS 2026-9' });
+    expect(text(seal)).toContain('OS C/EL/M');
+    fireEvent.click(seal);
     expect(onOpenOrder).toHaveBeenCalledWith('12');
 });
 
-it('mostra a economia por prestadora e por contrato', async () => {
+it('mostra a economia por empresa e por contrato', async () => {
     open();
     await screen.findAllByRole('listitem');
-    expect(text(screen.getByText('Economia por prestadora').parentElement!)).toContain('Empresa X1R$ 1.500,00');
-    expect(text(screen.getByText('Economia por contrato').parentElement!)).toContain('Contrato A1R$ 1.500,00');
+    expect(text(screen.getByRole('region', { name: 'Economia por empresas' }))).toContain('Empresa X1R$ 1.500,00');
+    expect(text(screen.getByRole('region', { name: 'Economia por contratos' }))).toContain('Contrato A1R$ 1.500,00');
+    expect(screen.getByRole('heading', { name: 'Economia' })).toBeInTheDocument();
 });
 
 it('lista de contratos vem dos contratos em que o usuário é manager ou viewer; "Todos" fica nesses contratos', async () => {

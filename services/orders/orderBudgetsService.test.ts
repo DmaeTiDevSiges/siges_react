@@ -198,12 +198,16 @@ describe('visão geral (Gestão)', () => {
     it('traz os enviados com a OS e o contrato', async () => {
         const budgets = chain({ data: [row({ orders: { id: 9, order_mask: 'OS-2026-9', contract_id: 7 } }), row({ id: 5, orders: null })] });
         const contracts = chain({ data: [{ id: 7, description: 'Contrato A', code: 'C1' }] });
-        tables({ orders_budgets: budgets, contracts });
+        const orders = chain({ data: [{ id: 9, type_code: 'C', type_sub_code: 'EL', object_code: 'M', priority_code: '3' }] });
+        tables({ orders_budgets: budgets, contracts, v_orders: orders });
         const [first, second] = await orderBudgetsService.getOrderBudgetsOverview();
         expect(budgets.neq).toHaveBeenCalledWith('status', 'draft');
         expect(budgets.eq).toHaveBeenCalledWith('is_deleted', false);
         expect(contracts.in).toHaveBeenCalledWith('id', [7]);
-        expect(first).toMatchObject({ id: '4', orderMask: 'OS-2026-9', contractId: '7', contractDescription: 'Contrato A' });
+        expect(first).toMatchObject({
+            id: '4', orderMask: 'OS-2026-9', contractId: '7', contractDescription: 'Contrato A',
+            orderTypeCode: 'C', orderTypeSubCode: 'EL', orderObjectCode: 'M', orderPriorityCode: '3',
+        });
         expect(second).toMatchObject({ id: '5', orderMask: '', contractId: null, contractDescription: 'Sem contrato' });
     });
 
@@ -211,6 +215,7 @@ describe('visão geral (Gestão)', () => {
         tables({
             orders_budgets: chain({ data: [row({ orders: { id: 9, order_mask: 'OS', contract_id: 7 } })] }),
             contracts: chain({ data: null, error: { message: 'negado' } }),
+            v_orders: chain({ data: null, error: { message: 'negado' } }),
         });
         const [item] = await orderBudgetsService.getOrderBudgetsOverview();
         expect(item.contractDescription).toBe('Contrato 7');

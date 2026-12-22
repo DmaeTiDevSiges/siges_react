@@ -433,6 +433,11 @@ export interface OrderBudget extends OrderBudgetFields {
 /** Orçamento na aba Orçamentos de Gestão: com a OS e o contrato. */
 export interface OrderBudgetOverview extends OrderBudget {
   orderMask: string;
+  /** Códigos da OS para o selo (vazios quando a OS não está em v_orders para o usuário). */
+  orderTypeCode: string;
+  orderTypeSubCode: string;
+  orderObjectCode: string;
+  orderPriorityCode: string;
   contractId: string | null;
   contractDescription: string;
 }

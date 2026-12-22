@@ -12,13 +12,14 @@ const MARGIN = 8;
 
 /**
  * Nomes das opções selecionadas; um valor em texto que não é id já é o próprio rótulo.
- * Com todas as opções selecionadas devolve [] (listar tudo não informa nada).
+ * Com todas as opções selecionadas devolve [] (listar tudo não informa nada), exceto
+ * quando há uma opção só: aí o nome dela é a informação.
  */
 export const getSelectedLabels = (value: string | string[], options: FilterTooltipOption[]): string[] => {
     const labels = new Map(options.map(option => [option.value, option.label]));
     if (!Array.isArray(value)) return value && value.toLowerCase() !== 'todos' ? [labels.get(value) ?? value] : [];
     const selected = new Set(value.map(String));
-    if (options.length > 0 && options.every(option => selected.has(option.value))) return [];
+    if (options.length > 1 && options.every(option => selected.has(option.value))) return [];
     return value.map(String).flatMap(id => labels.get(id) ?? []);
 };
 

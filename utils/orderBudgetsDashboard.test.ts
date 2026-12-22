@@ -5,7 +5,7 @@ const values = (services: number, materials = 0) => ({ services, materials, vehi
 const item = (extra: Partial<OrderBudgetOverview>): OrderBudgetOverview => ({
     id: '1', orderId: '9', companyId: '3', companyDescription: 'Empresa X', description: 'x', number: '', budgetDate: '2026-12-01',
     expiresAt: null, notes: '', status: 'waiting', initial: values(1000), final: null, finalSource: null, decisionComments: '',
-    documents: [], orderMask: 'OS-1', contractId: '7', contractDescription: 'Contrato A', ...extra,
+    documents: [], orderMask: 'OS-1', orderTypeCode: '', orderTypeSubCode: '', orderObjectCode: '', orderPriorityCode: '', contractId: '7', contractDescription: 'Contrato A', ...extra,
 });
 const TODAY = '2026-12-22';
 

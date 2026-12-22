@@ -31,6 +31,12 @@ describe('FilterSelect — opções selecionadas ao passar o mouse', () => {
         expect(screen.queryByRole('tooltip')).toBeNull();
     });
 
+    it('com uma opção só, selecionada, mostra o nome dela', () => {
+        render(<FilterSelect label="CONTRATO" value={['7']} options={[{ value: '7', label: 'Contrato A' }]} onClick={jest.fn()} />);
+        hover('CONTRATO');
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Contrato A');
+    });
+
     it('valor em texto aparece inteiro; sem seleção ou "Todos" não há balão', () => {
         const { rerender } = render(<FilterSelect label="CONTRATO" value="Contrato de nome longo" onClick={jest.fn()} />);
         hover('CONTRATO');
