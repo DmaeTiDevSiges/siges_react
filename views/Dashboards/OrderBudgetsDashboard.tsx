@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { OrderBudgetOverview, OrderBudgetStatus } from '../../types';
+import type { OrderBudgetOverview, OrderBudgetStatus, User } from '../../types';
 import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { Loading } from '../../components/ui/Loading';
@@ -98,16 +98,21 @@ const BudgetRow: React.FC<{ item: OrderBudgetOverview; today: string; onOpen: ()
     );
 };
 
-export const OrderBudgetsDashboard: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({ onOpenOrder }) => {
+interface OrderBudgetsDashboardProps {
+    currentUser: User | null;
+    onOpenOrder: (orderId: string) => void;
+}
+
+export const OrderBudgetsDashboard: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, onOpenOrder }) => {
     const { canView, loading } = usePermissions();
     if (loading) return <div className="py-16 flex justify-center"><Loading size="md" /></div>;
     if (!canView('dashboard_orders_budgets')) {
         return <p className="p-6 text-center text-sm text-slate-500">Seu perfil não tem permissão para ver a aba Orçamentos.</p>;
     }
-    return <BudgetsOverview onOpenOrder={onOpenOrder} />;
+    return <BudgetsOverview currentUser={currentUser} onOpenOrder={onOpenOrder} />;
 };
 
-const BudgetsOverview: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({ onOpenOrder }) => {
+const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, onOpenOrder }) => {
     const today = getBrazilDateInputValue();
     const [filters, setFilters] = useState<BudgetFilters>(() => defaultBudgetFilters(today));
     /** Calendário aberto, com o período em edição. */
@@ -120,18 +125,22 @@ const BudgetsOverview: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({
         queryFn: () => dataService.getOrderBudgetsOverview(),
     });
 
-    // Contratos dos orçamentos que o usuário enxerga, agrupados pela prestadora (filtro padrão).
-    const contractOptions = useMemo(() => {
-        const map = new Map<string, { id: string; description: string; code: string; logoUrl: string; providerCompanyName: string }>();
-        for (const b of budgets) {
-            if (b.contractId && !map.has(b.contractId)) {
-                map.set(b.contractId, { id: b.contractId, description: b.contractDescription, code: '', logoUrl: '', providerCompanyName: b.companyDescription });
-            }
-        }
-        return contractFilterOptions([...map.values()] as any);
-    }, [budgets]);
+    // Mesma lista do painel de Visitas: contratos em que o usuário é manager ou viewer (super admin: todos).
+    const isSuper = !!currentUser?.isAdminSuper;
+    const { data: contracts = [], isPending: contractsPending } = useQuery({
+        queryKey: ['contracts-for-dashboard', currentUser?.id, isSuper],
+        queryFn: () => dataService.getContractsForVisitsDashboard(String(currentUser!.id), isSuper),
+        enabled: !!currentUser,
+    });
+    const contractOptions = useMemo(() => contractFilterOptions(contracts), [contracts]);
+    /** "Todos" = os contratos da lista; o super admin vê também os sem contrato. */
+    const visible = useMemo(() => {
+        if (isSuper) return budgets;
+        const allowed = new Set(contracts.map(c => String(c.id)));
+        return budgets.filter(b => b.contractId && allowed.has(b.contractId));
+    }, [budgets, contracts, isSuper]);
 
-    const filtered = useMemo(() => filterBudgets(budgets, filters), [budgets, filters]);
+    const filtered = useMemo(() => filterBudgets(visible, filters), [visible, filters]);
     const summary = useMemo(() => summarizeOverview(filtered, today), [filtered, today]);
     const list = useMemo(() => {
         const shown = status === 'all' ? filtered : filtered.filter(b => b.status === status);
@@ -151,7 +160,7 @@ const BudgetsOverview: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({
     };
     const toggle = (next: StatusFilter) => setStatus(current => (current === next ? 'all' : next));
 
-    if (isPending) return <div className="py-16 flex justify-center"><Loading size="md" /></div>;
+    if (isPending || (contractsPending && !!currentUser)) return <div className="py-16 flex justify-center"><Loading size="md" /></div>;
     if (isError) {
         return (
             <div className="py-12 text-center text-sm text-slate-500 space-y-2">

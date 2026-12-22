@@ -2643,6 +2643,7 @@ const AppContent: React.FC = () => {
       case 'budgets-dashboard':
         return (
           <OrderBudgetsDashboard
+            currentUser={currentUser}
             onOpenOrder={async (orderId) => {
               try {
                 const order = await dataService.getOrderById(orderId);
