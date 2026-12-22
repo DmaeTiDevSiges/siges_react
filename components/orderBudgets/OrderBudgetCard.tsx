@@ -62,6 +62,18 @@ const DocumentList: React.FC<{ title?: string; documents: OrderBudgetDocument[] 
     );
 };
 
+/** Botões de baixar de uma coluna da linha Documentos; "—" quando não há documento. */
+const DownloadCell: React.FC<{ documents: OrderBudgetDocument[] }> = ({ documents }) => (
+    <span className="flex flex-wrap items-center justify-end gap-1">
+        {documents.length
+            ? documents.map(doc => (
+                <IconButton key={doc.id} icon="download" size="sm" ariaLabel={`Baixar ${doc.originalFileName}`}
+                    title={doc.originalFileName} onClick={() => void saveStoredDocument(doc)} />
+            ))
+            : '—'}
+    </span>
+);
+
 export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
     budget, canManage, canRemove, canDecide, onEdit, onDelete, onSubmit, onApprove, onReject,
 }) => {
@@ -70,6 +82,9 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
     const finalTotal = budget.final && budgetTotal(budget.final);
     const initialDocuments = budget.documents.filter(doc => doc.stage !== 'final');
     const finalDocuments = budget.documents.filter(doc => doc.stage === 'final');
+    /** Aprovado o orçamento inicial: o documento final é o próprio inicial. */
+    const approvedDocuments = budget.finalSource === 'new' ? finalDocuments
+        : budget.finalSource === 'initial' ? initialDocuments : [];
 
     return (
         <li className="p-4 space-y-3 bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm">
@@ -96,6 +111,10 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                         final={budget.final ? budget.final[category.key] : null} />
                 ))}
                 <Row label="Total" strong initial={initialTotal} final={finalTotal} />
+                <span className="self-center text-slate-600 dark:text-slate-300">Documentos</span>
+                <DownloadCell documents={initialDocuments} />
+                <DownloadCell documents={approvedDocuments} />
+                <span />
             </div>
             {finalTotal !== null && (
                 <p className="text-right text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">

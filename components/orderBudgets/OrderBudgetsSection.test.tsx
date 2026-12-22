@@ -9,9 +9,10 @@ let mockAllowed: string[] = [];
 let mockOnline = true;
 const mockToastError = jest.fn();
 const mockOpen = jest.fn();
+const mockSave = jest.fn();
 jest.mock('../../services/dataService', () => ({ dataService: mockData }));
 jest.mock('../../services/media/r2Service', () => ({ getMaxUploadBytes: () => null }));
-jest.mock('../../utils/storedDocument', () => ({ openStoredDocument: (d: unknown) => mockOpen(d), saveStoredDocument: jest.fn() }));
+jest.mock('../../utils/storedDocument', () => ({ openStoredDocument: (d: unknown) => mockOpen(d), saveStoredDocument: (d: unknown) => mockSave(d) }));
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({
         canCreate: () => mockAllowed.includes('create'),
@@ -126,6 +127,33 @@ describe('consulta', () => {
         const [waiting, rejected] = await screen.findAllByRole('listitem');
         expect(within(waiting).getAllByText('—').length).toBeGreaterThan(0);
         expect(text(rejected)).toContain('Motivo: caro');
+    });
+
+    it('linha Documentos baixa o inicial e o do novo orçamento', async () => {
+        const doc = (id: string, name: string, stage: string) =>
+            ({ id, title: name, filePath: 'p', fileName: `${id}.pdf`, originalFileName: name, fileSizeBytes: 10, stage });
+        const initial = doc('1', 'antigo.pdf', 'initial');
+        const final = doc('2', 'novo.pdf', 'final');
+        mockData.getOrderBudgets.mockResolvedValue([budget({ ...approved, documents: [initial, final] })]);
+        open();
+        const row = await screen.findByText('Documentos');
+        const [inInitial, inFinal] = [row.nextElementSibling!, row.nextElementSibling!.nextElementSibling!] as HTMLElement[];
+        fireEvent.click(within(inInitial).getByRole('button', { name: 'Baixar antigo.pdf' }));
+        fireEvent.click(within(inFinal).getByRole('button', { name: 'Baixar novo.pdf' }));
+        expect(mockSave.mock.calls).toEqual([[initial], [final]]);
+    });
+
+    it('aprovado o orçamento inicial: a coluna Final baixa o mesmo documento; em análise fica sem', async () => {
+        const initial = { id: '1', title: 'a', filePath: 'p', fileName: '1.pdf', originalFileName: 'antigo.pdf', fileSizeBytes: 10, stage: 'initial' };
+        mockData.getOrderBudgets.mockResolvedValue([
+            budget({ id: '1', ...approved, finalSource: 'initial', documents: [initial] }),
+            budget({ id: '2', status: 'waiting', documents: [initial] }),
+        ]);
+        open();
+        const [rowApproved, rowWaiting] = await screen.findAllByText('Documentos');
+        const finalOf = (row: HTMLElement) => row.nextElementSibling!.nextElementSibling as HTMLElement;
+        expect(within(finalOf(rowApproved)).getByRole('button', { name: 'Baixar antigo.pdf' })).toBeInTheDocument();
+        expect(finalOf(rowWaiting)).toHaveTextContent('—');
     });
 
     it('abre o documento anexo', async () => {
