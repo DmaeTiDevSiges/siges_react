@@ -73,7 +73,7 @@ describe('aprovar', () => {
         choose(/Novo orçamento/);
         attach(pdf);
         type(/Serviços/, '6.000,00');
-        expect(screen.getByTestId('budget-difference').textContent!.replace(/\s/g, ' ')).toContain('-10,0% (-R$ 1.000,00)');
+        expect(screen.getByTestId('budget-difference').textContent!.replace(/\s/g, ' ')).toContain('(-10,0%) -R$ 1.000,00');
         confirm('Aprovar');
         expect(screen.getByRole('alert')).toHaveTextContent('Justifique a diferença entre o valor inicial e o final.');
         expect(mockData.approveOrderBudget).not.toHaveBeenCalled();

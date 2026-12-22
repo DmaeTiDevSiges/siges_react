@@ -50,7 +50,7 @@ export const formatDifference = ({ value, percent }: BudgetDifference): string =
     const amount = `${sign(value)}${formatCurrency(Math.abs(value))}`;
     if (percent === null) return amount;
     // Percentual primeiro: é o que se lê de relance.
-    return `${sign(percent)}${Math.abs(percent).toFixed(1).replace('.', ',')}% (${amount})`;
+    return `(${sign(percent)}${Math.abs(percent).toFixed(1).replace('.', ',')}%) ${amount}`;
 };
 
 /** Mensagem do problema, ou null quando o arquivo pode ser enviado. */
