@@ -69,6 +69,7 @@ A empresa fica gravada no orçamento: se o usuário mudar de empresa depois, o o
 | Enviar para análise | Quem enxerga o orçamento e tem a permissão "ver" da rota `orders_budgets_send_to_approve` (desde a `20261275`; antes "editar") | Total precisa ser maior que zero. Valores iniciais, dados e documentos ficam travados |
 | Aprovar | Quem tem a permissão "ver" da rota `orders_budgets_approve_disapprove` (super admin incluso; desde a `20261272`, antes era o gestor do contrato) | Quem aprova informa o que está aprovando: **orçamento inicial** (mesmo documento e mesmos valores) ou **novo orçamento** (anexa ao menos um documento novo e informa os valores finais; se algum for diferente do inicial, a justificativa é obrigatória). Gravado em `final_source`; os anexos da aprovação têm `stage = 'final'` (migration `20261271`) |
 | Rejeitar | Mesmo aprovador | Motivo obrigatório |
+| Orçamento final (em análise) | Quem tem "ver" em `orders_budgets_send_to_approve` | Botão Novo/Editar na coluna Final, linha Documentos: documento e valores finais, sem decidir. Na aprovação como novo orçamento, vêm preenchidos e o anexo já conta (migration `20261276`) |
 
 - Aprovado e Rejeitado são definitivos. Para corrigir um rejeitado, cria-se outro orçamento, e o anterior fica no histórico. [P]
 - O valor final pode ser menor ou maior que o inicial, sempre com justificativa quando mudar. [P]

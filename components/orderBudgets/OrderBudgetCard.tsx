@@ -25,6 +25,9 @@ interface OrderBudgetCardProps {
     canSubmit: boolean;
     canRemove: boolean;
     canDecide: boolean;
+    /** Em análise: incluir/editar o orçamento final (documento e valores). */
+    canProposeFinal?: boolean;
+    onProposeFinal?: () => void;
     onEdit: () => void;
     onDelete: () => void;
     onSubmit: () => void;
@@ -73,14 +76,15 @@ const TotalRow: React.FC<{ initial: number; final: number | null }> = ({ initial
 };
 
 /** Botões de baixar de uma coluna da linha Documentos; "—" quando não há documento. */
-const DownloadCell: React.FC<{ documents: OrderBudgetDocument[] }> = ({ documents }) => (
+/** Botões de baixar de uma coluna da linha Documentos; "—" quando não há documento nem ação. */
+const DownloadCell: React.FC<{ documents: OrderBudgetDocument[]; action?: React.ReactNode }> = ({ documents, action }) => (
     <span className="flex flex-wrap items-center justify-end gap-1">
-        {documents.length
-            ? documents.map(doc => (
-                <IconButton key={doc.id} icon="download" size="sm" ariaLabel={`Baixar ${doc.originalFileName}`}
-                    title={doc.originalFileName} onClick={() => void saveStoredDocument(doc)} />
-            ))
-            : '—'}
+        {documents.map(doc => (
+            <IconButton key={doc.id} icon="download" size="sm" ariaLabel={`Baixar ${doc.originalFileName}`}
+                title={doc.originalFileName} onClick={() => void saveStoredDocument(doc)} />
+        ))}
+        {action}
+        {!documents.length && !action && '—'}
     </span>
 );
 
@@ -98,7 +102,7 @@ const DECISION: Record<'approved' | 'rejected', { icon: string; box: string; tit
 };
 
 export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
-    budget, canManage, canSubmit, canRemove, canDecide, onEdit, onDelete, onSubmit, onApprove, onReject,
+    budget, canManage, canSubmit, canRemove, canDecide, canProposeFinal, onProposeFinal, onEdit, onDelete, onSubmit, onApprove, onReject,
 }) => {
     const { label, badge } = STATUS[budget.status];
     const initialTotal = budgetTotal(budget.initial);
@@ -106,8 +110,8 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
     const initialDocuments = budget.documents.filter(doc => doc.stage !== 'final');
     const finalDocuments = budget.documents.filter(doc => doc.stage === 'final');
     /** Aprovado o orçamento inicial: o documento final é o próprio inicial. */
-    const approvedDocuments = budget.finalSource === 'new' ? finalDocuments
-        : budget.finalSource === 'initial' ? initialDocuments : [];
+    /** Aprovado o inicial: o documento final é o próprio inicial. Em análise ou rejeitado: o final proposto. */
+    const approvedDocuments = budget.finalSource === 'initial' ? initialDocuments : finalDocuments;
     const decision = budget.status === 'approved' || budget.status === 'rejected' ? DECISION[budget.status] : null;
 
     return (
@@ -141,7 +145,12 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 <div className={`${GRID} py-1 items-center border-t border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300`}>
                     <span className="self-center">Documentos</span>
                     <DownloadCell documents={initialDocuments} />
-                    <DownloadCell documents={approvedDocuments} />
+                    <DownloadCell documents={approvedDocuments} action={canProposeFinal && budget.status === 'waiting' && onProposeFinal ? (
+                        <Button type="button" size="sm" variant="secondary" onClick={onProposeFinal}
+                            aria-label={finalDocuments.length ? 'Editar orçamento final' : 'Novo orçamento final'}>
+                            {finalDocuments.length ? 'Editar' : 'Novo'}
+                        </Button>
+                    ) : undefined} />
                     <span />
                 </div>
             </div>

@@ -10,7 +10,7 @@ import type { OrderBudget } from '../../types';
 import { OrderBudgetDecisionModal } from './OrderBudgetDecisionModal';
 
 const budget = {
-    id: '4', description: 'Bomba', status: 'waiting', initial: { services: 7000, materials: 3000, vehicles: 0 }, final: null,
+    id: '4', description: 'Bomba', status: 'waiting', initial: { services: 7000, materials: 3000, vehicles: 0 }, final: null, documents: [],
 } as OrderBudget;
 const onClose = jest.fn();
 const onDecided = jest.fn();
@@ -136,6 +136,25 @@ describe('aprovar', () => {
         expect(onDecided).not.toHaveBeenCalled();
         expect(screen.getByLabelText(/Justificativa/)).toHaveValue('obs');
         expect(screen.getByRole('button', { name: 'Remover novo.pdf' })).toBeInTheDocument();
+    });
+});
+
+describe('com orçamento final já proposto em análise', () => {
+    const proposed = {
+        ...budget, final: { services: 5000, materials: 0, vehicles: 0 },
+        documents: [{ id: '9', title: 'f', filePath: 'p', fileName: '9.pdf', originalFileName: 'final.pdf', fileSizeBytes: 10, stage: 'final' }],
+    } as OrderBudget;
+
+    it('novo orçamento vem preenchido e aprova sem anexar de novo', async () => {
+        render(<OrderBudgetDecisionModal budget={proposed} mode="approve" onClose={onClose} onDecided={onDecided} />);
+        choose(/Novo orçamento/);
+        expect(screen.getByText('final.pdf')).toBeInTheDocument();
+        expect(screen.getByLabelText(/Serviços/)).toHaveValue('5.000,00');
+        type(/Justificativa/, 'negociado');
+        confirm('Aprovar');
+        await waitFor(() => expect(onDecided).toHaveBeenCalled());
+        expect(mockData.approveOrderBudget).toHaveBeenCalledWith(proposed,
+            { source: 'new', final: { services: 5000, materials: 0, vehicles: 0 }, comments: 'negociado', files: [] }, expect.any(Function));
     });
 });
 
