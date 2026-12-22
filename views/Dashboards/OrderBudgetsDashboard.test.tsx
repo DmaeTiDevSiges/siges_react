@@ -91,7 +91,7 @@ it('tocar no orçamento abre a OS', async () => {
 it('mostra a economia por prestadora e por contrato', async () => {
     open();
     await screen.findAllByRole('listitem');
-    expect(text(screen.getByText('Economia por prestadora').parentElement!)).toContain('Empresa X1R$ 1.500,00');
+    expect(text(screen.getByText('Economia por empresa').parentElement!)).toContain('Empresa X1R$ 1.500,00');
     expect(text(screen.getByText('Economia por contrato').parentElement!)).toContain('Contrato A1R$ 1.500,00');
 });
 

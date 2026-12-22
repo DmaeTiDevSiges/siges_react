@@ -260,7 +260,7 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
             </section>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <GroupTable title="Economia por prestadora" groups={summary.byCompany} />
+                <GroupTable title="Economia por empresa" groups={summary.byCompany} />
                 <GroupTable title="Economia por contrato" groups={summary.byContract} />
             </div>
         </div>
