@@ -18,6 +18,8 @@ export interface StatCardProps {
     loadVisits?: () => Promise<OrderVisitExtended[]>;
     /** Ação extra à esquerda do PDF (ex.: arquivar em lote); o clique não alterna o card. */
     footerAction?: React.ReactNode;
+    /** Classes extras no card (ex.: `flex-1` para dividir a largura da linha). */
+    className?: string;
 }
 
 export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: string; memoryKey?: string }> = ({ value, active, color, memoryKey }) => (
@@ -26,7 +28,7 @@ export const AnimatedCount: React.FC<{ value: number; active?: boolean; color?: 
     </span>
 );
 
-export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, color, active, onClick, styleColor, visits, loadVisits, footerAction }) => {
+export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalValue, color, active, onClick, styleColor, visits, loadVisits, footerAction, className = '' }) => {
     const getIconBgStyle = () => {
         if (styleColor) return { backgroundColor: `${styleColor} 1A` };
         return undefined;
@@ -37,7 +39,7 @@ export const StatCard: React.FC<StatCardProps> = ({ icon, label, count, totalVal
     return (
         <div
             onClick={onClick}
-            className={`backdrop-blur-sm p-4 rounded-[16px] border shadow-sm transition-all cursor-pointer group w-max min-w-[160px] lg:min-w-[180px] min-h-[110px] shrink-0 flex flex-col justify-between ${active
+            className={`backdrop-blur-sm p-4 rounded-[16px] border shadow-sm transition-all cursor-pointer group w-max min-w-[160px] lg:min-w-[180px] min-h-[110px] shrink-0 flex flex-col justify-between ${className} ${active
                 ? 'bg-primary/5 border-primary ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900'
                 : 'bg-white dark:bg-slate-800/40 border-slate-100 dark:border-white/5 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md'
                 }`}

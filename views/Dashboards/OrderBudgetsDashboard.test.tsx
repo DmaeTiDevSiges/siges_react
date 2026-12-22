@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const mockData = { getOrderBudgetsOverview: jest.fn() };
 let mockAllowed = true;
 jest.mock('../../services/dataService', () => ({ dataService: mockData }));
+jest.mock('../../services/core/supabase', () => ({ supabase: {} }));
+jest.mock('../../components/reports/BatchVisitReportPDFButton', () => ({ BatchVisitReportPDFButton: () => null }));
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ canView: () => mockAllowed, loading: false }),
 }));
@@ -47,24 +49,35 @@ it('sem permissão não consulta', () => {
     expect(mockData.getOrderBudgetsOverview).not.toHaveBeenCalled();
 });
 
+const card = (label: RegExp) => screen.getAllByText(label).map(el => el.closest('div.min-h-\\[110px\\]')).find(Boolean) as HTMLElement;
+
 it('abre nos em análise, do mais antigo ao mais novo, com os cards de resumo', async () => {
     open();
     const [first, second] = await screen.findAllByRole('listitem');
     expect(text(first)).toContain('Mais antigo');
     expect(text(first)).toContain('10 dias em análise');
     expect(text(second)).toContain('Mais novo');
-    expect(text(screen.getByRole('button', { name: /^Em análise/ }))).toContain('R$ 3.000,00 · mais antigo há 10 dias');
-    expect(text(screen.getAllByText('Economia')[0].parentElement!)).toContain('R$ 1.500,00 (15,0%)');
+    expect(text(card(/^Em análise$/))).toContain('R$ 3.000,00');
+    expect(text(card(/^Economia/))).toContain('Economia (15,0%)');
+    expect(text(card(/^Economia/))).toContain('R$ 1.500,00');
 });
 
-it('card filtra a lista; tocar de novo mostra todos', async () => {
+it('card filtra a lista; Todos mostra tudo', async () => {
     open();
     await screen.findAllByRole('listitem');
-    fireEvent.click(screen.getByRole('button', { name: /^Aprovados/ }));
+    fireEvent.click(card(/^Aprovados$/));
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(text(screen.getByRole('listitem'))).toContain('(-15,0%) -R$ 1.500,00');
-    fireEvent.click(screen.getByRole('button', { name: /^Aprovados/ }));
+    fireEvent.click(card(/^Todos$/));
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
+});
+
+it('período padrão é o ano; o calendário abre no período atual', async () => {
+    open();
+    await screen.findAllByRole('listitem');
+    expect(text(screen.getByRole('button', { name: 'Período das decisões' }))).toContain('01/01/2026 - 22/12/2026');
+    fireEvent.click(screen.getByRole('button', { name: 'Período das decisões' }));
+    expect(screen.getByText('Aplicar Período')).toBeInTheDocument();
 });
 
 it('tocar no orçamento abre a OS', async () => {

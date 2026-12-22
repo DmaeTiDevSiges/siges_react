@@ -4,12 +4,17 @@ import type { OrderBudgetOverview, OrderBudgetStatus } from '../../types';
 import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { Loading } from '../../components/ui/Loading';
-import { Select } from '../../components/ui/Select';
+import { DateRangePicker, type DateRange } from '../../components/ui/DateRangePicker';
+import { FilterSelect } from '../../components/ui/FilterSelect';
+import { FilterSelectionContent } from '../../components/ui/FilterSelectionContent';
+import { Modal } from '../../components/ui/Modal';
+import { contractFilterOptions } from '../../utils/contractFilterOption';
 import { StatusBadge, type StatusType } from '../../components/ui/StatusBadge';
+import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
 import { formatCurrency, formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
 import { budgetDifference, budgetTotal, formatDifference } from '../../utils/orderBudgets';
 import {
-    BUDGET_PERIODS, daysWaiting, filterBudgets, summarizeOverview, type BudgetFilters, type BudgetPeriod, type SavingsGroup,
+    daysWaiting, defaultBudgetFilters, filterBudgets, summarizeOverview, type BudgetFilters, type SavingsGroup,
 } from '../../utils/orderBudgetsDashboard';
 
 /**
@@ -28,23 +33,6 @@ const STATUS: Record<Exclude<OrderBudgetStatus, 'draft'>, { label: string; badge
 const CARD = 'bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm';
 
 const percent = (value: number | null) => (value === null ? '' : ` (${value.toFixed(1).replace('.', ',')}%)`);
-
-const SummaryCard: React.FC<{
-    icon: string; tone: string; label: string; value: string; detail?: string; active?: boolean; onClick?: () => void;
-}> = ({ icon, tone, label, value, detail, active, onClick }) => {
-    const body = (
-        <>
-            <span aria-hidden="true" className={`material-symbols-outlined text-[22px] ${tone}`}>{icon}</span>
-            <p className="mt-2 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">{label}</p>
-            <p className={`text-lg sm:text-xl font-black tabular-nums ${tone}`}>{value}</p>
-            {detail && <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{detail}</p>}
-        </>
-    );
-    const classes = `${CARD} p-4 text-left w-full ${active ? 'ring-2 ring-primary' : ''}`;
-    return onClick
-        ? <button type="button" className={`${classes} hover:border-primary/40 transition-colors`} onClick={onClick} aria-pressed={active}>{body}</button>
-        : <div className={classes}>{body}</div>;
-};
 
 const GroupTable: React.FC<{ title: string; groups: SavingsGroup[] }> = ({ title, groups }) => (
     <section className={`${CARD} p-4`}>
@@ -121,7 +109,10 @@ export const OrderBudgetsDashboard: React.FC<{ onOpenOrder: (orderId: string) =>
 
 const BudgetsOverview: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({ onOpenOrder }) => {
     const today = getBrazilDateInputValue();
-    const [filters, setFilters] = useState<BudgetFilters>({ period: 'year', contractId: '', companyId: '' });
+    const [filters, setFilters] = useState<BudgetFilters>(() => defaultBudgetFilters(today));
+    /** Calendário aberto, com o período em edição. */
+    const [editingPeriod, setEditingPeriod] = useState<DateRange | null>(null);
+    const [choosingContract, setChoosingContract] = useState(false);
     const [status, setStatus] = useState<StatusFilter>('waiting');
 
     const { data: budgets = [], isPending, isError, refetch } = useQuery({
@@ -129,16 +120,18 @@ const BudgetsOverview: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({
         queryFn: () => dataService.getOrderBudgetsOverview(),
     });
 
-    const contracts = useMemo(() => {
-        const map = new Map(budgets.filter(b => b.contractId).map(b => [b.contractId!, b.contractDescription]));
-        return [...map].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
-    }, [budgets]);
-    const companies = useMemo(() => {
-        const map = new Map(budgets.map(b => [b.companyId, b.companyDescription || `Empresa ${b.companyId}`]));
-        return [...map].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+    // Contratos dos orçamentos que o usuário enxerga, agrupados pela prestadora (filtro padrão).
+    const contractOptions = useMemo(() => {
+        const map = new Map<string, { id: string; description: string; code: string; logoUrl: string; providerCompanyName: string }>();
+        for (const b of budgets) {
+            if (b.contractId && !map.has(b.contractId)) {
+                map.set(b.contractId, { id: b.contractId, description: b.contractDescription, code: '', logoUrl: '', providerCompanyName: b.companyDescription });
+            }
+        }
+        return contractFilterOptions([...map.values()] as any);
     }, [budgets]);
 
-    const filtered = useMemo(() => filterBudgets(budgets, filters, today), [budgets, filters, today]);
+    const filtered = useMemo(() => filterBudgets(budgets, filters), [budgets, filters]);
     const summary = useMemo(() => summarizeOverview(filtered, today), [filtered, today]);
     const list = useMemo(() => {
         const shown = status === 'all' ? filtered : filtered.filter(b => b.status === status);
@@ -149,6 +142,13 @@ const BudgetsOverview: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({
     }, [filtered, status]);
 
     const set = (values: Partial<BudgetFilters>) => setFilters(current => ({ ...current, ...values }));
+    const applyPeriod = () => {
+        if (!editingPeriod) return;
+        const start = editingPeriod.start || today;
+        const end = editingPeriod.end || start;
+        set(start <= end ? { start, end } : { start: end, end: start });
+        setEditingPeriod(null);
+    };
     const toggle = (next: StatusFilter) => setStatus(current => (current === next ? 'all' : next));
 
     if (isPending) return <div className="py-16 flex justify-center"><Loading size="md" /></div>;
@@ -162,40 +162,76 @@ const BudgetsOverview: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({
     }
 
     const { waiting, approved, rejected } = summary;
-    const savingsTone = approved.savings > 0 ? 'text-emerald-600 dark:text-emerald-400'
-        : approved.savings < 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700 dark:text-slate-200';
-
     return (
-        <div className="p-4 space-y-4 pb-32 md:max-w-5xl md:mx-auto">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <Select label="Período das decisões" value={filters.period}
-                    options={BUDGET_PERIODS.map(p => ({ value: p.value, label: p.label }))}
-                    onChange={e => set({ period: e.target.value as BudgetPeriod })} />
-                <Select label="Contrato" value={filters.contractId}
-                    options={[{ value: '', label: 'Todos' }, ...contracts]}
-                    onChange={e => set({ contractId: e.target.value })} />
-                <Select label="Prestadora" value={filters.companyId}
-                    options={[{ value: '', label: 'Todas' }, ...companies]}
-                    onChange={e => set({ companyId: e.target.value })} />
+        <div className="p-4 space-y-4 pb-32 w-full">
+            <div className="flex flex-wrap items-center gap-3">
+                <button
+                    type="button"
+                    onClick={() => setEditingPeriod({ start: filters.start, end: filters.end })}
+                    aria-label="Período das decisões"
+                    className="group flex items-center gap-3 bg-white dark:bg-slate-800 p-1.5 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary/50 transition-all shadow-sm hover:shadow-md active:scale-[0.98]"
+                >
+                    <span className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-700/50 shrink-0 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors text-slate-400">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">calendar_month</span>
+                    </span>
+                    <span className="flex flex-col items-start">
+                        <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider leading-none">Período das decisões</span>
+                        <span className="text-[12px] font-black text-slate-700 dark:text-slate-200 tracking-tight tabular-nums">
+                            {`${formatDateInBrazil(filters.start, 'date')} - ${formatDateInBrazil(filters.end, 'date')}`}
+                        </span>
+                    </span>
+                </button>
+                <FilterSelect
+                    label="CONTRATO"
+                    value={filters.contractIds}
+                    options={() => contractOptions}
+                    onClick={() => setChoosingContract(true)}
+                    onClear={() => set({ contractIds: [] })}
+                />
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <SummaryCard icon="hourglass_top" tone="text-amber-600 dark:text-amber-400" label="Em análise"
-                    value={String(waiting.count)}
-                    detail={waiting.count ? `${formatCurrency(waiting.total)} · mais antigo há ${waiting.oldestDays} ${waiting.oldestDays === 1 ? 'dia' : 'dias'}` : 'Nada aguardando'}
+            <Modal isOpen={!!editingPeriod} onClose={() => setEditingPeriod(null)} title="INFORMAR PERÍODO" maxWidth="sm" draggable>
+                <div className="flex flex-col gap-4 px-2 pb-2 -mt-4">
+                    {editingPeriod && <DateRangePicker value={editingPeriod} onChange={setEditingPeriod} />}
+                    <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <button
+                            type="button"
+                            onClick={applyPeriod}
+                            className="flex-1 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-95 text-sm flex items-center justify-center gap-2"
+                        >
+                            <span aria-hidden="true" className="material-symbols-outlined">check</span>
+                            Aplicar Período
+                        </button>
+                    </div>
+                </div>
+            </Modal>
+            <Modal isOpen={choosingContract} onClose={() => setChoosingContract(false)} title="Filtrar por CONTRATO" maxWidth="md" compact>
+                <FilterSelectionContent
+                    label="CONTRATO"
+                    options={contractOptions}
+                    initialValue={filters.contractIds}
+                    explicit
+                    onConfirm={value => { set({ contractIds: value }); setChoosingContract(false); }}
+                />
+            </Modal>
+
+            {/* Mesmos cards do painel de Visitas; tocar filtra a lista. */}
+            <div className="flex gap-4 overflow-x-auto no-scrollbar py-2 px-1 -mx-1 w-full">
+                <StatCard className="flex-1" icon="apps" label="Todos" color="text-slate-400"
+                    count={waiting.count + approved.count + rejected.count}
+                    totalValue={waiting.total + approved.final + rejected.total}
+                    active={status === 'all'} onClick={() => setStatus('all')} />
+                <StatCard className="flex-1" icon="hourglass_top" label="Em análise" color="text-amber-500"
+                    count={waiting.count} totalValue={waiting.total}
                     active={status === 'waiting'} onClick={() => toggle('waiting')} />
-                <SummaryCard icon="task_alt" tone="text-primary" label="Aprovados"
-                    value={String(approved.count)}
-                    detail={approved.count ? `Inicial ${formatCurrency(approved.initial)} · Final ${formatCurrency(approved.final)}` : undefined}
+                <StatCard className="flex-1" icon="task_alt" label="Aprovados" color="text-emerald-500"
+                    count={approved.count} totalValue={approved.final}
                     active={status === 'approved'} onClick={() => toggle('approved')} />
-                <SummaryCard icon="savings" tone={savingsTone} label="Economia"
-                    value={`${formatCurrency(approved.savings)}${percent(approved.savingsPercent)}`}
-                    detail={approved.pricier.count
-                        ? `${approved.cheaper.count} mais baratos (${formatCurrency(approved.cheaper.value)}) · ${approved.pricier.count} mais caros (+${formatCurrency(approved.pricier.value)})`
-                        : approved.cheaper.count ? `${approved.cheaper.count} ${approved.cheaper.count === 1 ? 'orçamento ficou' : 'orçamentos ficaram'} mais barato${approved.cheaper.count === 1 ? '' : 's'}` : undefined} />
-                <SummaryCard icon="cancel" tone="text-red-600 dark:text-red-400" label="Rejeitados"
-                    value={String(rejected.count)}
-                    detail={rejected.count ? formatCurrency(rejected.total) : undefined}
+                <StatCard className="flex-1" icon="savings" label={`Economia${percent(approved.savingsPercent)}`}
+                    color={approved.savings < 0 ? 'text-amber-500' : 'text-emerald-500'}
+                    count={approved.cheaper.count} totalValue={approved.savings} />
+                <StatCard className="flex-1" icon="cancel" label="Rejeitados" color="text-rose-500"
+                    count={rejected.count} totalValue={rejected.total}
                     active={status === 'rejected'} onClick={() => toggle('rejected')} />
             </div>
 
