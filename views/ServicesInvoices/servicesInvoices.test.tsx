@@ -195,3 +195,16 @@ it('filtra pela empresa prestadora, começando pela empresa do usuário', async 
     expect(await screen.findByRole('button', { name: /^NF 999/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^NF 154/ })).not.toBeInTheDocument();
 });
+
+it('empresa de outro contrato: só consulta, sem Nova NF, Editar ou Excluir', async () => {
+    svc.getServiceInvoices.mockResolvedValue([nf(), nf({ id: '2', number: '999', providerCompanyId: '8', status: 'draft' })]);
+    wrap(<ServicesInvoicesScreen />);
+    expect(await screen.findByRole('button', { name: 'Nova NF' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: /empresa/i }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Terceirizada' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^NF 999/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Excluir NF' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nova NF' })).not.toBeInTheDocument();
+});
