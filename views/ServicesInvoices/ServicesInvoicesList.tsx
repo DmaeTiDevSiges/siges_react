@@ -38,6 +38,8 @@ export const ServicesInvoicesList: React.FC = () => {
     const userCompanyId = String(currentUser?.companyId ?? '');
     const [pickedCompanyId, setCompanyId] = useState<string | null>(null);
     const companyId = pickedCompanyId || userCompanyId;
+    // Empresa de outro contrato (manager/viewer): só consulta. O banco grava só na própria empresa.
+    const canWrite = companyId === userCompanyId || !!currentUser?.isAdminSuper;
     const invoices = allInvoices.filter(n => n.providerCompanyId === companyId);
     const companyOptions = companies.map(c => ({ value: c.id, label: c.name }));
 
@@ -89,7 +91,7 @@ export const ServicesInvoicesList: React.FC = () => {
                             </button>
                         </div>
                     </div>
-                    {canCreate('services_invoices') && <Button size="sm" className="h-10" onClick={() => setEditing('new')}>Nova NF</Button>}
+                    {canWrite && canCreate('services_invoices') && <Button size="sm" className="h-10" onClick={() => setEditing('new')}>Nova NF</Button>}
                 </div>
             </div>
             {filtered.length > 0 && (
@@ -119,8 +121,8 @@ export const ServicesInvoicesList: React.FC = () => {
             <ServiceInvoiceDetailsModal
                 invoice={selected}
                 onClose={() => setSelected(null)}
-                onEdit={canEdit('services_invoices') ? (n) => { setSelected(null); setEditing(n); } : undefined}
-                onDelete={canDelete('services_invoices') ? (n) => { setSelected(null); setDeleting(n); } : undefined}
+                onEdit={canWrite && canEdit('services_invoices') ? (n) => { setSelected(null); setEditing(n); } : undefined}
+                onDelete={canWrite && canDelete('services_invoices') ? (n) => { setSelected(null); setDeleting(n); } : undefined}
             />
             <ConfirmDeleteModal isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={confirmDelete} isLoading={removing}
                 title={`Excluir a NF ${deleting?.number || ''}?`} confirmText="Excluir" cancelText="Voltar"
