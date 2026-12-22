@@ -37,6 +37,8 @@
     if (!isNaN(start)) offset = start - Date.now();
   }
   function now() { return Date.now() + offset; }
+  // Usado também por /celebration.js (contagem e festa da virada), para respeitar o ?data=.
+  w.SigesSeason.now = now;
 
   var root = doc.documentElement;
   var meta = doc.querySelector('meta[name="theme-color"]');

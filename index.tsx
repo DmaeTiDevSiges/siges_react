@@ -15,6 +15,7 @@ import { initClientDiagnostics } from './services/core/clientDiagnosticsService'
 import { queryClient, invalidateOnSyncEnd } from './services/core/queryClient';
 import { installClickPulse } from './utils/clickPulse';
 import { installSeason } from './utils/season';
+import { CelebrationOverlay } from './components/shell/CelebrationOverlay';
 
 // Diagnóstico de recargas/fechamentos inesperados — antes de tudo.
 initClientDiagnostics();
@@ -45,6 +46,8 @@ root.render(
         <AuthProvider>
           <UiVersionProvider>
             <App />
+            {/* Contagem 15 s + animação de 30 s na virada do Natal e do Ano Novo (todos, inclusive no login) */}
+            <CelebrationOverlay />
           </UiVersionProvider>
         </AuthProvider>
       </QueryClientProvider>
