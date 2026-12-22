@@ -71,7 +71,7 @@ A empresa fica gravada no orçamento: se o usuário mudar de empresa depois, o o
 | Rejeitar | Mesmo aprovador | Motivo obrigatório |
 | Aviso do envio | Automático | Ao enviar para análise, os gestores (role `manager`) do contrato da OS recebem 'Orçamento em Análise'; quem enviou não recebe (migration `20261278`) |
 | Notificar alterações | Quem tem "ver" em `orders_budgets_send_to_approve` | Botão no card em toda a análise (destacado quando o final foi incluído/alterado e ainda não avisado). Avisa os gestores do contrato: 'Orçamento Final Alterado' com os valores, ou 'Orçamento em Análise' como lembrete sem final (migration `20261279`) |
-| Aviso da decisão | Automático | Ao aprovar ou rejeitar, quem criou o orçamento recebe notificação no app ('Orçamento Aprovado' / 'Orçamento Rejeitado'); tocar abre a OS na aba Orçamentos. Quem decide o próprio orçamento não recebe (migration `20261277`) |
+| Aviso da decisão | Automático | Ao aprovar ou rejeitar, quem criou o orçamento e os gestores (role `manager`) do contrato recebem notificação no app ('Orçamento Aprovado' / 'Orçamento Rejeitado', dizendo quem decidiu); quem decidiu nunca recebe. Tocar abre a OS na aba Orçamentos (migrations `20261277` e `20261280`) |
 | Orçamento final (em análise) | Quem tem "ver" em `orders_budgets_send_to_approve` | Botão Novo/Editar na coluna Final, linha Documentos: documento e valores finais, sem decidir. Na aprovação como novo orçamento, vêm preenchidos e o anexo já conta (migration `20261276`) |
 
 - Aprovado e Rejeitado são definitivos. Para corrigir um rejeitado, cria-se outro orçamento, e o anterior fica no histórico. [P]
