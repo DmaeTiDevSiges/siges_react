@@ -36,7 +36,9 @@ export const OrderBudgetDecisionModal: React.FC<OrderBudgetDecisionModalProps> =
     const approving = mode === 'approve';
     const id = useId();
     const [source, setSource] = useState<OrderBudgetFinalSource | null>(null);
-    const [final, setFinal] = useState(budget.initial);
+    // Final já proposto em análise (fn_order_budget_propose_final) vem preenchido.
+    const [final, setFinal] = useState(budget.final ?? budget.initial);
+    const proposedDocuments = budget.documents.filter(doc => doc.stage === 'final');
     const [files, setFiles] = useState<File[]>([]);
     const [comments, setComments] = useState('');
     const [problem, setProblem] = useState('');
@@ -66,7 +68,7 @@ export const OrderBudgetDecisionModal: React.FC<OrderBudgetDecisionModalProps> =
         if (!approving) return comments.trim() ? '' : 'Informe o motivo da rejeição.';
         if (!source) return 'Informe se está aprovando o orçamento inicial ou um novo orçamento.';
         if (!isNew) return '';
-        if (!files.length) return 'Anexe o documento do novo orçamento.';
+        if (!files.length && !proposedDocuments.length) return 'Anexe o documento do novo orçamento.';
         if (finalTotal <= 0) return 'O valor final deve ser maior que zero. Para recusar, use Rejeitar.';
         return changed && !comments.trim() ? 'Justifique a diferença entre o valor inicial e o final.' : '';
     };
@@ -151,9 +153,22 @@ export const OrderBudgetDecisionModal: React.FC<OrderBudgetDecisionModalProps> =
 
                         {isNew && (
                             <>
+                                {proposedDocuments.length > 0 && (
+                                    <div className="space-y-1">
+                                        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Orçamento final já anexado</p>
+                                        <ul className="space-y-1">
+                                            {proposedDocuments.map(doc => (
+                                                <li key={doc.id} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                                                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">attach_file</span>
+                                                    <span className="flex-1 min-w-0 break-words">{doc.originalFileName}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
                                 <Input
-                                    label="Documento do novo orçamento (PDF, imagem, Word ou Excel)"
-                                    required
+                                    label={proposedDocuments.length ? 'Outro documento (opcional)' : 'Documento do novo orçamento (PDF, imagem, Word ou Excel)'}
+                                    required={!proposedDocuments.length}
                                     type="file"
                                     multiple
                                     accept={BUDGET_FILE_ACCEPT}

@@ -14,9 +14,11 @@ jest.mock('../../services/media/r2Service', () => ({ getMaxUploadBytes: () => nu
 jest.mock('../../utils/storedDocument', () => ({ saveStoredDocument: (d: unknown) => mockSave(d) }));
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({
-        canView: (route: string) => route === 'orders_budgets_approve_disapprove' && mockAllowed.includes('decide'),
+        canView: (route: string) =>
+            (route === 'orders_budgets_approve_disapprove' && mockAllowed.includes('decide'))
+            || (route === 'orders_budgets_send_to_approve' && mockAllowed.includes('submit')),
         canCreate: () => mockAllowed.includes('create'),
-        canEdit: (route: string) => mockAllowed.includes(route === 'orders_budgets_send_to_approve' ? 'submit' : 'edit'),
+        canEdit: (route: string) => route === 'orders_budgets' && mockAllowed.includes('edit'),
         canDelete: () => mockAllowed.includes('delete'),
     }),
 }));
@@ -143,11 +145,39 @@ describe('consulta', () => {
             budget({ id: '1', ...approved, finalSource: 'initial', documents: [initial] }),
             budget({ id: '2', status: 'waiting', documents: [initial] }),
         ]);
+        mockAllowed = ['create', 'edit', 'delete'];
         open();
         const [rowApproved, rowWaiting] = await screen.findAllByText('Documentos');
         const finalOf = (row: HTMLElement) => row.nextElementSibling!.nextElementSibling as HTMLElement;
         expect(within(finalOf(rowApproved)).getByRole('button', { name: 'Baixar antigo.pdf' })).toBeInTheDocument();
         expect(finalOf(rowWaiting)).toHaveTextContent('—');
+    });
+
+    it('em análise, quem pode enviar inclui o orçamento final pelo "+" e depois edita', async () => {
+        const proposed = { id: '9', title: 'n', filePath: 'p', fileName: '9.pdf', originalFileName: 'novo.pdf', fileSizeBytes: 10, stage: 'final' };
+        mockData.getOrderBudgets.mockResolvedValue([
+            budget({ id: '1', status: 'waiting' }),
+            budget({ id: '2', status: 'waiting', final: values(5000), documents: [proposed] }),
+        ]);
+        mockAllowed = ['submit'];
+        open();
+        const [rowEmpty, rowProposed] = await screen.findAllByText('Documentos');
+        const finalOf = (row: HTMLElement) => row.nextElementSibling!.nextElementSibling as HTMLElement;
+        expect(within(finalOf(rowProposed)).getByRole('button', { name: 'Baixar novo.pdf' })).toBeInTheDocument();
+        expect(within(finalOf(rowProposed)).getByRole('button', { name: 'Editar orçamento final' })).toBeInTheDocument();
+        expect(within(finalOf(rowProposed)).getByRole('button', { name: 'Editar orçamento final' })).toHaveTextContent('Editar');
+        const create = within(finalOf(rowEmpty)).getByRole('button', { name: 'Novo orçamento final' });
+        expect(create).toHaveTextContent('Novo');
+        fireEvent.click(create);
+        expect(await screen.findByText('Orçamento final')).toBeInTheDocument();
+    });
+
+    it('sem a permissão de enviar não há "+"', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
+        mockAllowed = ['create', 'edit', 'delete', 'decide'];
+        open();
+        await screen.findByText('Documentos');
+        expect(screen.queryByRole('button', { name: 'Novo orçamento final' })).toBeNull();
     });
 
 });

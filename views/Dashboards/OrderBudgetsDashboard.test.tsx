@@ -3,11 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockData = { getOrderBudgetsOverview: jest.fn(), getContractsForVisitsDashboard: jest.fn() };
 let mockAllowed = true;
+let mockCanDecide = true;
 jest.mock('../../services/dataService', () => ({ dataService: mockData }));
 jest.mock('../../services/core/supabase', () => ({ supabase: {} }));
 jest.mock('../../components/reports/BatchVisitReportPDFButton', () => ({ BatchVisitReportPDFButton: () => null }));
 jest.mock('../../contexts/PermissionsContext', () => ({
-    usePermissions: () => ({ canView: () => mockAllowed, loading: false }),
+    usePermissions: () => ({ canView: (route: string) => (route === 'orders_budgets_approve_disapprove' ? mockCanDecide : mockAllowed), loading: false }),
 }));
 jest.mock('../../utils/formatters', () => ({
     ...jest.requireActual('../../utils/formatters'),
@@ -34,6 +35,7 @@ const text = (el: HTMLElement) => el.textContent!.replace(/\s/g, ' ');
 beforeEach(() => {
     jest.clearAllMocks();
     mockAllowed = true;
+    mockCanDecide = true;
     mockData.getContractsForVisitsDashboard.mockResolvedValue([{ id: '7', description: 'Contrato A', providerCompanyName: 'Empresa X' }]);
     mockData.getOrderBudgetsOverview.mockResolvedValue([
         item({ id: '1', description: 'Mais novo', submittedAt: '2026-12-20T08:00:00' }),
@@ -117,4 +119,27 @@ it('super admin vê os orçamentos de todos os contratos', async () => {
     open({ id: '1', isAdminSuper: true });
     expect(await screen.findAllByRole('listitem')).toHaveLength(2);
     expect(mockData.getContractsForVisitsDashboard).toHaveBeenCalledWith('1', true);
+});
+
+it('em análise tem Rejeitar e Aprovar para quem pode decidir; Aprovar abre a decisão', async () => {
+    open();
+    const [first] = await screen.findAllByRole('listitem');
+    expect(within(first).getByRole('button', { name: 'Rejeitar' })).toBeInTheDocument();
+    fireEvent.click(within(first).getByRole('button', { name: 'Aprovar' }));
+    expect(await screen.findByText('O que está sendo aprovado? *')).toBeInTheDocument();
+});
+
+it('sem a permissão de aprovar/rejeitar não há botões; decidido também não', async () => {
+    mockCanDecide = false;
+    open();
+    await screen.findAllByRole('listitem');
+    expect(screen.queryByRole('button', { name: 'Aprovar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rejeitar' })).toBeNull();
+});
+
+it('aprovado não mostra os botões de decisão', async () => {
+    open();
+    await screen.findAllByRole('listitem');
+    fireEvent.click(card(/^Aprovados$/));
+    expect(within(screen.getByRole('listitem')).queryByRole('button', { name: 'Aprovar' })).toBeNull();
 });

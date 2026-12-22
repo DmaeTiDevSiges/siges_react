@@ -16,6 +16,15 @@ const DOCUMENTS = 'orders_budgets_documents';
 export type OrderBudgetRef = Pick<OrderBudget, 'id' | 'orderId' | 'companyId'>;
 
 /** Decisão de aprovar. Com `source: 'initial'` os valores finais são os iniciais (o banco garante). */
+/** Orçamento final incluído/editado durante a análise. */
+export interface OrderBudgetFinalProposal {
+    final: OrderBudgetValues;
+    /** Documentos novos. */
+    files: File[];
+    /** Anexos 'final' a remover. */
+    removeDocumentIds: string[];
+}
+
 export interface OrderBudgetApproval {
     source: OrderBudgetFinalSource;
     final: OrderBudgetValues;
@@ -55,7 +64,8 @@ const toBudget = (row: any): OrderBudget => ({
         materials: Number(row.initial_materials),
         vehicles: Number(row.initial_vehicles),
     },
-    final: row.status === 'approved' ? {
+    // Em análise, o final pode já ter sido proposto (fn_order_budget_propose_final).
+    final: row.final_services != null ? {
         services: Number(row.final_services),
         materials: Number(row.final_materials),
         vehicles: Number(row.final_vehicles),
@@ -232,6 +242,28 @@ export const orderBudgetsService = {
             p_vehicles: approval.final.vehicles,
             p_comments: approval.comments,
             p_documents: documents,
+        });
+    },
+
+    /** Em análise: inclui ou edita o orçamento final (valores e documentos), sem decidir. */
+    async proposeOrderBudgetFinal(
+        budget: OrderBudgetRef,
+        proposal: OrderBudgetFinalProposal,
+        onProgress?: (done: number, total: number, percent: number) => void,
+    ): Promise<void> {
+        const documents = [];
+        for (const [index, file] of proposal.files.entries()) {
+            const { file_path: _folder, ...doc } = await uploadBudgetFile(budget, file,
+                percent => onProgress?.(index, proposal.files.length, percent));
+            documents.push(doc);
+        }
+        await callFunction('fn_order_budget_propose_final', {
+            p_budget_id: Number(budget.id),
+            p_services: proposal.final.services,
+            p_materials: proposal.final.materials,
+            p_vehicles: proposal.final.vehicles,
+            p_documents: documents,
+            p_remove_document_ids: proposal.removeDocumentIds.map(Number),
         });
     },
 

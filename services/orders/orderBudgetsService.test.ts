@@ -170,6 +170,22 @@ describe('passagens de situação', () => {
         expect(mockRpc).not.toHaveBeenCalled();
     });
 
+    it('orçamento final em análise: envia os arquivos e chama a função', async () => {
+        await orderBudgetsService.proposeOrderBudgetFinal(budget,
+            { final: { services: 5000, materials: 0, vehicles: 0 }, files: [sheet], removeDocumentIds: ['9'] });
+        const path = mockUpload.mock.calls[0][1] as string;
+        expect(mockRpc).toHaveBeenCalledWith('fn_order_budget_propose_final', {
+            p_budget_id: 4, p_services: 5000, p_materials: 0, p_vehicles: 0, p_remove_document_ids: [9],
+            p_documents: [{ title: 'Planilha de custos', file_name: path.split('/').pop(), original_file_name: 'Planilha_de custos.XLSX', file_size_bytes: 10 }],
+        });
+    });
+
+    it('em análise com final proposto, o final já vem na leitura', async () => {
+        tables({ orders_budgets: chain({ data: [row({ final_services: '5000.00', final_materials: '0.00', final_vehicles: '0.00' })] }) });
+        const [item] = await orderBudgetsService.getOrderBudgets('9');
+        expect(item).toMatchObject({ status: 'waiting', final: { services: 5000, materials: 0, vehicles: 0 }, finalSource: null });
+    });
+
     it('erro do banco sobe com a mensagem', async () => {
         mockRpc.mockResolvedValue({ data: null, error: { message: 'Este orçamento já foi decidido.' } });
         await expect(orderBudgetsService.rejectOrderBudget('4', 'x')).rejects.toMatchObject({ message: 'Este orçamento já foi decidido.' });

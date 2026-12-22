@@ -13,6 +13,7 @@ import { Loading } from '../ui/Loading';
 import { Modal } from '../ui/Modal';
 import { OrderBudgetCard } from './OrderBudgetCard';
 import { OrderBudgetDecisionModal } from './OrderBudgetDecisionModal';
+import { OrderBudgetFinalModal } from './OrderBudgetFinalModal';
 import { OrderBudgetFormModal } from './OrderBudgetFormModal';
 
 const ROUTE = 'orders_budgets';
@@ -21,7 +22,7 @@ const SUBMIT_ROUTE = 'orders_budgets_send_to_approve';
 
 type Dialog =
     | { kind: 'form'; budget?: OrderBudget }
-    | { kind: 'delete' | 'submit' | 'approve' | 'reject'; budget: OrderBudget };
+    | { kind: 'delete' | 'submit' | 'approve' | 'reject' | 'final'; budget: OrderBudget };
 
 const Message: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400 space-y-2">{children}</div>
@@ -117,7 +118,9 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                                 key={budget.id}
                                 budget={budget}
                                 canManage={draft && canEdit(ROUTE)}
-                                canSubmit={draft && canEdit(SUBMIT_ROUTE)}
+                                canSubmit={draft && canView(SUBMIT_ROUTE)}
+                                canProposeFinal={budget.status === 'waiting' && canView(SUBMIT_ROUTE)}
+                                onProposeFinal={() => setDialog({ kind: 'final', budget })}
                                 canRemove={draft && canDelete(ROUTE)}
                                 canDecide={budget.status === 'waiting' && canDecide}
                                 onEdit={() => setDialog({ kind: 'form', budget })}
@@ -146,6 +149,9 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                     onClose={() => setDialog(null)}
                     onSaved={closeAndReload}
                 />
+            )}
+            {dialog?.kind === 'final' && (
+                <OrderBudgetFinalModal budget={dialog.budget} onClose={() => setDialog(null)} onSaved={closeAndReload} />
             )}
             {(dialog?.kind === 'approve' || dialog?.kind === 'reject') && (
                 <OrderBudgetDecisionModal

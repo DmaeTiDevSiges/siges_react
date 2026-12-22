@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { OrderBudgetOverview, OrderBudgetStatus, User } from '../../types';
 import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
@@ -10,6 +10,8 @@ import { FilterSelectionContent } from '../../components/ui/FilterSelectionConte
 import { Modal } from '../../components/ui/Modal';
 import { contractFilterOptions } from '../../utils/contractFilterOption';
 import { StatusBadge, type StatusType } from '../../components/ui/StatusBadge';
+import { Button } from '../../components/ui/Button';
+import { OrderBudgetDecisionModal } from '../../components/orderBudgets/OrderBudgetDecisionModal';
 import { OrderSealButton } from '../../components/orderRequests/OrderSealButton';
 import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
 import { formatCurrency, formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
@@ -60,7 +62,11 @@ const GroupTable: React.FC<{ nameLabel: string; groups: SavingsGroup[] }> = ({ n
     );
 };
 
-const BudgetRow: React.FC<{ item: OrderBudgetOverview; today: string; onOpen: () => void }> = ({ item, today, onOpen }) => {
+const BudgetRow: React.FC<{
+    item: OrderBudgetOverview; today: string; onOpen: () => void;
+    /** Presente quando o usuário pode aprovar/rejeitar e o orçamento está em análise. */
+    onDecide?: (mode: 'approve' | 'reject') => void;
+}> = ({ item, today, onOpen, onDecide }) => {
     const status = STATUS[item.status as keyof typeof STATUS];
     const initial = budgetTotal(item.initial);
     const final = item.final ? budgetTotal(item.final) : null;
@@ -96,6 +102,12 @@ const BudgetRow: React.FC<{ item: OrderBudgetOverview; today: string; onOpen: ()
                         <span>{`Decidido em ${formatDateInBrazil(item.decidedAt, 'date')}`}</span>
                     ) : null}
                 </div>
+                {onDecide && (
+                    <div className="flex flex-wrap justify-end gap-2 pt-1">
+                        <Button type="button" size="sm" variant="secondary" onClick={() => onDecide('reject')}>Rejeitar</Button>
+                        <Button type="button" size="sm" onClick={() => onDecide('approve')}>Aprovar</Button>
+                    </div>
+                )}
             </div>
         </li>
     );
@@ -116,6 +128,18 @@ export const OrderBudgetsDashboard: React.FC<OrderBudgetsDashboardProps> = ({ cu
 };
 
 const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, onOpenOrder }) => {
+    const { canView } = usePermissions();
+    /** Mesma permissão da aba Orçamentos da OS; o banco confere de novo. */
+    const canDecide = canView('orders_budgets_approve_disapprove');
+    const queryClient = useQueryClient();
+    const [decision, setDecision] = useState<{ budget: OrderBudgetOverview; mode: 'approve' | 'reject' } | null>(null);
+    const closeDecision = (reload: boolean) => {
+        const decided = decision;
+        setDecision(null);
+        if (!reload || !decided) return;
+        void queryClient.invalidateQueries({ queryKey: ['order-budgets-overview'] });
+        void queryClient.invalidateQueries({ queryKey: ['order-budgets', decided.budget.orderId] });
+    };
     const today = getBrazilDateInputValue();
     const [filters, setFilters] = useState<BudgetFilters>(() => defaultBudgetFilters(today));
     /** Calendário aberto, com o período em edição. */
@@ -256,7 +280,8 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                 ) : (
                     <ul className="space-y-2">
                         {list.map(item => (
-                            <BudgetRow key={item.id} item={item} today={today} onOpen={() => onOpenOrder(item.orderId)} />
+                            <BudgetRow key={item.id} item={item} today={today} onOpen={() => onOpenOrder(item.orderId)}
+                                onDecide={canDecide && item.status === 'waiting' ? mode => setDecision({ budget: item, mode }) : undefined} />
                         ))}
                     </ul>
                 )}
@@ -269,6 +294,14 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                     <GroupTable nameLabel="Contratos" groups={summary.byContract} />
                 </div>
             </section>
+            {decision && (
+                <OrderBudgetDecisionModal
+                    budget={decision.budget}
+                    mode={decision.mode}
+                    onClose={() => closeDecision(false)}
+                    onDecided={() => closeDecision(true)}
+                />
+            )}
         </div>
     );
 };
