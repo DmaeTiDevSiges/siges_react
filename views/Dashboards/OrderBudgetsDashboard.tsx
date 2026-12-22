@@ -227,12 +227,12 @@ const BudgetsOverview: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({
                 <StatCard className="flex-1" icon="task_alt" label="Aprovados" color="text-emerald-500"
                     count={approved.count} totalValue={approved.final}
                     active={status === 'approved'} onClick={() => toggle('approved')} />
-                <StatCard className="flex-1" icon="savings" label={`Economia${percent(approved.savingsPercent)}`}
-                    color={approved.savings < 0 ? 'text-amber-500' : 'text-emerald-500'}
-                    count={approved.cheaper.count} totalValue={approved.savings} />
                 <StatCard className="flex-1" icon="cancel" label="Rejeitados" color="text-rose-500"
                     count={rejected.count} totalValue={rejected.total}
                     active={status === 'rejected'} onClick={() => toggle('rejected')} />
+                <StatCard className="flex-1" icon="savings" label={`Economia${percent(approved.savingsPercent)}`}
+                    color={approved.savings < 0 ? 'text-amber-500' : 'text-emerald-500'}
+                    count={approved.cheaper.count} totalValue={approved.savings} />
             </div>
 
             <section className="space-y-2">
