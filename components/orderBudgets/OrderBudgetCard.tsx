@@ -31,16 +31,45 @@ interface OrderBudgetCardProps {
     onReject: () => void;
 }
 
-const Row: React.FC<{ label: string; initial: number; final: number | null; strong?: boolean }> = ({ label, initial, final, strong }) => (
-    <div className={`contents ${strong ? 'font-black text-slate-800 dark:text-white' : 'text-slate-600 dark:text-slate-300'}`}>
-        <span>{label}</span>
-        <span className="text-right">{withoutSymbol(formatCurrency(initial))}</span>
-        <span className="text-right">{final === null ? '—' : withoutSymbol(formatCurrency(final))}</span>
-        <span className="text-right">
-            {final === null ? '—' : withoutSymbol(formatDifference({ ...budgetDifference(initial, final), percent: null }))}
-        </span>
-    </div>
-);
+/** Mesmas colunas em todas as linhas da tabela de valores. */
+const GRID = 'grid grid-cols-[5.5rem_1fr_1fr_1fr] sm:grid-cols-[7rem_1fr_1fr_1fr] gap-x-2 px-3';
+
+/** Custo: final abaixo do inicial é economia (verde); acima, acréscimo (âmbar). */
+const differenceTone = (value: number) =>
+    value < 0 ? 'text-emerald-600 dark:text-emerald-400' : value > 0 ? 'text-amber-600 dark:text-amber-400' : '';
+
+const Row: React.FC<{ label: string; initial: number; final: number | null }> = ({ label, initial, final }) => {
+    const difference = final === null ? null : budgetDifference(initial, final);
+    return (
+        <div className={`${GRID} py-1 text-slate-600 dark:text-slate-300`}>
+            <span>{label}</span>
+            <span className="text-right">{withoutSymbol(formatCurrency(initial))}</span>
+            <span className="text-right">{final === null ? '—' : withoutSymbol(formatCurrency(final))}</span>
+            <span className={`text-right ${difference ? differenceTone(difference.value) : ''}`}>
+                {difference ? withoutSymbol(formatDifference({ ...difference, percent: null })) : '—'}
+            </span>
+        </div>
+    );
+};
+
+const TotalRow: React.FC<{ initial: number; final: number | null }> = ({ initial, final }) => {
+    const difference = final === null ? null : budgetDifference(initial, final);
+    return (
+        <div className={`${GRID} py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30 font-black text-slate-800 dark:text-white`}>
+            <span>Total</span>
+            <span className="text-right">{withoutSymbol(formatCurrency(initial))}</span>
+            <span className="text-right">{final === null ? '—' : withoutSymbol(formatCurrency(final))}</span>
+            <span className={`text-right ${difference ? differenceTone(difference.value) : ''}`}>
+                {difference ? withoutSymbol(formatDifference({ ...difference, percent: null })) : '—'}
+                {difference?.percent != null && (
+                    <span className="block text-[10px] font-bold">
+                        {formatDifference(difference).replace(/\s.*$/, '')}
+                    </span>
+                )}
+            </span>
+        </div>
+    );
+};
 
 /** Botões de baixar de uma coluna da linha Documentos; "—" quando não há documento. */
 const DownloadCell: React.FC<{ documents: OrderBudgetDocument[] }> = ({ documents }) => (
@@ -54,6 +83,19 @@ const DownloadCell: React.FC<{ documents: OrderBudgetDocument[] }> = ({ document
     </span>
 );
 
+const DECISION: Record<'approved' | 'rejected', { icon: string; box: string; title: string }> = {
+    approved: {
+        icon: 'task_alt',
+        box: 'bg-emerald-50 border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20',
+        title: 'text-emerald-700 dark:text-emerald-300',
+    },
+    rejected: {
+        icon: 'cancel',
+        box: 'bg-red-50 border-red-100 dark:bg-red-500/10 dark:border-red-500/20',
+        title: 'text-red-700 dark:text-red-300',
+    },
+};
+
 export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
     budget, canManage, canRemove, canDecide, onEdit, onDelete, onSubmit, onApprove, onReject,
 }) => {
@@ -65,6 +107,7 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
     /** Aprovado o orçamento inicial: o documento final é o próprio inicial. */
     const approvedDocuments = budget.finalSource === 'new' ? finalDocuments
         : budget.finalSource === 'initial' ? initialDocuments : [];
+    const decision = budget.status === 'approved' || budget.status === 'rejected' ? DECISION[budget.status] : null;
 
     return (
         <li className="p-4 space-y-3 bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm">
@@ -81,54 +124,65 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 <StatusBadge status={badge} label={label} size="sm" />
             </div>
 
-            <div className="grid grid-cols-[auto_1fr_1fr_1fr] gap-x-2 gap-y-1 text-[11px] sm:text-xs tabular-nums">
-                <span />
-                {['Inicial', 'Final', 'Diferença'].map(title => (
-                    <span key={title} className="text-right font-bold text-slate-400 dark:text-slate-500">{title}</span>
-                ))}
-                {BUDGET_CATEGORIES.map(category => (
-                    <Row key={category.key} label={category.label} initial={budget.initial[category.key]}
-                        final={budget.final ? budget.final[category.key] : null} />
-                ))}
-                <Row label="Total" strong initial={initialTotal} final={finalTotal} />
-                <span className="self-center text-slate-600 dark:text-slate-300">Documentos</span>
-                <DownloadCell documents={initialDocuments} />
-                <DownloadCell documents={approvedDocuments} />
-                <span />
+            <div className="rounded-lg border border-slate-100 dark:border-slate-800 overflow-hidden text-[11px] sm:text-xs tabular-nums">
+                <div className={`${GRID} py-1.5 bg-slate-50 dark:bg-slate-800/50 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500`}>
+                    <span />
+                    {['Inicial', 'Final', 'Diferença'].map(title => <span key={title} className="text-right">{title}</span>)}
+                </div>
+                <div className="py-1">
+                    {BUDGET_CATEGORIES.map(category => (
+                        <Row key={category.key} label={category.label} initial={budget.initial[category.key]}
+                            final={budget.final ? budget.final[category.key] : null} />
+                    ))}
+                </div>
+                <TotalRow initial={initialTotal} final={finalTotal} />
+                <div className={`${GRID} py-1 items-center border-t border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300`}>
+                    <span className="self-center">Documentos</span>
+                    <DownloadCell documents={initialDocuments} />
+                    <DownloadCell documents={approvedDocuments} />
+                    <span />
+                </div>
             </div>
-            {finalTotal !== null && (
-                <p className="text-right text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
-                    {formatDifference(budgetDifference(initialTotal, finalTotal))}
-                </p>
-            )}
 
             {budget.notes && (
-                <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap break-words">{budget.notes}</p>
-            )}
-            {budget.decisionComments && (
                 <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap break-words">
-                    <strong>{budget.status === 'rejected' ? 'Motivo: ' : 'Justificativa: '}</strong>
-                    {budget.decisionComments}
+                    <strong>Observação: </strong>{budget.notes}
                 </p>
             )}
 
-            {budget.finalSource && (
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                    {budget.finalSource === 'new' ? 'Aprovado com novo orçamento' : 'Aprovado o orçamento inicial'}
-                </p>
+            {decision && (
+                <div className={`flex gap-2 p-3 rounded-lg border ${decision.box}`}>
+                    <span aria-hidden="true" className={`material-symbols-outlined text-[20px] ${decision.title}`}>{decision.icon}</span>
+                    <div className="min-w-0 flex-1 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                        <p className={`font-bold ${decision.title}`}>
+                            {budget.finalSource === 'new' ? 'Aprovado com novo orçamento'
+                                : budget.finalSource === 'initial' ? 'Aprovado o orçamento inicial' : label}
+                        </p>
+                        {budget.decisionComments && (
+                            <p className="whitespace-pre-wrap break-words">
+                                <strong>{budget.status === 'rejected' ? 'Motivo: ' : 'Justificativa: '}</strong>
+                                {budget.decisionComments}
+                            </p>
+                        )}
+                        {budget.decidedBy && (
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                {`Por ${budget.decidedBy}`}
+                                {budget.decidedAt && ` em ${formatDateInBrazil(budget.decidedAt, 'date')}`}
+                            </p>
+                        )}
+                    </div>
+                </div>
             )}
 
-            {(budget.submittedAt || budget.submittedBy || budget.decidedBy) && (
+            {(budget.submittedAt || budget.submittedBy) && (
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {`Enviado por ${budget.submittedBy ?? '—'}`}
                     {budget.submittedAt && ` em ${formatDateInBrazil(budget.submittedAt, 'date')}`}
-                    {budget.decidedBy && ` · ${label} por ${budget.decidedBy}`}
-                    {budget.decidedAt && ` em ${formatDateInBrazil(budget.decidedAt, 'date')}`}
                 </p>
             )}
 
             {(canManage || canRemove || canDecide) && (
-                <div className="flex flex-wrap justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                     {canRemove && <Button type="button" size="sm" variant="danger" onClick={onDelete}>Excluir</Button>}
                     {canManage && <Button type="button" size="sm" variant="secondary" onClick={onEdit}>Editar</Button>}
                     {canManage && <Button type="button" size="sm" onClick={onSubmit}>Enviar para análise</Button>}
