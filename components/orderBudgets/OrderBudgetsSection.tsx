@@ -6,7 +6,7 @@ import { usePermissions } from '../../contexts/PermissionsContext';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { dataService } from '../../services/dataService';
 import { formatCurrency } from '../../utils/formatters';
-import { budgetDifference, formatDifference, summarizeBudgets } from '../../utils/orderBudgets';
+import { summarizeBudgets } from '../../utils/orderBudgets';
 import { Button } from '../ui/Button';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { Loading } from '../ui/Loading';
@@ -26,23 +26,14 @@ const Message: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const Summary: React.FC<{ budgets: OrderBudget[] }> = ({ budgets }) => {
-    const { approved, waiting } = summarizeBudgets(budgets);
-    if (!approved.count && !waiting.count) return null;
+    const { waiting } = summarizeBudgets(budgets);
+    if (!waiting.count) return null;
     return (
         <div data-testid="budgets-summary" className="flex-1 min-w-[220px] space-y-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
-            {approved.count > 0 && (
-                <p>
-                    <strong>Aprovados: </strong>
-                    {`inicial ${formatCurrency(approved.initial)} · final ${formatCurrency(approved.final)} · `}
-                    <strong>{formatDifference(budgetDifference(approved.initial, approved.final))}</strong>
-                </p>
-            )}
-            {waiting.count > 0 && (
-                <p>
-                    <strong>Em análise: </strong>
-                    {`${waiting.count} ${waiting.count === 1 ? 'orçamento' : 'orçamentos'} · ${formatCurrency(waiting.total)}`}
-                </p>
-            )}
+            <p>
+                <strong>Em análise: </strong>
+                {`${waiting.count} ${waiting.count === 1 ? 'orçamento' : 'orçamentos'} · ${formatCurrency(waiting.total)}`}
+            </p>
         </div>
     );
 };

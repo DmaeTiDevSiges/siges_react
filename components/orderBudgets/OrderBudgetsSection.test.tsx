@@ -80,16 +80,21 @@ describe('consulta', () => {
         expect(await screen.findByText('Reforma da bomba')).toBeInTheDocument();
     });
 
-    it('resumo soma os aprovados e separa os em análise', async () => {
+    it('resumo mostra só os em análise, sem o total dos aprovados', async () => {
         mockData.getOrderBudgets.mockResolvedValue([
             budget({ id: '1', ...approved }), budget({ id: '2', status: 'waiting', initial: values(2300) }), budget({ id: '3' }),
         ]);
         open();
         const summary = text(await screen.findByTestId('budgets-summary'));
-        expect(summary).toContain('R$ 10.000,00');
-        expect(summary).toContain('R$ 8.500,00');
-        expect(summary).toContain('-R$ 1.500,00 (-15,0%)');
         expect(summary).toContain('1 orçamento · R$ 2.300,00');
+        expect(summary).not.toContain('Aprovados');
+    });
+
+    it('sem orçamento em análise não há resumo', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget(approved)]);
+        open();
+        await screen.findByRole('listitem');
+        expect(screen.queryByTestId('budgets-summary')).toBeNull();
     });
 
     it('aprovado mostra final, diferença, justificativa e quem decidiu', async () => {
