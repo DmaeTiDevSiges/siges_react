@@ -103,7 +103,7 @@ describe('consulta', () => {
         const card = text(await screen.findByRole('listitem'));
         expect(card).toContain('10.000,00');
         expect(card).toContain('8.500,00');
-        expect(card).toContain('(-15,0%)');
+        expect(card).toContain('-15,0% (-R$ 1.500,00)');
         expect(card).toContain('Justificativa: desconto negociado');
         expect(card).toContain('Bia');
         expect(card).toContain('Aprovado com novo orçamento');
