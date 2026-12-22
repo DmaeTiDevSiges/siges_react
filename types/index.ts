@@ -380,6 +380,9 @@ export interface UnitDocument extends UnitDocumentFields {
 
 export type OrderBudgetStatus = 'draft' | 'waiting' | 'approved' | 'rejected';
 
+/** O que foi aprovado: o orçamento enviado ou um novo, anexado na aprovação. */
+export type OrderBudgetFinalSource = 'initial' | 'new';
+
 export interface OrderBudgetValues {
   services: number;
   materials: number;
@@ -405,6 +408,8 @@ export interface OrderBudgetDocument {
   fileName: string;
   originalFileName: string;
   fileSizeBytes: number;
+  /** `initial` = anexado no rascunho; `final` = novo orçamento anexado na aprovação. */
+  stage: 'initial' | 'final';
 }
 
 /** Orçamento da OS. `final` só existe depois de aprovado. */
@@ -415,6 +420,8 @@ export interface OrderBudget extends OrderBudgetFields {
   companyDescription: string;
   status: OrderBudgetStatus;
   final: OrderBudgetValues | null;
+  /** Só no aprovado. */
+  finalSource: OrderBudgetFinalSource | null;
   decisionComments: string;
   submittedAt?: string;
   submittedBy?: string;

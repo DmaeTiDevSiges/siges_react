@@ -67,7 +67,7 @@ A empresa fica gravada no orçamento: se o usuário mudar de empresa depois, o o
 | Passagem | Quem | O que acontece |
 |---|---|---|
 | Enviar para análise | Usuário da empresa do orçamento, com permissão de editar | Total precisa ser maior que zero. Valores iniciais, dados e documentos ficam travados |
-| Aprovar | Gestor do contrato da OS ou `isAdminSuper` | Valores finais vêm preenchidos com os iniciais e podem ser alterados. Se algum for diferente, a justificativa é obrigatória |
+| Aprovar | Gestor do contrato da OS ou `isAdminSuper` | Quem aprova informa o que está aprovando: **orçamento inicial** (mesmo documento e mesmos valores) ou **novo orçamento** (anexa ao menos um documento novo e informa os valores finais; se algum for diferente do inicial, a justificativa é obrigatória). Gravado em `final_source`; os anexos da aprovação têm `stage = 'final'` (migration `20261271`) |
 | Rejeitar | Mesmo aprovador | Motivo obrigatório |
 
 - Aprovado e Rejeitado são definitivos. Para corrigir um rejeitado, cria-se outro orçamento, e o anterior fica no histórico. [P]

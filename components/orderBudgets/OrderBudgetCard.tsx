@@ -1,5 +1,5 @@
 import React from 'react';
-import type { OrderBudget, OrderBudgetStatus } from '../../types';
+import type { OrderBudget, OrderBudgetDocument, OrderBudgetStatus } from '../../types';
 import { formatCurrency, formatDateInBrazil } from '../../utils/formatters';
 import { budgetDifference, budgetTotal, formatDifference } from '../../utils/orderBudgets';
 import { openStoredDocument, saveStoredDocument } from '../../utils/storedDocument';
@@ -43,12 +43,33 @@ const Row: React.FC<{ label: string; initial: number; final: number | null; stro
     </div>
 );
 
+const DocumentList: React.FC<{ title?: string; documents: OrderBudgetDocument[] }> = ({ title, documents }) => {
+    if (!documents.length) return null;
+    return (
+        <div className="space-y-1">
+            {title && <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500">{title}</p>}
+            {documents.map(doc => (
+                <div key={doc.id} className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[18px]">attach_file</span>
+                    <span className="flex-1 min-w-0 break-words">{`${doc.originalFileName} · ${formatFileSize(doc.fileSizeBytes)}`}</span>
+                    <IconButton icon="open_in_new" size="sm" ariaLabel={`Abrir ${doc.originalFileName}`}
+                        onClick={() => void openStoredDocument(doc)} />
+                    <IconButton icon="download" size="sm" ariaLabel={`Baixar ${doc.originalFileName}`}
+                        onClick={() => void saveStoredDocument(doc)} />
+                </div>
+            ))}
+        </div>
+    );
+};
+
 export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
     budget, canManage, canRemove, canDecide, onEdit, onDelete, onSubmit, onApprove, onReject,
 }) => {
     const { label, badge } = STATUS[budget.status];
     const initialTotal = budgetTotal(budget.initial);
     const finalTotal = budget.final && budgetTotal(budget.final);
+    const initialDocuments = budget.documents.filter(doc => doc.stage !== 'final');
+    const finalDocuments = budget.documents.filter(doc => doc.stage === 'final');
 
     return (
         <li className="p-4 space-y-3 bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm">
@@ -92,20 +113,14 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 </p>
             )}
 
-            {budget.documents.length > 0 && (
-                <div className="space-y-1">
-                    {budget.documents.map(doc => (
-                        <div key={doc.id} className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">attach_file</span>
-                            <span className="flex-1 min-w-0 break-words">{`${doc.originalFileName} · ${formatFileSize(doc.fileSizeBytes)}`}</span>
-                            <IconButton icon="open_in_new" size="sm" ariaLabel={`Abrir ${doc.originalFileName}`}
-                                onClick={() => void openStoredDocument(doc)} />
-                            <IconButton icon="download" size="sm" ariaLabel={`Baixar ${doc.originalFileName}`}
-                                onClick={() => void saveStoredDocument(doc)} />
-                        </div>
-                    ))}
-                </div>
+            {budget.finalSource && (
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                    {budget.finalSource === 'new' ? 'Aprovado com novo orçamento' : 'Aprovado o orçamento inicial'}
+                </p>
             )}
+
+            <DocumentList title={finalDocuments.length ? 'Documentos do orçamento inicial' : undefined} documents={initialDocuments} />
+            <DocumentList title="Documentos do novo orçamento" documents={finalDocuments} />
 
             {(budget.submittedAt || budget.submittedBy || budget.decidedBy) && (
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">

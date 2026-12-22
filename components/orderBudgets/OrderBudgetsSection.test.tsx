@@ -31,7 +31,7 @@ const budget = (extra: Record<string, unknown> = {}) => ({
     budgetDate: '2026-12-17', expiresAt: null, notes: '', status: 'draft', initial: values(7000, 3000), final: null,
     decisionComments: '', documents: [], ...extra,
 });
-const approved = { status: 'approved', final: values(6000, 2500), decisionComments: 'desconto negociado', submittedBy: 'Ana', decidedBy: 'Bia' };
+const approved = { status: 'approved', final: values(6000, 2500), finalSource: 'new', decisionComments: 'desconto negociado', submittedBy: 'Ana', decidedBy: 'Bia' };
 /** Empresa segundo o banco (equipe e, sem equipe, cadastro do usuário). */
 const companyIs = (company: { id: string; name: string } | null) => mockData.getOrderBudgetCompany.mockResolvedValue(company);
 const open = (user: Partial<User> = {}) => {
@@ -101,6 +101,16 @@ describe('consulta', () => {
         expect(card).toContain('(-15,0%)');
         expect(card).toContain('Justificativa: desconto negociado');
         expect(card).toContain('Bia');
+        expect(card).toContain('Aprovado com novo orçamento');
+    });
+
+    it('separa os documentos do orçamento inicial e do novo', async () => {
+        const doc = (id: string, name: string, stage: string) =>
+            ({ id, title: name, filePath: 'p', fileName: `${id}.pdf`, originalFileName: name, fileSizeBytes: 10, stage });
+        mockData.getOrderBudgets.mockResolvedValue([budget({ ...approved, documents: [doc('1', 'antigo.pdf', 'initial'), doc('2', 'novo.pdf', 'final')] })]);
+        open();
+        const card = text(await screen.findByRole('listitem'));
+        expect(card).toMatch(/Documentos do orçamento inicial.*antigo\.pdf.*Documentos do novo orçamento.*novo\.pdf/);
     });
 
     it('em análise não tem valor final; rejeitado mostra o motivo', async () => {

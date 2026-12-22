@@ -22,7 +22,8 @@ const onSaved = jest.fn();
 const budget: OrderBudget = {
     ...ref, companyDescription: 'Empresa X', description: 'Bomba', number: '154', budgetDate: '2026-12-10', expiresAt: null, notes: '',
     status: 'draft', initial: { services: 10, materials: 0, vehicles: 0 }, final: null, decisionComments: '',
-    documents: [{ id: '2', title: 'proposta', filePath: 'p', fileName: 'a.pdf', originalFileName: 'proposta.pdf', fileSizeBytes: 10 }],
+    documents: [{ id: '2', title: 'proposta', filePath: 'p', fileName: 'a.pdf', originalFileName: 'proposta.pdf', fileSizeBytes: 10, stage: 'initial' }],
+    finalSource: null,
 };
 const open = (current?: OrderBudget) =>
     render(<OrderBudgetFormModal orderId="9" companyName="Empresa X" budget={current} onClose={onClose} onSaved={onSaved} />);
