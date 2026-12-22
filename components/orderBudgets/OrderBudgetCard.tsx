@@ -156,7 +156,13 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                             {finalDocuments.length ? 'Editar' : 'Novo'}
                         </Button>
                     ) : undefined} />
-                    <span />
+                    <span className="flex justify-end">
+                        {canNotifyFinal && (
+                            <Button type="button" size="sm" className="whitespace-nowrap" variant={pendingNotice ? 'primary' : 'secondary'} onClick={onNotifyFinal}>
+                                Notificar alterações
+                            </Button>
+                        )}
+                    </span>
                 </div>
             </div>
 
@@ -190,12 +196,11 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 </div>
             )}
 
-            {(canManage || canSubmit || canRemove || canDecide || canNotifyFinal) && (
+            {(canManage || canSubmit || canRemove || canDecide) && (
                 <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                     {canRemove && <Button type="button" size="sm" variant="danger" onClick={onDelete}>Excluir</Button>}
                     {canManage && <Button type="button" size="sm" variant="secondary" onClick={onEdit}>Editar</Button>}
                     {canSubmit && <Button type="button" size="sm" onClick={onSubmit}>Enviar para análise</Button>}
-                    {canNotifyFinal && <Button type="button" size="sm" variant={pendingNotice ? 'primary' : 'secondary'} onClick={onNotifyFinal}>Notificar alterações</Button>}
                     {canDecide && <Button type="button" size="sm" variant="secondary" onClick={onReject}>Rejeitar</Button>}
                     {canDecide && <Button type="button" size="sm" onClick={onApprove}>Aprovar</Button>}
                 </div>
