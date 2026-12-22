@@ -1076,6 +1076,20 @@ const AppContent: React.FC = () => {
       // Aviso de visita aberta além da jornada (migration 20261254): abre a visita para encerrar
       setSelectedVisit({ id: notification.ovId } as any);
       setCurrentScreen('order-visit-execute');
+    } else if ((notification.type === 'Orçamento Aprovado' || notification.type === 'Orçamento Rejeitado') && notification.orderId) {
+      // Decisão do orçamento (migration 20261277): abre a OS na aba Orçamentos
+      try {
+        const order = await dataService.getOrderById(notification.orderId);
+        if (order) {
+          routeOrder.cancel();
+          setLastOrderSource('notifications');
+          setSelectedOrder(order);
+          setOrderDetailActiveTab('Orçamentos');
+          setCurrentScreen('order-detail');
+        }
+      } catch (error) {
+        console.error('Error loading order for budget notification:', error);
+      }
     } else if (notification.type === 'profile_photo_rejected') {
       // Aviso da revisão de fotos (Ajustes → Usuários): abre o perfil para trocar a foto
       setSelectedUser(null);
