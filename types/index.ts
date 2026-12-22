@@ -422,6 +422,10 @@ export interface OrderBudget extends OrderBudgetFields {
   final: OrderBudgetValues | null;
   /** Só no aprovado. */
   finalSource: OrderBudgetFinalSource | null;
+  /** Última inclusão/alteração do orçamento final em análise. */
+  finalProposedAt?: string;
+  /** Último aviso aos gestores sobre o orçamento final. */
+  finalNotifiedAt?: string;
   decisionComments: string;
   submittedAt?: string;
   submittedBy?: string;

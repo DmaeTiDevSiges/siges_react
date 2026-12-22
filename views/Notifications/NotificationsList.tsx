@@ -180,6 +180,7 @@ export const NotificationsList: React.FC<NotificationsListProps> = ({
                     strip: 'bg-blue-500'
                 };
             case 'Orçamento em Análise':
+            case 'Orçamento Final Alterado':
                 return {
                     icon: 'request_quote',
                     color: 'text-amber-500',

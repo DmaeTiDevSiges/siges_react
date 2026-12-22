@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 const mockData = {
     getOrderBudgets: jest.fn(), getOrderBudgetCompany: jest.fn(),
-    submitOrderBudget: jest.fn(), deleteOrderBudget: jest.fn(), approveOrderBudget: jest.fn(),
+    submitOrderBudget: jest.fn(), notifyOrderBudgetFinalChange: jest.fn(), deleteOrderBudget: jest.fn(), approveOrderBudget: jest.fn(),
 };
 let mockAllowed: string[] = [];
 let mockOnline = true;
@@ -170,6 +170,34 @@ describe('consulta', () => {
         expect(create).toHaveTextContent('Novo');
         fireEvent.click(create);
         expect(await screen.findByText('Orçamento final')).toBeInTheDocument();
+    });
+
+    it('Notificar alterações aparece em análise para quem pode enviar e avisa os gestores', async () => {
+        mockData.notifyOrderBudgetFinalChange.mockResolvedValue(2);
+        mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
+        mockAllowed = ['submit'];
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Notificar alterações' }));
+        await waitFor(() => expect(mockData.notifyOrderBudgetFinalChange).toHaveBeenCalledWith('4'));
+    });
+
+    it('Notificar alterações fica destacado com alteração do final ainda não avisada', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([
+            budget({ id: '1', status: 'waiting', finalProposedAt: '2026-12-22T10:00:00', finalNotifiedAt: '2026-12-22T09:00:00' }),
+            budget({ id: '2', status: 'waiting', finalProposedAt: '2026-12-22T10:00:00', finalNotifiedAt: '2026-12-22T11:00:00' }),
+        ]);
+        mockAllowed = ['submit'];
+        open();
+        const [pending, notified] = await screen.findAllByRole('button', { name: 'Notificar alterações' });
+        expect(pending.className).not.toEqual(notified.className);
+    });
+
+    it('sem a permissão de enviar, ou fora da análise, não há Notificar alterações', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' }), budget({ id: '2', status: 'draft' })]);
+        mockAllowed = ['create', 'edit', 'delete', 'decide'];
+        open();
+        await screen.findAllByText('Documentos');
+        expect(screen.queryByRole('button', { name: 'Notificar alterações' })).toBeNull();
     });
 
     it('sem a permissão de enviar não há "+"', async () => {

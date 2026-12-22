@@ -1,7 +1,7 @@
 import React from 'react';
 import type { OrderBudget, OrderBudgetDocument, OrderBudgetStatus } from '../../types';
 import { formatCurrency, formatDateInBrazil } from '../../utils/formatters';
-import { budgetDifference, budgetTotal, formatDifference } from '../../utils/orderBudgets';
+import { budgetDifference, budgetTotal, formatDifference, hasPendingFinalNotice } from '../../utils/orderBudgets';
 import { saveStoredDocument } from '../../utils/storedDocument';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -28,6 +28,8 @@ interface OrderBudgetCardProps {
     /** Em análise: incluir/editar o orçamento final (documento e valores). */
     canProposeFinal?: boolean;
     onProposeFinal?: () => void;
+    /** Avisar os gestores da inclusão/alteração do orçamento final. */
+    onNotifyFinal?: () => void;
     onEdit: () => void;
     onDelete: () => void;
     onSubmit: () => void;
@@ -102,7 +104,7 @@ const DECISION: Record<'approved' | 'rejected', { icon: string; box: string; tit
 };
 
 export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
-    budget, canManage, canSubmit, canRemove, canDecide, canProposeFinal, onProposeFinal, onEdit, onDelete, onSubmit, onApprove, onReject,
+    budget, canManage, canSubmit, canRemove, canDecide, canProposeFinal, onProposeFinal, onNotifyFinal, onEdit, onDelete, onSubmit, onApprove, onReject,
 }) => {
     const { label, badge } = STATUS[budget.status];
     const initialTotal = budgetTotal(budget.initial);
@@ -112,6 +114,9 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
     /** Aprovado o orçamento inicial: o documento final é o próprio inicial. */
     /** Aprovado o inicial: o documento final é o próprio inicial. Em análise ou rejeitado: o final proposto. */
     const approvedDocuments = budget.finalSource === 'initial' ? initialDocuments : finalDocuments;
+    // Visível em toda a análise; destacado quando há alteração do final ainda não avisada.
+    const canNotifyFinal = !!canProposeFinal && !!onNotifyFinal && budget.status === 'waiting';
+    const pendingNotice = hasPendingFinalNotice(budget);
     const decision = budget.status === 'approved' || budget.status === 'rejected' ? DECISION[budget.status] : null;
 
     return (
@@ -151,7 +156,13 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                             {finalDocuments.length ? 'Editar' : 'Novo'}
                         </Button>
                     ) : undefined} />
-                    <span />
+                    <span className="flex justify-end">
+                        {canNotifyFinal && (
+                            <Button type="button" size="sm" className="whitespace-nowrap" variant={pendingNotice ? 'primary' : 'secondary'} onClick={onNotifyFinal}>
+                                Notificar alterações
+                            </Button>
+                        )}
+                    </span>
                 </div>
             </div>
 
