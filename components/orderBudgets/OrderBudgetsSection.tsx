@@ -117,7 +117,7 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                                 key={budget.id}
                                 budget={budget}
                                 canManage={draft && canEdit(ROUTE)}
-                                canSubmit={draft && canEdit(SUBMIT_ROUTE)}
+                                canSubmit={draft && canView(SUBMIT_ROUTE)}
                                 canRemove={draft && canDelete(ROUTE)}
                                 canDecide={budget.status === 'waiting' && canDecide}
                                 onEdit={() => setDialog({ kind: 'form', budget })}

@@ -14,9 +14,11 @@ jest.mock('../../services/media/r2Service', () => ({ getMaxUploadBytes: () => nu
 jest.mock('../../utils/storedDocument', () => ({ saveStoredDocument: (d: unknown) => mockSave(d) }));
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({
-        canView: (route: string) => route === 'orders_budgets_approve_disapprove' && mockAllowed.includes('decide'),
+        canView: (route: string) =>
+            (route === 'orders_budgets_approve_disapprove' && mockAllowed.includes('decide'))
+            || (route === 'orders_budgets_send_to_approve' && mockAllowed.includes('submit')),
         canCreate: () => mockAllowed.includes('create'),
-        canEdit: (route: string) => mockAllowed.includes(route === 'orders_budgets_send_to_approve' ? 'submit' : 'edit'),
+        canEdit: (route: string) => route === 'orders_budgets' && mockAllowed.includes('edit'),
         canDelete: () => mockAllowed.includes('delete'),
     }),
 }));
