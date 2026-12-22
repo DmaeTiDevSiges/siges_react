@@ -71,7 +71,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   canView('dashboard_units_power_electric') ||
                   canView('dashboard_contracts_evaluations') ||
                   canView('dashboard_teams_shifts') ||
-                  canView('orders_budgets_dashboard')) && (
+                  canView('dashboard_orders_budgets')) && (
                     <SidebarItem
                         icon="assignment_add"
                         label="Gestão"
@@ -87,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             else if (canView('dashboard_contracts_evaluations')) onNavigate('dashboard-contracts-evaluations');
                             else if (canView('dashboard_teams_shifts')) onNavigate('team-shifts');
                             else if (canView('orders_daily_schedule')) onNavigate('orders-daily-schedule');
-                            else if (canView('orders_budgets_dashboard')) onNavigate('budgets-dashboard');
+                            else if (canView('dashboard_orders_budgets')) onNavigate('budgets-dashboard');
                             else onNavigate('grant-dashboard');
                         }}
                     />

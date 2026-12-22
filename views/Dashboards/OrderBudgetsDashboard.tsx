@@ -113,7 +113,7 @@ const BudgetRow: React.FC<{ item: OrderBudgetOverview; today: string; onOpen: ()
 export const OrderBudgetsDashboard: React.FC<{ onOpenOrder: (orderId: string) => void }> = ({ onOpenOrder }) => {
     const { canView, loading } = usePermissions();
     if (loading) return <div className="py-16 flex justify-center"><Loading size="md" /></div>;
-    if (!canView('orders_budgets_dashboard')) {
+    if (!canView('dashboard_orders_budgets')) {
         return <p className="p-6 text-center text-sm text-slate-500">Seu perfil não tem permissão para ver a aba Orçamentos.</p>;
     }
     return <BudgetsOverview onOpenOrder={onOpenOrder} />;

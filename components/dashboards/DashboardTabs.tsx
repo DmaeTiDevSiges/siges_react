@@ -69,7 +69,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   const hasGrant = canView('orders_timeline');
   const hasTeamShifts = canView('dashboard_teams_shifts');
   const hasDailySchedule = canView('orders_daily_schedule');
-  const hasBudgets = canView('orders_budgets_dashboard');
+  const hasBudgets = canView('dashboard_orders_budgets');
 
   const isDashboardScreen =
     currentScreen === 'ss-dashboard' ||

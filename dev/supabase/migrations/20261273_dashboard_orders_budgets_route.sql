@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration: 20261273_orders_budgets_dashboard_route.sql
+-- Migration: 20261273_dashboard_orders_budgets_route.sql
 -- Permissão da aba Orçamentos em Gestão (resumo de pendências e economia).
 -- A aba só lê orders_budgets, então cada um vê os orçamentos que a RLS já libera.
 -- Aplicar no SQL Editor; depois conceder "ver" aos perfis em Permissões.
@@ -17,10 +17,10 @@ SELECT setval(
 );
 
 INSERT INTO public.cfg_routes (route_key, route_path, description, icon, parent_id, order_index, is_available)
-VALUES ('orders_budgets_dashboard', '/orders_budgets_dashboard', 'Orçamentos (Gestão - aba Orçamentos)', 'request_quote',
+VALUES ('dashboard_orders_budgets', '/dashboard_orders_budgets', 'Orçamentos (Gestão - aba Orçamentos)', 'request_quote',
         (SELECT id FROM public.cfg_routes WHERE route_key = 'orders'), 35, true)
 ON CONFLICT (route_key) DO NOTHING;
 
 COMMIT;
 
--- Conferência: SELECT route_key FROM public.cfg_routes WHERE route_key = 'orders_budgets_dashboard';  -- 1 linha
+-- Conferência: SELECT route_key FROM public.cfg_routes WHERE route_key = 'dashboard_orders_budgets';  -- 1 linha
