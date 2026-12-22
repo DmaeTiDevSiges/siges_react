@@ -179,6 +179,14 @@ export const NotificationsList: React.FC<NotificationsListProps> = ({
                     border: 'border-blue-500/20',
                     strip: 'bg-blue-500'
                 };
+            case 'Orçamento em Análise':
+                return {
+                    icon: 'request_quote',
+                    color: 'text-amber-500',
+                    bg: 'bg-amber-500/10',
+                    border: 'border-amber-500/20',
+                    strip: 'bg-amber-500'
+                };
             case 'Orçamento Aprovado':
                 return {
                     icon: 'request_quote',
