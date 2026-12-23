@@ -65,6 +65,7 @@ import { unitsService } from './core/unitsService';
 import { unitDocumentsService } from './units/unitDocumentsService';
 import { orderBudgetsService } from './orders/orderBudgetsService';
 import { visitChatService } from './orders/visitChatService';
+import { assetsManagementService } from './assets/assetsManagementService';
 import { assetsService } from './assets/assetsService';
 import { assetConfigService } from './assets/assetConfigService';
 import { assetAttributesService } from './assets/assetAttributesService';
@@ -486,6 +487,10 @@ export const dataService = {
     getAllAssetAlerts: (...args: Parameters<typeof assetsService.getAllAssetAlerts>): ReturnType<typeof assetsService.getAllAssetAlerts> => assetsService.getAllAssetAlerts(...args),
 
     getAllActiveAssetAlerts: (...args: Parameters<typeof assetsService.getAllActiveAssetAlerts>): ReturnType<typeof assetsService.getAllActiveAssetAlerts> => assetsService.getAllActiveAssetAlerts(...args),
+
+    // Gestão > Ativos
+    getAssetsManagement: (...args: Parameters<typeof assetsManagementService.getAssetsManagement>): ReturnType<typeof assetsManagementService.getAssetsManagement> => assetsManagementService.getAssetsManagement(...args),
+    getAssetsManagementOrders: (...args: Parameters<typeof assetsManagementService.getAssetsManagementOrders>): ReturnType<typeof assetsManagementService.getAssetsManagementOrders> => assetsManagementService.getAssetsManagementOrders(...args),
 
     createAssetAlert: (...args: Parameters<typeof assetsService.createAssetAlert>): ReturnType<typeof assetsService.createAssetAlert> => assetsService.createAssetAlert(...args),
 
