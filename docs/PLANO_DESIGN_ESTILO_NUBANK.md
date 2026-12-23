@@ -6,6 +6,9 @@
 > de paleta no Perfil) · **Piloto em produção desde 13/11** (flag ligada no `.env.production`, chave desligada por padrão) · F2 ✅ (topo "hero"; BottomNav só via CSS) · F3 ✅ (home de cards no `DashboardScreen`:
 > visita em andamento, Hoje, Serviços, Visitas, Abastecimentos; tocar abre a lista atual filtrada, "‹ Início"
 > e voltar do Android retornam) · F4–F6 ⏳.
+> **23/12/2026 — F2 ampliada:** o topo na cor da marca vale também para Gestão (atalhos redondos + "Mais") e as telas
+> internas ganharam topo claro (`InnerHeader`); o topo encolhe ao rolar. A chave virou a escolha **Estilo do app: Atual | Novo**
+> no Perfil (só admin super). Ver [spec](superpowers/specs/2026-12-23-topo-estilo-nubank-design.md).
 > **14/11/2026 — PILOTO APROVADO pelo usuário → F4 liberada.**
 >
 > ## ⏸ F4 PAUSADA em 14/11/2026 (a pedido do usuário) — onde parou e como retomar

@@ -3,6 +3,12 @@ import { Header } from './Header';
 import { NotificationArrivalToast } from '../notifications/NotificationArrivalToast';
 import { useNotificationArrival } from '../../hooks/useNotificationArrival';
 import { HeroHeader } from './HeroHeader';
+import { InnerHeader } from './InnerHeader';
+import { CollapsibleArea } from './headerParts';
+import { ManagementShortcuts } from './ManagementShortcuts';
+import { ManagementScreensSheet } from './ManagementScreensSheet';
+import type { ManagementItem } from './managementNav';
+import { useCollapsingHeader } from '../../hooks/useCollapsingHeader';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 import { UserProfileHeader } from '../ui/UserProfileHeader';
 import { Loading } from '../ui/Loading';
@@ -12,7 +18,7 @@ import { AppTipBanner } from '../appTips/AppTipBanner';
 import { AIAssistantBubble } from '../ai/AIAssistantBubble';
 import { User } from '../../types';
 
-interface LayoutProps {
+export interface LayoutProps {
   children: React.ReactNode;
   title: string;
   onMenuClick?: () => void;
@@ -36,6 +42,8 @@ interface LayoutProps {
   hideHeader?: boolean;
   dashboard?: string;
   currentScreen?: string;
+  /** Telas de Gestão no visual novo: atalhos redondos no lugar das abas (`tabNavigation`). */
+  management?: { items: ManagementItem[]; activeId: string | null; onSelect: (item: ManagementItem) => void };
 }
 
 export const Layout: React.FC<LayoutProps> = ({
@@ -61,20 +69,25 @@ export const Layout: React.FC<LayoutProps> = ({
   titleRightElement,
   hideHeader = false,
   dashboard,
-  currentScreen
+  currentScreen,
+  management
 }) => {
   const mainRef = React.useRef<HTMLElement>(null);
   const arrival = useNotificationArrival();
   const { isV2 } = useUiVersion();
-  // Visual novo: a home usa o topo "hero" na cor da marca.
-  const useHero = isV2 && currentScreen === 'dashboard';
+  // Visual novo: Início e Gestão usam o topo "hero" na cor da marca; as demais, o topo claro.
+  const managementNav = isV2 ? management : undefined;
+  const useHero = isV2 && (currentScreen === 'dashboard' || !!managementNav);
+  const collapsed = useCollapsingHeader(mainRef, isV2, currentScreen ?? title);
+  const [isScreensSheetOpen, setIsScreensSheetOpen] = React.useState(false);
+  const activeScreenLabel = managementNav?.items.find(i => i.id === managementNav.activeId)?.label;
 
   // Scroll to top when title changes (likely a navigation)
   React.useEffect(() => {
     if (mainRef.current) {
       mainRef.current.scrollTop = 0;
     }
-  }, [title]);
+  }, [title, isV2 ? currentScreen : undefined]);
 
   return (
     <div className="flex h-screen w-full bg-background-light dark:bg-background-dark overflow-hidden relative safe-area-left safe-area-right">
@@ -86,11 +99,29 @@ export const Layout: React.FC<LayoutProps> = ({
             <div className="w-full">
               {useHero ? (
                 <HeroHeader
-                  collapsedTitle={title}
+                  title={managementNav ? 'Gestão' : undefined}
+                  collapsed={collapsed}
+                  collapsedTitle={managementNav ? activeScreenLabel || title || 'Gestão' : title}
+                  onOpenScreens={managementNav?.items.length ? () => setIsScreensSheetOpen(true) : undefined}
+                  arrival={arrival}
                   currentUser={currentUser}
                   onProfileClick={onProfileClick}
                   onNotificationsClick={onNotificationsClick}
                   userLeftElement={userLeftElement}
+                  titleRightElement={titleRightElement}
+                />
+              ) : isV2 ? (
+                <InnerHeader
+                  title={title}
+                  collapsed={collapsed}
+                  showBackButton={showBackButton}
+                  onBackClick={onBackClick}
+                  onMenuClick={onMenuClick}
+                  currentUser={showUserHeader ? currentUser : null}
+                  onProfileClick={onProfileClick}
+                  onNotificationsClick={onNotificationsClick}
+                  arrival={arrival}
+                  rightAction={rightAction}
                   titleRightElement={titleRightElement}
                 />
               ) : (
@@ -112,6 +143,25 @@ export const Layout: React.FC<LayoutProps> = ({
               />
               )}
             </div>
+            {managementNav && (
+              <>
+                <CollapsibleArea collapsed={collapsed}>
+                  <ManagementShortcuts
+                    items={managementNav.items}
+                    activeId={managementNav.activeId}
+                    onSelect={managementNav.onSelect}
+                    onOpenMore={() => setIsScreensSheetOpen(true)}
+                  />
+                </CollapsibleArea>
+                <ManagementScreensSheet
+                  isOpen={isScreensSheetOpen}
+                  onClose={() => setIsScreensSheetOpen(false)}
+                  items={managementNav.items}
+                  activeId={managementNav.activeId}
+                  onSelect={managementNav.onSelect}
+                />
+              </>
+            )}
             <AppNoticeTicker dashboard={dashboard} />
             {currentScreen && currentUser?.id && (
                 <AppTipBanner

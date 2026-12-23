@@ -4,7 +4,7 @@ import { isUiV2Available } from '../features';
 import { useOptionalAuth } from './AuthContext';
 
 /**
- * Chave "Visual novo (beta)" — docs/PLANO_DESIGN_ESTILO_NUBANK.md, seção 5.1.
+ * Escolha "Estilo do app" (Atual | Novo) no Perfil — docs/PLANO_DESIGN_ESTILO_NUBANK.md, seção 5.1.
  *
  * - `v1` = visual atual (padrão). `v2` = redesign.
  * - Com VITE_FEATURE_UI_V2 desligada, fica sempre em v1 e a chave nem aparece.
