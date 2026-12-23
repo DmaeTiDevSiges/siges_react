@@ -71,11 +71,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   canView('dashboard_units_power_electric') ||
                   canView('dashboard_contracts_evaluations') ||
                   canView('dashboard_teams_shifts') ||
-                  canView('dashboard_orders_budgets')) && (
+                  canView('dashboard_orders_budgets') ||
+                  canView('dashboard_assets')) && (
                     <SidebarItem
                         icon="assignment_add"
                         label="Gestão"
-                    isActive={activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts' || (activeTab as string) === 'budgets-dashboard'}
+                    isActive={activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts' || (activeTab as string) === 'budgets-dashboard' || (activeTab as string) === 'assets-management'}
                         isCollapsed={isCollapsed}
                         onClick={() => { 
                             // Navegar para a primeira aba permitida
@@ -88,6 +89,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             else if (canView('dashboard_teams_shifts')) onNavigate('team-shifts');
                             else if (canView('orders_daily_schedule')) onNavigate('orders-daily-schedule');
                             else if (canView('dashboard_orders_budgets')) onNavigate('budgets-dashboard');
+                            else if (canView('dashboard_assets')) onNavigate('assets-management');
                             else onNavigate('grant-dashboard');
                         }}
                     />

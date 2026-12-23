@@ -64,6 +64,7 @@ import {
   OrdersDailyScheduleScreen,
   DashboardServicesAdminScreen,
   OrderBudgetsDashboard,
+  AssetsManagementScreen,
   DashboardAdminContractsEvaluationsRequirements,
   LeaderRankingDashboard,
   DashboardTeamShifts,
@@ -120,7 +121,7 @@ import { GamificationBadge } from './components/ui/GamificationBadge';
 import { GamificationHistoryModal } from './components/ui/GamificationHistoryModal';
 
 
-type Screen = 'ss-dashboard' | 'budgets-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contracts-dashboard' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-details' | 'activities'
+type Screen = 'ss-dashboard' | 'budgets-dashboard' | 'assets-management' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contracts-dashboard' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-details' | 'activities'
   | 'asset-loan-checklist-types' | 'asset-loan-checklist-type-form' | 'asset-loan-checklist-type-edit'
   | 'loans-checklists' | 'loans-checklist-form' | 'loans-checklist-edit'
   | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'material-suppliers' | 'services-invoices' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-locations' | 'asset-tag-sub-location-form' | 'asset-tag-sub-location-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'company-jobs' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
@@ -363,6 +364,8 @@ const AppContent: React.FC = () => {
       setCurrentScreen('team-shifts');
     } else if (normalizedTab === 'budgets-dashboard') {
       setCurrentScreen('budgets-dashboard');
+    } else if (normalizedTab === 'assets-management') {
+      setCurrentScreen('assets-management');
     } else if (normalizedTab === 'orders-daily-schedule') {
       setCurrentScreen('orders-daily-schedule');
     } else if (normalizedTab === 'fuel-expense') {
@@ -401,6 +404,7 @@ const AppContent: React.FC = () => {
     if (savedTab === 'app-notices') return 'app-notices';
     if (savedTab === 'extra-workers') return 'extra-workers';
     if (savedTab === 'budgets-dashboard') return 'budgets-dashboard';
+    if (savedTab === 'assets-management') return 'assets-management';
     return 'dashboard';
   });
 
@@ -736,6 +740,7 @@ const AppContent: React.FC = () => {
       currentScreen === 'grant-dashboard' ||
       currentScreen === 'orders-daily-schedule' ||
       currentScreen === 'budgets-dashboard' ||
+      currentScreen === 'assets-management' ||
       currentScreen === 'team-shifts';
     if (!isDashboardScreen) return undefined;
     return (
@@ -2673,6 +2678,33 @@ const AppContent: React.FC = () => {
             }}
           />
         );
+      case 'assets-management':
+        return (
+          <AssetsManagementScreen
+            currentUser={currentUser}
+            onOpenOrder={async (orderId) => {
+              try {
+                const order = await dataService.getOrderById(orderId);
+                if (!order) { toast.error('OS não encontrada.'); return; }
+                routeOrder.cancel();
+                setLastOrderSource('assets-management');
+                setSelectedOrder(order);
+                setCurrentScreen('order-detail');
+              } catch (error: any) {
+                toast.error(error?.message || 'Não foi possível abrir a OS.');
+              }
+            }}
+            onOpenAsset={async (assetId) => {
+              try {
+                const asset = await dataService.getAssetById(assetId);
+                if (!asset) { toast.error('Ativo não encontrado.'); return; }
+                handleAssetSelect(asset);
+              } catch (error: any) {
+                toast.error(error?.message || 'Não foi possível abrir o ativo.');
+              }
+            }}
+          />
+        );
       case 'team-shifts':
         return (
           <TeamShiftsScreenGate>
@@ -3338,6 +3370,7 @@ const AppContent: React.FC = () => {
       case 'leader-ranking': return '';
       case 'team-shifts': return 'Ociosidade';
       case 'budgets-dashboard': return 'Orçamentos';
+      case 'assets-management': return 'Gestão de Ativos';
       case 'users-tracker': return 'VISITAS EM TEMPO REAL';
       case 'companies': return 'Empresas';
       case 'company-details': return 'Empresa';

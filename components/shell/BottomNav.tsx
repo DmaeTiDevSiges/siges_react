@@ -25,7 +25,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
                     canView('dashboard_units_power_electric') ||
                     canView('dashboard_contracts_evaluations') ||
                     canView('dashboard_teams_shifts') ||
-                    canView('dashboard_orders_budgets');
+                    canView('dashboard_orders_budgets') ||
+                    canView('dashboard_assets');
   const showUnitsSearch = canSearch('units'); 
   const showAssetsSearch = canSearch('assets');
   const showSettings = isAdminSuper || isAdmin;
@@ -79,10 +80,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
             else if (canView('dashboard_teams_shifts')) setActiveTab('team-shifts');
             else if (canView('orders_daily_schedule')) setActiveTab('orders-daily-schedule' as any);
             else if (canView('dashboard_orders_budgets')) setActiveTab('budgets-dashboard' as any);
+            else if (canView('dashboard_assets')) setActiveTab('assets-management' as any);
           }}
-          className={`flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-colors ${activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || (activeTab as string) === 'budgets-dashboard' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts' ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
+          className={`flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-colors ${activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || (activeTab as string) === 'budgets-dashboard' || (activeTab as string) === 'assets-management' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts' ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
         >
-          <span className="material-symbols-outlined" style={{ fontVariationSettings: (activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || (activeTab as string) === 'budgets-dashboard' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts') ? '"FILL" 1' : '' }}>
+          <span className="material-symbols-outlined" style={{ fontVariationSettings: (activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || (activeTab as string) === 'budgets-dashboard' || (activeTab as string) === 'assets-management' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts') ? '"FILL" 1' : '' }}>
             assignment
           </span>
           <span className="text-[10px] font-bold uppercase tracking-widest text-center truncate w-full">Gestão</span>

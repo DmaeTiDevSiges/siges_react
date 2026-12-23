@@ -70,6 +70,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   const hasTeamShifts = canView('dashboard_teams_shifts');
   const hasDailySchedule = canView('orders_daily_schedule');
   const hasBudgets = canView('dashboard_orders_budgets');
+  const hasAssets = canView('dashboard_assets');
 
   const isDashboardScreen =
     currentScreen === 'ss-dashboard' ||
@@ -91,6 +92,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
     currentScreen === 'grant-dashboard' ||
     currentScreen === 'orders-daily-schedule' ||
     currentScreen === 'budgets-dashboard' ||
+    currentScreen === 'assets-management' ||
     currentScreen === 'team-shifts';
 
   if (!isDashboardScreen) return null;
@@ -191,6 +193,17 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
           >
             Unidades
             {currentScreen === 'dashboard-units-assets-tags' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
+            )}
+          </button>
+        )}
+        {hasAssets && (
+          <button
+            onClick={() => { setCurrentScreen('assets-management'); setActiveTab('assets-management' as any); }}
+            className={`pb-4 px-2 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${currentScreen === 'assets-management' ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}
+          >
+            Ativos
+            {currentScreen === 'assets-management' && (
               <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
             )}
           </button>

@@ -28,6 +28,7 @@ export const useHomeShortcuts = (
             : canView('dashboard_teams_shifts') ? 'team-shifts'
             : canView('orders_daily_schedule') ? 'orders-daily-schedule'
             : canView('dashboard_orders_budgets') ? 'budgets-dashboard'
+            : canView('dashboard_assets') ? 'assets-management'
             : null;
 
         items.push(

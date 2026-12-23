@@ -26,7 +26,7 @@ export const AssetFailuresPanel: React.FC<AssetFailuresPanelProps> = ({ row, onC
     if (!row) return null;
 
     return createPortal(
-        <div className="fixed inset-0 z-[90] flex justify-end">
+        <div className="fixed inset-0 z-9999 flex justify-end">
             <div className="absolute inset-0 bg-slate-900/60" onClick={onClose} />
             <div ref={panelRef} role="dialog" aria-modal="true" aria-label={row.assetName} tabIndex={-1}
                 className="relative w-full max-w-md h-full overflow-y-auto bg-white dark:bg-card-dark p-5 outline-none safe-area-top safe-area-bottom">
