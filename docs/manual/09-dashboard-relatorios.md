@@ -105,6 +105,8 @@ Gestão > Ativos mostra quais equipamentos voltam a falhar e quanto custam. É s
 - **Visão geral:** falhas, ativos com retorno, custo e alertas abertos, além do que precisa de atenção (2 ou mais falhas em 90 dias ou alerta aberto há mais de 30 dias).
 - **Falhas:** retornos em 30, 60 ou 90 dias, causas e reparos por prestadora. Tocar no ativo mostra cada falha.
 - **Custos:** por ativo, unidade, tipo ou marca. Tocar em um total abre as OS que o formaram.
+- **Período antigo:** o retorno conta mesmo quando a nova falha veio depois do fim do período. "Precisa de atenção" e os alertas mostram sempre a situação de hoje.
+- **Voltar:** ao voltar da OS ou da ficha, a tela reabre com a mesma aba, filtros e lista.
 
 **O que conta como falha:** OS com causa Corretiva, Ajustes corretivos, Vandalismo, Erro de operação ou Material estranho, em equipamento (Diversos e Edificação ficam de fora).
 **Retorno:** nova falha que começa em dia posterior ao término da anterior. OS simultâneas ou do mesmo dia contam como um problema só.

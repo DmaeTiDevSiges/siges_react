@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { User } from '../../types';
-import type { Period, ReturnWindow } from '../../types/assetsManagement';
+import type { CostGroup, OrdersBreakdownGroup, OrdersBreakdownItem, Period, ReturnWindow } from '../../types/assetsManagement';
 import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { DateRangePicker, type DateRange } from '../../components/ui/DateRangePicker';
@@ -13,6 +13,7 @@ import { TabsBar } from '../../components/ui/TabsBar';
 import { AssetFailuresPanel } from '../../components/assets/management/AssetFailuresPanel';
 import { CostsTab } from '../../components/assets/management/CostsTab';
 import { FailuresTab } from '../../components/assets/management/FailuresTab';
+import { OpenAlertsModal } from '../../components/assets/management/OpenAlertsModal';
 import { OrdersBreakdownModal, type OrdersBreakdownRequest } from '../../components/assets/management/OrdersBreakdownModal';
 import { OverviewTab } from '../../components/assets/management/OverviewTab';
 import { defaultPeriod, failureRows } from '../../utils/assetsManagement';
@@ -28,6 +29,21 @@ type Tab = 'overview' | 'failures' | 'costs';
 const TABS: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Visão geral' }, { id: 'failures', label: 'Falhas' }, { id: 'costs', label: 'Custos' },
 ];
+
+/** O que se perde quando a OS ou a ficha substitui a tela. */
+interface ViewState {
+    tab: Tab;
+    period: Period;
+    contractIds: string[];
+    window: ReturnWindow;
+    costGroup: CostGroup;
+    assetId: string | null;
+    breakdown: OrdersBreakdownRequest | null;
+    showingAlerts: boolean;
+}
+
+/** Guardado ao abrir uma OS ou ficha e usado uma vez, na volta, só pelo mesmo usuário. */
+let savedView: { userId: string | undefined; view: ViewState } | null = null;
 
 interface AssetsManagementScreenProps {
     currentUser: User | null;
@@ -46,12 +62,18 @@ export const AssetsManagementScreen: React.FC<AssetsManagementScreenProps> = pro
 
 const AssetsManagement: React.FC<AssetsManagementScreenProps> = ({ currentUser, onOpenOrder, onOpenAsset }) => {
     const today = getBrazilDateInputValue();
-    const [tab, setTab] = useState<Tab>('overview');
-    const [period, setPeriod] = useState<Period>(() => defaultPeriod(today));
-    const [contractIds, setContractIds] = useState<string[]>([]);
-    const [window, setWindow] = useState<ReturnWindow>(30);
-    const [assetId, setAssetId] = useState<string | null>(null);
-    const [breakdown, setBreakdown] = useState<OrdersBreakdownRequest | null>(null);
+    const [view, setView] = useState<ViewState>(() => (savedView && savedView.userId === currentUser?.id ? savedView.view : {
+        tab: 'overview', period: defaultPeriod(today), contractIds: [], window: 30, costGroup: 'asset', assetId: null, breakdown: null, showingAlerts: false,
+    }));
+    const { tab, period, contractIds, window, costGroup, assetId, breakdown, showingAlerts } = view;
+    const patch = (changes: Partial<ViewState>) => setView(current => ({ ...current, ...changes }));
+    useEffect(() => { savedView = null; }, []);
+    const leaveTo = (navigate: (id: string) => void) => (id: string) => {
+        savedView = { userId: currentUser?.id, view };
+        navigate(id);
+    };
+    const openOrder = leaveTo(onOpenOrder);
+    const openAsset = leaveTo(onOpenAsset);
     /** Calendário aberto, com o período em edição. */
     const [editingPeriod, setEditingPeriod] = useState<DateRange | null>(null);
     const [choosingContract, setChoosingContract] = useState(false);
@@ -71,19 +93,20 @@ const AssetsManagement: React.FC<AssetsManagementScreenProps> = ({ currentUser, 
     const selectedRow = rows.find(row => row.assetId === assetId) ?? null;
 
     /** Sem falhas no período (só alerta) não há o que mostrar no painel: vai direto à ficha. */
-    const selectAsset = (id: string) => (rows.some(row => row.assetId === id) ? setAssetId(id) : onOpenAsset(id));
-    const showOrders = (group: OrdersBreakdownRequest['group'], key: string | null, title: string) => setBreakdown({ group, key, title });
+    const selectAsset = (id: string) => (rows.some(row => row.assetId === id) ? patch({ assetId: id }) : openAsset(id));
+    const showOrders = (group: OrdersBreakdownGroup, key: string | null, title: string) => patch({ breakdown: { group, key, title } });
+    const showItems = (title: string, items: OrdersBreakdownItem[]) => patch({ breakdown: { title, items } });
     const applyPeriod = () => {
         if (!editingPeriod) return;
         const start = editingPeriod.start || today;
         const end = editingPeriod.end || start;
-        setPeriod(start <= end ? { start, end } : { start: end, end: start });
+        patch({ period: start <= end ? { start, end } : { start: end, end: start } });
         setEditingPeriod(null);
     };
 
     return (
         <div className="p-4 space-y-4 pb-32 w-full">
-            <TabsBar tabs={TABS} activeTab={tab} onTabChange={id => setTab(id as Tab)} />
+            <TabsBar tabs={TABS} activeTab={tab} onTabChange={id => patch({ tab: id as Tab })} />
             <div className="flex flex-wrap items-center gap-3">
                 <button
                     type="button"
@@ -101,7 +124,7 @@ const AssetsManagement: React.FC<AssetsManagementScreenProps> = ({ currentUser, 
                         </span>
                     </span>
                 </button>
-                <FilterSelect label="CONTRATO" value={contractIds} options={() => contractOptions} onClick={() => setChoosingContract(true)} onClear={() => setContractIds([])} />
+                <FilterSelect label="CONTRATO" value={contractIds} options={() => contractOptions} onClick={() => setChoosingContract(true)} onClear={() => patch({ contractIds: [] })} />
             </div>
 
             {isPending ? (
@@ -112,11 +135,11 @@ const AssetsManagement: React.FC<AssetsManagementScreenProps> = ({ currentUser, 
                     <button type="button" className="min-h-[44px] text-primary font-bold" onClick={() => refetch()}>Tentar de novo</button>
                 </div>
             ) : tab === 'overview' ? (
-                <OverviewTab data={data} period={period} window={window} today={today} onGoTo={setTab} onSelectAsset={selectAsset} />
+                <OverviewTab data={data} period={period} window={window} today={today} onGoTo={id => patch({ tab: id })} onSelectAsset={selectAsset} onShowAlerts={() => patch({ showingAlerts: true })} />
             ) : tab === 'failures' ? (
-                <FailuresTab data={data} period={period} window={window} today={today} onWindowChange={setWindow} onSelectAsset={selectAsset} onShowOrders={showOrders} />
+                <FailuresTab data={data} period={period} window={window} today={today} onWindowChange={days => patch({ window: days })} onSelectAsset={selectAsset} onShowOrders={showOrders} onShowItems={showItems} />
             ) : (
-                <CostsTab data={data} period={period} onShowOrders={showOrders} />
+                <CostsTab data={data} group={costGroup} onGroupChange={group => patch({ costGroup: group })} onShowOrders={showOrders} onShowItems={showItems} />
             )}
 
             <Modal isOpen={!!editingPeriod} onClose={() => setEditingPeriod(null)} title="INFORMAR PERÍODO" maxWidth="sm" draggable>
@@ -134,11 +157,12 @@ const AssetsManagement: React.FC<AssetsManagementScreenProps> = ({ currentUser, 
                     options={contractOptions}
                     initialValue={contractIds}
                     explicit
-                    onConfirm={value => { setContractIds(value); setChoosingContract(false); }}
+                    onConfirm={value => { patch({ contractIds: value }); setChoosingContract(false); }}
                 />
             </Modal>
-            <OrdersBreakdownModal request={breakdown} period={period} contractIds={contractIds} userId={currentUser?.id} onClose={() => setBreakdown(null)} onOpenOrder={onOpenOrder} />
-            <AssetFailuresPanel row={selectedRow} onClose={() => setAssetId(null)} onOpenOrder={onOpenOrder} onOpenAsset={onOpenAsset} />
+            <OrdersBreakdownModal request={breakdown} period={period} contractIds={contractIds} userId={currentUser?.id} onClose={() => patch({ breakdown: null })} onOpenOrder={openOrder} />
+            <OpenAlertsModal isOpen={showingAlerts} alerts={data?.alerts ?? []} onClose={() => patch({ showingAlerts: false })} onOpenAsset={openAsset} />
+            <AssetFailuresPanel row={selectedRow} onClose={() => patch({ assetId: null })} onOpenOrder={openOrder} onOpenAsset={openAsset} />
         </div>
     );
 };

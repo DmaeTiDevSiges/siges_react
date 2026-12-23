@@ -73,6 +73,20 @@ describe('reparos por prestadora', () => {
         expect(rows.find(r => r.providerId === 'B')).toMatchObject({ repairs: 1, returned: 0, percent: null });
     });
 
+    it('guarda as OS que formaram a conta, dizendo qual voltou', () => {
+        const list = [
+            f('1', '2026-03-01', '2026-03-01', { ...by('A'), orderMask: 'R1' }), f('1', '2026-03-10', '2026-03-10', { ...by('B'), orderMask: 'R2' }),
+            f('2', '2026-04-01', '2026-04-01', { ...by('A'), orderMask: 'R3' }),
+        ];
+        const items = providerRows(list, year, 30, '2026-12-31').find(r => r.providerId === 'A')!.items;
+        expect(items.map(i => [i.orderMask, i.note])).toEqual([['R3', 'Não voltou no prazo'], ['R1', 'Voltou em 9 dias, na OS R2']]);
+    });
+
+    it('conta o retorno que veio depois do fim do período', () => {
+        const list = [f('1', '2025-12-20', '2025-12-20'), f('1', '2026-01-05', '2026-01-05')];
+        expect(providerRows(list, { start: '2025-01-01', end: '2025-12-31' }, 30, '2026-12-31')[0]).toMatchObject({ repairs: 1, returned: 1 });
+    });
+
     it('percentual só a partir de 5 reparos', () => {
         const list = ['1', '2', '3', '4', '5'].map(id => f(id, '2026-03-01', '2026-03-01', by('A')));
         expect(providerRows(list.slice(0, 4), year, 30, '2026-12-31')[0]).toMatchObject({ repairs: 4, percent: null });
@@ -82,7 +96,7 @@ describe('reparos por prestadora', () => {
 
     it('OS sobrepostas de duas prestadoras: o reparo é de quem terminou por último', () => {
         const list = [f('1', '2026-03-01', '2026-03-05', by('A')), f('1', '2026-03-02', '2026-03-03', by('B')), f('1', '2026-03-15', '2026-03-15', by('C'))];
-        expect(providerRows(list, year, 30, '2026-12-31').filter(r => r.returned)).toEqual([{ providerId: 'A', name: 'A', repairs: 1, returned: 1, percent: null }]);
+        expect(providerRows(list, year, 30, '2026-12-31').filter(r => r.returned)).toMatchObject([{ providerId: 'A', name: 'A', repairs: 1, returned: 1, percent: null }]);
     });
 
     it('reparo sem prestadora aparece identificado', () => {
@@ -93,7 +107,9 @@ describe('reparos por prestadora', () => {
 
 it('causas do período, da mais comum à menos comum', () => {
     const list = [f('1', '2025-06-01', '2025-06-01'), f('1', '2026-02-01', '2026-02-01', { cause: 'VANDALISMO' }), f('1', '2026-03-01', '2026-03-01'), f('2', '2026-03-01', '2026-03-01')];
-    expect(causeCounts(list, year)).toEqual([{ cause: 'CORRETIVA', count: 2 }, { cause: 'VANDALISMO', count: 1 }]);
+    const causes = causeCounts(list, year);
+    expect(causes).toMatchObject([{ cause: 'CORRETIVA', count: 2 }, { cause: 'VANDALISMO', count: 1 }]);
+    expect(causes.map(item => item.items.length)).toEqual([2, 1]);
 });
 
 describe('precisa de atenção', () => {

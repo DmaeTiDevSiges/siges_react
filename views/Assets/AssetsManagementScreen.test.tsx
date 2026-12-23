@@ -25,7 +25,7 @@ const cost = (assetId: string, value: number, extra: Partial<AssetCost> = {}): A
     assetId, assetName: `Bomba ${assetId}`, unitId: '1', unitName: 'EBAP 01', typeName: 'BOMBA', brand: 'KSB', isEquipment: true, cost: value, ...extra,
 });
 const data = (extra: Partial<AssetsManagementData> = {}): AssetsManagementData => ({
-    failures: [failure('03', '2026-10-20'), failure('03', '2026-12-03'), failure('03', '2026-12-19'), failure('07', '2026-03-01', { cause: 'VANDALISMO', kind: 'other' }), failure('09', '2025-08-01')],
+    failures: [failure('03', '2026-10-20'), failure('03', '2026-12-03'), failure('03', '2026-12-19'), failure('07', '2026-03-01', { cause: 'VANDALISMO', kind: 'other' }), failure('09', '2025-08-01', { cost: 0 })],
     costs: [cost('03', 4000), cost('07', 1500, { brand: 'WEG', unitId: '2', unitName: 'EBAP 02' }), cost('99', 2500, { assetName: 'Diversos', isEquipment: false })],
     alerts: [{ id: '1', assetId: '20', assetName: 'Gerador 20', unitName: 'ETA', description: 'Vazamento', createdAt: '2026-11-08T08:00:00' }],
     previousCost: 4000, ordersWithoutCause: 14, ...extra,
@@ -34,11 +34,12 @@ const empty: AssetsManagementData = { failures: [], costs: [], alerts: [], previ
 
 const onOpenOrder = jest.fn();
 const onOpenAsset = jest.fn();
-const open = () => render(
+const ui = (userId = '1') => (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <AssetsManagementScreen currentUser={{ id: '1' } as User} onOpenOrder={onOpenOrder} onOpenAsset={onOpenAsset} />
-    </QueryClientProvider>,
+        <AssetsManagementScreen currentUser={{ id: userId } as User} onOpenOrder={onOpenOrder} onOpenAsset={onOpenAsset} />
+    </QueryClientProvider>
 );
+const open = (userId?: string) => render(ui(userId));
 const text = (el: HTMLElement) => el.textContent!.replace(/\s/g, ' ');
 const goTo = async (tab: string) => { open(); await screen.findByText('Precisa de atenção'); fireEvent.click(screen.getByRole('button', { name: tab })); };
 const list = (name: string) => within(screen.getByRole('list', { name }));
@@ -50,6 +51,9 @@ beforeEach(() => {
     mockData.getAssetsManagement.mockResolvedValue(data());
     mockData.getAssetsManagementOrders.mockResolvedValue({ total: 0, items: [] });
 });
+
+// Aqui abrir a OS não desmonta a tela; uma entrada nova descarta o que ficou guardado.
+afterEach(() => { mockAllowed = true; open('descarta').unmount(); });
 
 describe('acesso e consulta', () => {
     it('sem permissão não consulta', () => {
@@ -107,6 +111,18 @@ describe('Visão geral', () => {
         expect(screen.getByRole('dialog', { name: 'Bomba 03' })).toBeInTheDocument();
     });
 
+    it('Alertas abertos lista todos, inclusive os recentes, e abre a ficha', async () => {
+        mockData.getAssetsManagement.mockResolvedValue(data({ alerts: [{ id: '2', assetId: '21', assetName: 'Gerador 21', unitName: 'ETA', description: 'Ruído', createdAt: '2026-12-20T08:00:00' }] }));
+        open();
+        const cards = await screen.findByRole('group', { name: 'Resumo' });
+        fireEvent.click(within(cards).getByRole('button', { name: /^Alertas abertos/ }));
+        const item = await screen.findByRole('button', { name: /Gerador 21/ });
+        expect(text(item)).toContain('Ruído');
+        expect(text(item)).toContain('20/12/2026');
+        fireEvent.click(item);
+        expect(onOpenAsset).toHaveBeenCalledWith('21');
+    });
+
     it('sem nada a mostrar', async () => {
         mockData.getAssetsManagement.mockResolvedValue(empty);
         open();
@@ -150,6 +166,18 @@ describe('Falhas', () => {
         await goTo('Falhas');
         fireEvent.click(screen.getByRole('button', { name: '14 OS sem causa no período não entram na conta.' }));
         await waitFor(() => expect(mockData.getAssetsManagementOrders).toHaveBeenCalledWith({ start: '2025-12-24', end: '2026-12-23' }, [], 'no_cause', null));
+    });
+
+    it('prestadora e causa abrem as OS que formaram o número', async () => {
+        await goTo('Falhas');
+        fireEvent.click(list('Reparos por prestadora').getByRole('button', { name: /Prestadora X/ }));
+        expect(text(await screen.findByRole('button', { name: /OS-2026-10-20/ }))).toContain('Não voltou no prazo');
+        fireEvent.click(screen.getByRole('button', { name: /OS-2026-10-20/ }));
+        expect(onOpenOrder).toHaveBeenCalledWith('032026-10-20');
+        fireEvent.click(list('Causas das falhas').getByRole('button', { name: /VANDALISMO/ }));
+        expect(await screen.findByRole('button', { name: /OS-2026-03-01/ })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /OS-2026-10-20/ })).toBeNull();
+        expect(mockData.getAssetsManagementOrders).not.toHaveBeenCalled();
     });
 
     it('sem falhas no período', async () => {
@@ -196,6 +224,17 @@ describe('Custos', () => {
         expect(names().join()).toMatch(/EBAP 01.*EBAP 02/);
     });
 
+    it('Em equipamentos e Só com falhas abrem as OS delas', async () => {
+        await goTo('Custos');
+        fireEvent.click(screen.getByRole('button', { name: /^Em equipamentos/ }));
+        await waitFor(() => expect(mockData.getAssetsManagementOrders).toHaveBeenCalledWith({ start: '2025-12-24', end: '2026-12-23' }, [], 'equipment', null));
+        const failures = screen.getByRole('button', { name: /^Só com falhas/ });
+        expect(text(failures)).toContain('R$ 4.000,00');
+        fireEvent.click(failures);
+        expect(await screen.findByRole('button', { name: /OS-2026-12-19/ })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /OS-2025-08-01/ })).toBeNull();
+    });
+
     it('tocar em um total abre as OS dele, avisando quando há mais de 200', async () => {
         mockData.getAssetsManagementOrders.mockResolvedValue({
             total: 350,
@@ -208,5 +247,44 @@ describe('Custos', () => {
         expect(mockData.getAssetsManagementOrders).toHaveBeenCalledWith({ start: '2025-12-24', end: '2026-12-23' }, [], 'brand', 'WEG');
         fireEvent.click(screen.getByRole('button', { name: /M0/ }));
         expect(onOpenOrder).toHaveBeenCalledWith('0');
+    });
+});
+
+describe('voltar da OS ou da ficha', () => {
+    const openPanelAndOrder = async () => {
+        const view = open();
+        await screen.findByText('Precisa de atenção');
+        fireEvent.click(screen.getByText('CONTRATO'));
+        fireEvent.click(await screen.findByText('Contrato A'));
+        fireEvent.click(screen.getByRole('button', { name: /aplicar|confirmar/i }));
+        await screen.findByText('Precisa de atenção');
+        fireEvent.click(screen.getByRole('button', { name: 'Falhas' }));
+        fireEvent.click(await screen.findByRole('button', { name: '60 dias' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Bomba 03' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Abrir OS OS-2026-12-19' }));
+        view.unmount();
+    };
+
+    it('reabre com a mesma aba, contrato, prazo e painel', async () => {
+        await openPanelAndOrder();
+        open();
+        expect(await screen.findByRole('dialog', { name: 'Bomba 03' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '60 dias', hidden: true })).toHaveAttribute('aria-pressed', 'true');
+        expect(mockData.getAssetsManagement).toHaveBeenLastCalledWith({ start: '2025-12-24', end: '2026-12-23' }, ['7']);
+    });
+
+    it('vale uma vez só: entrar de novo pelo menu começa do início', async () => {
+        await openPanelAndOrder();
+        open().unmount();
+        open();
+        expect(await screen.findByText('Precisa de atenção')).toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('não passa para outro usuário', async () => {
+        await openPanelAndOrder();
+        open('2');
+        expect(await screen.findByText('Precisa de atenção')).toBeInTheDocument();
+        expect(mockData.getAssetsManagement).toHaveBeenLastCalledWith({ start: '2025-12-24', end: '2026-12-23' }, []);
     });
 });

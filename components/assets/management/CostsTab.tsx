@@ -1,14 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import type { AssetsManagementData, CostGroup, Period } from '../../../types/assetsManagement';
-import { costRows, costTotals, failureRows } from '../../../utils/assetsManagement';
+import type { AssetsManagementData, CostGroup } from '../../../types/assetsManagement';
+import { costRows, costTotals, failureCosts } from '../../../utils/assetsManagement';
 import { formatCurrency } from '../../../utils/formatters';
 import type { FailuresTabProps } from './FailuresTab';
 import { CARD, HEADING, MUTED, choiceClass } from './styles';
 
 interface CostsTabProps {
     data: AssetsManagementData;
-    period: Period;
+    group: CostGroup;
+    onGroupChange: (group: CostGroup) => void;
     onShowOrders: FailuresTabProps['onShowOrders'];
+    onShowItems: FailuresTabProps['onShowItems'];
 }
 
 const GROUPS: { id: CostGroup; label: string }[] = [
@@ -16,13 +18,11 @@ const GROUPS: { id: CostGroup; label: string }[] = [
 ];
 const PAGE = 20;
 
-export const CostsTab: React.FC<CostsTabProps> = ({ data, period, onShowOrders }) => {
-    const [group, setGroup] = useState<CostGroup>('asset');
+export const CostsTab: React.FC<CostsTabProps> = ({ data, group, onGroupChange, onShowOrders, onShowItems }) => {
     const [limit, setLimit] = useState(PAGE);
     const totals = useMemo(() => costTotals(data.costs), [data.costs]);
     const rows = useMemo(() => costRows(data.costs, group), [data.costs, group]);
-    // O prazo de retorno não muda o custo das falhas.
-    const failureCost = useMemo(() => failureRows(data.failures, period, 30).reduce((total, row) => total + row.cost, 0), [data.failures, period]);
+    const failures = useMemo(() => failureCosts(data.failures), [data.failures]);
     const max = rows[0]?.cost || 1;
 
     return (
@@ -33,14 +33,14 @@ export const CostsTab: React.FC<CostsTabProps> = ({ data, period, onShowOrders }
                     <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">{formatCurrency(totals.total)}</span>
                     <span className={MUTED}>sem custos rejeitados</span>
                 </button>
-                <div className={`${CARD} p-4 flex flex-col gap-1`}>
+                <button type="button" onClick={() => onShowOrders('equipment', null, 'Em equipamentos')} className={`${CARD} p-4 text-left flex flex-col gap-1 hover:border-primary/50 transition-colors`}>
                     <span className="text-[13px] font-bold text-slate-500 dark:text-slate-300">Em equipamentos</span>
                     <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">{formatCurrency(totals.equipment)}</span>
-                </div>
-                <div className={`${CARD} p-4 flex flex-col gap-1`}>
+                </button>
+                <button type="button" onClick={() => onShowItems('Só com falhas', failures.items)} className={`${CARD} p-4 text-left flex flex-col gap-1 hover:border-primary/50 transition-colors`}>
                     <span className="text-[13px] font-bold text-slate-500 dark:text-slate-300">Só com falhas</span>
-                    <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">{formatCurrency(failureCost)}</span>
-                </div>
+                    <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">{formatCurrency(failures.cost)}</span>
+                </button>
             </div>
 
             <section className={`${CARD} p-4`}>
@@ -48,7 +48,7 @@ export const CostsTab: React.FC<CostsTabProps> = ({ data, period, onShowOrders }
                     <h2 className={HEADING}>Onde o dinheiro foi gasto</h2>
                     <div className="flex flex-wrap gap-2">
                         {GROUPS.map(({ id, label }) => (
-                            <button key={id} type="button" aria-pressed={group === id} onClick={() => { setGroup(id); setLimit(PAGE); }} className={choiceClass(group === id)}>{label}</button>
+                            <button key={id} type="button" aria-pressed={group === id} onClick={() => { onGroupChange(id); setLimit(PAGE); }} className={choiceClass(group === id)}>{label}</button>
                         ))}
                     </div>
                 </div>

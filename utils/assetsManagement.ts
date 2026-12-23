@@ -1,4 +1,4 @@
-import type { AssetCost, AssetFailure, AssetsManagementData, CostGroup, Period, ReturnWindow } from '../types/assetsManagement';
+import type { AssetCost, AssetFailure, AssetsManagementData, CostGroup, OrdersBreakdownItem, Period, ReturnWindow } from '../types/assetsManagement';
 
 /**
  * Regras da Gestão de Ativos (docs/superpowers/specs/2026-12-23-gestao-ativos-design.md).
@@ -38,6 +38,8 @@ export interface ProviderRow {
     returned: number;
     /** `null` com menos de MIN_REPAIRS_FOR_PERCENT reparos. */
     percent: number | null;
+    /** As OS dos reparos, da mais recente à mais antiga. */
+    items: OrdersBreakdownItem[];
 }
 
 export interface AttentionItem {
@@ -64,6 +66,10 @@ const groupBy = <T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> =>
     }
     return groups;
 };
+
+const byNewest = (a: { startedAt: string }, b: { startedAt: string }): number => b.startedAt.localeCompare(a.startedAt);
+const orderItem = ({ orderId, orderMask, startedAt, assetName, unitName, cause, cost }: AssetFailure): OrdersBreakdownItem =>
+    ({ orderId, orderMask, startedAt, assetName, unitName, cause, cost });
 
 /** Últimos 12 meses, terminando hoje. */
 export const defaultPeriod = (today: string): Period => {
@@ -137,22 +143,34 @@ export const providerRows = (failures: AssetFailure[], period: Period, window: R
             const last = episode.failures.reduce((best, item) => (item.endedAt > best.endedAt ? item : best));
             if (!inPeriod(last.startedAt, period) || dayNumber(today) - episode.endDay < window) return;
             const providerId = last.providerId ?? '';
-            const row = rows.get(providerId) ?? { providerId, name: last.providerName || 'Sem prestadora', repairs: 0, returned: 0, percent: null };
-            const gap = episodes[index + 1]?.gapDays ?? null;
+            const row = rows.get(providerId) ?? { providerId, name: last.providerName || 'Sem prestadora', repairs: 0, returned: 0, percent: null, items: [] };
+            const next = episodes[index + 1];
+            const gap = next?.gapDays ?? null;
+            const returned = gap !== null && gap <= window;
             row.repairs += 1;
-            if (gap !== null && gap <= window) row.returned += 1;
+            if (returned) row.returned += 1;
+            row.items.push({
+                ...orderItem(last),
+                note: returned ? `Voltou em ${gap} ${gap === 1 ? 'dia' : 'dias'}, na OS ${next.failures[0].orderMask}` : 'Não voltou no prazo',
+            });
             rows.set(providerId, row);
         });
     }
     return [...rows.values()]
-        .map(row => ({ ...row, percent: row.repairs >= MIN_REPAIRS_FOR_PERCENT ? Math.round((row.returned / row.repairs) * 100) : null }))
+        .map(row => ({ ...row, items: row.items.sort(byNewest), percent: row.repairs >= MIN_REPAIRS_FOR_PERCENT ? Math.round((row.returned / row.repairs) * 100) : null }))
         .sort((a, b) => b.returned - a.returned || b.repairs - a.repairs || a.name.localeCompare(b.name, 'pt-BR'));
 };
 
-export const causeCounts = (failures: AssetFailure[], period: Period): { cause: string; count: number }[] =>
+export const causeCounts = (failures: AssetFailure[], period: Period): { cause: string; count: number; items: OrdersBreakdownItem[] }[] =>
     [...groupBy(failures.filter(item => inPeriod(item.startedAt, period)), item => item.cause)]
-        .map(([cause, list]) => ({ cause, count: list.length }))
+        .map(([cause, list]) => ({ cause, count: list.length, items: list.map(orderItem).sort(byNewest) }))
         .sort((a, b) => b.count - a.count || a.cause.localeCompare(b.cause, 'pt-BR'));
+
+/** OS de falha com custo no período, mesmo as iniciadas antes dele; fecha com o custo total. */
+export const failureCosts = (failures: AssetFailure[]): { cost: number; items: OrdersBreakdownItem[] } => ({
+    cost: sum(failures.map(item => item.cost)),
+    items: failures.filter(item => item.cost > 0).map(orderItem).sort(byNewest),
+});
 
 export const attentionItems = (data: AssetsManagementData, today: string): AttentionItem[] => {
     const now = dayNumber(today);

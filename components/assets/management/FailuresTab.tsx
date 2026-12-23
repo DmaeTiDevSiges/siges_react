@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import type { AssetsManagementData, OrdersBreakdownGroup, Period, ReturnWindow } from '../../../types/assetsManagement';
+import type { AssetsManagementData, OrdersBreakdownGroup, OrdersBreakdownItem, Period, ReturnWindow } from '../../../types/assetsManagement';
 import { causeCounts, failureRows, providerRows } from '../../../utils/assetsManagement';
 import { formatCurrency } from '../../../utils/formatters';
 import { CARD, CELL_LABEL, HEADING, MUTED, choiceClass, plural } from './styles';
@@ -12,6 +12,7 @@ export interface FailuresTabProps {
     onWindowChange: (window: ReturnWindow) => void;
     onSelectAsset: (assetId: string) => void;
     onShowOrders: (group: OrdersBreakdownGroup, key: string | null, title: string) => void;
+    onShowItems: (title: string, items: OrdersBreakdownItem[]) => void;
 }
 
 const WINDOWS: ReturnWindow[] = [30, 60, 90];
@@ -25,7 +26,7 @@ const Cell: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
     </span>
 );
 
-export const FailuresTab: React.FC<FailuresTabProps> = ({ data, period, window, today, onWindowChange, onSelectAsset, onShowOrders }) => {
+export const FailuresTab: React.FC<FailuresTabProps> = ({ data, period, window, today, onWindowChange, onSelectAsset, onShowOrders, onShowItems }) => {
     const rows = useMemo(() => failureRows(data.failures, period, window), [data.failures, period, window]);
     const causes = useMemo(() => causeCounts(data.failures, period), [data.failures, period]);
     const providers = useMemo(() => providerRows(data.failures, period, window, today), [data.failures, period, window, today]);
@@ -75,13 +76,15 @@ export const FailuresTab: React.FC<FailuresTabProps> = ({ data, period, window, 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <section className={`${CARD} p-4`}>
                     <h2 className={`${HEADING} mb-2`}>Causas das falhas</h2>
-                    <ul aria-label="Causas das falhas" className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
-                        {causes.map(({ cause, count }) => (
+                    <ul aria-label="Causas das falhas" className="text-xs text-slate-600 dark:text-slate-300">
+                        {causes.map(({ cause, count, items }) => (
                             <li key={cause}>
-                                <span className="flex justify-between gap-3"><span>{cause}</span><strong className="tabular-nums">{count}</strong></span>
-                                <span className="block h-2 mt-1 rounded bg-slate-100 dark:bg-slate-800">
-                                    <span className="block h-2 rounded bg-primary" style={{ width: `${(count / causes[0].count) * 100}%` }} />
-                                </span>
+                                <button type="button" onClick={() => onShowItems(cause, items)} className="w-full min-h-[44px] py-1.5 text-left rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                    <span className="flex justify-between gap-3"><span>{cause}</span><strong className="tabular-nums">{count}</strong></span>
+                                    <span className="block h-2 mt-1 rounded bg-slate-100 dark:bg-slate-800">
+                                        <span className="block h-2 rounded bg-primary" style={{ width: `${(count / causes[0].count) * 100}%` }} />
+                                    </span>
+                                </button>
                             </li>
                         ))}
                     </ul>
@@ -94,12 +97,14 @@ export const FailuresTab: React.FC<FailuresTabProps> = ({ data, period, window, 
                     ) : (
                         <ul aria-label="Reparos por prestadora">
                             {providers.map(row => (
-                                <li key={row.providerId} className="py-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                                <li key={row.providerId} className="border-t border-slate-100 dark:border-slate-800">
+                                    <button type="button" onClick={() => onShowItems(`Reparos: ${row.name}`, row.items)} className="w-full min-h-[44px] py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-left text-xs text-slate-600 dark:text-slate-300 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40">
                                     <span className="font-bold text-slate-800 dark:text-white break-words min-w-0">{row.name}</span>
                                     <span className="tabular-nums">
                                         {`${plural(row.repairs, 'reparo', 'reparos')}, ${plural(row.returned, 'voltou', 'voltaram')} · `}
                                         {row.percent === null ? 'poucos reparos' : <strong>{`${row.percent}%`}</strong>}
                                     </span>
+                                    </button>
                                 </li>
                             ))}
                         </ul>

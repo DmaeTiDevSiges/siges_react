@@ -11,6 +11,7 @@ interface OverviewTabProps {
     today: string;
     onGoTo: (tab: 'failures' | 'costs') => void;
     onSelectAsset: (assetId: string) => void;
+    onShowAlerts: () => void;
 }
 
 const countFailures = (rows: AssetFailureRow[]) => rows.reduce((total, row) => total + row.failures, 0);
@@ -41,7 +42,7 @@ const SummaryCard: React.FC<{ label: string; value: string; note: string; tone?:
         : <div className={className}>{content}</div>;
 };
 
-export const OverviewTab: React.FC<OverviewTabProps> = ({ data, period, window, today, onGoTo, onSelectAsset }) => {
+export const OverviewTab: React.FC<OverviewTabProps> = ({ data, period, window, today, onGoTo, onSelectAsset, onShowAlerts }) => {
     const rows = useMemo(() => failureRows(data.failures, period, window), [data.failures, period, window]);
     const previous = useMemo(() => failureRows(data.failures, previousPeriod(period), window), [data.failures, period, window]);
     const attention = useMemo(() => attentionItems(data, today), [data, today]);
@@ -54,7 +55,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ data, period, window, 
                 <SummaryCard label="Ativos com retorno" value={String(countReturning(rows))} tone="text-rose-600 dark:text-rose-400"
                     note={comparison(countReturning(rows), countReturning(previous))} onClick={() => onGoTo('failures')} />
                 <SummaryCard label="Custo total" value={formatCurrency(total)} note={comparison(total, data.previousCost)} onClick={() => onGoTo('costs')} />
-                <SummaryCard label="Alertas abertos" value={String(data.alerts.length)} tone="text-amber-600 dark:text-amber-400" note="situação de hoje" />
+                <SummaryCard label="Alertas abertos" value={String(data.alerts.length)} tone="text-amber-600 dark:text-amber-400" note="situação de hoje" onClick={onShowAlerts} />
             </div>
 
             <section className={`${CARD} p-4`}>

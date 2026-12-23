@@ -136,7 +136,10 @@ END;
 $$;
 
 -- 6. Dados da tela. As falhas vêm desde (período anterior + 90 dias): o app
---    calcula os retornos, inclusive na borda e no período de comparação.
+--    calcula os retornos, inclusive na borda e no período de comparação. E vão
+--    até hoje, mesmo com período antigo: um reparo do fim do período pode ter
+--    voltado depois dele, e "Precisa de atenção" olha os últimos 90 dias.
+--    O custo da falha soma só as visitas do período. Alertas não seguem o período.
 CREATE OR REPLACE FUNCTION public.fn_assets_management(p_start date, p_end date, p_contract_ids bigint[] DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY INVOKER
@@ -149,14 +152,16 @@ DECLARE
 BEGIN
     SELECT * INTO v_scope FROM public.fn_assets_management_scope(p_contract_ids);
     WITH base AS MATERIALIZED (
-        SELECT * FROM public.fn_assets_management_base(v_prev - 90, p_end, p_contract_ids)
+        SELECT * FROM public.fn_assets_management_base(
+            v_prev - 90, GREATEST(p_end, timezone('America/Sao_Paulo', now())::date), p_contract_ids)
     ),
-    cur AS (SELECT * FROM base WHERE started_at >= p_start),
+    cur AS (SELECT * FROM base WHERE started_at >= p_start AND started_at < p_end + 1),
     fail AS (
         SELECT b.asset_id, min(b.asset_name) AS asset_name, min(b.asset_unit_name) AS unit_name, min(b.type_name) AS type_name,
                min(b.brand) AS brand, b.order_id, min(b.order_mask) AS order_mask, min(b.started_at) AS started_at,
                max(b.ended_at) AS ended_at, min(b.cause) AS cause, min(b.kind) AS kind, min(b.provider_id) AS provider_id,
-               min(b.provider_name) AS provider_name, sum(b.cost) AS cost
+               min(b.provider_name) AS provider_name,
+               COALESCE(sum(b.cost) FILTER (WHERE b.started_at >= p_start AND b.started_at < p_end + 1), 0) AS cost
           FROM base b WHERE b.kind IS NOT NULL AND b.is_equipment
          GROUP BY b.asset_id, b.order_id
     ),
@@ -177,7 +182,12 @@ BEGIN
           LEFT JOIN public.units us                ON us.id = s.unit_id
          WHERE NOT COALESCE(al.is_done, false) AND NOT COALESCE(al.is_deleted, false)
            AND (v_scope.all_contracts
-                OR EXISTS (SELECT 1 FROM cur WHERE cur.asset_id = al.asset_id)
+                OR EXISTS (SELECT 1 FROM public.orders_visits_assets a
+                             JOIN public.orders_visits v ON v.id = a.ov_id
+                             JOIN public.orders o        ON o.id = v.o_id
+                            WHERE a.asset_id = al.asset_id AND o.contract_id = ANY (v_scope.contract_ids)
+                              AND NOT COALESCE(a.is_deleted, false) AND NOT COALESCE(v.is_deleted, false)
+                              AND NOT COALESCE(v.is_canceled, false) AND NOT COALESCE(o.is_deleted, false))
                 OR EXISTS (SELECT 1 FROM public.orders o WHERE o.id = al.o_id AND o.contract_id = ANY (v_scope.contract_ids)))
     )
     SELECT jsonb_build_object(
@@ -211,7 +221,7 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE v_result jsonb;
 BEGIN
-    IF p_group IS NULL OR p_group NOT IN ('all', 'asset', 'unit', 'type', 'brand', 'other', 'no_cause') THEN
+    IF p_group IS NULL OR p_group NOT IN ('all', 'asset', 'unit', 'type', 'brand', 'equipment', 'other', 'no_cause') THEN
         RAISE EXCEPTION 'Agrupamento inválido.';
     END IF;
     WITH ord AS (
@@ -222,6 +232,7 @@ BEGIN
           FROM public.fn_assets_management_base(p_start, p_end, p_contract_ids) b
          WHERE CASE p_group
                    WHEN 'all'      THEN true
+                   WHEN 'equipment' THEN b.is_equipment
                    WHEN 'other'    THEN NOT b.is_equipment
                    WHEN 'no_cause' THEN b.is_equipment AND upper(b.cause) IN ('', '(DESCONHECIDA)')
                    WHEN 'asset'    THEN b.is_equipment AND b.asset_id::text = p_key

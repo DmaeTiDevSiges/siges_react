@@ -3,7 +3,7 @@
 /** Prazo, em dias, para uma nova falha contar como retorno. */
 export type ReturnWindow = 30 | 60 | 90;
 export type CostGroup = 'asset' | 'unit' | 'type' | 'brand';
-export type OrdersBreakdownGroup = CostGroup | 'all' | 'other' | 'no_cause';
+export type OrdersBreakdownGroup = CostGroup | 'all' | 'equipment' | 'other' | 'no_cause';
 
 /** Período fechado, datas em 'AAAA-MM-DD'. */
 export interface Period {
@@ -66,6 +66,8 @@ export interface OrdersBreakdownItem {
     unitName: string;
     cause: string;
     cost: number;
+    /** Observação da linha, como "Voltou em 9 dias". */
+    note?: string;
 }
 
 export interface OrdersBreakdown {
