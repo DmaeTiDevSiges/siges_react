@@ -1,0 +1,127 @@
+import React, { useEffect, useState } from 'react';
+import type { User } from '../../types';
+import type { ArrivalShow } from '../../hooks/useNotificationArrival';
+import { dataQualityService, type DataQualityStatus } from '../../services/core/dataQualityService';
+import { DataQualityIndicator } from '../ui/DataQualityIndicator';
+import { UserAvatar, type UserStatus } from '../ui/UserAvatar';
+
+/** Peças comuns aos topos do visual novo (HeroHeader e InnerHeader). */
+
+export type HeaderTone = 'hero' | 'surface';
+
+const TONE_BUTTON: Record<HeaderTone, string> = {
+    hero: 'text-on-hero hover:bg-white/10 active:bg-white/20 focus-visible:ring-white/60',
+    surface: 'text-fg hover:bg-surface-2 active:bg-surface-2 focus-visible:ring-brand/40',
+};
+
+const isTrue = (v: unknown) => v === true || v === 1 || v === 'true';
+
+export const getUserStatus = (u?: Partial<User> | null): UserStatus => {
+    if (!u) return 'unavailable';
+    if (isTrue(u.isAvailable ?? (u as any).is_available)) return 'available';
+    if (isTrue(u.isOvInProgress ?? (u as any).is_ov_in_progress)) return 'busy';
+    return 'unavailable';
+};
+
+/** Abaixo desta nota o indicador deixa de ter as 3 barras. */
+const GOOD_QUALITY_SCORE = 67;
+
+export const hasQualityProblem = (isConnected: boolean, { overallScore, currentMetrics }: DataQualityStatus): boolean => {
+    if (!isConnected) return true;
+    const notMeasured = overallScore === 0 && currentMetrics.latency === 0 && currentMetrics.bandwidth === 0;
+    return !notMeasured && overallScore < GOOD_QUALITY_SCORE;
+};
+
+/** Sinal de conexão: só aparece quando há problema. */
+export const QualityWarning: React.FC<{ isConnected: boolean }> = ({ isConnected }) => {
+    const [status, setStatus] = useState(() => dataQualityService.getStatus());
+    useEffect(() => {
+        const unsubscribe = dataQualityService.subscribe(setStatus);
+        return () => unsubscribe();
+    }, []);
+    if (!hasQualityProblem(isConnected, status)) return null;
+    return (
+        <span className="mx-1 shrink-0 rounded-full bg-white/90 p-1">
+            <DataQualityIndicator size="small" showDetails={false} isConnected={isConnected} />
+        </span>
+    );
+};
+
+interface HeaderIconButtonProps {
+    icon: string;
+    label: string;
+    tone: HeaderTone;
+    onClick?: () => void;
+    children?: React.ReactNode;
+}
+
+export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label, tone, onClick, children }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        title={label}
+        className={`relative shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 ${TONE_BUTTON[tone]}`}
+    >
+        <span aria-hidden="true" className="material-symbols-outlined text-[24px]">{icon}</span>
+        {children}
+    </button>
+);
+
+interface NotificationBellProps {
+    count: number;
+    tone: HeaderTone;
+    onClick?: () => void;
+    /** Chegada de notificação em curso (pulsa o número). */
+    arrival?: ArrivalShow | null;
+}
+
+export const NotificationBell: React.FC<NotificationBellProps> = ({ count, tone, onClick, arrival }) => (
+    <HeaderIconButton icon="notifications" label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'} tone={tone} onClick={onClick}>
+        {count > 0 && (
+            <span
+                key={arrival ? `badge-${arrival.key}` : 'badge'}
+                className={`absolute top-0.5 right-0.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-caption font-semibold flex items-center justify-center ${arrival ? 'animate-notif-badge' : ''}`}
+            >
+                {count > 99 ? '99+' : count}
+            </span>
+        )}
+    </HeaderIconButton>
+);
+
+interface ProfileButtonProps {
+    user: Partial<User>;
+    tone: HeaderTone;
+    /** Topo encolhido: foto menor, mesma área de toque. */
+    compact: boolean;
+    onClick?: () => void;
+}
+
+export const ProfileButton: React.FC<ProfileButtonProps> = ({ user, tone, compact, onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        aria-label="Abrir perfil"
+        className={`shrink-0 min-w-11 h-11 flex items-center justify-center rounded-full cursor-pointer active:scale-95 transition-transform motion-reduce:transition-none focus:outline-none focus-visible:ring-2 ${TONE_BUTTON[tone]}`}
+    >
+        <UserAvatar
+            src={user.avatarUrl}
+            name={user.nameFull || 'Usuário'}
+            size="md"
+            status={getUserStatus(user)}
+            isOvInProgress={user.isOvInProgress}
+            className={compact ? 'w-9 h-9' : 'w-11 h-11'}
+        />
+    </button>
+);
+
+/** Área que recolhe com animação. Recolhida, sai do toque, do teclado e do leitor de tela. */
+export const CollapsibleArea: React.FC<{ collapsed: boolean; children: React.ReactNode }> = ({ collapsed, children }) => (
+    <div
+        className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${collapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'}`}
+        aria-hidden={collapsed || undefined}
+        inert={collapsed}
+    >
+        <div className="min-h-0 overflow-hidden">{children}</div>
+    </div>
+);

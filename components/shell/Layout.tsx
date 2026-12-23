@@ -86,6 +86,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <div className="w-full">
               {useHero ? (
                 <HeroHeader
+                  collapsedTitle={title}
                   currentUser={currentUser}
                   onProfileClick={onProfileClick}
                   onNotificationsClick={onNotificationsClick}
