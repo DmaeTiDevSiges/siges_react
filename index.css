@@ -713,6 +713,11 @@
 
     --radius-card: 20px;
 
+    /* Figtree (fonts.css): traço próximo ao da Graphik, do Nubank, com licença livre */
+    --font-sans: "Figtree", "Inter", sans-serif;
+    --text-display--font-weight: 600;
+    --text-title--font-weight: 600;
+
     /* Aliases legados → mesma paleta (recolore o app sem tocar nas telas) */
     --color-primary: var(--color-brand);
     --color-primary-dark: var(--color-brand-strong);

@@ -97,7 +97,7 @@ começa por tokens semânticos — trocar `primary` sozinho já recolore ~1.150 
 | # | Decisão | Opções | Recomendação |
 |---|---|---|---|
 | D1 | Cor de marca | (a) manter azul SIGES `#137fec` · (b) definir nova cor própria (ex.: azul-petróleo, verde técnico) · (c) roxo | **(a) ou (b)**. Evitar roxo: confunde com o Nubank e o `MASTER.md` já veta gradientes roxos |
-| D2 | Fonte | Inter (atual) · Manrope · DM Sans | **Manter Inter**, mas usar pesos 600/700 nos títulos e tamanhos maiores. Trocar fonte é custo sem ganho grande |
+| D2 | Fonte | Inter (atual) · Manrope · DM Sans · Figtree | **Figtree no visual novo** (pedido do usuário em 23/12/2026): traço próximo ao da Graphik, licença livre, servida pelo app. Títulos em peso 600. O visual atual continua com Inter |
 | D3 | Abrangência | só mobile (Capacitor) · mobile + desktop | Mobile primeiro; desktop herda tokens, layout ajustado depois |
 | D4 | Rollout | big-bang · por fases com feature flag | **Por fases**, tokens retrocompatíveis (o app nunca fica "meio quebrado") |
 | D5 | Ícones | Material Symbols (manter) · migrar para Lucide | **Manter Material Symbols** em estilo *Rounded*, peso 400, sem fill — muito mais barato |
