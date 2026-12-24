@@ -71,7 +71,8 @@ describe('visual novo', () => {
 
     it('Gestão: menu de telas no lugar das abas, sem fileira de atalhos', () => {
         render(layout({ title: '', currentScreen: 'visits-dashboard', tabNavigation: <span>abas atuais</span>, management: management('visits') }));
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Gestão');
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^more_vert\s*Visitas$/);
+        expect(screen.getByAltText('Gestão')).toBeInTheDocument();
         expect(screensMenu()).toBeInTheDocument();
         expect(screen.queryByRole('navigation')).toBeNull();
         expect(screen.queryByRole('button', { name: 'Visitas' })).toBeNull();
@@ -90,9 +91,10 @@ describe('visual novo', () => {
     it('encolhe ao rolar e abre, no início, ao trocar para outra tela de mesmo título', () => {
         const { rerender } = render(layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') }));
         const main = scrollMain(300);
-        expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Gestão');
+        expect(screen.queryByAltText('Gestão')).toBeNull();
         rerender(layout({ title: '', currentScreen: 'orders-dashboard', management: management('orders') }));
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Gestão\s*OS's$/);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^more_vert\s*OS's$/);
+        expect(screen.getByAltText('Gestão')).toBeInTheDocument();
         expect(main.scrollTop).toBe(0);
     });
 
@@ -103,7 +105,7 @@ describe('visual novo', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
-    it('tela de Gestão sem atalho próprio: título "Gestão", aberto e encolhido', () => {
+    it('tela de Gestão sem atalho próprio: só o logo, aberto e encolhido', () => {
         render(layout({ title: 'Siges', currentScreen: 'dashboard-units-power-electric', management: management(null) }));
         expect(screen.getByRole('button', { name: 'Gestão, trocar de tela' })).toBeInTheDocument();
         scrollMain(300);

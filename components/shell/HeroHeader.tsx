@@ -4,18 +4,19 @@ import type { ArrivalShow } from '../../hooks/useNotificationArrival';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { ConnectionStrip } from '../offline/ConnectionStrip';
 import type { HeaderFilterEntry } from '../../contexts/HeaderFilterContext';
-import { HeaderIconButton, NotificationBell, ProfileButton, QualityWarning } from './headerParts';
+import { HeaderIconButton, HeaderLogo, NotificationBell, ProfileButton, QualityWarning } from './headerParts';
 
-/** Topo de Gestão no visual novo: menu de telas, título, filtro (encolhido), sino e foto. Demais telas: InnerHeader. */
+/** Topo de Gestão no visual novo: menu de telas, logo, nome da tela, filtro (encolhido), sino e foto. Demais telas: InnerHeader. */
 
 interface HeroHeaderProps {
     currentUser?: Partial<User> | null;
     onProfileClick?: () => void;
     onNotificationsClick?: () => void;
     arrival?: ArrivalShow | null;
+    /** Nome da área: não aparece escrito, é o texto do logo para leitor de tela. */
     title: string;
     collapsed?: boolean;
-    /** Nome da tela atual, ao lado do título. */
+    /** Nome da tela atual, ao lado do logo. */
     screenLabel?: string;
     /** Menu à esquerda do título, abre a lista de telas. */
     onOpenScreens?: () => void;
@@ -33,7 +34,7 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
     // Encolhido divide a linha com o filtro: fica só o nome da tela.
     const titleText = (
         <>
-            {!(collapsed && screenLabel) && <span className="shrink-0">{title}</span>}
+            {!(collapsed && screenLabel) && <HeaderLogo alt={title} />}
             {screenLabel && <span className="truncate">{screenLabel}</span>}
         </>
     );

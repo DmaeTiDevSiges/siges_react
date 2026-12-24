@@ -3,6 +3,7 @@ import type { User } from '../../types';
 import type { ArrivalShow } from '../../hooks/useNotificationArrival';
 import { dataQualityService, type DataQualityStatus } from '../../services/core/dataQualityService';
 import { DataQualityIndicator } from '../ui/DataQualityIndicator';
+import { SigesLogo } from '../ui/SigesLogo';
 import { UserAvatar, type UserStatus } from '../ui/UserAvatar';
 
 /** Peças comuns aos topos do visual novo (HeroHeader e InnerHeader). */
@@ -37,11 +38,18 @@ export const QualityWarning: React.FC<{ isConnected: boolean }> = ({ isConnected
     if (!hasQualityProblem(isConnected, status)) return null;
     const label = isConnected ? `Conexão fraca, qualidade ${status.overallScore} de 100` : 'Sem conexão';
     return (
-        <span role="img" aria-label={label} className="mx-1 shrink-0 rounded-full bg-white/90 p-1">
-            <DataQualityIndicator size="small" showDetails={false} isConnected={isConnected} />
+        <span role="img" aria-label={label} className="mx-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white">
+            <DataQualityIndicator size="medium" showDetails={false} isConnected={isConnected} />
         </span>
     );
 };
+
+/** Logo do app no topo. Fundo branco: o azul do logo some sobre a cor da marca. */
+export const HeaderLogo: React.FC<{ alt?: string }> = ({ alt = '' }) => (
+    <span className="shrink-0 rounded-full bg-white">
+        <SigesLogo className="h-9 w-9" alt={alt} />
+    </span>
+);
 
 interface HeaderIconButtonProps {
     icon: string;
