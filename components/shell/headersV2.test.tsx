@@ -70,14 +70,14 @@ describe('HeroHeader', () => {
     it.each([
         ['aberta, com a tela atual ao lado', 'Visitas', false, /Gestão\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
         ['aberta, em tela sem atalho próprio', undefined, false, /Gestão$/, 'Gestão, trocar de tela'],
-        ['encolhida, só a tela atual', 'Visitas', true, /^more_horiz\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
+        ['encolhida, só a tela atual', 'Visitas', true, /^more_vert\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
         ['encolhida, em tela sem atalho próprio', undefined, true, /Gestão$/, 'Gestão, trocar de tela'],
     ])('Gestão %s: menu à esquerda abre a lista de telas', (_name, screenLabel, collapsed, text, name) => {
         const onOpenScreens = jest.fn();
         render(<HeroHeader currentUser={user} title="Gestão" screenLabel={screenLabel} collapsedTitle="" collapsed={collapsed} onOpenScreens={onOpenScreens} />);
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(text);
         const menu = screen.getByRole('button', { name });
-        expect(menu).toHaveTextContent(/^more_horiz/);
+        expect(menu).toHaveTextContent(/^more_vert/);
         expect(screen.getAllByRole('button')[0]).toBe(menu);
         fireEvent.click(menu);
         expect(onOpenScreens).toHaveBeenCalledTimes(1);

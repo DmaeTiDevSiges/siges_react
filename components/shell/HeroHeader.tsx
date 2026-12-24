@@ -93,7 +93,7 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
                                 aria-haspopup="dialog"
                                 className="flex h-11 max-w-full items-center gap-2 rounded-full pl-1 pr-3 transition-colors cursor-pointer hover:bg-white/10 active:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                             >
-                                <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[24px]">more_horiz</span>
+                                <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[24px]">more_vert</span>
                                 {titleText}
                             </button>
                         ) : titleText}

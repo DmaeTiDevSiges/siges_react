@@ -35,7 +35,7 @@ Mantém o bloco existente: olho, sino, foto (à direita), saudação e situaçã
 
 ### 2. Gestão (as telas que hoje mostram as abas)
 - Bloco colorido em uma linha, com sino e foto à direita (sem olho, que só age no Início), e, à esquerda, um
-  menu "⋯" seguido de "Gestão" e do nome da tela atual. Tocar nele abre a folha com todas as telas.
+  menu "⋮" seguido de "Gestão" e do nome da tela atual. Tocar nele abre a folha com todas as telas.
 - Não há fileira de atalhos: a troca de tela é só pelo menu. Na folha, a tela atual fica preenchida na cor da marca.
 - Ordem: OS's, Visitas, Programação, Orçamentos, SS's, Cronograma, Calendário, Unidades, Materiais,
   Transportes, Ociosidade, Contratos, Avaliações.
@@ -52,7 +52,7 @@ Ajustes continua sem foto e sem sino, como hoje. Ações e avisos próprios de c
 
 ### 4. Ao rolar
 - O topo vira uma linha: voltar ou foto, título menor e sino. Em Gestão, o título passa a ser o nome
-  da tela atual, ainda com o "⋯" que abre a folha.
+  da tela atual, ainda com o "⋮" que abre a folha.
 - Volta ao tamanho normal quando o conteúdo retorna ao início.
 - Nos painéis a rolagem acontece dentro da própria tela, então o topo precisa reagir a ela também.
   Rolagens laterais e de listas pequenas não contam. Encolher e abrir usam limites diferentes, para não tremer.
