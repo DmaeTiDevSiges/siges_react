@@ -40,6 +40,8 @@ const FIELD_ICONS: Record<string, string> = {
     requestedServicesDoc: 'description',
     typeId: 'category',
     statusId: 'info',
+    companyId: 'apartment',
+    materialStatusId: 'info',
 };
 
 const rowValue = (field: FilterField, values: FilterValues): string => {
