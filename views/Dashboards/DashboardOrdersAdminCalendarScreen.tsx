@@ -19,6 +19,7 @@ import { systemsScopeOption, pruneSystemFilterOutsideOptions } from '../../utils
 import { OrderFilters } from '../../types';
 import { contractFilterOptions, type FilterOption } from '../../utils/contractFilterOption';
 import { FilterGroupHeader } from '../../components/ui/FilterSelectionContent';
+import { SearchInput } from '../../components/ui/SearchInput';
 
 interface DashboardOrdersAdminCalendarScreenProps {
     currentUser: User;
@@ -1551,16 +1552,13 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
             {/* Selection Modal for Filters */}
             <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal((prev: any) => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md" compact>
                 <div className="flex flex-col gap-4">
-                    <div className="relative">
-                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
-                        <input aria-label={`Pesquisar ${selectionModal.label}`}
-                            type="text"
-                            placeholder={`Pesquisar ${selectionModal.label}...`}
-                            value={selectionSearch}
-                            onChange={(e) => setSelectionSearch(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
-                        />
-                    </div>
+                    <SearchInput
+                        value={selectionSearch}
+                        onChange={(e) => setSelectionSearch(e.target.value)}
+                        onClear={() => setSelectionSearch('')}
+                        placeholder={`Pesquisar ${selectionModal.label}...`}
+                        aria-label={`Pesquisar ${selectionModal.label}`}
+                    />
 
                     <FilterSelectAll
                         ariaLabel={`Selecionar ou desmarcar todas as opções de ${selectionModal.label.toLowerCase()}`}

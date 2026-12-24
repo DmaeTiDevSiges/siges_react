@@ -16,6 +16,7 @@ import { contractFilterOptions, type FilterOption } from '../../utils/contractFi
 import { Calendar } from '../../components/ui/Calendar';
 import { TreeFilterSelect } from '../../components/ui/TreeFilterSelect';
 import { useFilterSelectionTooltip, type FilterTooltipOption } from '../../hooks/useFilterSelectionTooltip';
+import { SearchInput } from '../../components/ui/SearchInput';
 
 interface DashboardUnitsPowerElectricProps {
     currentUser: User;
@@ -201,17 +202,14 @@ const FilterSelectionContent: React.FC<{
 
     return (
         <div className="flex flex-col gap-4 text-slate-800 dark:text-gray-100 text-left">
-            <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
-                <input aria-label={`Pesquisar ${label}`}
-                    type="text"
-                    placeholder={`Pesquisar ${label}...`}
-                    value={selectionSearch}
-                    onChange={(e) => setSelectionSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
-                    autoFocus
-                />
-            </div>
+            <SearchInput
+                value={selectionSearch}
+                onChange={(e) => setSelectionSearch(e.target.value)}
+                onClear={() => setSelectionSearch('')}
+                placeholder={`Pesquisar ${label}...`}
+                aria-label={`Pesquisar ${label}`}
+                autoFocus
+            />
 
             <div className="max-h-[40vh] overflow-y-auto no-scrollbar flex flex-col gap-1">
                 {filteredOptions.length > 0 ? (

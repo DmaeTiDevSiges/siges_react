@@ -43,6 +43,7 @@ import { keepCardInView } from '../../components/dashboards/ordersVisitsAdmin/ke
 import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
 import { AppropriationSection, AppropriationVisitBrief } from '../../components/dashboards/ordersVisitsAdmin/AppropriationSection';
 import { InsightsBar, InsightsStageAging, InsightsMovementsBar } from '../../components/dashboards/ordersVisitsAdmin/InsightsCharts';
+import { SearchInput } from '../../components/ui/SearchInput';
 
 
 interface OrdersVisitsDashboardAdminProps {
@@ -1657,18 +1658,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                             </div>
 
                             <div className="flex flex-col items-end md:flex-row md:items-center justify-end gap-3 md:gap-5 w-full md:w-auto">
-                                <div className="relative w-full md:w-64">
-                                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
-                                        search
-                                    </span>
-                                    <input aria-label="Buscar visitas..."
-                                        type="text"
-                                        placeholder="Buscar visitas..."
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="w-full bg-white dark:bg-slate-800 border-2 cursor-text border-slate-200 dark:border-slate-700/50 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all shadow-sm"
-                                    />
-                                </div>
+                                <SearchInput
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    onClear={() => setSearchQuery('')}
+                                    placeholder="Buscar visitas..."
+                                    containerClassName="w-full md:w-64"
+                                />
 
                                 <button
                                     onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}

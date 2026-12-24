@@ -25,6 +25,7 @@ import { useUiVersion } from '../../contexts/UiVersionContext';
 import { registerBackHandler } from '../../utils/backButton';
 import { SectionCard } from '../../components/ui/SectionCard';
 import { HiddenValue } from '../../components/ui/HiddenValue';
+import { SearchInput } from '../../components/ui/SearchInput';
 
 type DashboardTab = 'services' | 'visits' | 'fuel';
 
@@ -618,28 +619,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
                             </div>
 
                             {/* Busca por placa ou descrição */}
-                            <div className="relative mb-3">
-                                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">search</span>
-                                <input
-                                    type="search"
-                                    value={fuelSearch}
-                                    onChange={e => setFuelSearch(e.target.value)}
-                                    placeholder="Buscar por placa ou descrição"
-                                    aria-label="Buscar abastecimento por placa ou descrição"
-                                    className="w-full h-[44px] pl-10 pr-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-primary"
-                                />
-                                {fuelSearch && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setFuelSearch('')}
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600"
-                                        title="Limpar busca"
-                                        aria-label="Limpar busca"
-                                    >
-                                        <span className="material-symbols-outlined text-[18px]">close</span>
-                                    </button>
-                                )}
-                            </div>
+                            <SearchInput
+                                value={fuelSearch}
+                                onChange={e => setFuelSearch(e.target.value)}
+                                onClear={() => setFuelSearch('')}
+                                placeholder="Buscar por placa ou descrição"
+                                aria-label="Buscar abastecimento por placa ou descrição"
+                                containerClassName="mb-3"
+                            />
 
                             <div className="flex items-center justify-between mb-4 px-1">
                                 <h2 className="font-bold text-slate-900 dark:text-white uppercase text-[10px] tracking-widest opacity-60">

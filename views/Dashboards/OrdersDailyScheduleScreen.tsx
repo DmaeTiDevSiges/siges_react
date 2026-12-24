@@ -68,6 +68,7 @@ import { isShiftRuleRejection, removesLastShiftWithOrders } from '../../services
 import { useJobDirectory } from '../../hooks/useJobDirectory';
 import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
 import { contractFilterOptions } from '../../utils/contractFilterOption';
+import { SearchInput } from '../../components/ui/SearchInput';
 
 const PRIORITY = 'priority';
 const OPEN = 'open';
@@ -1117,16 +1118,14 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                                 Limpar
                             </button>
                         )}
-                        <div className="relative w-full sm:w-64">
-                            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
-                            <input aria-label="Buscar OS, unidade, serviço..."
-                                type="search"
-                                value={filter.search}
-                                onChange={e => patchStripFilter(strip, { search: e.target.value })}
-                                placeholder="Buscar OS, unidade, serviço..."
-                                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
-                            />
-                        </div>
+                        <SearchInput
+                            value={filter.search}
+                            onChange={e => patchStripFilter(strip, { search: e.target.value })}
+                            onClear={() => patchStripFilter(strip, { search: '' })}
+                            placeholder="Buscar OS, unidade, serviço..."
+                            className="h-[42px]!"
+                            containerClassName="w-full sm:w-64"
+                        />
                     </div>}
                 </div>
                 {!isOpen && !collapsed && board.prioritiesInheritedFrom && (
