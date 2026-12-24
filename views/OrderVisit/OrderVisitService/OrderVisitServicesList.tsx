@@ -240,7 +240,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                 serviços realizados à direita. Mobile: empilhado — resumo, busca, lista. */}
 
             {/* Resumo */}
-            <div className="flex items-end justify-between gap-3 lg:col-start-2 lg:row-start-1">
+            <div className="flex items-baseline justify-between gap-3 lg:col-start-2 lg:row-start-1">
                 <div>
                     <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                         Serviços realizados ({count})

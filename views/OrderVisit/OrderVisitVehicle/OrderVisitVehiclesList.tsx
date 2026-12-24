@@ -436,7 +436,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
         // resumo e veículos à direita. Mobile: empilhado — resumo, busca, lista.
         <div className={`flex flex-col gap-4 ${split ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:items-start' : ''}`}>
             {/* Resumo */}
-            <div className={`flex items-end justify-between gap-3 ${split ? 'lg:col-start-2 lg:row-start-1' : ''}`}>
+            <div className={`flex items-baseline justify-between gap-3 ${split ? 'lg:col-start-2 lg:row-start-1' : ''}`}>
                 <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                     Veículos na visita ({count})
                 </h3>
