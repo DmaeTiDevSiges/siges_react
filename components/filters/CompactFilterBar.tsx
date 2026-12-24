@@ -44,7 +44,8 @@ export interface CompactFilterBarProps {
 type EditOrigin = 'chip' | 'panel';
 
 const emptyValue = (key: string): string | string[] => (key === 'requestedServicesDoc' ? '' : []);
-const sameIds = (a: unknown, b: unknown) => toIds(a).sort().join(',') === toIds(b).sort().join(',');
+const idsKey = (value: unknown) => toIds(value).sort().join(',');
+const sameIds = (a: unknown, b: unknown) => idsKey(a) === idsKey(b);
 
 /** Equipes escolhidas que existem nas opções dos contratos. */
 const keepValidTeams = (value: unknown, options: { value: string }[]): string[] => {
@@ -126,10 +127,12 @@ export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
 
     // O onApply das telas lê o estado do render: só pode rodar depois que o rascunho novo chegar.
     const [applyRequest, setApplyRequest] = useState(0);
-    const checkTeams = useRef(false);
+    /** Contrato recém-aplicado cujas equipes ainda falta conferir. */
+    const contractToCheck = useRef<string | null>(null);
     const applyDraft = (): boolean => {
-        checkTeams.current = true;
-        return latest.current.onApply() !== false;
+        const accepted = latest.current.onApply() !== false;
+        if (accepted) contractToCheck.current = idsKey(latest.current.draft.contractId);
+        return accepted;
     };
     useEffect(() => {
         if (applyRequest === 0) return;
@@ -145,17 +148,20 @@ export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
         if (kept.length !== toIds(draft.responsibleTeamId).length) latest.current.setDraft(prev => ({ ...prev, responsibleTeamId: kept }));
     }, [draftTeams, draft.responsibleTeamId]);
 
+    const appliedContractKey = idsKey(applied.contractId);
+    const appliedTeamsKey = idsKey(applied.responsibleTeamId);
     // As equipes do contrato podem chegar depois de aplicar: a que sobrou sai também da lista.
     useEffect(() => {
-        if (!checkTeams.current || isPanelOpen || !appliedTeams.grouped) return;
-        checkTeams.current = false;
+        // `applied` pode ainda ser o anterior: só confere quando o contrato aplicado chegar.
+        if (contractToCheck.current !== appliedContractKey || isPanelOpen || !appliedTeams.grouped) return;
+        contractToCheck.current = null;
         const kept = keepValidTeams(applied.responsibleTeamId, appliedTeams.options);
         if (kept.length === toIds(applied.responsibleTeamId).length) return;
         syncDraft();
         changeField('responsibleTeamId', kept);
         requestApply();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [applied, appliedTeams, isPanelOpen]);
+    }, [appliedContractKey, appliedTeamsKey, appliedTeams, isPanelOpen]);
 
     const openPanel = useCallback(() => {
         syncDraft();
@@ -213,9 +219,9 @@ export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
                         onEditChip={editChip}
                         onRemoveChip={removeChip}
                     />
-                    {below}
                 </div>
             </CollapsibleArea>
+            {below && <div className="border-b border-fg/10 bg-surface">{below}</div>}
 
             <FilterPanel
                 isOpen={isPanelOpen}

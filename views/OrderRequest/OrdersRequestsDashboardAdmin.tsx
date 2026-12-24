@@ -1702,7 +1702,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 requireContract
                                 search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
                                 leading={<><SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />{leadersToggle}</>}
-                                below={<div className={leadersCollapsed ? '' : 'px-4 pb-3'}>{leadersStrip}</div>}
+                                below={leadersByCompany.length > 0 && <div className={leadersCollapsed ? '' : 'px-4 py-2'}>{leadersStrip}</div>}
                             />
                         </div>
                     ) : (

@@ -28,7 +28,7 @@ let setAppliedFromOutside: (v: FilterValues) => void;
 const onApply = jest.fn();
 const onSystem = jest.fn();
 
-const Screen: React.FC<{ initialApplied: FilterValues; initialDraft?: FilterValues; refuse?: boolean } & Partial<CompactFilterBarProps>> = ({ initialApplied, initialDraft, refuse, ...over }) => {
+const Screen: React.FC<{ initialApplied: FilterValues; initialDraft?: FilterValues; refuse?: boolean; unstable?: boolean } & Partial<CompactFilterBarProps>> = ({ initialApplied, initialDraft, refuse, unstable, ...over }) => {
     const [appliedState, setApplied] = useState(initialApplied);
     const [draftState, setDraft] = useState<FilterValues>(initialDraft ?? initialApplied);
     applied = appliedState;
@@ -39,7 +39,7 @@ const Screen: React.FC<{ initialApplied: FilterValues; initialDraft?: FilterValu
         <CompactFilterBar
             draft={draftState}
             setDraft={setDraft}
-            applied={appliedState}
+            applied={unstable ? { ...appliedState } : appliedState}
             onApply={() => {
                 onApply();
                 if (refuse || !(draftState.contractId as string[])?.length) return false;
@@ -130,6 +130,17 @@ describe('etiquetas', () => {
         click('Contrato: Contrato A');
         pickOnly('Filtrar por Contrato', 'Contrato B');
         await waitFor(() => expect(applied).toEqual(expect.objectContaining({ contractId: ['2'], responsibleTeamId: ['8'] })));
+    });
+
+    it('trocar o contrato tira a equipe mesmo com `applied` recriado a cada render (Visitas)', async () => {
+        render(<Screen unstable initialApplied={{ contractId: ['1'], responsibleTeamId: ['7'], unitId: ['9'] }} />);
+        click('Contrato: Contrato A');
+        pickOnly('Filtrar por Contrato', 'Contrato B');
+        await waitFor(() => expect(applied).toEqual(expect.objectContaining({ contractId: ['2'], responsibleTeamId: [] })));
+        onApply.mockClear();
+        click('Remover filtro Unidades');
+        expect(applied).toEqual(expect.objectContaining({ contractId: ['2'], unitId: [] }));
+        expect(onApply).toHaveBeenCalledTimes(1);
     });
 
     it('acompanham filtros mudados por fora da barra', () => {
@@ -274,5 +285,10 @@ describe('ligação com o topo', () => {
         act(() => setEntry.mock.calls.at(-1)![0]!.open());
         expect(panel()).not.toBeNull();
         expect(panel()!.closest('[aria-hidden="true"]')).toBeNull();
+    });
+
+    it('a faixa abaixo da linha não se recolhe com o topo', () => {
+        render(inHeader(true, <Screen initialApplied={base} below={<p>líderes</p>} />));
+        expect(screen.getByText('líderes').closest('[aria-hidden="true"]')).toBeNull();
     });
 });
