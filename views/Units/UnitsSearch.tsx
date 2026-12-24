@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { FilterSelectAll } from '../../components/ui/FilterSelectAll';
 import { Unit, Client, User } from '../../types';
 import { isOnline, isOfflineSupported } from '../../services/offline/offlineConfig';
@@ -15,6 +15,26 @@ import { Modal } from '../../components/ui/Modal';
 import { haversineDistance, formatDistance } from '../../utils/geo';
 import { toast } from 'sonner';
 import { getCurrentPosition } from '../../services/core/currentPositionService';
+import { CompactFilterBar } from '../../components/filters/CompactFilterBar';
+import { INLINE_SEARCH_INPUT, InlineSearchButton } from '../../components/filters/InlineSearchButton';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+
+/** Filtros da barra compacta que não existem na busca de unidades. */
+const UNITS_HIDDEN_FILTERS = [
+    'contractId', 'responsibleTeamId', 'orderTeamId', 'unitId', 'assetTagId',
+    'orderTypeId', 'orderTypeSubId', 'orderObjectId', 'causeReasonId', 'orderPlanId',
+];
+
+const UNIT_FILTER_KEYS = ['systemParentId', 'systemId', 'unitTypeParentId', 'unitTypeId', 'statusId'] as const;
+
+const pickUnitFilters = (values: any): SelectedFilters =>
+    Object.fromEntries(UNIT_FILTER_KEYS.map(key => [key, values[key] ?? []]));
+
+const isEmptyFilter = (value: string | string[] | undefined) => !value || value.length === 0;
+
+const formatRadius = (meters: number) => (meters >= 1000 ? `${meters / 1000} km` : `${meters} m`);
+
+const noop = () => {};
 
 interface SelectedFilters {
     systemParentId?: string | string[];
@@ -46,6 +66,7 @@ interface UnitsSearchProps {
 export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectUnit, onAdd }) => {
     const { canSearch, canCreate } = usePermissions();
     const hasSearchPermission = canSearch('units');
+    const { isV2 } = useUiVersion();
     // ... hook logic ...
     const [search, setSearch] = useState(() => localStorage.getItem('units_search') || '');
     const [appliedSearch, setAppliedSearch] = useState(search);
@@ -134,6 +155,9 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
     const [showSystemRequiredModal, setShowSystemRequiredModal] = useState(false);
     const [showStatusRequiredModal, setShowStatusRequiredModal] = useState(false);
 
+    /** A pessoa já mexeu em Sistema ou Tipo: a carga inicial dos dependentes não vale mais. */
+    const childOptionsRequested = useRef(false);
+
     // Load parent options for all available systems.
     useEffect(() => {
         let active = true;
@@ -153,6 +177,22 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                     statuses: unitStatuses || []
                 }));
                 const visibleIds = systems.map(system => String(system.id));
+
+                // Sistema e tipo já vêm escolhidos: carrega também as opções que dependem deles.
+                const systemIds = hasStoredSelectedFilters
+                    ? resolveSystemParentFilterIds(selectedFilters.systemParentId, visibleIds)
+                    : visibleIds;
+                const typeIds = normalizeSystemParentFilterIds(selectedFilters.unitTypeParentId);
+                Promise.all([
+                    Promise.all(systemIds.map(id => dataService.getSystems(id))),
+                    Promise.all(typeIds.map(id => dataService.getUnitTypes(id)))
+                ]).then(([subSystems, unitSubTypes]) => {
+                    // Se a pessoa já trocou o sistema ou o tipo, vale a lista que ela pediu.
+                    if (active && !childOptionsRequested.current) {
+                        setFilterOptions(prev => ({ ...prev, subSystems: subSystems.flat(), unitSubTypes: unitSubTypes.flat() }));
+                    }
+                }).catch(error => console.error('Error loading dependent filter options:', error));
+
                 setSelectedFilters(prev => ({
                     ...prev,
                     systemParentId: hasStoredSelectedFilters
@@ -208,6 +248,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
     }, [nearbyEnabled, userLocation, currentUser.latitude, currentUser.longitude]);
 
     const handleSystemParentChange = useCallback(async (systemParentId: string | string[]) => {
+        childOptionsRequested.current = true;
         const selectedSystemIds = normalizeSystemSelection(systemParentId);
         setSelectedFilters(prev => ({ ...prev, systemParentId: selectedSystemIds, systemId: [] }));
         
@@ -226,6 +267,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
     }, [normalizeSystemSelection]);
 
     const handleUnitTypeParentChange = useCallback(async (unitTypeParentId: string | string[]) => {
+        childOptionsRequested.current = true;
         setSelectedFilters(prev => ({ ...prev, unitTypeParentId, unitTypeId: [] }));
         
         const ids = Array.isArray(unitTypeParentId) 
@@ -275,6 +317,26 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
         setSelectionModal(prev => ({ ...prev, isOpen: false }));
     }, [selectionModal.filterKey, handleSystemParentChange, handleUnitTypeParentChange]);
 
+    const commitSearch = (filters: SelectedFilters) => {
+        setAppliedSearch(search);
+        setAppliedFilters(filters);
+        setSearchTrigger(prev => prev + 1);
+        try {
+            sessionStorage.setItem('units_applied_filters', JSON.stringify(filters));
+        } catch { /* ignore */ }
+    };
+
+    /** Estilo Novo: Sistema ou Situação vazios aparecem como "Todos", então valem todos em vez de barrar a busca. */
+    const applyCompactFilters = () => {
+        const filters = {
+            ...selectedFilters,
+            systemParentId: isEmptyFilter(selectedFilters.systemParentId) ? visibleSystemIds : selectedFilters.systemParentId,
+            statusId: isEmptyFilter(selectedFilters.statusId) ? filterOptions.statuses.map(s => String(s.id)) : selectedFilters.statusId
+        };
+        setSelectedFilters(filters);
+        commitSearch(filters);
+    };
+
     const handleSearch = () => {
         if (normalizeSystemParentFilterIds(selectedFilters.systemParentId, visibleSystemIds).length === 0) {
             setShowSystemRequiredModal(true);
@@ -289,17 +351,13 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
             return;
         }
 
-        setAppliedSearch(search);
-        setAppliedFilters(selectedFilters);
-        setSearchTrigger(prev => prev + 1);
-        try {
-            sessionStorage.setItem('units_applied_filters', JSON.stringify(selectedFilters));
-        } catch { /* ignore */ }
+        commitSearch(selectedFilters);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
-            handleSearch();
+            if (isV2) applyCompactFilters();
+            else handleSearch();
         }
     };
 
@@ -326,6 +384,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
     const appliedFiltersKey = JSON.stringify(appliedFilters);
 
     useEffect(() => {
+        let active = true;
         const mapRawUnit = (item: any): Unit => {
             if ('clientId' in item && 'statusId' in item && 'statusName' in item && item.statusName) return item;
             const rawId = item.status_id || item.statusId;
@@ -396,7 +455,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                             }
                         });
                         named.forEach(u => allUnitsMap.set(u.id, u));
-                        setUnitDistances(distances);
+                        if (active) setUnitDistances(distances);
                     } else {
                         filterUnitsByText(named, appliedSearch || '').forEach(u => allUnitsMap.set(u.id, u));
                     }
@@ -431,7 +490,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                         allUnitsMap.set(mapped.id, mapped);
                     });
 
-                    setUnitDistances(distances);
+                    if (active) setUnitDistances(distances);
                 } else if (appliedSearch && appliedSearch.trim().length > 0) {
                     const searchNorm = appliedSearch.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -482,14 +541,15 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                     clientName: currentClients.find(c => c.id === unit.clientId)?.name
                 }));
 
-                setUnits(mergedUnits);
+                if (active) setUnits(mergedUnits);
             } catch (error) {
                 console.error('Failed to load units', error);
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         };
         fetchData();
+        return () => { active = false; };
     }, [appliedSearch, appliedFiltersKey, hasActiveAppliedFilters, nearbyEnabled, userLocation, searchTrigger]);
 
     // Apply filters client-side and sort alphabetically by description
@@ -585,6 +645,63 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
         );
     }
 
+    const openRadius = () => {
+        setNearbyEnabled(true);
+        setShowRadiusModal(true);
+    };
+    const disableNearby = () => {
+        setNearbyEnabled(false);
+        setUserLocation(null);
+        setUnitDistances(new Map());
+    };
+
+    const searchField = (
+        <>
+            <div className="flex-1 min-w-0">
+                <SearchInput
+                    className={isV2 ? INLINE_SEARCH_INPUT : ''}
+                    placeholder="Nome e/ou código"
+                    value={search}
+                    onChange={(e) => {
+                        const val = e.target.value;
+                        setSearch(val);
+                        localStorage.setItem('units_search', val);
+                    }}
+                    onKeyDown={handleKeyDown}
+                    onClear={() => {
+                        setSearch('');
+                        setAppliedSearch('');
+                        localStorage.setItem('units_search', '');
+                    }}
+                />
+            </div>
+            {isV2 ? <InlineSearchButton onClick={applyCompactFilters} /> : (
+                <button
+                    onClick={handleSearch}
+                    className="px-4 bg-primary text-white rounded-[12px] font-bold active:scale-95 transition-all shadow-sm flex items-center justify-center hover:bg-primary-dark"
+                >
+                    Buscar
+                </button>
+            )}
+        </>
+    );
+
+    const radiusLabel = nearbyEnabled ? formatRadius(nearbyRadius) : 'Todos';
+    const radiusButton = (
+        <button
+            type="button"
+            onClick={openRadius}
+            aria-label={`Raio: ${radiusLabel}`}
+            title={`Raio: ${radiusLabel}`}
+            className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        >
+            <span className={`flex h-9 min-w-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-label font-semibold md:px-3 ${nearbyEnabled ? 'bg-brand text-on-brand' : 'bg-surface-2 text-fg'} ${locationLoading ? 'animate-pulse' : ''}`}>
+                <span aria-hidden="true" className={`material-symbols-outlined text-[20px] ${nearbyEnabled ? 'hidden! md:inline-block!' : ''}`}>near_me</span>
+                <span className={nearbyEnabled ? '' : 'hidden md:inline'}>{nearbyEnabled ? radiusLabel : 'Raio'}</span>
+            </span>
+        </button>
+    );
+
     return (
         <div className="flex flex-col h-full relative bg-background-light dark:bg-background-dark">
             
@@ -622,20 +739,37 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                 </div>
             )}
 
-            {/* Header Section */}
+            {isV2 ? (
+                <div className="z-30 shrink-0">
+                    <CompactFilterBar
+                        draft={selectedFilters as Record<string, unknown>}
+                        setDraft={update => setSelectedFilters(prev => pickUnitFilters(update(prev)))}
+                        applied={appliedFilters as Record<string, unknown>}
+                        onApply={applyCompactFilters}
+                        isApplying={loading}
+                        filterSelectOptions={{ ...filterOptions, unitStatuses: filterOptions.statuses }}
+                        unitSubTypes={filterOptions.unitSubTypes}
+                        assetTagSubOptions={[]}
+                        orderSubTypes={[]}
+                        handleSystemChange={handleSystemParentChange}
+                        onClearSystem={() => { void handleSystemParentChange(visibleSystemIds); }}
+                        handleParentUnitTypeChange={handleUnitTypeParentChange}
+                        handleOrderTypeChange={noop}
+                        handleSectorChange={noop}
+                        hiddenFilters={UNITS_HIDDEN_FILTERS}
+                        showUnitStatusFilter
+                        leading={radiusButton}
+                        trailing={searchField}
+                    />
+                </div>
+            ) : (
+            /* Header Section */
             <div className="px-4 pt-4 pb-3 bg-linear-to-br from-primary/10 via-primary/5 to-transparent dark:from-primary/20 dark:via-primary/10 border-b border-primary/10 dark:border-primary/20 flex flex-col gap-3">
                 {/* Filter Select Bar */}
                 <div className="flex items-center gap-2 overflow-x-auto no-scrollbar w-full pb-1">
                     {/* Nearby Button */}
                     <div
-                        onClick={() => {
-                            if (nearbyEnabled) {
-                                setShowRadiusModal(true);
-                            } else {
-                                setNearbyEnabled(true);
-                                setShowRadiusModal(true);
-                            }
-                        }}
+                        onClick={openRadius}
                         className={`relative flex items-center w-auto shrink-0 min-w-[110px] h-[42px] cursor-pointer transition-opacity`}
                     >
                         <div className={`flex items-stretch h-full w-full bg-white dark:bg-slate-800 border rounded-xl shadow-sm overflow-hidden transition-all ${
@@ -660,9 +794,7 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                                 <button aria-label="Desativar unidades próximas"
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        setNearbyEnabled(false);
-                                        setUserLocation(null);
-                                        setUnitDistances(new Map());
+                                        disableNearby();
                                     }}
                                     className="px-3 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors border-l border-slate-100 dark:border-slate-700/50"
                                 >
@@ -715,32 +847,9 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                     />
                 </div>
 
-                <div className="flex gap-2">
-                    <div className="flex-1">
-                        <SearchInput
-                            placeholder="Nome e/ou código"
-                            value={search}
-                            onChange={(e) => {
-                                const val = e.target.value;
-                                setSearch(val);
-                                localStorage.setItem('units_search', val);
-                            }}
-                            onKeyDown={handleKeyDown}
-                            onClear={() => {
-                                setSearch('');
-                                setAppliedSearch('');
-                                localStorage.setItem('units_search', '');
-                            }}
-                        />
-                    </div>
-                    <button
-                        onClick={handleSearch}
-                        className="px-4 bg-primary text-white rounded-[12px] font-bold active:scale-95 transition-all shadow-sm flex items-center justify-center hover:bg-primary-dark"
-                    >
-                        Buscar
-                    </button>
-                </div>
+                <div className="flex gap-2">{searchField}</div>
             </div>
+            )}
 
             {/* Actions Bar (PDF Export) */}
             {filteredUnits.length > 0 && !loading && (
@@ -857,6 +966,15 @@ export const UnitsSearch: React.FC<UnitsSearchProps> = ({ currentUser, onSelectU
                 maxWidth="sm"
             >
                 <div className="flex flex-col gap-3 p-2">
+                    {isV2 && (
+                        <button
+                            type="button"
+                            onClick={() => { disableNearby(); setShowRadiusModal(false); }}
+                            className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary/50 bg-white dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white cursor-pointer"
+                        >
+                            Sem raio (todas as unidades)
+                        </button>
+                    )}
                     {locationLoading && (
                         <div className="flex items-center gap-2 px-4 py-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl">
                             <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px]">location_searching</span>
