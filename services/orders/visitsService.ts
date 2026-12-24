@@ -2277,6 +2277,12 @@ export const visitsService = {
         let assetUpdates: any = null;
         let targetAssetId: number | null = null;
 
+        if (processingId === 3) {
+            updates.revised_user_id = userId;
+            // Coluna sem fuso: horário de São Paulo.
+            updates.revised_at = getBrazilNaiveTimestamp();
+        }
+
         if (processingId === 5) {
             updates.approved_user_id = userId;
             updates.approved_at = new Date().toISOString();
