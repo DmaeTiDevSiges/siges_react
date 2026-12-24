@@ -19,12 +19,12 @@ const ScreenButton: React.FC<ScreenButtonProps> = ({ icon, label, isActive = fal
         onClick={onClick}
         aria-label={label}
         aria-current={isActive ? 'page' : undefined}
-        className="group flex min-w-0 flex-col items-center gap-1.5 cursor-pointer focus:outline-none"
+        className="group flex min-w-0 flex-col items-center gap-1.5 py-2 cursor-pointer focus:outline-none"
     >
-        <span className={`w-12 h-12 rounded-full flex items-center justify-center transition-transform duration-150 group-active:scale-95 motion-reduce:transition-none group-focus-visible:ring-2 group-focus-visible:ring-brand/40 ${isActive ? 'bg-brand text-on-brand' : 'bg-surface text-fg'}`}>
+        <span className={`w-12 h-12 rounded-full flex items-center justify-center transition duration-150 group-active:scale-90 motion-reduce:transition-none group-focus-visible:ring-2 group-focus-visible:ring-brand/40 ${isActive ? 'bg-brand text-on-brand' : 'bg-brand/10 text-brand group-hover:bg-brand/20'}`}>
             <span aria-hidden="true" className="material-symbols-outlined text-[24px]">{icon}</span>
         </span>
-        <span className={`text-caption tracking-tight whitespace-nowrap ${isActive ? 'font-semibold text-fg' : 'text-fg-muted'}`}>{label}</span>
+        <span className={`text-caption tracking-tight whitespace-nowrap ${isActive ? 'font-semibold text-brand' : 'text-fg'}`}>{label}</span>
     </button>
 );
 
@@ -41,18 +41,19 @@ export const ManagementScreensSheet: React.FC<ManagementScreensSheetProps> = ({ 
         isOpen={isOpen}
         onClose={onClose}
         height="auto"
+        compact
         ariaLabel="Telas de Gestão"
         title={<h2 className="text-headline text-fg">Telas de Gestão</h2>}
     >
-        <div className="space-y-6 bg-bg px-4 py-5">
+        <div className="space-y-4 bg-bg px-4 pt-2 pb-5">
             {GROUPS.map(group => {
                 const groupItems = items.filter(i => i.group === group);
                 if (groupItems.length === 0) return null;
                 const label = MANAGEMENT_GROUP_LABELS[group];
                 return (
                     <section key={group} aria-label={label}>
-                        <h3 className="mb-3 text-label text-fg-muted">{label}</h3>
-                        <div className="grid grid-cols-3 gap-y-4 sm:grid-cols-5">
+                        <h3 className="mb-2 ml-1 text-label text-fg-muted">{label}</h3>
+                        <div className="grid grid-cols-4 rounded-2xl bg-surface px-1 py-2 max-[351px]:grid-cols-3 sm:grid-cols-6">
                             {groupItems.map(item => (
                                 <ScreenButton
                                     key={item.id}

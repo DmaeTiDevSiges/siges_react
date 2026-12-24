@@ -18,6 +18,14 @@ describe('ManagementScreensSheet', () => {
         expect(calls).toEqual(['close', 'evaluations']);
     });
 
+    it('cabeçalho compacto: sem a dica de arrastar, ainda com o botão de fechar', () => {
+        const onClose = jest.fn();
+        render(<ManagementScreensSheet isOpen onClose={onClose} items={items} activeId="orders" onSelect={jest.fn()} />);
+        expect(screen.queryByText('Arraste para baixo')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     it('não mostra grupo vazio', () => {
         render(<ManagementScreensSheet isOpen onClose={jest.fn()} items={items.slice(0, 1)} activeId={null} onSelect={jest.fn()} />);
         expect(screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))).toEqual(['Atendimento']);

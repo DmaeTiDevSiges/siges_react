@@ -13,6 +13,8 @@ interface BottomSheetProps {
     children: React.ReactNode;
     showCloseButton?: boolean;
     height?: string;
+    /** Cabeçalho baixo, sem a dica de arrastar nem divisória (visual novo). */
+    compact?: boolean;
 }
 
 const SWIPE_DISMISS_THRESHOLD = 100;
@@ -24,7 +26,8 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     ariaLabel,
     children,
     showCloseButton = true,
-    height = '92vh'
+    height = '92vh',
+    compact = false
 }) => {
     const [isAnimating, setIsAnimating] = useState(false);
     const [translateY, setTranslateY] = useState(0);
@@ -104,20 +107,22 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
             >
                 {/* Drag Handle Bar */}
                 <div
-                    className="flex flex-col items-center pt-3 pb-2 shrink-0 cursor-grab active:cursor-grabbing touch-none"
+                    className={`flex flex-col items-center pt-3 pb-2 shrink-0 cursor-grab active:cursor-grabbing touch-none ${compact ? 'bg-bg' : ''}`}
                     onTouchStart={handleTouchStart}
                     onTouchMove={handleTouchMove}
                     onTouchEnd={handleTouchEnd}
                 >
                     <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full mb-1" />
-                    <span className="text-[9px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest">
-                        {translateY >= SWIPE_DISMISS_THRESHOLD ? 'Solte para fechar' : 'Arraste para baixo'}
-                    </span>
+                    {!compact && (
+                        <span className="text-[9px] text-slate-400 dark:text-slate-600 font-bold uppercase tracking-widest">
+                            {translateY >= SWIPE_DISMISS_THRESHOLD ? 'Solte para fechar' : 'Arraste para baixo'}
+                        </span>
+                    )}
                 </div>
 
                 {/* Header */}
                 {(title || showCloseButton) && (
-                    <div className="px-6 py-4 flex items-center justify-between shrink-0 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div className={`flex items-center justify-between shrink-0 ${compact ? 'pl-5 pr-3 pb-1 bg-bg' : 'px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900'}`}>
                         <div className="flex-1">
                             {typeof title === 'string' ? (
                                 <h3 className="text-lg font-black text-slate-800 dark:text-white uppercase tracking-tight leading-none">

@@ -40,7 +40,8 @@ Mantém o bloco existente: olho, sino, foto (à direita), saudação e situaçã
 - Ordem: OS's, Visitas, Programação, Orçamentos, SS's, Cronograma, Calendário, Unidades, Materiais,
   Transportes, Ociosidade, Contratos, Avaliações.
 - Cada pessoa vê só o que sua permissão permite, com as mesmas regras de hoje.
-- A folha do menu mostra todas as telas permitidas:
+- A folha do menu desliza ao abrir e fechar e mostra todas as telas permitidas, um cartão por grupo,
+  com 4 ícones por linha no celular (3 abaixo de 352 px) e 6 no computador:
   - Atendimento: OS's, Visitas, Programação, SS's, Cronograma, Calendário
   - Recursos: Unidades, Materiais, Transportes, Ociosidade
   - Contratos: Orçamentos, Contratos, Avaliações
