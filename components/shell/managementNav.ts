@@ -1,6 +1,7 @@
 /**
  * Telas de Gestão do visual novo: uma única lista alimenta o menu de telas do título.
  * Permissões e destinos são os mesmos das abas atuais (`DashboardTabs`) — ver o teste de paridade.
+ * Só o nome de "Disponibilidade" difere: nas abas atuais a tela ainda se chama "Unidades".
  */
 
 export type ManagementGroup = 'service' | 'resources' | 'contracts';
@@ -37,19 +38,19 @@ const ownTab = (screen: string): ManagementTarget => ({ screen, activeTab: scree
 
 /** Na ordem de exibição. */
 const ENTRIES: ManagementEntry[] = [
-    { id: 'orders', label: "OS's", icon: 'assignment', group: 'service', target: { screen: 'orders-dashboard', ordersTab: 'OS' }, isAllowed: needs('dashboard_orders') },
-    { id: 'visits', label: 'Visitas', icon: 'engineering', group: 'service', target: { screen: 'visits-dashboard', ordersTab: 'VISITAS' }, isAllowed: needs('dashboard_orders_visits') },
-    { id: 'schedule', label: 'Programação', icon: 'event_note', group: 'service', target: ownTab('orders-daily-schedule'), isAllowed: needs('orders_daily_schedule') },
-    { id: 'budgets', label: 'Orçamentos', icon: 'request_quote', group: 'contracts', target: ownTab('budgets-dashboard'), isAllowed: needs('dashboard_orders_budgets') },
     { id: 'requests', label: "SS's", icon: 'support_agent', group: 'service', target: { screen: 'ss-dashboard' }, isAllowed: needs('dashboard_services') },
+    { id: 'orders', label: "OS's", icon: 'assignment', group: 'service', target: { screen: 'orders-dashboard', ordersTab: 'OS' }, isAllowed: needs('dashboard_orders') },
+    { id: 'schedule', label: 'Programação', icon: 'event_note', group: 'service', target: ownTab('orders-daily-schedule'), isAllowed: needs('orders_daily_schedule') },
+    { id: 'visits', label: 'Visitas', icon: 'engineering', group: 'service', target: { screen: 'visits-dashboard', ordersTab: 'VISITAS' }, isAllowed: needs('dashboard_orders_visits') },
     { id: 'timeline', label: 'Cronograma', icon: 'view_timeline', group: 'service', target: ownTab('grant-dashboard'), isAllowed: needs('orders_timeline') },
     { id: 'calendar', label: 'Calendário', icon: 'calendar_view_week', group: 'service', target: { screen: 'dashboard-orders-admin-calendar' }, isAllowed: (canView, isAdminSuper) => isAdminSuper && canView('dashboard_orders_visits') },
-    { id: 'units', label: 'Unidades', icon: 'apartment', group: 'resources', target: ownTab('dashboard-units-assets-tags'), isAllowed: needs('dashboard_units_assets_tags') },
+    { id: 'units', label: 'Disponibilidade', icon: 'apartment', group: 'resources', target: ownTab('dashboard-units-assets-tags'), isAllowed: needs('dashboard_units_assets_tags') },
     { id: 'materials', label: 'Materiais', icon: 'trolley', group: 'resources', target: { screen: 'materials-dashboard' }, isAllowed: needs('dashboard_materials') },
     { id: 'transport', label: 'Transportes', icon: 'local_shipping', group: 'resources', target: ownTab('rental-apportionment'), isAllowed: needs('dashboard_vehicles') },
-    { id: 'idleness', label: 'Ociosidade', icon: 'hourglass_empty', group: 'resources', target: ownTab('team-shifts'), isAllowed: needs('dashboard_teams_shifts') },
     { id: 'contracts', label: 'Contratos', icon: 'contract', group: 'contracts', target: ownTab('contracts-dashboard'), isAllowed: (canView, isAdminSuper) => isAdminSuper || canView('dashboard_contracts_evaluations') },
+    { id: 'budgets', label: 'Orçamentos', icon: 'request_quote', group: 'contracts', target: ownTab('budgets-dashboard'), isAllowed: needs('dashboard_orders_budgets') },
     { id: 'evaluations', label: 'Avaliações', icon: 'grading', group: 'contracts', target: ownTab('dashboard-contracts-evaluations'), isAllowed: needs('dashboard_contracts_evaluations') },
+    { id: 'idleness', label: 'Ociosidade', icon: 'hourglass_empty', group: 'contracts', target: ownTab('team-shifts'), isAllowed: needs('dashboard_teams_shifts') },
 ];
 
 /** Tela → item ativo do menu. `null` = é Gestão, mas não tem item próprio. `orders-dashboard` depende da aba. */
