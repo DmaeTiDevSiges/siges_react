@@ -3433,7 +3433,7 @@ const AppContent: React.FC = () => {
       case 'order-visit-asset-report': return 'Relatório de Ativo';
       case 'order-visit-asset-activities': return 'Atividades';
       case 'order-visit-asset-materials': return 'Materiais';
-      case 'profile-permissions': return 'Gestão Permissões';
+      case 'profile-permissions': return 'Permissões';
       case 'route-management': return 'Gerenciar Rotas';
       case 'route-form': return 'Nova Rota';
       case 'route-edit': return 'Editar Rota';
@@ -3453,10 +3453,10 @@ const AppContent: React.FC = () => {
       case 'tools': return 'Ferramentas';
       case 'company-jobs': return 'Cargos';
       case 'vehicle-cost-types': return 'Tipos de Custo Veicular';
-      case 'rental-contracts': return 'Gestão Transportes';
-      case 'rental-apportionment': return 'Gestão Transportes';
-      case 'rate-contracts': return 'Gestão Transportes';
-      case 'vehicles': return 'Gestão Transportes';
+      case 'rental-contracts': return 'Transportes';
+      case 'rental-apportionment': return 'Transportes';
+      case 'rate-contracts': return 'Transportes';
+      case 'vehicles': return 'Transportes';
       case 'fuel-expense': return 'Combustível';
       case 'grant-dashboard': return 'Cronograma';
       case 'orders-daily-schedule': return 'Programação Diária';
