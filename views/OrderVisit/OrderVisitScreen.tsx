@@ -6,6 +6,7 @@ import { OrderVisitCardDetail } from '../../components/ordersVisits/OrderVisitCa
 import { Header } from '../../components/shell/Header';
 import { toast } from 'sonner';
 import { usePermissions } from '../../contexts/PermissionsContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { AccessDenied } from '../../components/permissions/AccessDenied';
 import { Card } from '../../components/ui/Card';
 import { OrderVisitProcessingButton, PROCESSING_STATUSES } from '../../components/ordersVisits/OrderVisitProcessingButton';
@@ -68,6 +69,7 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
     onChatEntered,
     onViewOrder
 }) => {
+    const { isV2 } = useUiVersion();
 
     const [visit, setVisit] = useState<OrderVisit | null>(null);
     const [team, setTeam] = useState<OrderVisitTeam[]>([]);
@@ -678,6 +680,8 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                         {/* AI Suggestions - disabled */}
                         {/* <AIContextualBar context={{ route: 'visits', entityType: 'visit', entityId: String(visitId) }} maxSuggestions={3} /> */}
 
+                        {/* No visual novo, situações e PDF ficam no topo do cartão da visita. */}
+                        {!isV2 && (
                         <Card className="px-4 py-2.5 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-2xl shadow-lg">
                             <div className="flex items-center gap-2 flex-wrap min-w-0">
                                 <OrderVisitProcessingButton
@@ -704,6 +708,7 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                                 label="PDF"
                             />
                         </Card>
+                        )}
 
                         {/* Cartão "Modo campo" — escondido por padrão (VITE_FEATURE_OFFLINE_FIELD_CARD) */}
                         {isOfflineFieldCardEnabled() && (

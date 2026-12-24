@@ -19,6 +19,8 @@ jest.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => mockToast.erro
 jest.mock('./OrderVisitProcessingButton', () => ({
     OrderVisitProcessingButton: (p: { processingId?: number }) => <div data-testid="processing" data-id={p.processingId} />,
 }));
+jest.mock('../reports/VisitReportPDFButton', () => ({ VisitReportPDFButton: (p: { visitId: string }) => <div data-testid="pdf" data-id={p.visitId} /> }));
+jest.mock('../../features', () => ({ ...jest.requireActual('../../tests/featuresStub'), isFinancialApprovalEnabled: () => true, VISIT_COSTS_STATUS_CONFIG: { rejected: { label: 'Custos Rejeitados' } } }));
 jest.mock('../ui/UserAvatar', () => ({ UserAvatar: (p: { name: string }) => <div data-testid="avatar">{p.name}</div> }));
 
 import { OrderVisitCardDetail } from './OrderVisitCardDetail';
@@ -318,6 +320,8 @@ describe('OrderVisitCardDetail — visual novo (v2)', () => {
 
     it('só tokens do design system: sem caixa alta, sem fonte de 9–11 px e sem cores fixas', () => {
         const { container } = renderCard({ onEndVisit: jest.fn(), onDeleteVisit: jest.fn(), onRemoveTeamMember: jest.fn(), onViewOrder: jest.fn() });
+        // O topo é o mesmo da lista (cores das situações próprias dele).
+        container.querySelector('ul[aria-label="Situação"]')!.remove();
         const html = container.innerHTML;
         expect(html).not.toMatch(/uppercase|tracking-widest|tracking-wide|tracking-tighter/);
         expect(html).not.toMatch(/text-\[(9|10|11)px\]/);
@@ -340,7 +344,8 @@ describe('OrderVisitCardDetail — visual novo (v2)', () => {
         expect(screen.getByText('Maria')).toBeInTheDocument();
         expect(screen.getByText('João')).toBeInTheDocument();
         expect(screen.getByText(formatDateTime('2026-11-10T09:00:00'))).toBeInTheDocument();
-        expect(screen.getByTestId('processing')).toHaveAttribute('data-id', '1');
+        expect(screen.getByText('Rascunho')).toBeInTheDocument();
+        expect(screen.getByTestId('pdf')).toHaveAttribute('data-id', '7');
     });
 
     it('textos reservas em caixa normal', () => {
@@ -353,9 +358,22 @@ describe('OrderVisitCardDetail — visual novo (v2)', () => {
         expect(screen.getByText('Equipe responsável')).toBeInTheDocument();
     });
 
-    it('esconde o selo de processamento com hideHeaderActions', () => {
-        renderCard({ hideHeaderActions: true });
-        expect(screen.queryByTestId('processing')).not.toBeInTheDocument();
+    it('topo igual ao da lista: tipo, prioridade, PDF e as situações da OS e da visita', () => {
+        renderCard({ visit: visit({ typeCode: 'MEC', typeSubCode: 'COR', objectCode: 'MAN', priorityCode: 'MD', ovProcessingId: 5, processingDescription: 'APROVADA' }) });
+        expect(screen.getByText('MEC/COR/MAN')).toBeInTheDocument();
+        expect(screen.getByText('Prioridade MD')).toBeInTheDocument();
+        const situations = screen.getByRole('list', { name: 'Situação' });
+        expect(situations).toHaveTextContent(/OS: Execução.*Aprovada/);
+        expect(situations).not.toHaveTextContent('Custos:');
+    });
+
+    it('custos: situação e motivo só na visita aprovada', () => {
+        const costs = { ovCostsStatus: 'rejected', ovCostsRejectionReason: 'material em dobro' };
+        const a = renderCard({ visit: visit({ ...costs, ovProcessingId: 5 }) });
+        expect(screen.getByText('Rejeitados').closest('li')).toHaveAttribute('title', expect.stringContaining('Motivo: material em dobro'));
+        a.unmount();
+        renderCard({ visit: visit({ ...costs, ovProcessingId: 3 }) });
+        expect(screen.queryByText('Rejeitados')).toBeNull();
     });
 
     it('o número da OS é um botão só quando há onViewOrder', () => {
@@ -368,22 +386,19 @@ describe('OrderVisitCardDetail — visual novo (v2)', () => {
         expect(screen.queryByRole('button', { name: /12\.03\.2026/ })).not.toBeInTheDocument();
     });
 
-    it('status da OS em chip (azul suave; alerta se suspensa; escondido no 8) e rótulo padrão sem descrição', () => {
-        const a = renderCard();
-        expect(screen.getByText('Execução')).toHaveClass('bg-info-soft', 'text-info');
+    it('situação da OS: motivo ao lado quando suspensa, concluída aparece e rótulo padrão sem descrição', () => {
+        const a = renderCard({ visit: visit({ ovOStatusId: 6, ovOStatusDescription: 'SUSPENSA', ovOSuspendedReasonDescription: 'FALTA DE PEÇA' }) });
+        expect(screen.getByText('Suspensa').closest('li')).toHaveTextContent('Suspensa · Falta de peça');
         a.unmount();
-        const b = renderCard({ visit: visit({ ovOStatusId: 6, ovOStatusDescription: 'Suspensa', ovOSuspendedReasonDescription: 'Falta de peça' }) });
-        expect(screen.getByText('Suspensa')).toHaveClass('bg-warning-soft', 'text-warning');
-        expect(screen.getByText('Falta de peça')).toBeInTheDocument();
+        const b = renderCard({ visit: visit({ ovOStatusId: 8, ovOStatusDescription: undefined }) });
+        expect(screen.getByText('Concluída')).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).toBeNull();
         b.unmount();
-        const c = renderCard({ visit: visit({ ovOStatusId: 8 }) });
-        expect(screen.queryByText('Execução')).not.toBeInTheDocument();
-        c.unmount();
         renderCard({ visit: visit({ ovOStatusDescription: undefined, ovOStatusId: 4 }) });
-        expect(screen.getByText('Agendadas')).toBeInTheDocument();
+        expect(screen.getByText('Agendada')).toBeInTheDocument();
     });
 
-    it('progresso: anel acessível com a porcentagem (0% sem progresso)', () => {
+    it('progresso: barra acessível com a porcentagem (0% sem progresso)', () => {
         const a = renderCard();
         const ring = screen.getByRole('progressbar', { name: 'Progresso da visita' });
         expect(ring).toHaveAttribute('aria-valuenow', '40');

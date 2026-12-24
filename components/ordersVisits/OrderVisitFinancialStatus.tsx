@@ -22,6 +22,17 @@ const CHIP_STYLE: Record<VisitCostsStatus, { icon: string; color: string; bgColo
   rejected: { icon: 'money_off', color: 'text-red-500', bgColor: 'bg-red-500/10' },
 };
 
+/** Situação financeira por extenso, com a data e o motivo da rejeição. */
+export const financialStatusTitle = ({ costsStatus, waitingAt, approvedAt, rejectedAt, rejectionReason }: OrderVisitFinancialStatusProps): string => {
+  if (!costsStatus) return '';
+  const when = costsStatus === 'approved' ? approvedAt : costsStatus === 'rejected' ? rejectedAt : costsStatus === 'waiting' ? waitingAt : null;
+  return [
+    `Situação financeira: ${VISIT_COSTS_STATUS_CONFIG[costsStatus]?.label}`,
+    when ? `em ${formatDateInBrazil(when, 'date', 'pt-BR')}` : '',
+    costsStatus === 'rejected' && rejectionReason ? `— Motivo: ${rejectionReason}` : '',
+  ].filter(Boolean).join(' ');
+};
+
 export const OrderVisitFinancialStatus: React.FC<OrderVisitFinancialStatusProps> = ({
   costsStatus,
   waitingAt,
@@ -46,12 +57,7 @@ export const OrderVisitFinancialStatus: React.FC<OrderVisitFinancialStatusProps>
 
   if (variant === 'chip') {
     const chip = CHIP_STYLE[costsStatus];
-    const when = costsStatus === 'approved' ? approvedAt : costsStatus === 'rejected' ? rejectedAt : costsStatus === 'waiting' ? waitingAt : null;
-    const title = [
-      `Situação financeira: ${config.label}`,
-      when ? `em ${formatDateInBrazil(when, 'date', 'pt-BR')}` : '',
-      costsStatus === 'rejected' && rejectionReason ? `— Motivo: ${rejectionReason}` : '',
-    ].filter(Boolean).join(' ');
+    const title = financialStatusTitle({ costsStatus, waitingAt, approvedAt, rejectedAt, rejectionReason });
     return (
       <div className={`h-8 px-2.5 rounded-[16px] flex items-center justify-center shrink-0 gap-1.5 ${chip.bgColor}`} title={title}>
         <span className={`material-symbols-outlined text-lg ${chip.color}`}>{chip.icon}</span>
