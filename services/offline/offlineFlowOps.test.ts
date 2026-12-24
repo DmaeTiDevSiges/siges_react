@@ -462,9 +462,11 @@ describe('confirmação de equipe/transporte sem internet', () => {
     it('aplica no cache a confirmação do líder e usa uma só chave por visita', async () => {
         const store = createMemoryStore();
         await put(store, 'getVisitSetupConfirmation', ['70'], { confirmedAt: null, confirmedBy: null });
-        await OFFLINE_FLOW_OPS.confirmVisitSetup.applyLocal(ctxOf(store), ['70', '3']);
+        const ctx = { ...ctxOf(store), now: () => Date.parse('2026-12-25T02:30:00Z') };
+        await OFFLINE_FLOW_OPS.confirmVisitSetup.applyLocal(ctx, ['70', '3']);
         expect(await read(store, 'getVisitSetupConfirmation', ['70'])).toMatchObject({ confirmedBy: '3' });
-        expect((await read(store, 'getVisitSetupConfirmation', ['70'])).confirmedAt).toEqual(expect.any(String));
+        // Horário de São Paulo, como o serviço grava no banco.
+        expect((await read(store, 'getVisitSetupConfirmation', ['70'])).confirmedAt).toBe('2026-12-24T23:30:00');
         expect(OFFLINE_FLOW_OPS.confirmVisitSetup.entityKey(['70', '3'])).toBe(OFFLINE_FLOW_OPS.confirmVisitSetup.entityKey(['70', '9']));
     });
 });
