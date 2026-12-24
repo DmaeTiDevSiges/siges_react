@@ -6,7 +6,9 @@ import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { Avatar } from '../ui/Avatar';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
+import { orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { toast } from 'sonner';
 
 interface ServiceRequestCardListItemProps {
@@ -24,6 +26,8 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
     const isSuperAdmin = currentUser?.isAdminSuper === true;
     const [isSyncingStatus, setIsSyncingStatus] = useState(false);
     const statusCfg = getStatusConfig(req.statusId);
+    const { isV2 } = useUiVersion();
+    const situation = orderSituation(req.statusId);
     
     // Parse date for Badge (Day.Month.Year - No padding based on image Step 1020)
     const parseDate = (dateStr?: string) => {
@@ -132,6 +136,41 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
             className="rounded-[12px]! p-4 hover:shadow-xl active:scale-[0.98] transition-all cursor-pointer group relative overflow-visible h-full flex flex-col"
         >
             {/* Header with Date Badge and Company Logo */}
+            {isV2 ? (
+                <div className="mb-3">
+                    <RecordCardHeader
+                        mask={req.orderMask}
+                        types={['SS', req.typeCode].filter(Boolean).join(' ')}
+                        priorityCode={req.priorityCode}
+                        priorityColor={req.priorityColor}
+                        actions={<>
+                            {imageUrls.length > 0 && (
+                                <span role="img" aria-label="Tem fotos" title="Tem fotos" className="material-symbols-outlined text-[24px] text-fg-muted">image</span>
+                            )}
+                            {onToggleFollow && (
+                                <button
+                                    type="button"
+                                    aria-label={isFollowed ? 'Deixar de seguir' : 'Seguir'}
+                                    aria-pressed={!!isFollowed}
+                                    onClick={(e) => { e.stopPropagation(); onToggleFollow(e); }}
+                                    className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isFollowed ? 'text-yellow-500' : 'text-fg-muted'}`}
+                                >
+                                    <span
+                                        key={isFollowed ? 'followed' : 'unfollowed'}
+                                        aria-hidden="true"
+                                        className={`material-symbols-outlined text-[28px] ${isFollowed ? 'animate-star-pop' : ''}`}
+                                        style={{ fontVariationSettings: isFollowed ? "'FILL' 1" : "'FILL' 0" }}
+                                    >
+                                        star
+                                    </span>
+                                </button>
+                            )}
+                        </>}
+                    >
+                        {situation && <SituationChip subject="SS" isOwnSubject situation={situation} description={req.statusDescription} />}
+                    </RecordCardHeader>
+                </div>
+            ) : (
             <div className="flex justify-between items-start mb-3">
                 {/* Date Badge - Priority Color */}
                 <div
@@ -174,6 +213,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                     </button>
                 </div>
             </div>
+            )}
 
             {/* Client Name */}
             {req.clientName && (
@@ -226,11 +266,12 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
             {/* Status Badge */}
             <div className={`flex flex-col p-2.5 rounded-xl mt-auto ${statusCfg.bgColor}`}>
                 <div className="flex items-center gap-2">
-                    <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>
+                    {/* Visual novo: a situação já está no topo do cartão. */}
+                    {!isV2 && <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>}
                     <div className="flex flex-col min-w-0 flex-1">
-                        <span className={`text-xs font-bold ${statusCfg.color}`}>{req.statusDescription || statusCfg.label}</span>
+                        {!isV2 && <span className={`text-xs font-bold ${statusCfg.color}`}>{req.statusDescription || statusCfg.label}</span>}
                         <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                            {formatGridDate(req.statusAt)}
+                            {isV2 && req.statusAt && 'Desde '}{formatGridDate(req.statusAt)}
                             {req.statusId === 7 && req.canceledUserNameShort && ` • ${req.canceledUserNameShort}`}
                         </span>
                     </div>
@@ -252,7 +293,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
 
                 {/* Abaixo da data/hora do cancelamento e user: Motivo e Comentários */}
                 {req.statusId === 7 && (req.cancelReasonDescription || req.cancelComments) && (
-                    <div className="mt-2 pl-[31px] flex flex-col gap-1.5 text-left">
+                    <div className={`mt-2 flex flex-col gap-1.5 text-left ${isV2 ? "" : "pl-[31px]"}`}>
                         {req.cancelReasonDescription && (
                             <span className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight truncate" title={req.cancelReasonDescription}>
                                 {req.cancelReasonDescription}

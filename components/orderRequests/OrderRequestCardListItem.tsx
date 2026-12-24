@@ -7,6 +7,8 @@ import { formatDateTime, getPriorityColor, getStatusConfig, getTextColorForBg } 
 import { OrderActionManager } from './OrderActionManager';
 import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
+import { orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 interface OrderRequestCardListItemProps {
     order: Order;
@@ -22,6 +24,8 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
     const [showViewer, setShowViewer] = useState(false);
     const [viewerIndex, setViewerIndex] = useState(0);
     const statusCfg = getStatusConfig(req.statusId);
+    const { isV2 } = useUiVersion();
+    const situation = orderSituation(req.statusId);
 
     const progressValue = useMemo(() => {
         if (req.progress === null || req.progress === undefined) return 0;
@@ -77,6 +81,19 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
             noShadow={noShadow}
             className="rounded-[16px]! hover:shadow-xl active:scale-[0.98] active:bg-slate-50 dark:active:bg-white/5 transition-all cursor-pointer group relative h-full flex flex-col"
         >
+            {isV2 ? (
+                <div className="mb-4">
+                    <RecordCardHeader
+                        mask={req.orderMask || (req as any).order_mask}
+                        types={[req.typeCode || (req as any).type_code, req.typeSubCode || (req as any).type_sub_code, req.objectCode || (req as any).object_code].filter(Boolean).join('/') || 'OS'}
+                        priorityCode={req.priorityCode || (req as any).priority_code}
+                        priorityColor={req.priorityColor || (req as any).priority_color}
+                        actions={<CompanyAvatar src={req.providerLogo || (req as any).provider_logo || undefined} name={req.providerCompanyName || (req as any).provider_company_name || 'Provider'} size="md" />}
+                    >
+                        {situation && <SituationChip subject="OS" isOwnSubject situation={situation} description={req.statusDescription || (req as any).status_description} />}
+                    </RecordCardHeader>
+                </div>
+            ) : (
             <div className="flex justify-between items-start mb-4">
                 <div
                     className={`flex flex-col gap-0.5 px-4 py-2.5 rounded-[16px] shadow-lg transform transition-transform group-hover:scale-105 min-w-[140px] ${getTextColorForBg(getPriorityColor(req.priorityColor || req.priorityCode || (req as any).priority_color || (req as any).priority_code))}`}
@@ -90,6 +107,7 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                 </div>
                 <CompanyAvatar src={req.providerLogo || (req as any).provider_logo || undefined} name={req.providerCompanyName || (req as any).provider_company_name || 'Provider'} size="md" className="shadow-lg transform group-hover:scale-110 transition-transform" />
             </div>
+            )}
 
             <div className="flex-1 flex flex-col min-h-0">
                 {req.clientName && (
@@ -164,7 +182,8 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
 
                     <div className="flex justify-between items-center">
                         <div className="flex items-center gap-3">
-                            <div
+                            {/* Visual novo: a situação já está no topo do cartão. */}
+                            {!isV2 && <div
                                 className={`w-12 h-12 rounded-xl flex items-center justify-center transition-transform hover:scale-110 shadow-sm ${statusCfg.bgColor}`}
                             >
                                 <span
@@ -172,10 +191,10 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                                 >
                                     {statusCfg.icon}
                                 </span>
-                            </div>
+                            </div>}
                             <div className="flex flex-col">
-                                <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-tight">{req.statusDescription || (req as any).status_description || 'N/A'}</span>
-                                <span className="text-[10px] font-bold text-slate-400">{req.statusAt || (req as any).status_at ? formatDateTime(req.statusAt || (req as any).status_at) : '---'}</span>
+                                {!isV2 && <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-tight">{req.statusDescription || (req as any).status_description || 'N/A'}</span>}
+                                <span className="text-[10px] font-bold text-slate-400">{isV2 && 'Desde '}{req.statusAt || (req as any).status_at ? formatDateTime(req.statusAt || (req as any).status_at) : '---'}</span>
                                 <span className="text-[10px] font-black text-slate-500/70 dark:text-slate-400/50 uppercase tracking-tighter">{req.teamCode || (req as any).team_code || '---'} {(req.teamLeaderNameShort || (req as any).team_leader_name_short) && `| ${req.teamLeaderNameShort || (req as any).team_leader_name_short}`}</span>
                                 {req.statusId === 7 && (req.cancelReasonDescription || req.cancelComments || req.canceledUserNameShort) && (
                                     <span className="text-[10px] text-red-500 dark:text-red-400 leading-tight max-w-[220px]">
