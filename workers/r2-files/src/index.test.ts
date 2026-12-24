@@ -141,6 +141,40 @@ describe('r2-files — lixeira (POST /trash)', () => {
         expect(env.BUCKET.delete).not.toHaveBeenCalled();
     });
 
+    describe('anexos de orçamento', () => {
+        const KEY = 'companies/1/orders/9/budgets/4/a.pdf';
+        const answer = (trashable: unknown) => jest.spyOn(global, 'fetch').mockImplementation(async (url: any) => {
+            const u = String(url);
+            if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u' }), { status: 200 });
+            if (u.includes('/rpc/fc_order_budget_files_trashable')) return new Response(JSON.stringify(trashable), { status: 200 });
+            return new Response(JSON.stringify([{ id: 1 }]), { status: 200 });
+        });
+
+        it('vão para a lixeira quando o orçamento está excluído', async () => {
+            const spy = answer(true);
+            const res = await trash([KEY, 'companies/1/orders/9/budgets/4/b.xls']);
+            expect(res.status).toBe(200);
+            expect(env.BUCKET.put).toHaveBeenCalledWith(`trash/${KEY}`, expect.anything(), expect.anything());
+            const rpc = spy.mock.calls.filter(([url]) => String(url).includes('/rpc/'));
+            expect(rpc).toHaveLength(1); // mesma pasta: consulta o banco uma vez
+            expect(JSON.parse(String((rpc[0][1] as RequestInit).body))).toEqual({ p_budget_id: 4, p_order_id: 9, p_company_id: 1 });
+            expect((rpc[0][1] as any).headers.Authorization).toBe(`Bearer t${token}`);
+        });
+
+        it('orçamento não excluído: recusa sem mover nada', async () => {
+            answer(false);
+            expect((await trash([KEY])).status).toBe(403);
+            expect(env.BUCKET.put).not.toHaveBeenCalled();
+            expect(env.BUCKET.delete).not.toHaveBeenCalled();
+        });
+
+        it('DELETE direto continua recusado mesmo com o orçamento excluído', async () => {
+            answer(true);
+            expect((await call('DELETE', KEY)).status).toBe(403);
+            expect(env.BUCKET.delete).not.toHaveBeenCalled();
+        });
+    });
+
     it('a lixeira não é lida pela rota de download', async () => {
         const res = await worker.fetch(new Request('https://w/objects/trash/companies/3/a.webp', { headers: auth() }), env);
         expect(res.status).toBe(403);

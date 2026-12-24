@@ -7,7 +7,7 @@ import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { dataService } from '../../services/dataService';
 import { formatCurrency } from '../../utils/formatters';
 import { summarizeBudgets } from '../../utils/orderBudgets';
-import { Button } from '../ui/Button';
+import { ButtonNew } from '../ui/ButtonNew';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { Loading } from '../ui/Loading';
 import { Modal } from '../ui/Modal';
@@ -89,10 +89,9 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Summary budgets={budgets} />
                 {canCreate(ROUTE) && (
-                    <div className="ml-auto text-right space-y-1">
-                        <Button type="button" size="sm" disabled={!company} onClick={() => setDialog({ kind: 'form' })}>
-                            Novo orçamento
-                        </Button>
+                    <div className="ml-auto flex flex-col items-end gap-1">
+                        <ButtonNew aria-label="Novo orçamento" title="Novo orçamento" disabled={!company}
+                            onClick={() => setDialog({ kind: 'form' })} />
                         {company === null && (
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">A OS ainda não tem empresa responsável.</p>
                         )}

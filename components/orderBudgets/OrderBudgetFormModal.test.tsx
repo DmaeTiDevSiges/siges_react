@@ -52,7 +52,7 @@ describe('OrderBudgetFormModal', () => {
         open();
         describeBudget('Bomba');
         fireEvent.change(screen.getByLabelText(/Serviços/), { target: { value: '7.000,00' } });
-        expect(screen.getByText(/Total/)).toHaveTextContent('7.000,00');
+        expect(screen.getByText('Total').parentElement).toHaveTextContent('7.000,00');
         pick(file('a.pdf'), file('b.xlsx'), file('c.png'));
         save();
         await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -166,5 +166,12 @@ describe('OrderBudgetFormModal', () => {
         save();
         await waitFor(() => expect(onSaved).toHaveBeenCalled());
         expect(mockToastError).toHaveBeenCalledWith('O orçamento não está mais em rascunho.');
+    });
+
+    it('arrastar arquivos para a área de documentos também anexa', () => {
+        open();
+        const zone = screen.getByText('Documentos (PDF, imagem, Word ou Excel)').closest('label')!;
+        fireEvent.drop(zone, { dataTransfer: { files: [file('planilha.xlsx')] } });
+        expect(screen.getByText('planilha.xlsx')).toBeInTheDocument();
     });
 });

@@ -27,18 +27,19 @@ describe('filtro', () => {
         item({ id: '3', status: 'approved', final: values(800), decidedAt: '2026-06-10T09:00:00' }),
         item({ id: '4', status: 'rejected', decidedAt: '2026-12-22T23:00:00', contractId: '8' }),
         item({ id: '5', status: 'approved', final: values(800), decidedAt: '2026-12-01T00:00:00', contractId: null }),
+        item({ id: '6', status: 'draft' }),
     ];
     const ids = (filters: Partial<Parameters<typeof filterBudgets>[1]>) =>
         filterBudgets(list, { start: '2026-12-01', end: TODAY, contractIds: [], ...filters }).map(i => i.id);
 
-    it('período (inclusive) vale só para os decididos; em análise aparece sempre', () => {
-        expect(ids({})).toEqual(['1', '2', '4', '5']);
-        expect(ids({ start: '2026-01-01', end: '2026-06-30' })).toEqual(['1', '3']);
+    it('período (inclusive) vale só para os decididos; rascunho e em análise aparecem sempre', () => {
+        expect(ids({})).toEqual(['1', '2', '4', '5', '6']);
+        expect(ids({ start: '2026-01-01', end: '2026-06-30' })).toEqual(['1', '3', '6']);
     });
 
     it('contrato vale para todos, inclusive os em análise', () => {
         expect(ids({ contractIds: ['8'] })).toEqual(['4']);
-        expect(ids({ contractIds: ['7'] })).toEqual(['1', '2']);
+        expect(ids({ contractIds: ['7'] })).toEqual(['1', '2', '6']);
     });
 });
 
@@ -50,7 +51,9 @@ describe('resumo', () => {
             item({ id: '3', status: 'approved', initial: values(10000), final: values(8500) }),
             item({ id: '4', status: 'approved', initial: values(1000), final: values(1200), companyId: '5', companyDescription: 'Empresa Y', contractId: null, contractDescription: 'Sem contrato' }),
             item({ id: '5', status: 'rejected', initial: values(500) }),
+            item({ id: '6', status: 'draft', initial: values(250.5) }),
         ], TODAY);
+        expect(summary.drafts).toEqual({ count: 1, total: 250.5 });
         expect(summary.waiting).toEqual({ count: 2, total: 2400.1, oldestDays: 10 });
         expect(summary.approved).toMatchObject({
             count: 2, initial: 11000, final: 9700, savings: 1300,

@@ -134,7 +134,6 @@ export const orderBudgetsService = {
         const { data, error } = await supabase.from(BUDGETS)
             .select(`${SELECT}, orders(id, order_mask, contract_id)`)
             .eq('is_deleted', false)
-            .neq('status', 'draft')
             .order('id', { ascending: false });
         if (error) throw error;
         const rows = data ?? [];
@@ -197,8 +196,26 @@ export const orderBudgetsService = {
         await updateRow(BUDGETS, id, columns(fields));
     },
 
+    /**
+     * Exclui o orçamento e move os anexos dele para a lixeira do R2 (o worker só
+     * aceita depois que o orçamento está excluído: migration 20261282). Se a
+     * lixeira falhar, a exclusão vale do mesmo jeito; os arquivos ficam no bucket.
+     */
     async deleteOrderBudget(id: string): Promise<void> {
+        // Caminhos lidos antes: excluído, o orçamento (e seus anexos) some da leitura.
+        const { data: documents, error: documentsError } = await supabase
+            .from(DOCUMENTS).select('file_path, file_name').eq('budget_id', id);
+        if (documentsError) console.error('[OrderBudgets] Falha ao ler os anexos antes de excluir', documentsError);
+
         await updateRow(BUDGETS, id, { is_deleted: true });
+
+        const paths = ((documents ?? []) as { file_path: string; file_name: string }[]).map(doc => `${doc.file_path}/${doc.file_name}`);
+        if (paths.length === 0) return;
+        try {
+            await r2Service.trashFiles(paths);
+        } catch (trashError) {
+            console.error('[OrderBudgets] Orçamento excluído, mas os anexos não foram para a lixeira', trashError);
+        }
     },
 
     /**
