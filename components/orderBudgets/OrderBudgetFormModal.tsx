@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { toast } from 'sonner';
 import type { OrderBudget, OrderBudgetDocument, OrderBudgetFields } from '../../types';
 import { dataService } from '../../services/dataService';
@@ -31,6 +31,14 @@ const initialFields = (budget?: OrderBudget): OrderBudgetFields => ({
     initial: budget?.initial ?? { services: 0, materials: 0, vehicles: 0 },
 });
 
+/** Bloco do formulário com rótulo de seção. */
+const FormSection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+    <section className="space-y-3 md:space-y-4">
+        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">{title}</h4>
+        {children}
+    </section>
+);
+
 /** Cadastro e edição do rascunho, com vários anexos. Montar de novo a cada abertura. */
 export const OrderBudgetFormModal: React.FC<OrderBudgetFormModalProps> = ({ orderId, companyName, budget, onClose, onSaved }) => {
     const [fields, setFields] = useState(() => initialFields(budget));
@@ -45,6 +53,8 @@ export const OrderBudgetFormModal: React.FC<OrderBudgetFormModalProps> = ({ orde
     const [problem, setProblem] = useState('');
     const [busy, setBusy] = useState(false);
     const [progress, setProgress] = useState('');
+    const [dragging, setDragging] = useState(false);
+    const fileInputId = useId();
 
     const set = (values: Partial<OrderBudgetFields>) => setFields(current => ({ ...current, ...values }));
     const close = changed ? onSaved : onClose;
@@ -128,56 +138,99 @@ export const OrderBudgetFormModal: React.FC<OrderBudgetFormModalProps> = ({ orde
                 // Durante o envio o formulário não fecha (Esc ou voltar), e tocar fora nunca fecha.
                 onClose={busy ? () => { } : close}
                 closeOnBackdrop={false}
-                maxWidth="lg"
-                title={budget ? 'Editar orçamento' : 'Novo orçamento'}
+                maxWidth="2xl"
+                fullScreenMobile
+                title={budget ? 'Editar orçamento inicial' : 'Novo orçamento inicial'}
                 onConfirm={save}
                 confirmLabel="Salvar"
                 confirmLoading={busy}
                 confirmLoadingLabel={progress || 'Salvando...'}
             >
-                <div className="space-y-4">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                        Empresa: <strong className="text-slate-800 dark:text-white">{companyName}</strong>
-                    </p>
-                    <Input label="Descrição" required maxLength={200} value={fields.description} disabled={busy}
-                        onChange={e => set({ description: e.target.value })} />
-                    <Input label="Número (opcional)" maxLength={60} value={fields.number} disabled={busy}
-                        onChange={e => set({ number: e.target.value })} />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Input label="Data" required type="date" value={fields.budgetDate} disabled={busy}
-                            onChange={e => set({ budgetDate: e.target.value })} />
-                        <Input label="Validade (opcional)" type="date" value={fields.expiresAt ?? ''} disabled={busy}
-                            onChange={e => set({ expiresAt: e.target.value || null })} />
+                <div className="space-y-5 md:space-y-6">
+                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-slate-400">apartment</span>
+                        <p className="min-w-0 text-sm text-slate-500 dark:text-slate-400 truncate">
+                            Empresa: <strong className="text-slate-800 dark:text-white">{companyName}</strong>
+                        </p>
                     </div>
-                    <BudgetValueFields values={fields.initial} disabled={busy} onChange={initial => set({ initial })} />
-                    <p className="text-right text-sm font-black text-slate-800 dark:text-white tabular-nums">
-                        {`Total: ${formatCurrency(budgetTotal(fields.initial))}`}
-                    </p>
-                    <Textarea label="Observação (opcional)" rows={3} value={fields.notes} disabled={busy}
-                        onChange={e => set({ notes: e.target.value })} />
-                    <Input
-                        label="Documentos (PDF, imagem, Word ou Excel)"
-                        type="file"
-                        multiple
-                        accept={BUDGET_FILE_ACCEPT}
-                        disabled={busy}
-                        className="py-2.5"
-                        onChange={e => {
-                            pickFiles(Array.from(e.target.files ?? []));
-                            e.target.value = ''; // permite escolher de novo o mesmo arquivo
-                        }}
-                    />
-                    {(documents.length > 0 || files.length > 0) && (
-                        <ul className="space-y-1">
-                            {documents.map(doc => (
-                                <BudgetFileRow key={doc.id} name={doc.originalFileName} disabled={busy} onRemove={() => setRemoving(doc)} />
-                            ))}
-                            {files.map((file, index) => (
-                                <BudgetFileRow key={`novo-${index}`} name={file.name} disabled={busy}
-                                    onRemove={() => setFiles(current => current.filter(item => item !== file))} />
-                            ))}
-                        </ul>
-                    )}
+
+                    <FormSection title="Identificação">
+                        <div className="grid grid-cols-1 md:grid-cols-[1fr_200px] gap-4">
+                            <Input label="Descrição" required maxLength={200} value={fields.description} disabled={busy}
+                                onChange={e => set({ description: e.target.value })} />
+                            <Input label="Número (opcional)" maxLength={60} value={fields.number} disabled={busy}
+                                onChange={e => set({ number: e.target.value })} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 md:gap-4">
+                            <Input label="Data" required type="date" value={fields.budgetDate} disabled={busy}
+                                onChange={e => set({ budgetDate: e.target.value })} />
+                            <Input label="Validade (opcional)" type="date" value={fields.expiresAt ?? ''} disabled={busy}
+                                onChange={e => set({ expiresAt: e.target.value || null })} />
+                        </div>
+                    </FormSection>
+
+                    <FormSection title="Valores">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+                            <BudgetValueFields values={fields.initial} disabled={busy} onChange={initial => set({ initial })} />
+                        </div>
+                        <div className="flex items-center justify-between gap-3 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/20 px-4 py-3">
+                            <span className="text-[11px] font-black uppercase tracking-widest text-primary">Total</span>
+                            <span className="text-lg md:text-xl font-black text-slate-900 dark:text-white tabular-nums">
+                                {formatCurrency(budgetTotal(fields.initial))}
+                            </span>
+                        </div>
+                        <Textarea label="Observação (opcional)" rows={3} value={fields.notes} disabled={busy}
+                            onChange={e => set({ notes: e.target.value })} />
+                    </FormSection>
+
+                    <FormSection title="Documentos">
+                        <label
+                            htmlFor={fileInputId}
+                            onDragOver={e => { e.preventDefault(); if (!busy) setDragging(true); }}
+                            onDragLeave={() => setDragging(false)}
+                            onDrop={e => {
+                                e.preventDefault();
+                                setDragging(false);
+                                if (!busy) pickFiles(Array.from(e.dataTransfer.files ?? []));
+                            }}
+                            className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-5 md:py-6 text-center transition-colors ${
+                                busy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-primary hover:bg-primary/5'
+                            } ${dragging ? 'border-primary bg-primary/5' : 'border-slate-200 dark:border-slate-700'}`}
+                        >
+                            <span aria-hidden="true" className="material-symbols-outlined text-[28px] text-primary">upload_file</span>
+                            <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                                <span className="md:hidden">Toque para anexar documentos</span>
+                                <span className="hidden md:inline">Clique ou arraste os documentos aqui</span>
+                            </span>
+                            <span className="text-xs text-slate-400">Documentos (PDF, imagem, Word ou Excel)</span>
+                        </label>
+                        <input
+                            id={fileInputId}
+                            type="file"
+                            multiple
+                            accept={BUDGET_FILE_ACCEPT}
+                            disabled={busy}
+                            // `hidden`, não `sr-only`: absoluto, o foco nele rolava a caixa do modal
+                            // (cabeçalho com o X sumia e sobrava espaço sob o Salvar).
+                            className="hidden"
+                            onChange={e => {
+                                pickFiles(Array.from(e.target.files ?? []));
+                                e.target.value = ''; // permite escolher de novo o mesmo arquivo
+                            }}
+                        />
+                        {(documents.length > 0 || files.length > 0) && (
+                            <ul className="space-y-1 rounded-xl border border-slate-100 dark:border-slate-800 px-3 py-2">
+                                {documents.map(doc => (
+                                    <BudgetFileRow key={doc.id} name={doc.originalFileName} disabled={busy} onRemove={() => setRemoving(doc)} />
+                                ))}
+                                {files.map((file, index) => (
+                                    <BudgetFileRow key={`novo-${index}`} name={file.name} disabled={busy}
+                                        onRemove={() => setFiles(current => current.filter(item => item !== file))} />
+                                ))}
+                            </ul>
+                        )}
+                    </FormSection>
+
                     {problem && <p role="alert" className="text-sm font-medium text-red-500">{problem}</p>}
                 </div>
             </Modal>

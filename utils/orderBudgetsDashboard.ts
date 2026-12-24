@@ -27,12 +27,12 @@ export const daysWaiting = (submittedAt: string | undefined, today: string): num
 
 /**
  * O contrato vale para todos. O período vale só para os decididos (pela data
- * da decisão): o que está em análise aparece sempre.
+ * da decisão): rascunhos e o que está em análise aparecem sempre.
  */
 export const filterBudgets = (items: OrderBudgetOverview[], filters: BudgetFilters) =>
     items.filter(item => {
         if (filters.contractIds.length && !filters.contractIds.includes(item.contractId ?? '')) return false;
-        if (item.status === 'waiting') return true;
+        if (item.status === 'waiting' || item.status === 'draft') return true;
         const decided = item.decidedAt?.slice(0, 10);
         return !!decided && decided >= filters.start && decided <= filters.end;
     });
@@ -50,6 +50,7 @@ export interface SavingsGroup {
 const percentOf = (part: number, whole: number): number | null => (cents(whole) ? (cents(part) / cents(whole)) * 100 : null);
 
 export const summarizeOverview = (items: OrderBudgetOverview[], today: string) => {
+    const drafts = items.filter(item => item.status === 'draft');
     const waiting = items.filter(item => item.status === 'waiting');
     const approved = items.filter(item => item.status === 'approved' && item.final);
     const rejected = items.filter(item => item.status === 'rejected');
@@ -77,6 +78,7 @@ export const summarizeOverview = (items: OrderBudgetOverview[], today: string) =
     };
 
     return {
+        drafts: { count: drafts.length, total: sum(drafts.map(initialOf)) },
         waiting: {
             count: waiting.length,
             total: sum(waiting.map(initialOf)),

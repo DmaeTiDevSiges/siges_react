@@ -25,9 +25,10 @@ import {
  * Só leitura; aprovar e rejeitar continuam na aba Orçamentos da OS.
  */
 
-type StatusFilter = 'waiting' | 'approved' | 'rejected' | 'all';
+type StatusFilter = OrderBudgetStatus | 'all';
 
-const STATUS: Record<Exclude<OrderBudgetStatus, 'draft'>, { label: string; badge: StatusType }> = {
+const STATUS: Record<OrderBudgetStatus, { label: string; badge: StatusType }> = {
+    draft: { label: 'Rascunho', badge: 'inactive' },
     waiting: { label: 'Em análise', badge: 'pending' },
     approved: { label: 'Aprovado', badge: 'active' },
     rejected: { label: 'Rejeitado', badge: 'error' },
@@ -197,7 +198,7 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
         );
     }
 
-    const { waiting, approved, rejected } = summary;
+    const { drafts, waiting, approved, rejected } = summary;
     return (
         <div className="p-4 space-y-4 pb-32 w-full">
             <div className="flex flex-wrap items-center gap-3">
@@ -254,9 +255,12 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
             {/* Mesmos cards do painel de Visitas; tocar filtra a lista. */}
             <div className="flex gap-4 overflow-x-auto no-scrollbar py-2 px-1 -mx-1 w-full">
                 <StatCard className="flex-1" icon="apps" label="Todos" color="text-slate-400"
-                    count={waiting.count + approved.count + rejected.count}
-                    totalValue={waiting.total + approved.final + rejected.total}
+                    count={drafts.count + waiting.count + approved.count + rejected.count}
+                    totalValue={drafts.total + waiting.total + approved.final + rejected.total}
                     active={status === 'all'} onClick={() => setStatus('all')} />
+                <StatCard className="flex-1" icon="edit_note" label="Rascunhos" color="text-slate-500"
+                    count={drafts.count} totalValue={drafts.total}
+                    active={status === 'draft'} onClick={() => toggle('draft')} />
                 <StatCard className="flex-1" icon="hourglass_top" label="Em análise" color="text-amber-500"
                     count={waiting.count} totalValue={waiting.total}
                     active={status === 'waiting'} onClick={() => toggle('waiting')} />

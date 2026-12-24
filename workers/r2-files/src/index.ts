@@ -22,7 +22,8 @@
  *   - `users/<id>/...` só pode ser gravado/apagado pelo próprio usuário
  *   - documentos de unidade (`companies/<n>/units/<n>/documents/...`) e anexos de
  *     orçamento (`companies/<n>/orders/<n>/budgets/<n>/...`) só podem ser criados
- *     e lidos: não são apagados nem sobrescritos
+ *     e lidos: não são apagados nem sobrescritos. Exceção: anexos de orçamento
+ *     EXCLUÍDO no banco podem ir para a lixeira (POST /trash).
  *   (Restrição por empresa em `companies/<id>/` fica para uma 2ª etapa:
  *    prestadores trabalham em ativos de empresas clientes.)
  */
@@ -141,6 +142,34 @@ const IMMUTABLE_DOCUMENT_KEY = /^companies\/\d+\/(units\/\d+\/documents|orders\/
 
 const isImmutableDocumentKey = (key: string): boolean => IMMUTABLE_DOCUMENT_KEY.test(key);
 
+/** Pasta de anexo de orçamento: companies/<empresa>/orders/<OS>/budgets/<orçamento>/<arquivo>. */
+const BUDGET_FILE_KEY = /^companies\/(\d+)\/orders\/(\d+)\/budgets\/(\d+)\/[^/]+$/;
+
+/**
+ * Anexo de orçamento só vai para a lixeira se o orçamento da pasta estiver
+ * excluído no banco (fc_order_budget_files_trashable, com o token do usuário).
+ */
+async function isTrashableBudgetFile(key: string, request: Request, env: Env, cache: Map<string, boolean>): Promise<boolean> {
+    const match = BUDGET_FILE_KEY.exec(key);
+    if (!match) return false;
+    const [, companyId, orderId, budgetId] = match;
+    const folder = `${companyId}/${orderId}/${budgetId}`;
+    const known = cache.get(folder);
+    if (known !== undefined) return known;
+    const res = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/rpc/fc_order_budget_files_trashable`, {
+        method: 'POST',
+        headers: {
+            Authorization: request.headers.get('Authorization') || '',
+            apikey: env.SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ p_budget_id: Number(budgetId), p_order_id: Number(orderId), p_company_id: Number(companyId) }),
+    });
+    const allowed = res.ok && (await res.json().catch(() => false)) === true;
+    cache.set(folder, allowed);
+    return allowed;
+}
+
 async function assertCanOverwrite(key: string, env: Env): Promise<void> {
     if (isImmutableDocumentKey(key) && (await env.BUCKET.head(key))) {
         throw new HttpError(409, 'Documento já existe');
@@ -244,9 +273,12 @@ async function handleTrash(request: Request, env: Env, user: AuthUser) {
     const keys = Array.isArray(body?.keys) ? body!.keys.filter((k): k is string => typeof k === 'string') : [];
     if (keys.length === 0) throw new HttpError(400, 'Informe keys');
     if (keys.length > MAX_TRASH_KEYS) throw new HttpError(400, `No máximo ${MAX_TRASH_KEYS} arquivos por vez`);
+    const budgetChecks = new Map<string, boolean>();
     for (const key of keys) {
         assertCanWrite(key, user);
-        if (isImmutableDocumentKey(key)) throw new HttpError(403, 'Este documento não pode ser apagado');
+        if (isImmutableDocumentKey(key) && !(await isTrashableBudgetFile(key, request, env, budgetChecks))) {
+            throw new HttpError(403, 'Este documento não pode ser apagado');
+        }
     }
 
     const moved: string[] = [];

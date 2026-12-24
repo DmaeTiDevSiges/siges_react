@@ -1,11 +1,14 @@
 const mockFrom = jest.fn();
 const mockRpc = jest.fn();
 const mockUpload = jest.fn();
+const mockTrash = jest.fn();
 
 jest.mock('../core/supabase', () => ({
     supabase: { from: (table: string) => mockFrom(table), rpc: (...a: unknown[]) => mockRpc(...a) },
 }));
-jest.mock('../media/r2Service', () => ({ r2Service: { uploadFile: (...a: unknown[]) => mockUpload(...a) } }));
+jest.mock('../media/r2Service', () => ({
+    r2Service: { uploadFile: (...a: unknown[]) => mockUpload(...a), trashFiles: (...a: unknown[]) => mockTrash(...a) },
+}));
 
 import { orderBudgetsService } from './orderBudgetsService';
 
@@ -39,6 +42,7 @@ const sheet = { name: 'Planilha_de custos.XLSX', type: '', size: 10 } as File;
 beforeEach(() => {
     jest.clearAllMocks();
     mockUpload.mockResolvedValue({});
+    mockTrash.mockResolvedValue(undefined);
     mockRpc.mockResolvedValue({ data: null, error: null });
 });
 
@@ -217,13 +221,13 @@ describe('empresa do orçamento', () => {
 });
 
 describe('visão geral (Gestão)', () => {
-    it('traz os enviados com a OS e o contrato', async () => {
+    it('traz todos (inclusive rascunhos) com a OS e o contrato', async () => {
         const budgets = chain({ data: [row({ orders: { id: 9, order_mask: 'OS-2026-9', contract_id: 7 } }), row({ id: 5, orders: null })] });
         const contracts = chain({ data: [{ id: 7, description: 'Contrato A', code: 'C1' }] });
         const orders = chain({ data: [{ id: 9, type_code: 'C', type_sub_code: 'EL', object_code: 'M', priority_code: '3' }] });
         tables({ orders_budgets: budgets, contracts, v_orders: orders });
         const [first, second] = await orderBudgetsService.getOrderBudgetsOverview();
-        expect(budgets.neq).toHaveBeenCalledWith('status', 'draft');
+        expect(budgets.neq).not.toHaveBeenCalled();
         expect(budgets.eq).toHaveBeenCalledWith('is_deleted', false);
         expect(contracts.in).toHaveBeenCalledWith('id', [7]);
         expect(first).toMatchObject({
@@ -241,5 +245,38 @@ describe('visão geral (Gestão)', () => {
         });
         const [item] = await orderBudgetsService.getOrderBudgetsOverview();
         expect(item.contractDescription).toBe('Contrato 7');
+    });
+});
+
+describe('exclusão do orçamento', () => {
+    const docs = [{ file_path: 'companies/3/orders/9/budgets/4', file_name: 'a.pdf' }, { file_path: 'companies/3/orders/9/budgets/4', file_name: 'b.xls' }];
+
+    it('exclui e só então move os anexos para a lixeira', async () => {
+        const budgets = chain({ data: [{ id: 4 }] });
+        const documents = chain({ data: docs });
+        tables({ orders_budgets: budgets, orders_budgets_documents: documents });
+        await orderBudgetsService.deleteOrderBudget('4');
+        expect(documents.eq).toHaveBeenCalledWith('budget_id', '4');
+        expect(budgets.update).toHaveBeenCalledWith({ is_deleted: true });
+        expect(mockTrash).toHaveBeenCalledWith(['companies/3/orders/9/budgets/4/a.pdf', 'companies/3/orders/9/budgets/4/b.xls']);
+    });
+
+    it('sem anexos não chama a lixeira', async () => {
+        tables({ orders_budgets: chain({ data: [{ id: 4 }] }), orders_budgets_documents: chain({ data: [] }) });
+        await orderBudgetsService.deleteOrderBudget('4');
+        expect(mockTrash).not.toHaveBeenCalled();
+    });
+
+    it('exclusão recusada não mexe nos arquivos', async () => {
+        tables({ orders_budgets: chain({ data: [] }), orders_budgets_documents: chain({ data: docs }) });
+        await expect(orderBudgetsService.deleteOrderBudget('4')).rejects.toThrow('Nada foi alterado');
+        expect(mockTrash).not.toHaveBeenCalled();
+    });
+
+    it('falha na lixeira não desfaz a exclusão', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        mockTrash.mockRejectedValue(new Error('403'));
+        tables({ orders_budgets: chain({ data: [{ id: 4 }] }), orders_budgets_documents: chain({ data: docs }) });
+        await expect(orderBudgetsService.deleteOrderBudget('4')).resolves.toBeUndefined();
     });
 });

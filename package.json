@@ -28,6 +28,7 @@
     "db:restore": "node scripts/restore-database.js",
     "db:validate": "node scripts/validate-schema.js",
     "r2:orphans": "esbuild scripts/r2-orphans/run.ts --bundle --platform=node --format=esm --packages=external --outfile=scripts/r2-orphans/out/run.mjs --log-level=warning && node scripts/r2-orphans/out/run.mjs",
+    "r2:purge-budgets": "esbuild scripts/r2-budgets-purge/run.ts --bundle --platform=node --format=esm --packages=external --outfile=scripts/r2-budgets-purge/out/run.mjs --log-level=warning && node scripts/r2-budgets-purge/out/run.mjs",
     "db:backup": "node scripts/full-backup.js",
     "postinstall": "patch-package",
     "manual:build": "cd docs/manual && pandoc INDICE.md 01-introducao.md 02-solicitacoes-servico.md 03-ordens-servico.md 04-visitas-tecnicas.md 05-ativos-equipamentos.md 06-unidades-clientes.md 07-almoxarifado.md 08-equipes-colaboradores.md 09-dashboard-relatorios.md 10-configuracoes.md 11-faq-glossario.md -o ../../SIGES-Manual-Operacao.pdf --pdf-engine=xelatex -V geometry:margin=2cm -V fontsize=11pt -V lang=pt-BR -V documentclass=report -V classoption=oneside --toc --toc-depth=3 --number-sections --resource-path=.:assets --metadata=title:\"SIGES — Manual de Operação\" --metadata=author:\"Equipe SIGES\" --metadata=date:\"$(date '+%Y-%m-%d')\" --metadata=version:\"1.0.0\"",

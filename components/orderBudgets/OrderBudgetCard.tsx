@@ -3,7 +3,7 @@ import type { OrderBudget, OrderBudgetDocument, OrderBudgetStatus } from '../../
 import { formatCurrency, formatDateInBrazil } from '../../utils/formatters';
 import { budgetDifference, budgetTotal, formatDifference, hasPendingFinalNotice } from '../../utils/orderBudgets';
 import { saveStoredDocument } from '../../utils/storedDocument';
-import { Button } from '../ui/Button';
+import { BudgetActionButton } from './BudgetActionButton';
 import { IconButton } from '../ui/IconButton';
 import { StatusBadge, type StatusType } from '../ui/StatusBadge';
 import { BUDGET_CATEGORIES } from './BudgetValueFields';
@@ -151,16 +151,16 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                     <span className="self-center">Documentos</span>
                     <DownloadCell documents={initialDocuments} />
                     <DownloadCell documents={approvedDocuments} action={canProposeFinal && budget.status === 'waiting' && onProposeFinal ? (
-                        <Button type="button" size="sm" variant="secondary" onClick={onProposeFinal}
+                        <BudgetActionButton compact tone="neutral" icon={finalDocuments.length ? 'edit' : 'add'} onClick={onProposeFinal}
                             aria-label={finalDocuments.length ? 'Editar orçamento final' : 'Novo orçamento final'}>
                             {finalDocuments.length ? 'Editar' : 'Novo'}
-                        </Button>
+                        </BudgetActionButton>
                     ) : undefined} />
                     <span className="flex justify-end">
                         {canNotifyFinal && (
-                            <Button type="button" size="sm" className="whitespace-nowrap" variant={pendingNotice ? 'primary' : 'secondary'} onClick={onNotifyFinal}>
+                            <BudgetActionButton compact tone={pendingNotice ? 'primary' : 'neutral'} icon="campaign" onClick={onNotifyFinal}>
                                 Notificar alterações
-                            </Button>
+                            </BudgetActionButton>
                         )}
                     </span>
                 </div>
@@ -197,12 +197,13 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
             )}
 
             {(canManage || canSubmit || canRemove || canDecide) && (
-                <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                    {canRemove && <Button type="button" size="sm" variant="danger" onClick={onDelete}>Excluir</Button>}
-                    {canManage && <Button type="button" size="sm" variant="secondary" onClick={onEdit}>Editar</Button>}
-                    {canSubmit && <Button type="button" size="sm" onClick={onSubmit}>Enviar para análise</Button>}
-                    {canDecide && <Button type="button" size="sm" variant="secondary" onClick={onReject}>Rejeitar</Button>}
-                    {canDecide && <Button type="button" size="sm" onClick={onApprove}>Aprovar</Button>}
+                // Celular: botões dividem a linha; web: à direita, no tamanho do texto.
+                <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 [&>button]:flex-1 sm:[&>button]:flex-none">
+                    {canRemove && <BudgetActionButton tone="danger" icon="delete" onClick={onDelete}>Excluir</BudgetActionButton>}
+                    {canManage && <BudgetActionButton tone="neutral" icon="edit" onClick={onEdit}>Editar</BudgetActionButton>}
+                    {canSubmit && <BudgetActionButton tone="primary" icon="send" onClick={onSubmit}>Enviar para análise</BudgetActionButton>}
+                    {canDecide && <BudgetActionButton tone="danger-outline" icon="close" onClick={onReject}>Rejeitar</BudgetActionButton>}
+                    {canDecide && <BudgetActionButton tone="success" icon="check" onClick={onApprove}>Aprovar</BudgetActionButton>}
                 </div>
             )}
         </li>
