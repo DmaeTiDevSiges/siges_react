@@ -96,6 +96,17 @@ const StatusIcon: React.FC<{ statusId: number }> = ({ statusId }) => {
     );
 };
 
+/** Data e hora: sem espaço na linha, a hora inteira desce para baixo da data. */
+const DateTimeText: React.FC<{ value: string | null | undefined }> = ({ value }) => {
+    const [date, ...time] = formatDateTime(value).split(' ');
+    return (
+        <span className="min-w-0 leading-tight tabular-nums">
+            <span className="whitespace-nowrap">{date}</span>
+            {time.length > 0 && <> <span className="whitespace-nowrap">{time.join(' ')}</span></>}
+        </span>
+    );
+};
+
 const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminListItemProps> = ({
     visit,
     teamMembers = [],
@@ -273,10 +284,10 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                 {/* Footer Row: Timestamps and then Financial Breakdown */}
                 <div className="pt-4 border-t border-slate-100 dark:border-slate-800/50 flex flex-col gap-5">
                     {/* 1. Timestamps Row */}
-                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 dark:text-slate-500">
-                        <div className="flex items-center gap-2">
-                            <span className="material-symbols-outlined text-[14px] opacity-50">calendar_today</span>
-                            <span>{formatDateTime(visit.ovStartedAt)}</span>
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400 dark:text-slate-500">
+                        <div className="flex min-w-0 items-center gap-2">
+                            <span className="material-symbols-outlined shrink-0 text-[14px] opacity-50 max-[359px]:hidden!">calendar_today</span>
+                            <DateTimeText value={visit.ovStartedAt} />
                         </div>
                         {(visit.ovStatusId !== 1 && visit.ovDurationHours && visit.ovDurationHours > 0) ? (
                             <div className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded-full text-[10px] text-slate-500 dark:text-slate-400 shrink-0">
@@ -285,9 +296,9 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                         ) : (
                             <div className="w-4" /> /* Spacer if hidden to maintain layout */
                         )}
-                        <div className="flex items-center gap-2">
-                            <span className="material-symbols-outlined text-[14px] opacity-50">event_available</span>
-                            <span>{formatDateTime(visit.ovEndedAt)}</span>
+                        <div className="flex min-w-0 items-center gap-2">
+                            <span className="material-symbols-outlined shrink-0 text-[14px] opacity-50 max-[359px]:hidden!">event_available</span>
+                            <DateTimeText value={visit.ovEndedAt} />
                         </div>
                     </div>
 

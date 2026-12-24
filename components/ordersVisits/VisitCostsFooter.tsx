@@ -47,7 +47,7 @@ const ValueBox: React.FC<{
             <span className={`text-[11px] font-bold leading-none ${tone.value}`}>{formatCurrency(value || 0)}</span>
         </>
     );
-    const boxClass = `flex flex-col justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
+    const boxClass = `flex flex-auto flex-col justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
     if (hasToggle && kind && onToggle) {
         return (
             <button
@@ -96,8 +96,9 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
             <ValueBox label="Materiais" value={materialsValue} tone={MATERIALS_TONE} kind="materials" onToggle={onToggleDetails} isOpen={openDetails === 'materials'} />
             <ValueBox label="Transp." value={vehiclesValue} tone={VEHICLES_TONE} kind="vehicles" onToggle={onToggleDetails} isOpen={openDetails === 'vehicles'} />
             <div
+                // Linha própria, em toda a largura, abaixo das caixas de valores.
                 data-testid="visit-costs-total"
-                className={`flex flex-col items-end justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl ${totalTone.box} ml-auto${reasonTitle ? ' cursor-help' : ''}`}
+                className={`flex basis-full items-center justify-between gap-2 px-2.5 py-1.5 border rounded-xl ${totalTone.box}${reasonTitle ? ' cursor-help' : ''}`}
                 title={reasonTitle}
             >
                 <span className={`text-[8px] font-black uppercase leading-none ${totalTone.label}`}>
