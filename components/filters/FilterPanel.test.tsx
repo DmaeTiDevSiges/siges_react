@@ -53,7 +53,7 @@ describe.each([['celular', false], ['computador', true]])('FilterPanel no %s', (
     });
 
     it('Limpar, Aplicar filtros, Fechar e Esc', () => {
-        const { onClear, onApply, onClose } = setup();
+        const { onClear, onApply, onClose } = setup({ orderTypeId: ['10'] });
         fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
         fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
         fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
@@ -61,6 +61,11 @@ describe.each([['celular', false], ['computador', true]])('FilterPanel no %s', (
         expect(onClear).toHaveBeenCalledTimes(1);
         expect(onApply).toHaveBeenCalledTimes(1);
         expect(onClose).toHaveBeenCalledTimes(2);
+    });
+
+    it('sem filtro em uso, Limpar fica desabilitado', () => {
+        setup();
+        expect(screen.getByRole('button', { name: 'Limpar' })).toBeDisabled();
     });
 
     it('aplicando: botão desabilitado', () => {
