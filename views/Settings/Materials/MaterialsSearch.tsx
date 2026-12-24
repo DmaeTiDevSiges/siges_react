@@ -7,6 +7,8 @@ import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { LoadMore } from '../../../components/ui/LoadMore';
 import { Select } from '../../../components/ui/Select';
 import { usePermissions } from '../../../contexts/PermissionsContext';
+import { useUiVersion } from '../../../contexts/UiVersionContext';
+import { MaterialsFilterBar, type MaterialsFilters } from '../../../components/filters/MaterialsFilterBar';
 import { MaterialImportModal } from './MaterialImportModal';
 
 interface WarehouseStock {
@@ -40,6 +42,7 @@ let materialsSearchCache: {
 
 export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, onSelectMaterial, onAdd, onDashboard }) => {
     const { canSearch, canCreate } = usePermissions();
+    const { isV2 } = useUiVersion();
     const hasSearchPermission = canSearch('materials_search');
     const canCreateMaterial = canCreate('materials_create_edit_delete');
 
@@ -161,6 +164,13 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
         }
     }, [hasSearched, statusFilter, search, doSearch]);
 
+    /** Empresa e situação de uma vez (visual novo): uma busca só. */
+    const applyFilters = useCallback(({ companyId, status }: MaterialsFilters) => {
+        setCompanyFilter(companyId);
+        setStatusFilter(status);
+        if (hasSearched) doSearch(status, search.trim(), companyId);
+    }, [hasSearched, search, doSearch]);
+
     const handleLoadMore = useCallback(async () => {
         const nextPage = Math.floor(materials.length / PAGE_SIZE) + 1;
         try {
@@ -192,6 +202,20 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
 
     return (
         <div className="flex flex-col h-full">
+            {isV2 ? (
+                <MaterialsFilterBar
+                    search={search}
+                    onSearchChange={setSearch}
+                    onSearch={handleSearch}
+                    companies={companies}
+                    statuses={statuses}
+                    applied={{ companyId: companyFilter, status: statusFilter }}
+                    onApply={applyFilters}
+                    isApplying={loading}
+                    onAdd={canCreateMaterial ? onAdd : undefined}
+                    onImport={canCreateMaterial ? () => setImportOpen(true) : undefined}
+                />
+            ) : (
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-4">
                 {companies.length > 0 && (
                     <Select
@@ -269,6 +293,7 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
                 </div>
                 </div>
             </div>
+            )}
 
             <div className="flex-1 overflow-y-auto p-4 pb-32 space-y-3 no-scrollbar">
                 {loading && materials.length === 0 && (

@@ -3,13 +3,14 @@ import type { TreeFilterOption } from '../ui/TreeFilterModal';
 
 /** Filtros da tela por chave (`orderTypeId`, `unitId`, …), no rascunho ou já aplicados. */
 export type FilterValues = Record<string, unknown>;
-export type FilterGroup = 'contractTeam' | 'place' | 'asset' | 'order';
+export type FilterGroup = 'contractTeam' | 'place' | 'asset' | 'order' | 'material';
 
 export const FILTER_GROUP_LABELS: Record<FilterGroup, string> = {
     contractTeam: 'Contrato e equipe',
     place: 'Local',
     asset: 'Ativo',
     order: 'Ordem de serviço',
+    material: 'Material',
 };
 
 export interface FilterField {
