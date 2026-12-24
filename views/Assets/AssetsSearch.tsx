@@ -17,6 +17,33 @@ import { getFilterSelectionValue } from '../../components/ui/FilterSelectionCont
 import { AssetsSearchPDFButton } from '../../components/reports/AssetsSearchPDFButton';
 import { AssetsSearchExcelButton } from '../../components/reports/AssetsSearchExcelButton';
 import { pruneSystemFilterOutsideOptions } from '../../utils/clientScope';
+import { CompactFilterBar } from '../../components/filters/CompactFilterBar';
+import { INLINE_SEARCH_INPUT, InlineSearchButton } from '../../components/filters/InlineSearchButton';
+import type { FilterValues } from '../../components/filters/filterFields';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+
+/** Filtros da barra compacta que não existem na busca de ativos. */
+const ASSETS_HIDDEN_FILTERS = [
+    'contractId', 'responsibleTeamId', 'orderTeamId',
+    'orderTypeId', 'orderTypeSubId', 'orderObjectId', 'causeReasonId', 'orderPlanId',
+];
+
+const SAME_KEYS = ['systemParentId', 'systemId', 'unitTypeParentId', 'unitTypeId', 'unitId', 'typeId', 'statusId'];
+
+/** A barra compacta chama setor e posição de `assetTagId`/`assetTagSubId`; aqui são `tagId`/`tagSubId`. */
+const toBarFilters = (filters: any): FilterValues => ({
+    ...Object.fromEntries(SAME_KEYS.map(key => [key, filters[key]])),
+    assetTagId: filters.tagId,
+    assetTagSubId: filters.tagSubId,
+});
+
+const fromBarFilters = (values: any) => ({
+    ...Object.fromEntries(SAME_KEYS.map(key => [key, values[key] ?? []])),
+    tagId: values.assetTagId ?? [],
+    tagSubId: values.assetTagSubId ?? [],
+});
+
+const noop = () => {};
 
 interface AssetsSearchProps {
     currentUser?: User;
@@ -27,6 +54,7 @@ interface AssetsSearchProps {
 export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelectAsset, onAdd }) => {
     const { canCreate, canSearch, permissions, loading: permissionsLoading } = usePermissions();
     const hasSearchPermission = canSearch('assets');
+    const { isV2 } = useUiVersion();
 
     const [search, setSearch] = useState(() => localStorage.getItem('assets_search') || '');
     const [activeSearch, setActiveSearch] = useState(search);
@@ -65,6 +93,24 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
         setActiveSearch(search);
         setActiveFilters({ ...advancedFilters });
         setHasSearched(true);
+    };
+
+    /**
+     * Estilo Novo: aplicar o painel ou mexer numa etiqueta já busca. Sem termo e sem
+     * filtro além de Situação, vale a escolha, mas a lista volta ao início.
+     */
+    const applyCompactFilters = () => {
+        if (search.trim() || hasNonStatusFilter(advancedFilters)) {
+            handleSearch();
+            return;
+        }
+        setInputError('Informe um termo de busca ou selecione um filtro além de Situação.');
+        setActiveSearch(search);
+        setActiveFilters({ ...advancedFilters });
+        setHasSearched(false);
+        setAssets([]);
+        setLoading(false);
+        setError(null);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -228,9 +274,10 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
                     dataService.getAssetStatuses()
                 ]);
 
-                setFilterSelectOptions({
+                // subSystems fica de fora: quem carrega é o efeito do Sistema, que pode já ter terminado.
+                setFilterSelectOptions((prev: any) => ({
+                    ...prev,
                     systems,
-                    subSystems: [],
                     unitTypes,
                     unitSubTypes,
                     units,
@@ -238,12 +285,11 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
                     tagSubs,
                     assetTypes,
                     statuses
-                });
+                }));
 
-                setAdvancedFilters((prev: any) => pruneSystemFilterOutsideOptions(
-                    prev,
-                    systems.map((system: any) => String(system.id))
-                ));
+                const visibleSystemIds = systems.map((system: any) => String(system.id));
+                setAdvancedFilters((prev: any) => pruneSystemFilterOutsideOptions(prev, visibleSystemIds));
+                setActiveFilters((prev: any) => pruneSystemFilterOutsideOptions(prev, visibleSystemIds));
 
                 if (!initializedDefaults.current) {
                      // Only set default status if not already set from localStorage
@@ -390,6 +436,7 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
         if (!hasSearched) return;
 
         setVisibleCount(PAGE_SIZE);
+        let active = true;
 
         const fetchData = async () => {
             const hasAdvancedFilters = Object.values(activeFilters).some((v: any) => Array.isArray(v) ? v.length > 0 : !!v);
@@ -408,20 +455,23 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
                     search: activeSearch,
                     ...activeFilters
                 });
-                setAssets(data);
+                if (active) setAssets(data);
             } catch (err: any) {
                 console.error('AssetsSearch: ERRO no fetchData:', err);
-                setError(err.message || 'Erro inesperado ao carregar ativos.');
+                if (active) setError(err.message || 'Erro inesperado ao carregar ativos.');
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         };
 
         fetchData();
+        return () => { active = false; };
     }, [activeSearch, activeFilters, hasSearched, hasSearchPermission]);
 
     // Use server-side filtered assets directly
     const filteredAssets = assets;
+
+    const barOptions = { ...filterSelectOptions, sectors: filterSelectOptions.tags, assetStatuses: filterSelectOptions.statuses };
 
     const visibleAssets = filteredAssets.slice(0, visibleCount);
     const hasMore = visibleCount < filteredAssets.length;
@@ -440,9 +490,92 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
         );
     }
 
+    const searchField = (
+        <>
+            <div className="flex-1 min-w-0">
+                <SearchInput
+                    className={isV2 ? INLINE_SEARCH_INPUT : ''}
+                    placeholder="Código, descrição, marca, modelo, serial"
+                    value={search}
+                    onChange={(e) => {
+                        const val = e.target.value;
+                        setSearch(val);
+                        setInputError(null);
+                        localStorage.setItem('assets_search', val);
+                    }}
+                    onKeyDown={handleKeyDown}
+                    onClear={() => {
+                        setSearch('');
+                        setInputError(null);
+                        localStorage.setItem('assets_search', '');
+                        // Não dispara busca automática ao limpar
+                    }}
+                    rightAction={
+                        <IconButton ariaLabel="Ler código de barras"
+                            icon="barcode_scanner"
+                            size="sm"
+                            variant="ghost"
+                            className="text-primary"
+                            onClick={async () => {
+                                if (IS_NATIVE) {
+                                    try {
+                                        const result = await scanBarcode();
+                                        if (result) handleScanResult(result);
+                                    } catch (err: any) {
+                                        toast.error(err.message || 'Erro ao escanear');
+                                    }
+                                } else {
+                                    setIsScannerOpen(true);
+                                }
+                            }}
+                        />
+                    }
+                />
+            </div>
+            {isV2 ? <InlineSearchButton onClick={handleSearch} /> : (
+                <button
+                    onClick={handleSearch}
+                    className="px-4 bg-primary text-white rounded-[12px] font-bold active:scale-95 transition-all shadow-sm flex items-center justify-center hover:bg-primary-dark"
+                >
+                    Buscar
+                </button>
+            )}
+        </>
+    );
+
+    const validationMessage = inputError && (
+        <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 text-xs font-medium animate-in fade-in slide-in-from-top-1 duration-200">
+            <span className="material-symbols-outlined text-[16px]">warning</span>
+            {inputError}
+        </div>
+    );
+
     return (
         <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
-            {/* Header Section */}
+            {isV2 ? (
+                <div className="z-30 shrink-0">
+                    <CompactFilterBar
+                        draft={toBarFilters(advancedFilters)}
+                        setDraft={update => setAdvancedFilters((prev: any) => fromBarFilters(update(toBarFilters(prev))))}
+                        applied={toBarFilters(activeFilters)}
+                        onApply={applyCompactFilters}
+                        isApplying={loading}
+                        filterSelectOptions={barOptions}
+                        unitSubTypes={filterSelectOptions.unitSubTypes}
+                        assetTagSubOptions={filterSelectOptions.tagSubs}
+                        orderSubTypes={[]}
+                        handleSystemChange={handleSystemChange}
+                        handleParentUnitTypeChange={handleParentUnitTypeChange}
+                        handleOrderTypeChange={noop}
+                        handleSectorChange={handleTagChange}
+                        hiddenFilters={ASSETS_HIDDEN_FILTERS}
+                        showAssetFilters
+                        trailing={searchField}
+                        below={validationMessage && <div className="px-3 md:px-4 py-2">{validationMessage}</div>}
+                    />
+                </div>
+            ) : (
+            /* Header Section */
             <div className="px-4 pt-4 pb-3 bg-linear-to-br from-primary/10 via-primary/5 to-transparent dark:from-primary/20 dark:via-primary/10 border-b border-primary/10 dark:border-primary/20">
                 {/* Advanced Filters */}
                 <div className="mb-3 flex items-center gap-2 overflow-x-auto no-scrollbar w-full pb-1">
@@ -457,62 +590,11 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
                     <FilterSelect label="SITUAÇÃO" value={advancedFilters.statusId || []} onClick={() => openSelectionModal('statusId', 'SITUAÇÃO', filterSelectOptions.statuses.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} options={() => filterSelectOptions.statuses.map((opt: any) => ({ value: String(opt.id), label: opt.description }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, statusId: [] }))} />
                 </div>
 
-                <div className="flex gap-2">
-                    <div className="flex-1">
-                        <SearchInput
-                            placeholder="Código, descrição, marca, modelo, serial"
-                            value={search}
-                            onChange={(e) => {
-                                const val = e.target.value;
-                                setSearch(val);
-                                setInputError(null);
-                                localStorage.setItem('assets_search', val);
-                            }}
-                            onKeyDown={handleKeyDown}
-                            onClear={() => {
-                                setSearch('');
-                                setInputError(null);
-                                localStorage.setItem('assets_search', '');
-                                // Não dispara busca automática ao limpar
-                            }}
-                            rightAction={
-                                <IconButton ariaLabel="Ler código de barras"
-                                    icon="barcode_scanner"
-                                    size="sm"
-                                    variant="ghost"
-                                    className="text-primary"
-                                    onClick={async () => {
-                                        if (IS_NATIVE) {
-                                            try {
-                                                const result = await scanBarcode();
-                                                if (result) handleScanResult(result);
-                                            } catch (err: any) {
-                                                toast.error(err.message || 'Erro ao escanear');
-                                            }
-                                        } else {
-                                            setIsScannerOpen(true);
-                                        }
-                                    }}
-                                />
-                            }
-                        />
-                    </div>
-                    <button
-                        onClick={handleSearch}
-                        className="px-4 bg-primary text-white rounded-[12px] font-bold active:scale-95 transition-all shadow-sm flex items-center justify-center hover:bg-primary-dark"
-                    >
-                        Buscar
-                    </button>
-                </div>
+                <div className="flex gap-2">{searchField}</div>
 
-                {/* Mensagem de validação do input */}
-                {inputError && (
-                    <div className="mt-2 flex items-center gap-2 text-amber-600 dark:text-amber-400 text-xs font-medium animate-in fade-in slide-in-from-top-1 duration-200">
-                        <span className="material-symbols-outlined text-[16px]">warning</span>
-                        {inputError}
-                    </div>
-                )}
+                {validationMessage && <div className="mt-2">{validationMessage}</div>}
             </div>
+            )}
 
             <Modal isOpen={selectionModal.isOpen} onClose={() => setSelectionModal(prev => ({ ...prev, isOpen: false }))} title={`Filtrar por ${selectionModal.label}`} maxWidth="md" compact>
                 <FilterSelectionContent label={selectionModal.label} options={selectionModal.options} initialValue={selectionModal.currentValue} onConfirm={handleModalConfirm} />

@@ -3,11 +3,12 @@ import type { TreeFilterOption } from '../ui/TreeFilterModal';
 
 /** Filtros da tela por chave (`orderTypeId`, `unitId`, …), no rascunho ou já aplicados. */
 export type FilterValues = Record<string, unknown>;
-export type FilterGroup = 'contractTeam' | 'place' | 'order';
+export type FilterGroup = 'contractTeam' | 'place' | 'asset' | 'order';
 
 export const FILTER_GROUP_LABELS: Record<FilterGroup, string> = {
     contractTeam: 'Contrato e equipe',
     place: 'Local',
+    asset: 'Ativo',
     order: 'Ordem de serviço',
 };
 
@@ -31,6 +32,10 @@ export interface FilterFieldsInput {
     hiddenFilters?: string[];
     showMaintenancePlanFilter?: boolean;
     showDocumentFilter?: boolean;
+    /** Tipo e situação do ativo (tela Ativos). */
+    showAssetFilters?: boolean;
+    /** Situação da unidade (tela Unidades). */
+    showUnitStatusFilter?: boolean;
 }
 
 export interface FilterChip {
@@ -46,6 +51,12 @@ export const FILTER_KEYS = [
     'systemParentId', 'systemId', 'unitTypeParentId', 'unitTypeId', 'unitId', 'assetTagId', 'assetTagSubId',
     'orderTypeId', 'orderTypeSubId', 'orderObjectId', 'causeReasonId', 'orderPlanId', 'maintenancePlanId', 'requestedServicesDoc',
 ];
+
+/** Chaves do rascunho da tela. As opcionais só entram onde o filtro existe, para não vazarem para as outras. */
+export const filterKeysFor = ({ showAssetFilters, showUnitStatusFilter }: Pick<FilterFieldsInput, 'showAssetFilters' | 'showUnitStatusFilter'>): string[] => {
+    if (showAssetFilters) return [...FILTER_KEYS, 'typeId', 'statusId'];
+    return showUnitStatusFilter ? [...FILTER_KEYS, 'statusId'] : FILTER_KEYS;
+};
 
 const byDescription = (list: any[] | undefined): FilterOption[] =>
     (list || []).map(opt => ({ value: String(opt.id), label: opt.description }));
@@ -85,6 +96,14 @@ export function buildFilterFields(input: FilterFieldsInput, values: FilterValues
     ];
     if (input.showMaintenancePlanFilter) fields.push(list('maintenancePlanId', 'PMP', 'order', byDescription(o.maintenancePlans)));
     if (input.showDocumentFilter) fields.push({ key: 'requestedServicesDoc', label: 'Documento', group: 'order', kind: 'text', options: [] });
+
+    if (input.showUnitStatusFilter) fields.push(list('statusId', 'Situação', 'place', byDescription(o.unitStatuses)));
+    if (input.showAssetFilters) {
+        fields.push(
+            list('typeId', 'Tipo', 'asset', byDescription(o.assetTypes)),
+            list('statusId', 'Situação', 'asset', byDescription(o.assetStatuses)),
+        );
+    }
 
     return fields.filter(f => !hiddenFilters.includes(f.key) && (!f.parentKey || toIds(values[f.parentKey]).length > 0));
 }

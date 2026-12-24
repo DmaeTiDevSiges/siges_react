@@ -16,6 +16,8 @@ interface FilterChipsRowProps {
     search?: FilterSearch;
     /** Botões próprios da tela (em aberto/período, líderes). */
     leading?: React.ReactNode;
+    /** Campo da tela na mesma linha. No celular ele ocupa o lugar das etiquetas; o número no botão diz quantos filtros há. */
+    trailing?: React.ReactNode;
     onOpenPanel: () => void;
     onEditChip: (key: string) => void;
     onRemoveChip: (key: string) => void;
@@ -108,7 +110,7 @@ const SearchField: React.FC<{ search: FilterSearch; onClose: () => void }> = ({ 
 );
 
 /** Linha de 52 px: Filtros, período, etiquetas do que está aplicado e lupa. Não rola nem quebra. */
-export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, period, search, leading, onOpenPanel, onEditChip, onRemoveChip }) => {
+export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, period, search, leading, trailing, onOpenPanel, onEditChip, onRemoveChip }) => {
     const [searchOpen, setSearchOpen] = useState(false);
     const filterButtonRef = useRef<HTMLButtonElement>(null);
     const { areaRef, measureRef, visible, showMore } = useFittingChips(chips);
@@ -155,7 +157,7 @@ export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, pe
                         </button>
                     </div>
                 )}
-                <div ref={areaRef} className="flex h-11 min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                <div ref={areaRef} className={`${trailing ? 'hidden md:flex' : 'flex'} h-11 min-w-0 flex-1 items-center gap-2 overflow-hidden`}>
                     {chips.slice(0, visible).map(renderChip)}
                     {showMore && hiddenCount > 0 && (
                         <button type="button" onClick={onOpenPanel} aria-label={`Mais ${hiddenCount} ${hiddenCount === 1 ? 'filtro' : 'filtros'}`} className={`flex h-11 w-12 shrink-0 items-center justify-center rounded-full cursor-pointer ${FOCUS_RING}`}>
@@ -163,6 +165,7 @@ export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, pe
                         </button>
                     )}
                 </div>
+                {trailing && <div className="flex min-w-0 flex-1 items-center gap-2 md:min-w-[320px] md:max-w-[480px]">{trailing}</div>}
                 {search && (
                     <button type="button" onClick={() => setSearchOpen(true)} aria-label="Buscar SS/OS" title="Buscar SS/OS" className={ICON_BUTTON}>
                         <Icon name="search" className="text-[22px]" />

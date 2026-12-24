@@ -9,7 +9,7 @@ import { Modal } from '../ui/Modal';
 import { TreeFilterModal } from '../ui/TreeFilterModal';
 import { FilterChipsRow, type FilterSearch } from './FilterChipsRow';
 import { FilterPanel } from './FilterPanel';
-import { buildChips, buildFilterFields, countInUse, FILTER_KEYS, teamFilterOptions, toIds, type FilterField, type FilterValues } from './filterFields';
+import { buildChips, buildFilterFields, countInUse, filterKeysFor, teamFilterOptions, toIds, type FilterField, type FilterValues } from './filterFields';
 
 export interface CompactFilterBarProps {
     /** O que está sendo escolhido (estado da tela). */
@@ -32,10 +32,14 @@ export interface CompactFilterBarProps {
     hiddenFilters?: string[];
     showMaintenancePlanFilter?: boolean;
     showDocumentFilter?: boolean;
+    showAssetFilters?: boolean;
+    showUnitStatusFilter?: boolean;
     requireContract?: boolean;
     period?: { label: string; onClick: () => void };
     search?: FilterSearch;
     leading?: React.ReactNode;
+    /** Campo da tela na mesma linha (ex.: busca de ativos). */
+    trailing?: React.ReactNode;
     /** Faixa logo abaixo da linha (ex.: líderes). */
     below?: React.ReactNode;
     isApplying?: boolean;
@@ -70,8 +74,8 @@ const DocumentEditor: React.FC<{ initialValue: string; onConfirm: (value: string
 export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
     const {
         draft, applied, filterSelectOptions, unitSubTypes, assetTagSubOptions, orderSubTypes,
-        hiddenFilters, showMaintenancePlanFilter, showDocumentFilter, requireContract = false,
-        period, search, leading, below, isApplying,
+        hiddenFilters, showMaintenancePlanFilter, showDocumentFilter, showAssetFilters, showUnitStatusFilter, requireContract = false,
+        period, search, leading, trailing, below, isApplying,
     } = props;
     const latest = useRef(props);
     latest.current = props;
@@ -83,7 +87,7 @@ export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
     const draftTeams = useContractTeamOptions(filterSelectOptions.contracts, draft.contractId, flatTeams);
     const appliedTeams = useContractTeamOptions(filterSelectOptions.contracts, applied.contractId, flatTeams);
 
-    const fieldsInput = { filterSelectOptions, unitSubTypes, assetTagSubOptions, orderSubTypes, hiddenFilters, showMaintenancePlanFilter, showDocumentFilter };
+    const fieldsInput = { filterSelectOptions, unitSubTypes, assetTagSubOptions, orderSubTypes, hiddenFilters, showMaintenancePlanFilter, showDocumentFilter, showAssetFilters, showUnitStatusFilter };
     const draftFields = buildFilterFields({ ...fieldsInput, responsibleTeamOptions: draftTeams.options }, draft);
     const appliedFields = buildFilterFields({ ...fieldsInput, responsibleTeamOptions: appliedTeams.options }, applied);
     const chips = buildChips(appliedFields, applied, requireContract);
@@ -107,12 +111,13 @@ export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
      */
     const syncDraft = (changingKey?: string) => {
         const { draft: current, applied: target } = latest.current;
-        FILTER_KEYS.forEach(key => {
+        const keys = filterKeysFor(latest.current);
+        keys.forEach(key => {
             if (key !== changingKey && !sameIds(current[key], target[key])) parentHandler(key)?.(toIds(target[key]));
         });
         latest.current.setDraft(prev => {
             const next = { ...prev };
-            FILTER_KEYS.forEach(key => { next[key] = target[key] ?? emptyValue(key); });
+            keys.forEach(key => { next[key] = target[key] ?? emptyValue(key); });
             if (toIds(target.contractId).length === 0) next.contractId = prev.contractId;
             return next;
         });
@@ -215,6 +220,7 @@ export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
                         period={period}
                         search={search}
                         leading={leading}
+                        trailing={trailing}
                         onOpenPanel={openPanel}
                         onEditChip={editChip}
                         onRemoveChip={removeChip}
