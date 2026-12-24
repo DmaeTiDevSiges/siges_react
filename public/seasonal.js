@@ -126,7 +126,7 @@
     var count = Math.min(150, Math.round(width * height / 6500));
     for (i = 0; i < count; i++) {
       var depth = Math.random();
-      flakes.push({ x: Math.random() * width, y: Math.random() * height, r: 0.8 + depth * 2.2, v: 14 + depth * 34, sway: 6 + Math.random() * 16, p: Math.random() * TAU, a: 0.3 + depth * 0.5 });
+      flakes.push({ x: Math.random() * width, y: Math.random() * height, r: 0.8 + depth * 2.2, v: 14 + depth * 34, sway: 6 + Math.random() * 16, p: Math.random() * TAU, a: 0.3 + depth * 0.5, w: 10 + depth * 22 });
     }
     var spans = Math.max(2, Math.round(width / 230)), span = width / spans, sag = 20;
     function wireY(x) { var u = (x % span) / span; return 4 + sag * 4 * u * (1 - u); }
@@ -134,12 +134,14 @@
 
     return function (t) {
       var k, f, b;
+      // Vento para a direita com rajadas: acelera e quase para, junto em todos os flocos.
+      var wind = t + 1.3 * Math.sin(t * 0.7);
       ctx.fillStyle = '#ffffff';
       for (k = 0; k < flakes.length; k++) {
         f = flakes[k];
         ctx.globalAlpha = f.a;
         ctx.beginPath();
-        ctx.arc(f.x + Math.sin(t * 0.7 + f.p) * f.sway, (f.y + t * f.v) % (height + 8) - 4, f.r, 0, TAU);
+        ctx.arc((f.x + wind * f.w) % (width + 48) - 24 + Math.sin(t * 0.7 + f.p) * f.sway, (f.y + t * f.v) % (height + 8) - 4, f.r, 0, TAU);
         ctx.fill();
       }
       ctx.globalAlpha = 1;

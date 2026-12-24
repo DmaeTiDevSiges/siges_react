@@ -1,6 +1,16 @@
 import React, { useMemo } from 'react';
 import type { Season } from '../../utils/season';
 
+/** Duração de uma rajada. Igual em todos os flocos, para balançarem juntos. */
+export const GUST_SECONDS = 3.5;
+
+/** Vento para a direita: floco mais próximo (`depth` 1) é mais levado. Nasce também fora da tela, à esquerda, para não faltar neve desse lado. */
+export const flakeWind = (depth: number) => ({
+    left: `${-25 + Math.random() * 125}%`,
+    '--wind': `${10 + depth * 12}vw`,
+    '--gust': `${24 + depth * 48}px`,
+}) as React.CSSProperties;
+
 /** Neve (Natal) ou fogos (Ano Novo) da tela de abertura. Só CSS: não disputa a CPU com o carregamento do app. */
 export const SeasonSky: React.FC<{ season: Season }> = ({ season }) => {
     const flakes = useMemo(() => Array.from({ length: 36 }, (_, i) => {
@@ -8,12 +18,12 @@ export const SeasonSky: React.FC<{ season: Season }> = ({ season }) => {
         return {
             key: i,
             style: {
-                left: `${Math.random() * 100}%`,
+                ...flakeWind(depth),
                 width: 3 + depth * 4,
                 height: 3 + depth * 4,
                 opacity: 0.35 + depth * 0.5,
-                animationDuration: `${11 - depth * 6}s`,
-                animationDelay: `${-Math.random() * 11}s`,
+                animationDuration: `${11 - depth * 6}s, ${GUST_SECONDS}s`,
+                animationDelay: `${-Math.random() * 11}s, 0s`,
             },
         };
     }), []);
