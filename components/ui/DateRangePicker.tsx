@@ -34,14 +34,14 @@ interface DateRangePickerProps {
 /**
  * Corpo do modal "Informar período": atalhos, campos Início/Fim e calendário.
  * Tudo cabe na largura do modal (sem rolagem horizontal). O título e o botão
- * "Aplicar" ficam por conta de quem usa. O campo ativo (Início/Fim) é interno.
+ * "Aplicar" ficam no DateRangeModal. O campo ativo (Início/Fim) é interno.
  */
 export const DateRangePicker: React.FC<DateRangePickerProps> = ({ value, onChange }) => {
     const [active, setActive] = useState<Field>('start');
     const shortcuts = getPeriodShortcuts();
 
     return (
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-2.5">
             <div role="group" aria-label="Atalhos de período" className="grid grid-cols-3 gap-2">
                 {shortcuts.map(({ label, icon, range }) => {
                     const selected = value.start === range.start && value.end === range.end;
@@ -51,26 +51,26 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({ value, onChang
                             type="button"
                             aria-pressed={selected}
                             onClick={() => { onChange(range); setActive('start'); }}
-                            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 transition-all ${selected
+                            className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-all ${selected
                                 ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm font-black'
                                 : 'border border-transparent bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold'
                                 }`}
                         >
                             <span className="material-symbols-outlined text-base" aria-hidden="true">{icon}</span>
-                            <span className="w-full break-words text-center text-[10px] uppercase leading-tight tracking-wide">{label}</span>
+                            <span className="w-full break-words text-center text-[10px] uppercase leading-tight">{label}</span>
                         </button>
                     );
                 })}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2">
                 {(['start', 'end'] as const).map(field => (
                     <button
                         key={field}
                         type="button"
                         aria-pressed={active === field}
                         onClick={() => setActive(field)}
-                        className={`flex min-w-0 flex-col gap-1.5 rounded-xl border-2 p-3 text-left transition-all ${active === field
+                        className={`flex min-w-0 flex-col gap-0.5 rounded-xl border-2 px-3 py-1.5 text-left transition-all ${active === field
                             ? 'border-primary bg-primary/5'
                             : 'border-slate-100 dark:border-slate-800 hover:border-slate-300'
                             }`}
@@ -90,8 +90,9 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({ value, onChang
                 ))}
             </div>
 
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-700/50 bg-white dark:bg-slate-800/50 p-3 shadow-sm sm:p-4">
+            <div className="rounded-2xl border border-slate-100 dark:border-slate-700/50 bg-white dark:bg-slate-800/50 p-2 shadow-sm">
                 <Calendar
+                    compact
                     value={value[active]}
                     onChange={date => {
                         onChange({ ...value, [active]: date });

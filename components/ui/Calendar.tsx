@@ -6,9 +6,11 @@ interface CalendarProps {
     rangeStart?: string;
     rangeEnd?: string;
     className?: string;
+    /** Linhas mais baixas, conforme a altura da tela (modais no celular). */
+    compact?: boolean;
 }
 
-export const Calendar: React.FC<CalendarProps> = ({ value, onChange, rangeStart, rangeEnd, className }) => {
+export const Calendar: React.FC<CalendarProps> = ({ value, onChange, rangeStart, rangeEnd, className, compact = false }) => {
     // Current view state (Year/Month)
     // Default to value provided, or current date
     const [viewDate, setViewDate] = useState(() => {
@@ -92,7 +94,7 @@ export const Calendar: React.FC<CalendarProps> = ({ value, onChange, rangeStart,
     return (
         <div className={`flex flex-col select-none ${className || ''}`}>
             {/* Header */}
-            <div className="flex items-center justify-between mb-4 px-2">
+            <div className={`flex items-center justify-between ${compact ? 'mb-1' : 'mb-4'} px-2`}>
                 <button aria-label="Mês anterior"
                     onClick={handlePrevMonth}
                     className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 transition-colors active:scale-90"
@@ -111,10 +113,10 @@ export const Calendar: React.FC<CalendarProps> = ({ value, onChange, rangeStart,
             </div>
 
             {/* Grid: a faixa do período é o fundo da própria célula (nada passa da coluna) */}
-            <div className="grid grid-cols-7 gap-x-0 gap-y-1 text-center">
+            <div className={`grid grid-cols-7 gap-x-0 ${compact ? 'gap-y-0.5' : 'gap-y-1'} text-center`}>
                 {/* Weekdays */}
                 {weekDays.map((d, i) => (
-                    <div key={i} className="text-[10px] font-bold text-slate-400 uppercase tracking-wide py-2">
+                    <div key={i} className={`text-[10px] font-bold text-slate-400 uppercase tracking-wide ${compact ? 'py-1' : 'py-2'}`}>
                         {d}
                     </div>
                 ))}
@@ -145,7 +147,7 @@ export const Calendar: React.FC<CalendarProps> = ({ value, onChange, rangeStart,
                             <button
                                 onClick={() => handleDateClick(day)}
                                 className={`
-                                    relative h-9 w-full rounded-lg flex items-center justify-center text-xs font-bold transition-all
+                                    relative ${compact ? 'h-8 [@media(max-height:640px)]:h-7 [@media(min-height:760px)]:h-9' : 'h-9'} w-full rounded-lg flex items-center justify-center text-xs font-bold transition-all
                                     ${selected || rangeS || rangeE
                                         ? 'bg-primary text-white shadow-md shadow-primary/30 z-10'
                                         : inRange

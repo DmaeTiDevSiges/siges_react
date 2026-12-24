@@ -27,7 +27,7 @@ import { ExcelExportButton } from '../../components/reports/ExcelExportButton';
 import { FilterBarResponsive, FilterBarResponsiveHandle } from '../../components/ui/FilterBarResponsive';
 import { Loading } from '../../components/ui/Loading';
 import { Modal } from '../../components/ui/Modal';
-import { DateRangePicker } from '../../components/ui/DateRangePicker';
+import { DateRangeModal } from '../../components/ui/DateRangeModal';
 import DashboardOrdersVisitsAdminListItem from '../../components/dashboards/ordersVisitsAdmin/DashboardOrdersVisitsAdminListItem';
 
 // Sessão do app: busca automática só na primeira entrada; retornos usam cache + realtime.
@@ -1453,27 +1453,14 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
             </Modal>
 
             {/* Date Range Selection Modal */}
-            <Modal
+            <DateRangeModal
                 isOpen={isDateModalOpen}
                 onClose={() => setIsDateModalOpen(false)}
-                title="INFORMAR PERÍODO"
-                maxWidth="sm"
-                draggable
-            >
-                <div className="flex flex-col gap-4 px-2 pb-2 -mt-4">
-                    <DateRangePicker value={tempDateRange} onChange={setTempDateRange} />
-
-                    <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                        <button
-                            onClick={handleDateModalApply}
-                            className="flex-1 py-3 bg-primary text-white rounded-xl font-bold font-['Inter'] shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-95 text-sm flex items-center justify-center gap-2"
-                        >
-                            <span className="material-symbols-outlined">check</span>
-                            Aplicar Período de Solicitação
-                        </button>
-                    </div>
-                </div>
-            </Modal>
+                value={tempDateRange}
+                onChange={setTempDateRange}
+                onApply={handleDateModalApply}
+                applyLabel="Aplicar Período de Solicitação"
+            />
         </div>
     );
 };
