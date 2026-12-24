@@ -7,7 +7,8 @@ import { ManagementScreensSheet } from './ManagementScreensSheet';
 const items = getManagementItems(() => true, true);
 
 it('largura → quantidade de lugares', () => {
-    expect([320, 412, 639, 880].map(getShortcutSlots)).toEqual([5, 5, 5, 10]);
+    // Abaixo de 352 px os nomes de 5 atalhos se sobrepõem.
+    expect([320, 351, 352, 412, 639, 880].map(getShortcutSlots)).toEqual([4, 4, 5, 5, 5, 10]);
 });
 
 describe('ManagementShortcuts', () => {

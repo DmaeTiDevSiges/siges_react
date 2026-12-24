@@ -107,10 +107,11 @@ export const ProfileButton: React.FC<ProfileButtonProps> = ({ user, tone, compac
         <UserAvatar
             src={user.avatarUrl}
             name={user.nameFull || 'Usuário'}
-            size="md"
+            size="sm"
             status={getUserStatus(user)}
             isOvInProgress={user.isOvInProgress}
-            className={compact ? 'w-9 h-9' : 'w-11 h-11'}
+            // Só medidas em colchetes substituem o tamanho padrão do UserAvatar.
+            className={compact ? 'w-[36px] h-[36px]' : 'w-[44px] h-[44px]'}
         />
     </button>
 );

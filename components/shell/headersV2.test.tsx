@@ -102,6 +102,15 @@ describe('InnerHeader', () => {
         expect(onProfileClick).toHaveBeenCalledTimes(1);
     });
 
+    it('a foto cabe no topo (tamanho padrão do UserAvatar é maior)', () => {
+        const photo = () => screen.getByRole('button', { name: 'Abrir perfil' }).firstElementChild!;
+        const { rerender } = render(<InnerHeader title="Unidades" collapsed={false} currentUser={user} />);
+        expect(photo()).toHaveClass('w-[44px]', 'h-[44px]');
+        expect(photo()).not.toHaveClass('w-14');
+        rerender(<InnerHeader title="Unidades" collapsed currentUser={user} />);
+        expect(photo()).toHaveClass('w-[36px]', 'h-[36px]');
+    });
+
     it('sem usuário (Ajustes, Perfil): sem foto e sem sino, com as ações da tela', () => {
         render(<InnerHeader title="Ajustes" collapsed={false} currentUser={null} rightAction={<button>Ação</button>} />);
         expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['Ação']);

@@ -4,11 +4,15 @@ import { splitShortcuts, type ManagementItem } from './managementNav';
 /** Atalhos redondos das telas de Gestão (visual novo). Nunca rolam: o que não cabe vai para o "Mais". */
 
 const PHONE_SLOTS = 5;
+/** Abaixo disto os nomes de 5 atalhos se sobrepõem. */
+const NARROW_MAX_WIDTH = 352;
 const PHONE_MAX_WIDTH = 640;
 const WIDE_SLOT_PX = 88;
 
-export const getShortcutSlots = (width: number): number =>
-    width < PHONE_MAX_WIDTH ? PHONE_SLOTS : Math.floor(width / WIDE_SLOT_PX);
+export const getShortcutSlots = (width: number): number => {
+    if (width < NARROW_MAX_WIDTH) return PHONE_SLOTS - 1;
+    return width < PHONE_MAX_WIDTH ? PHONE_SLOTS : Math.floor(width / WIDE_SLOT_PX);
+};
 
 interface ManagementShortcutProps {
     icon: string;
