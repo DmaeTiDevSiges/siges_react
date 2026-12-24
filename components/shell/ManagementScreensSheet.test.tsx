@@ -12,7 +12,7 @@ describe('ManagementScreensSheet', () => {
             onSelect={i => calls.push(i.id)} />);
         expect(screen.getByRole('dialog', { name: 'Telas de Gestão' })).toBeInTheDocument();
         const groups = ['Atendimento', 'Recursos', 'Contratos'].map(name => screen.getByRole('region', { name }));
-        expect(groups.map(g => within(g).getAllByRole('button').length)).toEqual([6, 4, 3]);
+        expect(groups.map(g => within(g).getAllByRole('button').length)).toEqual([6, 3, 4]);
         expect(screen.getByRole('button', { name: "OS's" })).toHaveAttribute('aria-current', 'page');
         fireEvent.click(screen.getByRole('button', { name: 'Avaliações' }));
         expect(calls).toEqual(['close', 'evaluations']);

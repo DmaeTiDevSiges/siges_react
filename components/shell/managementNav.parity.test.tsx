@@ -22,7 +22,12 @@ const cases = combos.flatMap(keys => [true, false].map(superAdmin => ({
     keys, superAdmin,
 })));
 
-const tabName = (b: HTMLElement) => (b.textContent ?? '').replace('calendar_view_week', '').trim();
+/** Telas renomeadas só no visual novo: nome na aba atual → nome no menu. */
+const RENAMED: Record<string, string> = { Unidades: 'Disponibilidade' };
+const tabName = (b: HTMLElement) => {
+    const name = (b.textContent ?? '').replace('calendar_view_week', '').trim();
+    return RENAMED[name] ?? name;
+};
 
 it.each(cases)('mesmas telas e destinos das abas: $name', ({ keys, superAdmin }) => {
     mockAllowed = keys;
