@@ -80,6 +80,11 @@ export const Layout: React.FC<LayoutProps> = ({
   const useHero = isV2 && (currentScreen === 'dashboard' || !!managementNav);
   const collapsed = useCollapsingHeader(mainRef, isV2, currentScreen ?? title);
   const [isScreensSheetOpen, setIsScreensSheetOpen] = React.useState(false);
+  // Saiu de Gestão com a folha aberta (ex.: tocou numa notificação): não reabrir na volta.
+  const isManagement = !!managementNav;
+  React.useEffect(() => {
+    if (!isManagement) setIsScreensSheetOpen(false);
+  }, [isManagement]);
   const activeScreenLabel = managementNav?.items.find(i => i.id === managementNav.activeId)?.label;
 
   // Scroll to top when title changes (likely a navigation)
@@ -101,7 +106,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 <HeroHeader
                   title={managementNav ? 'Gestão' : undefined}
                   collapsed={collapsed}
-                  collapsedTitle={managementNav ? activeScreenLabel || title || 'Gestão' : title}
+                  collapsedTitle={managementNav ? activeScreenLabel || 'Gestão' : title}
                   onOpenScreens={managementNav?.items.length ? () => setIsScreensSheetOpen(true) : undefined}
                   arrival={arrival}
                   currentUser={currentUser}

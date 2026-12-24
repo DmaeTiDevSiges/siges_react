@@ -100,10 +100,19 @@ describe('visual novo', () => {
     });
 
     it('tela de Gestão sem atalho próprio: nenhum marcado e título "Gestão" ao encolher', () => {
-        const { container } = render(layout({ title: '', currentScreen: 'services-history', management: management(null) }));
+        const { container } = render(layout({ title: 'Siges', currentScreen: 'dashboard-units-power-electric', management: management(null) }));
         expect(shortcuts()).toBeInTheDocument();
         expect(container.querySelector('[aria-current]')).toBeNull();
         scrollMain(300);
         expect(screen.getByRole('button', { name: 'Gestão, trocar de tela' })).toBeInTheDocument();
+    });
+
+    it('sair de Gestão com a folha aberta não a reabre na volta', async () => {
+        const visits = () => layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') });
+        const { rerender } = render(visits());
+        fireEvent.click(screen.getByRole('button', { name: 'Mais telas de Gestão' }));
+        rerender(layout({ title: 'Notificações', currentScreen: 'notifications' }));
+        rerender(visits());
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 });

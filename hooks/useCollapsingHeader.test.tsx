@@ -31,7 +31,7 @@ const Probe: React.FC<{ enabled?: boolean; resetKey?: string; showPanel?: boolea
     );
 };
 
-const HEIGHTS: Record<string, number> = { main: 600, panel: 500, grid: 500, small: 200 };
+const HEIGHTS: Record<string, number> = { main: 600, panel: 500, grid: 500, small: 180 };
 const setup = (props: React.ComponentProps<typeof Probe> = {}) => {
     const view = render(<Probe {...props} />);
     for (const [id, height] of Object.entries(HEIGHTS)) {
@@ -56,6 +56,22 @@ describe('useCollapsingHeader', () => {
         setup();
         scroll('panel', 100);
         expect(state()).toBe('encolhido');
+    });
+
+    it('celular pequeno: a lista principal do Início ocupa menos da metade da tela e ainda encolhe o topo', () => {
+        setup();
+        Object.defineProperty(screen.getByTestId('main'), 'clientHeight', { value: 475 });
+        Object.defineProperty(screen.getByTestId('panel'), 'clientHeight', { value: 210 });
+        scroll('panel', 100);
+        expect(state()).toBe('encolhido');
+    });
+
+    it('a lista que encolheu o topo sempre consegue abri-lo, mesmo que a tela cresça', () => {
+        setup();
+        scroll('panel', 100);
+        Object.defineProperty(screen.getByTestId('main'), 'clientHeight', { value: 2000 });
+        scroll('panel', 0);
+        expect(state()).toBe('aberto');
     });
 
     it('ignora a rolagem de listas pequenas', () => {
