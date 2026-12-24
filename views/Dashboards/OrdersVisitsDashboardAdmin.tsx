@@ -15,6 +15,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { DateRangePicker } from '../../components/ui/DateRangePicker';
 import { VisitsListPDFButton } from '../../components/reports/VisitsListPDFButton';
 import { VisitsListExcelButton } from '../../components/reports/VisitsListExcelButton';
+import { VisitsListHeader } from '../../components/ordersVisits/VisitsListHeader';
 import { FilterBarResponsive, FilterBarResponsiveHandle } from '../../components/ui/FilterBarResponsive';
 import { ExcelExportUtils } from '../../utils/ExcelExportUtils';
 import { FileUtils } from '../../utils/FileUtils';
@@ -1632,6 +1633,23 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                     </div>
 
                     <div ref={visitsListRef} className="p-4">
+                        {isV2 ? (
+                            <VisitsListHeader
+                                count={listCount}
+                                isSyncing={isFetchingAll}
+                                totals={listTotals}
+                                search={searchQuery}
+                                onSearchChange={setSearchQuery}
+                                sortOrder={sortOrder}
+                                onToggleSort={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
+                                agingLabel={agingFilter ? agingBucket?.label ?? '...' : null}
+                                onClearAging={() => setAgingFilter(null)}
+                                exportActions={<>
+                                    <VisitsListPDFButton loadVisits={loadPdfVisitsData} totalCount={listCount} filename="relatorio-visitas" />
+                                    <VisitsListExcelButton loadVisits={loadPdfVisitsData} totalCount={listCount} filename="relatorio-visitas" />
+                                </>}
+                            />
+                        ) : (
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                             <div className="flex flex-col gap-1">
                                 <h2 className="text-xl font-black flex items-center gap-2 text-slate-900 dark:text-white">
@@ -1740,6 +1758,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                     </div>
                             </div>
                         </div>
+                        )}
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
