@@ -13,6 +13,8 @@ import { PhotoViewer } from '../ui/PhotoViewer';
 import { Avatar } from '../ui/Avatar';
 import { Loading } from '../ui/Loading';
 import { Marker } from '../ui/Marker';
+import { CopyImageButton, RecordCardHeader } from '../ui/RecordCardHeader';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 
 /** Equipe responsável e líder da OS (v_orders.team_code / team_description / team_leader_name_short). */
@@ -60,6 +62,7 @@ export const OrderCardDetail: React.FC<OrderCardDetailProps> = ({ order: req, cu
     const [showViewer, setShowViewer] = useState(false);
     const [viewerIndex, setViewerIndex] = useState(0);
     const statusCfg = getStatusConfig(req.statusId);
+    const { isV2 } = useUiVersion();
     const isWeb = !Capacitor.isNativePlatform();
 
     const progressValue = useMemo(() => {
@@ -139,6 +142,20 @@ export const OrderCardDetail: React.FC<OrderCardDetailProps> = ({ order: req, cu
             noShadow={noShadow}
             className="rounded-[16px]! hover:shadow-xl active:scale-[0.98] active:bg-slate-50 dark:active:bg-white/5 transition-all cursor-pointer group relative overflow-hidden"
         >
+            {isV2 ? (
+                <div className="mb-4">
+                    <RecordCardHeader
+                        mask={req.orderMask || (req as any).order_mask}
+                        types={[req.typeCode || (req as any).type_code, req.typeSubCode || (req as any).type_sub_code, req.objectCode || (req as any).object_code].filter(Boolean).join('/') || 'OS'}
+                        priorityCode={req.priorityCode || (req as any).priority_code}
+                        priorityColor={req.priorityColor || (req as any).priority_color}
+                        actions={<>
+                            {isWeb && <CopyImageButton subject="OS" isCopying={isCopying} onCopy={handleCopyImage} />}
+                            <CompanyAvatar src={req.providerLogo || (req as any).provider_logo || undefined} name={req.providerCompanyName || (req as any).provider_company_name || 'Provider'} size="md" />
+                        </>}
+                    />
+                </div>
+            ) : (
             <div className="flex justify-between items-start mb-4">
                 <div
                     className={`flex flex-col gap-0.5 px-4 py-2.5 rounded-[16px] shadow-lg transform transition-transform group-hover:scale-105 min-w-[140px] ${getTextColorForBg(getPriorityColor(req.priorityColor || req.priorityCode || (req as any).priority_code || (req as any).priority_color))}`}
@@ -176,6 +193,7 @@ export const OrderCardDetail: React.FC<OrderCardDetailProps> = ({ order: req, cu
                     <CompanyAvatar src={req.providerLogo || (req as any).provider_logo || undefined} name={req.providerCompanyName || (req as any).provider_company_name || 'Provider'} size="md" className="shadow-lg transform group-hover:scale-110 transition-transform" />
                 </div>
             </div>
+            )}
 
             <div className="flex items-stretch justify-between gap-2 min-w-0 mb-0.5 mt-0.5">
                 <div className="flex flex-col justify-center flex-1 min-w-0">

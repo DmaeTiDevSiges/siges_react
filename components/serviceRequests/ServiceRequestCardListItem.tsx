@@ -6,7 +6,9 @@ import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { Avatar } from '../ui/Avatar';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
+import { FollowButton, RecordCardHeader } from '../ui/RecordCardHeader';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { toast } from 'sonner';
 
 interface ServiceRequestCardListItemProps {
@@ -24,6 +26,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
     const isSuperAdmin = currentUser?.isAdminSuper === true;
     const [isSyncingStatus, setIsSyncingStatus] = useState(false);
     const statusCfg = getStatusConfig(req.statusId);
+    const { isV2 } = useUiVersion();
     
     // Parse date for Badge (Day.Month.Year - No padding based on image Step 1020)
     const parseDate = (dateStr?: string) => {
@@ -132,6 +135,22 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
             className="rounded-[12px]! p-4 hover:shadow-xl active:scale-[0.98] transition-all cursor-pointer group relative overflow-visible h-full flex flex-col"
         >
             {/* Header with Date Badge and Company Logo */}
+            {isV2 ? (
+                <div className="mb-3">
+                    <RecordCardHeader
+                        mask={req.orderMask}
+                        types={['SS', req.typeCode].filter(Boolean).join(' ')}
+                        priorityCode={req.priorityCode}
+                        priorityColor={req.priorityColor}
+                        actions={<>
+                            {imageUrls.length > 0 && (
+                                <span role="img" aria-label="Tem fotos" title="Tem fotos" className="material-symbols-outlined text-[24px] text-fg-muted">image</span>
+                            )}
+                            {onToggleFollow && <FollowButton isFollowed={isFollowed} onToggle={onToggleFollow} />}
+                        </>}
+                    />
+                </div>
+            ) : (
             <div className="flex justify-between items-start mb-3">
                 {/* Date Badge - Priority Color */}
                 <div
@@ -174,6 +193,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                     </button>
                 </div>
             </div>
+            )}
 
             {/* Client Name */}
             {req.clientName && (
