@@ -14,6 +14,7 @@ import {
     resetUpdateAttempts,
     getUpdateAttemptCount
 } from '../../utils/updateAppVersionReminder';
+import { onOpenUpdatePrompt, setAvailableUpdate } from '../../utils/appUpdate';
 
 const CHECK_INTERVAL = 1000 * 60 * 5; // 5 minutes
 
@@ -129,6 +130,7 @@ const UpdateNotifier: React.FC = () => {
                 // App antigo (com.ag.siges) em migração: quem conduz é a
                 // LegacyAppMigrationScreen — o aviso de atualização não concorre.
                 if (remoteConfig?.new_apk_url && await isLegacyAppPackage()) {
+                    setAvailableUpdate(null);
                     setShowModal(false);
                     setShowBanner(false);
                     return;
@@ -145,6 +147,7 @@ const UpdateNotifier: React.FC = () => {
 
                 // Compare semantic versions: remote version_app_mask vs local __BUILD_ID__
                 const { show, mandatory } = getUpdateModalState(remoteMask, __BUILD_ID__);
+                setAvailableUpdate(show ? remoteMask : null);
                 
                 if (show) {
                     setIsMandatory(mandatory);
@@ -174,6 +177,12 @@ const UpdateNotifier: React.FC = () => {
             clearInterval(interval);
         };
     }, []);
+
+    // Aviso no rodapé do menu: abre a mesma janela de atualização.
+    useEffect(() => onOpenUpdatePrompt(() => {
+        setShowBanner(false);
+        setShowModal(true);
+    }), []);
 
     // Auto-hide banner and increment reminder counter
     useEffect(() => {

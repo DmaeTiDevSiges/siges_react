@@ -1,11 +1,16 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 let mockV2 = true;
 jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: mockV2 }) }));
 jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canSearch: () => true }) }));
 
+jest.mock('../../utils/appUpdate', () => ({ ...jest.requireActual('../../utils/appUpdate'), CURRENT_VERSION: '2.0.7' }));
+
 import { Sidebar } from './Sidebar';
+import { onOpenUpdatePrompt, setAvailableUpdate } from '../../utils/appUpdate';
+
+afterEach(() => act(() => setAvailableUpdate(null)));
 
 const renderBar = (isCollapsed = false) => {
     const onNavigate = jest.fn();
@@ -40,9 +45,26 @@ it('estilo Atual: continua claro', () => {
     expect(screen.getByRole('button', { name: /Unidades/ })).toHaveClass('bg-primary', 'text-white');
 });
 
-it.each([[true, false], [true, true], [false, false], [false, true]])('sem o logo do app (estilo novo: %s, recolhido: %s)', (v2, isCollapsed) => {
+it.each([[true, false], [true, true], [false, false], [false, true]])('logo e versão só no rodapé (estilo novo: %s, recolhido: %s)', (v2, isCollapsed) => {
     mockV2 = v2;
     const { bar } = renderBar(isCollapsed);
-    expect(bar.querySelector('img')).toBeNull();
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByAltText('SIGES')).toBeInTheDocument();
+    expect(footer).toHaveTextContent('2.0.7');
+    expect(screen.queryByRole('button', { name: /Nova versão/ })).not.toBeInTheDocument();
+    expect(bar.querySelectorAll('img[src="/siges_logo.png"]')).toHaveLength(1);
     expect(screen.getByRole('button', { name: isCollapsed ? 'Expandir menu' : 'Recolher menu' })).toBeInTheDocument();
+});
+
+it.each([false, true])('versão nova: o aviso aparece no rodapé e abre a janela de atualização (recolhido: %s)', (isCollapsed) => {
+    mockV2 = true;
+    const open = jest.fn();
+    const unsubscribe = onOpenUpdatePrompt(open);
+    renderBar(isCollapsed);
+    act(() => setAvailableUpdate('2.0.8'));
+    fireEvent.click(screen.getByRole('button', { name: 'Nova versão disponível: 2.0.8. Atualizar' }));
+    expect(open).toHaveBeenCalledTimes(1);
+    act(() => setAvailableUpdate(null));
+    expect(screen.queryByRole('button', { name: /Nova versão/ })).not.toBeInTheDocument();
+    unsubscribe();
 });
