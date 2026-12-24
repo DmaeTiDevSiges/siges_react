@@ -14,26 +14,27 @@ const order = {
     id: '7', orderMask: '2546.0.2026', typeCode: 'MEC', typeSubCode: 'COR', objectCode: 'SRV', priorityCode: 'MD',
     statusId: 5, statusDescription: 'EXECUÇÃO', statusAt: '2026-11-03T09:28:00', requestedServices: 'Trocar bomba',
 } as any;
-const situations = () => screen.getAllByRole('listitem').map(li => li.lastElementChild!.textContent);
+const topSituations = () => screen.queryByRole('list', { name: 'Situação' });
 
 beforeEach(() => { mockV2 = true; });
 
-it('OS: número, tipo, prioridade e situação no topo, sem repetir a situação embaixo', () => {
+it('OS: número, tipo e prioridade no topo; situação e data só no rodapé', () => {
     render(<OrderRequestCardListItem order={order} />);
     expect(screen.getByText('2546.0.2026')).toBeInTheDocument();
     expect(screen.getByText('MEC/COR/SRV')).toBeInTheDocument();
     expect(screen.getByText('Prioridade MD')).toBeInTheDocument();
-    expect(situations()).toEqual(['OS: Execução']);
-    expect(screen.queryByText('EXECUÇÃO')).toBeNull();
-    expect(screen.getByText('Desde 03/11/2026 09:28 h')).toBeInTheDocument();
+    expect(topSituations()).toBeNull();
+    expect(screen.getByText('EXECUÇÃO')).toBeInTheDocument();
+    expect(screen.getByText('03/11/2026 09:28 h')).toBeInTheDocument();
 });
 
-it('SS: situação no topo, e seguir não abre o cartão', () => {
+it('SS: situação só no rodapé, e seguir não abre o cartão', () => {
     const onClick = jest.fn();
     const onToggleFollow = jest.fn();
     render(<ServiceRequestCardListItem order={{ ...order, statusId: 1, statusDescription: 'PENDENTE' }} onClick={onClick} onToggleFollow={onToggleFollow} />);
     expect(screen.getByText('SS MEC')).toBeInTheDocument();
-    expect(situations()).toEqual(['SS: Pendente']);
+    expect(topSituations()).toBeNull();
+    expect(screen.getByText('PENDENTE')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Seguir' }));
     expect(onToggleFollow).toHaveBeenCalledTimes(1);
     expect(onClick).not.toHaveBeenCalled();
@@ -44,9 +45,9 @@ it('SS sem a opção de seguir: sem estrela', () => {
     expect(screen.queryByRole('button', { name: 'Seguir' })).toBeNull();
 });
 
-it('estilo Atual: OS e SS continuam com a situação embaixo', () => {
+it('estilo Atual: OS e SS continuam com o topo antigo', () => {
     mockV2 = false;
     render(<><OrderRequestCardListItem order={order} /><ServiceRequestCardListItem order={order} /></>);
     expect(screen.getAllByText('EXECUÇÃO')).toHaveLength(2);
-    expect(screen.queryByRole('list', { name: 'Situação' })).toBeNull();
+    expect(screen.queryByText('Prioridade MD')).toBeNull();
 });

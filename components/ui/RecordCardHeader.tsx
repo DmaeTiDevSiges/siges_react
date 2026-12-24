@@ -1,7 +1,7 @@
 import React from 'react';
 import { getPriorityColor, getStatusConfig } from '../../utils/formatters';
 
-/** Topo dos cartões de visita, OS e SS no visual novo: número e prioridade, ações à direita e situações por extenso. */
+/** Topo dos cartões de visita, OS e SS no visual novo: número e prioridade, ações à direita e, na visita, situações por extenso (OS e SS mostram a situação no rodapé do cartão). */
 
 export interface Situation { icon: string; label: string; chip: string; iconColor: string }
 
@@ -13,11 +13,8 @@ export const TONES = {
     blue: { chip: 'bg-blue-500/15', iconColor: 'text-blue-600 dark:text-blue-400' },
 };
 
-/** Situação da OS e da SS (ids 1 a 8). As demais usam o ícone geral do status, em tom neutro. */
+/** Situação da OS (ids 4 a 8). As demais usam o ícone geral do status, em tom neutro. */
 const ORDER_SITUATIONS: Record<number, Situation> = {
-    1: { icon: 'assignment_late', label: 'Pendente', ...TONES.amber },
-    2: { icon: 'assignment_late', label: 'Avaliação', ...TONES.amber },
-    3: { icon: 'check_circle', label: 'Autorizada', ...TONES.blue },
     4: { icon: 'calendar_today', label: 'Agendada', ...TONES.blue },
     5: { icon: 'play_arrow', label: 'Execução', ...TONES.green },
     6: { icon: 'pause', label: 'Suspensa', ...TONES.amber },
@@ -39,7 +36,7 @@ const sentenceCase = (text: string) => {
 };
 
 interface SituationChipProps {
-    subject: 'OS' | 'SS' | 'Visita';
+    subject: 'OS' | 'Visita';
     /** O cartão já é deste assunto: o nome fica só para o leitor de tela. */
     isOwnSubject?: boolean;
     situation: Situation;
@@ -66,7 +63,7 @@ interface RecordCardHeaderProps {
     priorityColor?: string;
     /** À direita do número: PDF, logo da empresa, seguir... */
     actions?: React.ReactNode;
-    /** SituationChip de cada situação. */
+    /** SituationChip de cada situação (visita). */
     children?: React.ReactNode;
 }
 

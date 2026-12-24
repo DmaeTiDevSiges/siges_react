@@ -6,7 +6,7 @@ import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { Avatar } from '../ui/Avatar';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
-import { orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
+import { RecordCardHeader } from '../ui/RecordCardHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 import { toast } from 'sonner';
@@ -27,7 +27,6 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
     const [isSyncingStatus, setIsSyncingStatus] = useState(false);
     const statusCfg = getStatusConfig(req.statusId);
     const { isV2 } = useUiVersion();
-    const situation = orderSituation(req.statusId);
     
     // Parse date for Badge (Day.Month.Year - No padding based on image Step 1020)
     const parseDate = (dateStr?: string) => {
@@ -166,9 +165,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                                 </button>
                             )}
                         </>}
-                    >
-                        {situation && <SituationChip subject="SS" isOwnSubject situation={situation} description={req.statusDescription} />}
-                    </RecordCardHeader>
+                    />
                 </div>
             ) : (
             <div className="flex justify-between items-start mb-3">
@@ -266,12 +263,11 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
             {/* Status Badge */}
             <div className={`flex flex-col p-2.5 rounded-xl mt-auto ${statusCfg.bgColor}`}>
                 <div className="flex items-center gap-2">
-                    {/* Visual novo: a situação já está no topo do cartão. */}
-                    {!isV2 && <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>}
+                    <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>
                     <div className="flex flex-col min-w-0 flex-1">
-                        {!isV2 && <span className={`text-xs font-bold ${statusCfg.color}`}>{req.statusDescription || statusCfg.label}</span>}
+                        <span className={`text-xs font-bold ${statusCfg.color}`}>{req.statusDescription || statusCfg.label}</span>
                         <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                            {isV2 && req.statusAt && 'Desde '}{formatGridDate(req.statusAt)}
+                            {formatGridDate(req.statusAt)}
                             {req.statusId === 7 && req.canceledUserNameShort && ` • ${req.canceledUserNameShort}`}
                         </span>
                     </div>
@@ -293,7 +289,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
 
                 {/* Abaixo da data/hora do cancelamento e user: Motivo e Comentários */}
                 {req.statusId === 7 && (req.cancelReasonDescription || req.cancelComments) && (
-                    <div className={`mt-2 flex flex-col gap-1.5 text-left ${isV2 ? "" : "pl-[31px]"}`}>
+                    <div className="mt-2 pl-[31px] flex flex-col gap-1.5 text-left">
                         {req.cancelReasonDescription && (
                             <span className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight truncate" title={req.cancelReasonDescription}>
                                 {req.cancelReasonDescription}
