@@ -6,7 +6,8 @@
  *    na largura toda; valor unitário e A/D lado a lado; total à direita;
  *  - desktop: mesma linha de descrição; quantidade, valor, A/D e total numa linha.
  * Busca no contrato sempre visível (quando editável); serviço já incluído aparece
- * como "Na visita". Edição com o mesmo comportamento dos materiais do ativo
+ * como "Na visita". No visual novo a busca dá lugar à lista aberta do contrato
+ * (ContractServicePicker), abaixo dos serviços realizados. Edição com o mesmo comportamento dos materiais do ativo
  * (hooks/useCostRowEditor): grava ~1 s depois de parar de digitar e mostra o
  * total oficial do banco.
  */
@@ -20,13 +21,14 @@ import { AD_TOOLTIP, AdjustHint, CostSaveStatus, NumberInput, QtyStepper, appLab
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { CalculatorModal } from '../../../components/ui/CalculatorModal';
 import { SearchInput } from '../../../components/ui/SearchInput';
-import { Button } from '../../../components/ui/Button';
 import { Loading } from '../../../components/ui/Loading';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { VisitServiceInvoice } from '../../../components/ordersVisits/ordersVisitsCosts/VisitServiceInvoice';
 import { CostsApprovedNotice } from '../../../components/ordersVisits/ordersVisitsCosts/CostsApprovedNotice';
 import { usePermissions } from '../../../contexts/PermissionsContext';
+import { useUiVersion } from '../../../contexts/UiVersionContext';
+import { ContractServicePicker } from '../../../components/ordersVisits/ordersVisitsCosts/ContractServicePicker';
 import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisitsCosts/visitAdFactor';
 
 interface OrderVisitServicesListProps {
@@ -36,7 +38,6 @@ interface OrderVisitServicesListProps {
     costsApproved?: boolean;
     contractId?: string;
     onVisitRefresh?: () => void;
-    onBack?: () => void;
     /** Prestadora da OS: só as NFs de serviço dela podem ser associadas. */
     providerCompanyId?: string;
     isOnline?: boolean;
@@ -52,11 +53,12 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     costsApproved = false,
     contractId,
     onVisitRefresh,
-    onBack,
     providerCompanyId,
     isOnline = true
 }) => {
     const isEditable = canEdit && !costsApproved;
+    const canAdd = isEditable && !!contractId;
+    const { isV2 } = useUiVersion();
     // Todos veem os custos; valor unitário e A/D só mudam com permissão.
     const { canView } = usePermissions();
     const canEditCosts = canView('orders_visits_costs');
@@ -83,6 +85,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     const [searchTerm, setSearchTerm] = useState('');
     const [contractServices, setContractServices] = useState<ContractService[] | null>(null);
     const [loadingContract, setLoadingContract] = useState(false);
+    const [contractFailed, setContractFailed] = useState(false);
     const [addingId, setAddingId] = useState<string | null>(null);
 
     // Remoção e calculadora
@@ -90,10 +93,11 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     const [isDeleting, setIsDeleting] = useState(false);
     const [calculatorServiceId, setCalculatorServiceId] = useState<string | null>(null);
 
-    const loadVisitServices = async () => {
+    const loadVisitServices = async (): Promise<OrderVisitService[] | undefined> => {
         try {
             const data = await dataService.getOrderVisitServices(visitId);
             setVisitServices(data);
+            return data;
         } catch (error) {
             console.error('Error loading visit services:', error);
             toast.error('Erro ao carregar serviços da visita');
@@ -128,14 +132,22 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
         if (!contractId || contractServices || loadingContract) return;
         try {
             setLoadingContract(true);
+            setContractFailed(false);
             setContractServices(await dataService.getContractServices(contractId));
         } catch (error) {
             console.error('Error loading contract services:', error);
+            setContractFailed(true);
             toast.error('Erro ao carregar serviços do contrato');
         } finally {
             setLoadingContract(false);
         }
     };
+
+    // Visual novo: a lista do contrato já aparece aberta.
+    useEffect(() => {
+        if (isV2 && canAdd) ensureContractServices();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isV2, canAdd]);
 
     const handleSearch = (term: string) => {
         setSearchTerm(term);
@@ -145,9 +157,26 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
     const search = normalize(searchTerm);
     const results = search
         ? (contractServices || []).filter(s => normalize(s.serviceDescription).includes(search) || normalize(s.serviceCode).includes(search))
-        : [];
+        : isV2 ? contractServices || [] : [];
     // cfg_services.id do serviço da visita (vs.serviceId) x do serviço do contrato (s.serviceId)
     const addedServiceIds = new Set(visitServices.map(vs => vs.serviceId));
+
+    const removeRow = async (id: string) => {
+        editor.cancelRow(id);
+        await dataService.removeServiceFromOrderVisit(id);
+        setVisitServices(prev => prev.filter(s => s.id !== id));
+        refreshInvoices();
+        onVisitRefresh?.();
+    };
+
+    const undoAdd = async (id: string) => {
+        try {
+            await removeRow(id);
+        } catch (error) {
+            console.error('Error undoing service:', error);
+            toast.error('Erro ao desfazer. Remova o serviço pela lixeira.');
+        }
+    };
 
     const handleAdd = async (cs: ContractService) => {
         const uid = userId || authUser?.id || '';
@@ -159,8 +188,15 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
             setAddingId(cs.id);
             const discount = await loadVisitAdFactor(visitId, 'services');
             await dataService.addServiceToOrderVisit(visitId, cs.id, uid, 1, { discount });
-            await loadVisitServices();
+            const rows = await loadVisitServices();
             onVisitRefresh?.();
+            if (isV2) {
+                const added = rows?.find(vs => vs.serviceId === cs.serviceId);
+                toast.success('Serviço adicionado', {
+                    description: cs.serviceDescription,
+                    action: added && { label: 'Desfazer', onClick: () => undoAdd(added.id) },
+                });
+            }
         } catch (error) {
             console.error('Error adding service:', error);
             toast.error('Erro ao adicionar serviço');
@@ -173,12 +209,8 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
         if (!serviceToDelete) return;
         setIsDeleting(true);
         try {
-            editor.cancelRow(serviceToDelete.id);
-            await dataService.removeServiceFromOrderVisit(serviceToDelete.id);
-            setVisitServices(prev => prev.filter(s => s.id !== serviceToDelete.id));
+            await removeRow(serviceToDelete.id);
             setServiceToDelete(null);
-            refreshInvoices();
-            onVisitRefresh?.();
         } catch (error) {
             console.error('Error removing service:', error);
             toast.error('Erro ao remover serviço');
@@ -197,27 +229,15 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
 
     const total = visitServices.reduce((sum, vs) => sum + (vs.valueTotal || 0), 0);
     const count = visitServices.length;
-    const canAdd = isEditable && !!contractId;
 
     return (
         <div
             className={`@container flex flex-col gap-4 ${canAdd
-                ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-6 lg:items-start'
+                ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:items-start'
                 : ''}`}
         >
             {/* Desktop (lg+, com inclusão liberada): busca no contrato à esquerda (fixa ao rolar),
-                serviços realizados à direita. Mobile: empilhado — voltar, resumo, busca, lista. */}
-
-            {onBack && (
-                <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={onBack}
-                    className="self-start lg:col-start-1 lg:row-start-1 lg:justify-self-start"
-                >
-                    <span className="material-symbols-outlined mr-1 text-base" aria-hidden="true">arrow_back</span>Voltar
-                </Button>
-            )}
+                serviços realizados à direita. Mobile: empilhado — resumo, busca, lista. */}
 
             {/* Resumo */}
             <div className="flex items-end justify-between gap-3 lg:col-start-2 lg:row-start-1">
@@ -249,9 +269,9 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
             )}
 
             {/* Busca no contrato */}
-            {canAdd && (
+            {canAdd && !isV2 && (
                 <section
-                    className="space-y-2 lg:col-start-1 lg:row-start-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60"
+                    className="space-y-2 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60"
                     aria-label="Serviços do contrato"
                 >
                     <h3 className="hidden lg:block text-[11px] font-black text-slate-500 uppercase tracking-widest">
@@ -323,10 +343,10 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
 
             {/* Serviços da visita */}
             {count === 0 ? (
-                <div className="lg:col-start-2 lg:row-start-2 p-8 text-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800">
+                <div className={`${isV2 && canAdd ? 'hidden lg:block' : ''} lg:col-start-2 lg:row-start-2 p-8 text-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800`}>
                     <span className="material-symbols-outlined text-3xl text-slate-300">construction</span>
                     <p className="mt-1 text-sm font-bold text-slate-500">Nenhum serviço registrado.</p>
-                    {canAdd && <p className="text-xs text-slate-400">Busque um serviço do contrato acima e toque em +.</p>}
+                    {canAdd && <p className="text-xs text-slate-400">{isV2 ? 'Escolha um serviço do contrato ao lado.' : 'Busque um serviço do contrato acima e toque em +.'}</p>}
                 </div>
             ) : (
                 // @container próprio: as linhas se ajustam à largura da coluna, não da tela.
@@ -434,6 +454,22 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                         </li>
                     ))}
                 </ul>
+            )}
+
+            {/* Visual novo: no celular, abaixo do que já foi realizado */}
+            {canAdd && isV2 && (
+                <ContractServicePicker
+                    services={contractServices}
+                    results={results}
+                    addedServiceIds={addedServiceIds}
+                    addingId={addingId}
+                    hasError={contractFailed}
+                    onRetry={ensureContractServices}
+                    filter={searchTerm}
+                    onFilterChange={setSearchTerm}
+                    onAdd={handleAdd}
+                    className="lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-0"
+                />
             )}
 
             <ConfirmDeleteModal

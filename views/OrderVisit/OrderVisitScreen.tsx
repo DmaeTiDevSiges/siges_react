@@ -789,7 +789,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                             costsApproved={visit.ovCostsStatus === 'approved'}
                             companyId={visit.providerCompanyId}
                             onVisitRefresh={refreshVisit}
-                            onBack={() => setActiveTab('home')}
                         />
                     </div>
                 );
@@ -825,7 +824,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                             providerCompanyId={visit.providerCompanyId != null ? String(visit.providerCompanyId) : undefined}
                             isOnline={isConnected}
                             onVisitRefresh={refreshVisit}
-                            onBack={() => setActiveTab('home')}
                         />
                     </div>
                 );
