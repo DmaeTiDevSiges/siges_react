@@ -81,9 +81,10 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 
     return createPortal(
         <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-9999 flex items-end justify-center outline-none" role="dialog" aria-modal="true" aria-label={ariaLabel ?? (typeof title === 'string' ? title : undefined)}>
+            {/* `starting:` = de onde a folha parte ao abrir; sem ele ela já nasce na posição final. */}
             {/* Backdrop */}
             <div
-                className={`absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 ${
+                className={`absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 starting:opacity-0 motion-reduce:transition-none ${
                     isOpen ? 'opacity-100' : 'opacity-0'
                 }`}
                 onClick={onClose}
@@ -91,7 +92,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 
             {/* Sheet Container */}
             <div
-                className={`relative w-full max-w-2xl bg-slate-100 dark:bg-slate-950 rounded-t-[32px] ui-v2-sheet shadow-2xl overflow-hidden transition-transform duration-300 ease-out transform flex flex-col sheet-safe-bottom ${
+                className={`relative w-full max-w-2xl bg-slate-100 dark:bg-slate-950 rounded-t-[32px] ui-v2-sheet shadow-2xl overflow-hidden transition-transform duration-300 ease-out starting:translate-y-full motion-reduce:transition-none transform flex flex-col sheet-safe-bottom ${
                     isOpen ? 'translate-y-0' : 'translate-y-full'
                 }`}
                 style={{
