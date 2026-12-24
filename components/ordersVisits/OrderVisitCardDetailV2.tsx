@@ -4,10 +4,10 @@ import { Select } from '../ui/Select';
 import { Loading } from '../ui/Loading';
 import { RemoveMemberButton } from './RemoveMemberButton';
 import { UserAvatar } from '../ui/UserAvatar';
-import { formatDateTime, getStatusConfig } from '../../utils/formatters';
+import { formatDateTime } from '../../utils/formatters';
 import { useVisitTeamAdd } from '../../hooks/useVisitTeamAdd';
 import { useTeamConflicts } from '../../hooks/useTeamConflicts';
-import { OrderVisitProcessingButton } from './OrderVisitProcessingButton';
+import { VisitCardHeader } from '../dashboards/ordersVisitsAdmin/VisitCardHeader';
 import type { OrderVisitCardDetailProps } from './OrderVisitCardDetail';
 
 /**
@@ -48,77 +48,22 @@ const ActionButton: React.FC<ActionButtonProps> = ({ icon, label, loadingLabel, 
     </button>
 );
 
-const RING_LENGTH = 125.6;
-const SUSPENDED = 6;
-const OS_HIDDEN = 8;
-
 export const OrderVisitCardDetailV2: React.FC<OrderVisitCardDetailProps> = ({
     visit, team, onRemoveTeamMember, onAddTeamMember, onEndVisit, onDeleteVisit, onEditVisit, onReportVisit, onApproveVisit,
     onDisapproveVisit, onMarkAsRevised, onReverseApproval, onViewOrder,
     isReportLoading = false, isApproveLoading = false, isDisapproveLoading = false,
-    isRevising = false, isReverseApprovalLoading = false, hideHeaderActions = false,
+    isRevising = false, isReverseApprovalLoading = false,
 }) => {
     const { availableUsers, selectedUserId, setSelectedUserId, isAdding, handleAddClick } = useVisitTeamAdd(visit, team, onAddTeamMember);
     const conflictOf = useTeamConflicts(visit, team);
 
     const processingId = Number(visit.ovProcessingId || 1);
-    const progress = visit.progress || 0;
-    const mask = visit.ovMask || 'Sem número';
-    const osLabel = visit.ovOStatusDescription || (visit.ovOStatusId ? getStatusConfig(visit.ovOStatusId).label : '');
-    const suspended = visit.ovOStatusId === SUSPENDED;
 
     return (
         <div id={`visit-detail-${visit.id}`} className="relative rounded-card bg-surface p-5">
-            {/* Topo: número da OS, status, progresso e processamento */}
-            <div className="mb-5 flex items-start justify-between gap-3">
-                {onViewOrder ? (
-                    <button
-                        type="button"
-                        onClick={onViewOrder}
-                        className="rounded text-left text-title text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-                    >
-                        {mask}
-                    </button>
-                ) : (
-                    <h2 className="text-title text-fg">{mask}</h2>
-                )}
-
-                <div className="flex items-center gap-3">
-                    {visit.ovOStatusId !== OS_HIDDEN && osLabel && (
-                        <div className="flex flex-col items-end gap-1 text-right">
-                            <span className={`rounded-full px-2.5 py-1 text-caption font-medium ${suspended ? 'bg-warning-soft text-warning' : 'bg-info-soft text-info'}`}>
-                                {osLabel}
-                            </span>
-                            {suspended && visit.ovOSuspendedReasonDescription && (
-                                <span className="line-clamp-2 max-w-[150px] text-caption text-fg-muted" title={visit.ovOSuspendedReasonDescription}>
-                                    {visit.ovOSuspendedReasonDescription}
-                                </span>
-                            )}
-                        </div>
-                    )}
-
-                    <div
-                        role="progressbar"
-                        aria-label="Progresso da visita"
-                        aria-valuenow={progress}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="relative flex h-12 w-12 items-center justify-center"
-                    >
-                        <svg className="h-full w-full -rotate-90" aria-hidden="true">
-                            <circle cx="24" cy="24" r="20" stroke="currentColor" strokeWidth="4" fill="transparent" className="text-surface-2" />
-                            <circle
-                                cx="24" cy="24" r="20" stroke="currentColor" strokeWidth="4" fill="transparent"
-                                strokeDasharray={RING_LENGTH}
-                                strokeDashoffset={RING_LENGTH * (1 - progress / 100)}
-                                className="text-brand"
-                            />
-                        </svg>
-                        <span className="absolute text-caption font-semibold text-fg">{progress}%</span>
-                    </div>
-
-                    {!hideHeaderActions && <OrderVisitProcessingButton processingId={visit.ovProcessingId} size="md" />}
-                </div>
+            {/* Mesmo topo do cartão de Gestão → Visitas */}
+            <div className="mb-4">
+                <VisitCardHeader visit={visit} onViewOrder={onViewOrder} isDetail />
             </div>
 
             {/* Cliente, unidade, setor e serviços */}

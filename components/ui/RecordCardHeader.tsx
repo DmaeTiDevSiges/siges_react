@@ -36,17 +36,19 @@ export const sentenceCase = (text: string) => {
 };
 
 interface SituationChipProps {
-    subject: 'OS' | 'Visita';
+    subject: 'OS' | 'Visita' | 'Custos';
     /** O cartão já é deste assunto: o nome fica só para o leitor de tela. */
     isOwnSubject?: boolean;
     situation: Situation;
     description?: string;
     /** Complemento ao lado da situação (ex.: motivo da suspensão). */
     detail?: string;
+    /** Informação extra ao passar o mouse. */
+    title?: string;
 }
 
-export const SituationChip: React.FC<SituationChipProps> = ({ subject, isOwnSubject, situation, description, detail }) => (
-    <li className={`flex min-w-0 max-w-full items-center gap-1 rounded-2xl py-1 pl-1.5 pr-2.5 text-caption text-fg ${situation.chip}`}>
+export const SituationChip: React.FC<SituationChipProps> = ({ subject, isOwnSubject, situation, description, detail, title }) => (
+    <li title={title} className={`flex min-w-0 max-w-full items-center gap-1 rounded-2xl py-1 pl-1.5 pr-2.5 text-caption text-fg ${situation.chip}`}>
         <span aria-hidden="true" className={`material-symbols-outlined shrink-0 text-[16px] ${situation.iconColor}`}>{situation.icon}</span>
         <span className="min-w-0 break-words">
             <span className={isOwnSubject ? 'sr-only' : 'text-fg-muted'}>{subject}:</span> <span className="font-semibold">{sentenceCase(description || situation.label)}</span>
@@ -57,6 +59,8 @@ export const SituationChip: React.FC<SituationChipProps> = ({ subject, isOwnSubj
 
 interface RecordCardHeaderProps {
     mask?: string;
+    /** Torna o número um botão (ex.: abrir a OS da visita). */
+    onMaskClick?: () => void;
     /** Tipo/subtipo/finalidade. */
     types: string;
     priorityCode?: string;
@@ -67,13 +71,17 @@ interface RecordCardHeaderProps {
     children?: React.ReactNode;
 }
 
-export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, types, priorityCode, priorityColor, actions, children }) => (
+const MASK_TEXT = 'break-words text-title max-[429px]:text-headline font-semibold tabular-nums leading-tight text-fg';
+
+export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, onMaskClick, types, priorityCode, priorityColor, actions, children }) => (
     <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 gap-3">
                 <span aria-hidden="true" className="w-1.5 shrink-0 rounded-full" style={{ backgroundColor: getPriorityColor(priorityColor || priorityCode || 'AT') }} />
                 <div className="min-w-0">
-                    <p className="break-words text-title max-[429px]:text-headline font-semibold tabular-nums leading-tight text-fg">{mask}</p>
+                    {onMaskClick ? (
+                        <button type="button" onClick={onMaskClick} className={`${MASK_TEXT} cursor-pointer rounded text-left hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{mask}</button>
+                    ) : <p className={MASK_TEXT}>{mask}</p>}
                     <p className="text-caption text-fg-muted">
                         <span>{types}</span>{priorityCode && <> · <span className="whitespace-nowrap">Prioridade {priorityCode}</span></>}
                     </p>
