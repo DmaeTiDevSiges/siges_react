@@ -2,7 +2,7 @@
 <img width="1200" height="475" alt="SIGES Banner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
 </div>
 
-# SIGES — Sistema Integrado de Gestão de Serviços
+# SIGES — Sistema Gerenciador de Serviços
 
 SPA React (19 + TypeScript + Vite) para gestão de ordens de serviço, visitas técnicas,
 ativos, unidades, materiais, clientes e equipes. Consome **Supabase self-hosted** (VPS

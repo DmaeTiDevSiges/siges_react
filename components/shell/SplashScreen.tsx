@@ -86,7 +86,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode: isDarkTh
                     </h1>
                     <div className="h-[1px] w-12 bg-primary/50 mb-4" />
                     <p className={`px-6 text-center text-[10px] md:text-xs font-medium tracking-[0.22em] md:tracking-[0.4em] uppercase ${season ? 'text-white/80' : isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                        Sistema Integrado de Gestão de Serviços
+                        Sistema Gerenciador de Serviços
                     </p>
                     {season && (
                         <p className="mt-5 text-xl font-bold text-[#ffd27a]">{seasonGreetingAt(seasonNow())}</p>

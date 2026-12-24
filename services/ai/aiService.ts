@@ -45,7 +45,7 @@ export const aiService = {
       const pureBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
 
       const prompt = [
-        "Analise esta screenshot do SIGES (Sistema Integrado de Gestão de Serviços).",
+        "Analise esta screenshot do SIGES (Sistema Gerenciador de Serviços).",
         "",
         "Identifique APENAS:",
         "- Qual tela/módulo está aberto (ex: Dashboard, OS, Visitas, Ativos, Contratos, etc.)",

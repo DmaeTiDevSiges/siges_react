@@ -143,7 +143,7 @@ export const UnitsListDocument = ({
                         <View>
                             <Text style={styles.title}>Relatório de Unidades</Text>
                             <Text style={styles.subtitle}>
-                                Siges - Sistema de Gestão {searchQuery ? ` • Filtro: "${searchQuery}"` : ` • ${units.length} unidade(s)`}
+                                SIGES - Sistema Gerenciador de Serviços {searchQuery ? ` • Filtro: "${searchQuery}"` : ` • ${units.length} unidade(s)`}
                             </Text>
                         </View>
                         {logoBase64 ? <Image src={logoBase64} style={styles.logo} /> : null}

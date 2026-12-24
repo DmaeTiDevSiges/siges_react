@@ -38,7 +38,7 @@ export const OrdersListDocument = ({ orders, logoBase64, leaderJobs = {} }: { or
             <View style={styles.header} fixed>
                 <View style={styles.titleContainer}>
                     <Text style={styles.title}>Relatório de Ordens de Serviço</Text>
-                    <Text style={styles.subtitle}>Siges - Sistema de Gestão</Text>
+                    <Text style={styles.subtitle}>SIGES - Sistema Gerenciador de Serviços</Text>
                 </View>
                 {logoBase64 ? <Image src={logoBase64} style={styles.logo} /> : null}
             </View>
