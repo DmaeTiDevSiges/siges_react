@@ -41,7 +41,7 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
     return (
         <header className="season-trim sticky top-0 z-20 bg-hero text-on-hero">
             <div className="flex min-h-14 items-center gap-x-2 px-3">
-                <h1 className={`min-w-0 flex-1 ${collapsed ? 'text-headline' : 'text-title max-[379px]:text-headline'}`}>
+                <h1 className={`min-w-0 flex-1 ${collapsed ? 'text-headline' : 'text-title max-[429px]:text-headline'}`}>
                     {onOpenScreens ? (
                         <button
                             type="button"
