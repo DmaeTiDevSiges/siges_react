@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
   <!-- Gorro do Natal: mesma área do siges_logo.png (500x500), encaixado no dente superior esquerdo -->
-  <g transform="translate(152 150) rotate(-38)">
+  <g transform="translate(152 150) rotate(-38) scale(-1 1)">
     <path d="M-66 4C-58-52-34-104 8-124c30-13 62 2 78 34-20-8-34-4-38 8 12 24 18 54 20 86z" fill="#d42a36"/>
     <path d="M8-124c30-13 62 2 78 34-20-8-34-4-38 8C40-98 26-112 8-124z" fill="#a81c28"/>
     <rect x="-82" y="-12" width="164" height="42" rx="21" fill="#fff" stroke="#c9d6dd" stroke-width="4"/>
