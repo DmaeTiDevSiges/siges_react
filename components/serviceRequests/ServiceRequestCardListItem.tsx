@@ -237,9 +237,9 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                     {req.requesterPhone || req.phone}
                 </div>
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400 text-right flex flex-col">
-                    <span>{formatGridDate(req.statusAt || req.requestedAt)}</span>
+                    <span>{formatGridDate(req.requestedAt)}</span>
                     <span className="text-[10px] uppercase text-slate-400 tracking-tight mt-0.5">
-                        {getRelativeTime(req.statusAt || req.requestedAt)}
+                        {getRelativeTime(req.requestedAt)}
                     </span>
                 </div>
             </div>

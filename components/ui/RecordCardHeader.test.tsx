@@ -48,6 +48,13 @@ it('SS: situação só no rodapé, e seguir não abre o cartão', () => {
     expect(onClick).not.toHaveBeenCalled();
 });
 
+it.each([['novo', true], ['atual', false]])('SS (estilo %s): data do pedido junto do solicitante e data da situação no rodapé', (_name, v2) => {
+    mockV2 = v2;
+    render(<ServiceRequestCardListItem order={{ ...order, requestedAt: '2026-11-01T08:00:00' }} />);
+    expect(screen.getAllByText('01/11/2026 08:00 h')).toHaveLength(1);
+    expect(screen.getAllByText('03/11/2026 09:28 h')).toHaveLength(1);
+});
+
 it.each([
     ['cartão da OS', OrderRequestCardListItem], ['detalhe da OS', OrderCardDetail],
     ['cartão da SS', ServiceRequestCardListItem], ['detalhe da SS', ServiceRequestCardDetail],
