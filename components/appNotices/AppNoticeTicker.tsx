@@ -24,7 +24,7 @@ export const AppNoticeTicker: React.FC<AppNoticeTickerProps> = ({ dashboard }) =
   return (
     <div className="w-full border-b border-slate-200 dark:border-slate-700/50 bg-slate-50 dark:bg-slate-800/30">
       <div className="flex items-center gap-2 px-4 py-2">
-        <span className="material-symbols-outlined text-slate-400 text-[18px] shrink-0">notifications</span>
+        <span className="material-symbols-outlined text-slate-400 text-[18px] shrink-0">campaign</span>
         
         <div className="flex items-center gap-2 flex-1 min-w-0 overflow-x-auto no-scrollbar">
           {visibleNotices.map((notice) => (
