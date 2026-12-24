@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { DataQualityStatus } from '../../services/core/dataQualityService';
+import { dataQualityService, type DataQualityStatus } from '../../services/core/dataQualityService';
 
 let mockConnected = true;
 jest.mock('../../hooks/useNetworkStatus', () => ({
@@ -14,7 +14,7 @@ jest.mock('../ui/UserJobCode', () => ({ UserJobCode: () => null }));
 
 import { HeroHeader } from './HeroHeader';
 import { InnerHeader } from './InnerHeader';
-import { NotificationBell, hasQualityProblem } from './headerParts';
+import { NotificationBell, QualityWarning, hasQualityProblem } from './headerParts';
 
 const user = { id: '1', nameFull: 'Ana Souza', isAvailable: true, notificationsAmount: 0 };
 const quality = (overallScore: number, latency = 50) =>
@@ -29,6 +29,13 @@ it.each([
     ['67 ou mais', true, quality(67), false],
 ])('sinal de qualidade: %s', (_name, connected, status, expected) => {
     expect(hasQualityProblem(connected, status)).toBe(expected);
+});
+
+it('conexão fraca tem nome para leitor de tela, com a nota', () => {
+    const spy = jest.spyOn(dataQualityService, 'getStatus').mockReturnValue({ ...dataQualityService.getStatus(), ...quality(45) });
+    render(<QualityWarning isConnected />);
+    expect(screen.getByRole('img', { name: 'Conexão fraca, qualidade 45 de 100' })).toBeInTheDocument();
+    spy.mockRestore();
 });
 
 describe('sino', () => {
@@ -81,6 +88,7 @@ describe('HeroHeader', () => {
         mockConnected = false;
         rerender(<HeroHeader currentUser={{ ...user }} collapsedTitle="Meu Painel" />);
         expect(screen.getByTitle('Sem conexão de internet')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Sem conexão' })).toBeInTheDocument();
     });
 });
 
