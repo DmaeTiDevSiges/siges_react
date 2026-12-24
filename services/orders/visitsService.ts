@@ -1087,7 +1087,7 @@ export const visitsService = {
         const { error } = await supabase
             .from('orders_visits')
             .update({
-                ov_setup_confirmed_at: toBrazilNaiveDateTime(new Date().toISOString()),
+                ov_setup_confirmed_at: getBrazilNaiveTimestamp(),
                 ov_setup_confirmed_by: Number(userId),
             })
             .eq('id', Number(visitId))

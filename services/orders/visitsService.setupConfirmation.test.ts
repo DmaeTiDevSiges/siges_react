@@ -39,6 +39,20 @@ describe('visitsService.getVisitSetupConfirmation', () => {
 });
 
 describe('visitsService.confirmVisitSetup', () => {
+    it.each([
+        ['à noite, quando já é o dia seguinte em UTC', '2026-12-25T02:30:00Z', '2026-12-24T23:30:00'],
+        ['logo após a meia-noite', '2026-12-25T03:15:00Z', '2026-12-25T00:15:00'],
+    ])('grava a hora de São Paulo, sem fuso: %s', async (_name, now, expected) => {
+        jest.useFakeTimers({ now: new Date(now), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+        try {
+            await visitsService.confirmVisitSetup('5', '9');
+        } finally {
+            jest.useRealTimers();
+        }
+        const upd = mockCalls.find(c => c.op === 'update')!;
+        expect(upd.arg.ov_setup_confirmed_at).toBe(expected);
+    });
+
     it('grava o líder só se ainda não houver confirmação (idempotente)', async () => {
         await visitsService.confirmVisitSetup('5', '9');
         const upd = mockCalls.find(c => c.op === 'update')!;
