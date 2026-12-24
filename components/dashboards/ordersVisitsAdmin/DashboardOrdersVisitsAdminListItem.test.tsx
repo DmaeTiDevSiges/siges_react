@@ -21,6 +21,9 @@ jest.mock('../../../hooks/useJobDirectory', () => ({
     }),
 }));
 
+let mockV2 = false;
+jest.mock('../../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: mockV2, hideValues: false }) }));
+
 import DashboardOrdersVisitsAdminListItem from './DashboardOrdersVisitsAdminListItem';
 
 describe('DashboardOrdersVisitsAdminListItem', () => {
@@ -48,6 +51,46 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
     it('omite os códigos ausentes, sem barra sobrando', () => {
         render(<DashboardOrdersVisitsAdminListItem visit={{ id: '1', ovMask: '1.1', typeCode: 'ELE', objectCode: 'SRV' } as any} />);
         expect(screen.getByText('ELE/SRV')).toBeInTheDocument();
+    });
+
+    it('visual atual: situação da OS legível também no tema claro', () => {
+        render(<DashboardOrdersVisitsAdminListItem visit={{ id: '1', ovMask: '1.1', ovOStatusId: 6, ovOStatusDescription: 'SUSPENSA', ovOSuspendedReasonDescription: 'AGUARDANDO MATERIAL' } as any} />);
+        for (const text of ['SUSPENSA', 'AGUARDANDO MATERIAL']) expect(screen.getByText(text).className.split(' ')).not.toContain('text-white');
+    });
+
+    describe('topo no visual novo', () => {
+        const visit = {
+            id: '1', ovMask: '2546.0.2026.1', typeCode: 'MEC', typeSubCode: 'COR', priorityCode: 'MD', ovOStatusId: 6, ovOStatusDescription: 'SUSPENSA',
+            ovOSuspendedReasonDescription: 'AGUARDANDO MATERIAL', ovProcessingId: 5, processingDescription: 'APROVADA',
+        } as any;
+        const situations = () => screen.getAllByRole('listitem').map(li => li.lastElementChild!.textContent);
+        beforeEach(() => { mockV2 = true; });
+        afterEach(() => { mockV2 = false; });
+
+        it('número, tipo, prioridade e situações por extenso, com o motivo da suspensão', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} />);
+            expect(screen.getByText('2546.0.2026.1')).toBeInTheDocument();
+            expect(screen.getByText('MEC/COR')).toBeInTheDocument();
+            expect(screen.getByText('Prioridade MD')).toBeInTheDocument();
+            expect(situations()).toEqual(['OS: Suspensa · Aguardando material', 'Visita: Aprovada']);
+            expect(screen.getByText('Visita:')).toHaveClass('sr-only');
+            expect(screen.getByText('OS:')).not.toHaveClass('sr-only');
+        });
+
+        it('sem descrição do banco usa o nome padrão; motivo só com a OS suspensa', () => {
+            // O motivo antigo continua no registro: fora da suspensão, não aparece.
+            render(<DashboardOrdersVisitsAdminListItem visit={{ ...visit, ovOStatusId: 5, ovOStatusDescription: undefined, ovProcessingId: 2, processingDescription: undefined }} />);
+            expect(situations()).toEqual(['OS: Execução', 'Visita: Reportada']);
+        });
+
+        it('tocar no PDF não abre a visita', () => {
+            const onClick = jest.fn();
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} onClick={onClick} />);
+            fireEvent.click(screen.getByText('pdf'));
+            expect(onClick).not.toHaveBeenCalled();
+            fireEvent.click(screen.getByText('2546.0.2026.1'));
+            expect(onClick).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe('botão de estorno', () => {
