@@ -1,5 +1,5 @@
 /**
- * Telas de Gestão do visual novo: uma única lista alimenta os atalhos redondos e a folha "Mais".
+ * Telas de Gestão do visual novo: uma única lista alimenta o menu de telas do título.
  * Permissões e destinos são os mesmos das abas atuais (`DashboardTabs`) — ver o teste de paridade.
  */
 
@@ -52,7 +52,7 @@ const ENTRIES: ManagementEntry[] = [
     { id: 'evaluations', label: 'Avaliações', icon: 'grading', group: 'contracts', target: ownTab('dashboard-contracts-evaluations'), isAllowed: needs('dashboard_contracts_evaluations') },
 ];
 
-/** Tela → atalho ativo. `null` = é Gestão, mas não tem atalho próprio. `orders-dashboard` depende da aba. */
+/** Tela → item ativo do menu. `null` = é Gestão, mas não tem item próprio. `orders-dashboard` depende da aba. */
 const ACTIVE_BY_SCREEN: Record<string, string | null> = {
     'orders-dashboard': 'orders',
     'orders-dashboard-period': 'orders',
@@ -84,15 +84,4 @@ export const getManagementItems = (canView: CanView, isAdminSuper: boolean): Man
 export const getActiveManagementId = (screen: string, ordersTab: OrdersTab): string | null => {
     if (screen === 'orders-dashboard' && ordersTab === 'VISITAS') return 'visits';
     return ACTIVE_BY_SCREEN[screen] ?? null;
-};
-
-/** Divide entre os atalhos visíveis e o "Mais" (que ocupa um lugar). A tela atual nunca fica escondida. */
-export const splitShortcuts = (
-    items: ManagementItem[], slots: number, activeId: string | null,
-): { visible: ManagementItem[]; hasMore: boolean } => {
-    if (items.length <= slots) return { visible: items, hasMore: false };
-    const visible = items.slice(0, slots - 1);
-    const active = items.find(i => i.id === activeId);
-    if (active && !visible.includes(active)) visible[visible.length - 1] = active;
-    return { visible, hasMore: true };
 };

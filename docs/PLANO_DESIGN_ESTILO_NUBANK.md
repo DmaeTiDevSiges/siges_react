@@ -13,6 +13,8 @@
 > **23/12/2026 — filtros compactos:** em OS's, Visitas, SS's e Cronograma a barra de filtros virou uma linha de 52 px (`components/filters/`)
 > com o que está aplicado e um painel com todos os filtros. Filtro novo na barra atual entra também em `filterFields.ts` (há teste de
 > paridade). Ver [spec](superpowers/specs/2026-12-23-filtros-compactos-design.md).
+> **23/12/2026 — F3 desfeita a pedido do usuário:** o Meu Painel do estilo Novo voltou a ser igual ao do Atual (abas e listas),
+> sem atalhos nem cartões-resumo; todas as telas usam o topo no padrão de Gestão, em uma linha.
 > **14/11/2026 — PILOTO APROVADO pelo usuário → F4 liberada.**
 >
 > ## ⏸ F4 PAUSADA em 14/11/2026 (a pedido do usuário) — onde parou e como retomar

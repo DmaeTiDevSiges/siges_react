@@ -10,8 +10,8 @@ A referência escolhida pelo usuário é o topo do app do Nubank.
 
 ## Objetivos
 
-- Início e Gestão com bloco na cor do SIGES; telas internas com topo claro e simples.
-- Telas de Gestão em atalhos redondos, sem rolagem lateral.
+- Topo na cor do SIGES em todas as telas, no padrão de Gestão.
+- Telas de Gestão em um menu no título, sem rolagem lateral.
 - Topo que encolhe ao rolar, para sobrar espaço para o conteúdo.
 
 ## Fora do escopo
@@ -26,34 +26,36 @@ A referência escolhida pelo usuário é o topo do app do Nubank.
 |---|---|---|
 | Abas em grupos | Um clique a mais para trocar de grupo | Recusada |
 | Abas fixadas + "Mais" | Mantém a linguagem de abas | Recusada |
-| Bloco colorido + atalhos redondos | Ocupa mais altura; compensado ao encolher | **Escolhida pelo usuário** |
+| Bloco colorido + atalhos redondos | Ocupa mais altura; compensado ao encolher | **Escolhida pelo usuário**; depois a fileira de atalhos saiu e ficou só o menu do título |
 
 ## Como fica
 
 ### 1. Início
-Mantém o bloco existente: foto, olho, sino, saudação e situação. Muda só o que vale para todos (item 5).
+Topo no padrão de Gestão com o título "Meu Painel", o ranking da equipe, sino e foto. Sem olho, saudação nem situação.
+O conteúdo é o mesmo do estilo Atual (abas Serviços, Visitas e Abastecimentos), sem atalhos nem cartões-resumo
+(pedido do usuário em 23/12/2026).
 
 ### 2. Gestão (as telas que hoje mostram as abas)
-- Bloco colorido com foto à esquerda, olho e sino à direita, e o título "Gestão".
-- Abaixo, em fundo claro, atalhos redondos com ícone e nome; o atual fica preenchido na cor da marca.
+- Bloco colorido em uma linha, com sino e foto à direita, e, à esquerda, um
+  menu "⋮" seguido de "Gestão" e do nome da tela atual. Tocar nele abre a folha com todas as telas.
+- Não há fileira de atalhos: a troca de tela é só pelo menu. Na folha, a tela atual fica preenchida na cor da marca.
 - Ordem: OS's, Visitas, Programação, Orçamentos, SS's, Cronograma, Calendário, Unidades, Materiais,
   Transportes, Ociosidade, Contratos, Avaliações.
 - Cada pessoa vê só o que sua permissão permite, com as mesmas regras de hoje.
-- Celular: 4 atalhos + "Mais". Computador: os que couberem + "Mais".
-- "Mais" só aparece se algo não couber e abre uma folha com todas as telas permitidas:
+- A folha do menu desliza ao abrir e fechar e mostra todas as telas permitidas, um cartão por grupo,
+  com 4 ícones por linha no celular (3 abaixo de 352 px) e 6 no computador:
   - Atendimento: OS's, Visitas, Programação, SS's, Cronograma, Calendário
   - Recursos: Unidades, Materiais, Transportes, Ociosidade
   - Contratos: Orçamentos, Contratos, Avaliações
-- Se a tela atual não estiver entre os atalhos visíveis, ela ocupa o último lugar antes do "Mais".
 
 ### 3. Telas internas
-Fundo claro: voltar (quando existe hoje) e sino na primeira linha; título grande embaixo.
-Nas telas principais sem voltar (Unidades, Ativos, Ajustes...), a foto ocupa o lugar do voltar.
+Mesmo padrão de Gestão, na cor da marca e em uma linha: voltar (quando existe hoje), título, sino e foto à direita.
+Título longo usa letra menor e até duas linhas.
 Ajustes continua sem foto e sem sino, como hoje. Ações e avisos próprios de cada tela são preservados.
 
 ### 4. Ao rolar
-- O topo vira uma linha: voltar ou foto, título menor e sino. Em Gestão, o título passa a ser o nome
-  da tela atual com "▾", que abre a mesma folha do "Mais".
+- O topo vira uma linha: voltar, título menor, sino e foto. Em Gestão, o título passa a ser o nome
+  da tela atual, ainda com o "⋮" que abre a folha.
 - Volta ao tamanho normal quando o conteúdo retorna ao início.
 - Nos painéis a rolagem acontece dentro da própria tela, então o topo precisa reagir a ela também.
   Rolagens laterais e de listas pequenas não contam. Encolher e abrir usam limites diferentes, para não tremer.
@@ -63,10 +65,11 @@ Ajustes continua sem foto e sem sino, como hoje. Ações e avisos próprios de c
 - Sino sempre visível; número só quando há avisos (99+ no máximo).
 - O sinal de qualidade aparece só com problema: sem conexão ou menos de 3 barras (nota abaixo de 67).
   A faixa de conexão/fila do modo offline não muda.
+- O menu lateral (computador) tem a cor do topo e a mesma altura de linha; o item atual fica em destaque branco.
 - A versão sai do topo e vai para o fim do Perfil.
 - Nomes acessíveis nos botões, toque mínimo de 44 px, textos a partir de 12 px, modo escuro e enfeites
   de fim de ano preservados.
-- A barra de status do Android acompanha a cor do topo também em Gestão.
+- A barra de status do Android acompanha a cor do topo em todas as telas.
 
 ### 6. Fontes (pedido do usuário em 23/12/2026)
 - O Nubank usa a Graphik, fonte comercial que exige licença. Usaremos a **Figtree**, gratuita e de traço
@@ -86,12 +89,12 @@ A troca é imediata e fica salva no aparelho. Os demais usuários não veem a op
 
 ## A cargo de quem constrói
 
-- Uma única lista de telas de Gestão (nome, ícone, grupo, permissão, destino) alimenta atalhos e folha.
+- Uma única lista de telas de Gestão (nome, ícone, grupo, permissão, destino) alimenta a folha.
   As abas atuais não são reescritas; testes garantem que as duas versões mostram as mesmas telas por permissão.
 - Escolha dos ícones, medidas exatas e altura do bloco no computador (mais baixo que no celular).
 
 ## Como validar
 
-- Testes: permissões, destino de cada atalho, tela atual fora dos visíveis, folha "Mais", sino com e sem
+- Testes: permissões, destino de cada tela, menu do título e folha, sino com e sem
   avisos, sinal de conexão, encolher/abrir e visual atual inalterado com a chave desligada.
 - Conferência visual do usuário no computador e no celular, nos modos claro e escuro.

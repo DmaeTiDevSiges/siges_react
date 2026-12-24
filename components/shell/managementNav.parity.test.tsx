@@ -10,7 +10,7 @@ jest.mock('../../contexts/PermissionsContext', () => ({
 import { DashboardTabs } from '../dashboards/DashboardTabs';
 import { getManagementItems } from './managementNav';
 
-/** Os atalhos do visual novo mostram as mesmas telas, e levam ao mesmo lugar, que as abas atuais. */
+/** O menu de telas do visual novo mostra as mesmas telas, e leva ao mesmo lugar, que as abas atuais. */
 const KEYS = [
     'dashboard_services', 'dashboard_orders', 'dashboard_orders_visits', 'dashboard_units_assets_tags',
     'dashboard_contracts_evaluations', 'dashboard_vehicles', 'orders_timeline', 'dashboard_teams_shifts',

@@ -12,6 +12,7 @@ import { useUiVersion } from '../../contexts/UiVersionContext';
 import { toast } from 'sonner';
 import { useClientScope } from '../../hooks/useClientScope';
 import { systemsScopeOption, pruneSystemFilterOutsideOptions } from '../../utils/clientScope';
+import { SearchInput } from '../../components/ui/SearchInput';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -1405,18 +1406,13 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
           {/* Card Top Header: Search input on left, Legend on right */}
           <div className="flex flex-wrap items-center justify-between gap-4 p-4 border-b border-slate-200 dark:border-[#17233f] bg-slate-50 dark:bg-[#070c18]">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="relative w-80 max-w-full">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-slate-400">
-                  search
-                </span>
-                <input aria-label="Buscar unidade ou OS..."
-                  type="text"
-                  placeholder="Buscar unidade ou OS..."
+              <SearchInput
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-[#0d162d] border border-slate-200 dark:border-[#1e2a44] text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#0284c7] transition-all"
-                />
-              </div>
+                  onClear={() => setSearch('')}
+                  placeholder="Buscar unidade ou OS..."
+                  containerClassName="w-80 max-w-full"
+              />
             </div>
 
             {/* OS Statistics: Total, Suspensas, Concluídas */}

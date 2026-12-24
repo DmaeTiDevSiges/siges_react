@@ -40,67 +40,86 @@ it('conexão fraca tem nome para leitor de tela, com a nota', () => {
 
 describe('sino', () => {
     it.each([[0, ''], [7, '7'], [120, '99+']])('com %i avisos mostra "%s"', (count, text) => {
-        render(<NotificationBell count={count} tone="surface" />);
+        render(<NotificationBell count={count} />);
         const bell = screen.getByRole('button', { name: /^Notificações/ });
         expect((bell.textContent ?? '').replace('notifications', '')).toBe(text);
     });
 
     it('tocar abre as notificações', () => {
         const onClick = jest.fn();
-        render(<NotificationBell count={0} tone="hero" onClick={onClick} />);
+        render(<NotificationBell count={0} onClick={onClick} />);
         fireEvent.click(screen.getByRole('button', { name: /^Notificações/ }));
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 });
 
 describe('HeroHeader', () => {
-    it('Início: saudação com o primeiro nome e a situação, sem versão', () => {
-        render(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Ana$/);
-        expect(screen.getByText('Disponível')).toBeInTheDocument();
-        expect(screen.queryByText(/SIGES v/)).toBeNull();
-    });
-
-    it('Início encolhido: uma linha com o nome da tela, sem troca de tela', () => {
-        render(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" collapsed />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Meu Painel');
-        expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
-    });
-
-    it('Gestão aberta: só o título', () => {
-        render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" onOpenScreens={jest.fn()} />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Gestão$/);
-        expect(screen.queryByText('Disponível')).toBeNull();
-        expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
-    });
-
-    it('Gestão encolhida: o nome da tela abre a lista de telas', () => {
+    it.each([
+        ['aberta, com a tela atual ao lado', 'Visitas', false, /Gestão\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
+        ['aberta, em tela sem atalho próprio', undefined, false, /Gestão$/, 'Gestão, trocar de tela'],
+        ['encolhida, só a tela atual', 'Visitas', true, /^more_vert\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
+        ['encolhida, em tela sem atalho próprio', undefined, true, /Gestão$/, 'Gestão, trocar de tela'],
+    ])('Gestão %s: menu à esquerda abre a lista de telas', (_name, screenLabel, collapsed, text, name) => {
         const onOpenScreens = jest.fn();
-        render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" collapsed onOpenScreens={onOpenScreens} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Visitas, trocar de tela' }));
+        render(<HeroHeader currentUser={user} title="Gestão" screenLabel={screenLabel} collapsed={collapsed} onOpenScreens={onOpenScreens} />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(text);
+        const menu = screen.getByRole('button', { name });
+        expect(menu).toHaveTextContent(/^more_vert/);
+        expect(screen.getAllByRole('button')[0]).toBe(menu);
+        fireEvent.click(menu);
         expect(onOpenScreens).toHaveBeenCalledTimes(1);
-        expect(screen.getByRole('button', { name: 'Ocultar valores' })).toBeInTheDocument();
+    });
+
+    it('nome da tela com a mesma fonte de "Gestão"', () => {
+        render(<HeroHeader currentUser={user} title="Gestão" screenLabel="Visitas" onOpenScreens={jest.fn()} />);
+        for (const el of [screen.getByText('Gestão'), screen.getByText('Visitas')]) expect(el.className).not.toMatch(/text-|font-/);
+    });
+
+    it('Gestão sem telas permitidas: só o título, sem menu', () => {
+        render(<HeroHeader currentUser={user} title="Gestão" />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Gestão$/);
+        expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
+    });
+
+    it('foto à direita, depois do sino', () => {
+        const lastButton = () => screen.getAllByRole('button').at(-1);
+        const { rerender } = render(<HeroHeader currentUser={user} title="Gestão" />);
+        expect(lastButton()).toHaveAccessibleName('Abrir perfil');
+        rerender(<HeroHeader currentUser={user} title="Gestão" collapsed />);
+        expect(lastButton()).toHaveAccessibleName('Abrir perfil');
+        rerender(<InnerHeader title="Meu Painel" collapsed={false} currentUser={user} userLeftElement={<button>1º</button>} />);
+        expect(lastButton()).toHaveAccessibleName('Abrir perfil');
+        rerender(<InnerHeader title="Unidades" collapsed={false} currentUser={user} />);
+        expect(lastButton()).toHaveAccessibleName('Abrir perfil');
     });
 
     it('mostra o sinal só quando há problema de conexão', () => {
-        const { rerender } = render(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
+        const { rerender } = render(<HeroHeader currentUser={user} title="Gestão" />);
         expect(screen.queryByTitle('Sem conexão de internet')).toBeNull();
         mockConnected = false;
-        rerender(<HeroHeader currentUser={{ ...user }} collapsedTitle="Meu Painel" />);
+        rerender(<HeroHeader currentUser={{ ...user }} title="Gestão" />);
         expect(screen.getByTitle('Sem conexão de internet')).toBeInTheDocument();
         expect(screen.getByRole('img', { name: 'Sem conexão' })).toBeInTheDocument();
     });
 });
 
 describe('InnerHeader', () => {
-    it('com voltar: seta no lugar da foto', () => {
+    it('mesmo padrão de Gestão: na cor da marca, com voltar à esquerda e sino e foto à direita', () => {
         const onBackClick = jest.fn();
         render(<InnerHeader title="Ordem" collapsed={false} currentUser={user} showBackButton onBackClick={onBackClick} />);
+        expect(screen.getByRole('banner')).toHaveClass('bg-hero', 'text-on-hero');
+        expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Voltar', 'Notificações', 'Abrir perfil']);
         fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
         expect(onBackClick).toHaveBeenCalledTimes(1);
-        expect(screen.queryByRole('button', { name: 'Abrir perfil' })).toBeNull();
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ordem');
-        expect(screen.getByRole('button', { name: /^Notificações/ })).toBeInTheDocument();
+    });
+
+    it('título longo ocupa até duas linhas em vez de ser cortado', () => {
+        const title = () => screen.getByRole('heading', { level: 1 });
+        const { rerender } = render(<InnerHeader title="Requisitos para Avaliações" collapsed={false} currentUser={user} />);
+        expect(title()).toHaveClass('text-headline', 'line-clamp-2');
+        rerender(<InnerHeader title="Unidades" collapsed={false} currentUser={user} />);
+        expect(title()).toHaveClass('text-title', 'truncate');
     });
 
     it('sem voltar: foto que abre o perfil', () => {

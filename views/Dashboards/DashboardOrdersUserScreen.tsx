@@ -21,10 +21,7 @@ import { FuelExpenseScreen } from '../Vehicles/FuelExpenseScreen';
 import type { VehicleMonthlyExpense } from '../../services/orders/vehicleRentalService';
 import type { MyDayScheduleItem } from '../../services/orders/dailyScheduleService';
 import { usePermissions } from '../../contexts/PermissionsContext';
-import { useUiVersion } from '../../contexts/UiVersionContext';
-import { registerBackHandler } from '../../utils/backButton';
-import { SectionCard } from '../../components/ui/SectionCard';
-import { HiddenValue } from '../../components/ui/HiddenValue';
+import { SearchInput } from '../../components/ui/SearchInput';
 
 type DashboardTab = 'services' | 'visits' | 'fuel';
 
@@ -113,15 +110,10 @@ interface DashboardScreenProps {
     onTabChange?: (tab: DashboardTab) => void;
     onNavigate?: (screen: string) => void;
     onGamificationChange?: (ranking: { position: number; positionChange?: number } | null) => void;
-    /** Visual novo (v2): conteúdo no topo da home (ex.: atalhos), rola junto com os cards. */
-    topSlot?: React.ReactNode;
 }
 
-export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, onSelectOrder, onResumeVisit, onSelectVisit, onEdit, initialTab = 'services', onTabChange, onNavigate, onGamificationChange, topSlot }) => {
+export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, onSelectOrder, onResumeVisit, onSelectVisit, onEdit, initialTab = 'services', onTabChange, onNavigate, onGamificationChange }) => {
     const { canCreate, canView, loading: permissionsLoading } = usePermissions();
-    const { isV2 } = useUiVersion();
-    /** Visual novo: 'home' = cards resumidos; 'list' = listas atuais (abas). */
-    const [v2View, setV2View] = useState<'home' | 'list'>('home');
     const fuelTabAvailable = isVehicleRentalEnabled() && canView('dashboard_vehicles_costs_periods');
 
     // Persistence keys
@@ -185,8 +177,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
     const scheduledExtraOrders = dashboard?.extraOrders ?? EMPTY_ORDERS;
     const teamGamification = dashboard?.gamification ?? null;
 
-    // Abastecimentos do usuário: card "no mês" (mês atual) e aba "Abastecimentos" (mês escolhido).
-    // Quando o mês escolhido é o atual, as duas consultas têm a mesma chave (uma busca só).
+    // Abastecimentos do usuário no mês escolhido.
     const currentFuelMonth = getBrazilDateInputValue().slice(0, 7);
     const [fuelMonth, setFuelMonth] = useState<string>(currentFuelMonth);
     // Sem internet só o mês atual está no aparelho: o filtro fica travado nele (sem provider = online).
@@ -194,13 +185,11 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
     useEffect(() => {
         if (isOffline) setFuelMonth(currentFuelMonth);
     }, [isOffline, currentFuelMonth]);
-    const fuelQueryFor = (month: string) => ({
-        queryKey: ['fuel', 'byUser', userId, month],
-        queryFn: () => dataService.getFuelExpensesByUser(userId!.toString(), month),
+    const { data: fuelExpenses = EMPTY_FUEL, isLoading: fuelLoading, refetch: refetchFuel } = useQuery({
+        queryKey: ['fuel', 'byUser', userId, fuelMonth],
+        queryFn: () => dataService.getFuelExpensesByUser(userId!.toString(), fuelMonth),
         enabled: !!userId && fuelTabAvailable,
     });
-    const { data: fuelCurrentExpenses = EMPTY_FUEL } = useQuery(fuelQueryFor(currentFuelMonth));
-    const { data: fuelExpenses = EMPTY_FUEL, isLoading: fuelLoading, refetch: refetchFuel } = useQuery(fuelQueryFor(fuelMonth));
     const [showFuelForm, setShowFuelForm] = useState(false);
 
     const [selectedService, setSelectedService] = useState<string>(() => {
@@ -348,21 +337,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
         (currentUser as any)?.is_ov_in_progress === 1 ||
         (currentUser as any)?.is_ov_in_progress === 'true';
 
-    // ── Visual novo (v2) ──
-    const openV2List = useCallback((tab: DashboardTab, filter?: string) => {
-        if (tab === 'services' && filter) handleServiceSelect(filter);
-        if (tab === 'visits' && filter) handleVisitStatusSelect(filter);
-        handleTabChange(tab);
-        setV2View('list');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    // A consulta já vem filtrada pelo mês atual (fuso de São Paulo).
-    const { fuelMonthTotal, fuelMonthCount } = useMemo(() => ({
-        fuelMonthTotal: fuelCurrentExpenses.reduce((sum, f) => sum + (Number(f.value) || 0), 0),
-        fuelMonthCount: fuelCurrentExpenses.length,
-    }), [fuelCurrentExpenses]);
-
     // Busca por placa ou descrição (veículo ou lançamento), sem acento/caixa e sem o hífen da placa.
     const [fuelSearch, setFuelSearch] = useState('');
     const fuelVisible = useMemo(() => {
@@ -383,16 +357,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
     };
     const fuelMonthLabel = formatDateInBrazil(`${fuelMonth}-15T12:00:00`, 'date', 'pt-BR', { month: 'long', year: 'numeric' });
 
-    // Botão "voltar" do Android: da lista volta aos cards (sem isso, sai do app).
-    useEffect(() => {
-        if (!isV2 || v2View !== 'list') return;
-        return registerBackHandler(() => { setV2View('home'); });
-    }, [isV2, v2View]);
-
-    // Desligar a chave com a lista aberta não deve prender ninguém nela.
-    useEffect(() => { if (!isV2) setV2View('home'); }, [isV2]);
-
-    const panelView = (
+    return (
         <div className="flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-500 bg-background-light dark:bg-background-dark safe-area-bottom pt-4">
             {/* Navigation Tabs */}
             <TabsBar
@@ -618,28 +583,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
                             </div>
 
                             {/* Busca por placa ou descrição */}
-                            <div className="relative mb-3">
-                                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">search</span>
-                                <input
-                                    type="search"
-                                    value={fuelSearch}
-                                    onChange={e => setFuelSearch(e.target.value)}
-                                    placeholder="Buscar por placa ou descrição"
-                                    aria-label="Buscar abastecimento por placa ou descrição"
-                                    className="w-full h-[44px] pl-10 pr-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-primary"
-                                />
-                                {fuelSearch && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setFuelSearch('')}
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600"
-                                        title="Limpar busca"
-                                        aria-label="Limpar busca"
-                                    >
-                                        <span className="material-symbols-outlined text-[18px]">close</span>
-                                    </button>
-                                )}
-                            </div>
+                            <SearchInput
+                                value={fuelSearch}
+                                onChange={e => setFuelSearch(e.target.value)}
+                                onClear={() => setFuelSearch('')}
+                                placeholder="Buscar por placa ou descrição"
+                                aria-label="Buscar abastecimento por placa ou descrição"
+                                containerClassName="mb-3"
+                            />
 
                             <div className="flex items-center justify-between mb-4 px-1">
                                 <h2 className="font-bold text-slate-900 dark:text-white uppercase text-[10px] tracking-widest opacity-60">
@@ -647,7 +598,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
                                 </h2>
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                                     {fuelVisible.length} {fuelVisible.length === 1 ? 'Registro' : 'Registros'}
-                                    {fuelVisible.length > 0 && <> · <HiddenValue>{formatCurrency(fuelSelectedTotal)}</HiddenValue></>}
+                                    {fuelVisible.length > 0 && <> · {formatCurrency(fuelSelectedTotal)}</>}
                                 </span>
                             </div>
 
@@ -729,147 +680,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
                 ) : null}
             </div>
 
-        </div>
-    );
-
-    if (!isV2) return panelView;
-
-    if (v2View === 'list') {
-        return (
-            <div className="flex flex-col h-full bg-bg">
-                <div className="shrink-0 px-2 pt-2">
-                    <button
-                        type="button"
-                        onClick={() => setV2View('home')}
-                        className="h-10 pl-1 pr-3 inline-flex items-center gap-0.5 rounded-full text-label text-brand cursor-pointer hover:bg-brand-soft transition-colors"
-                    >
-                        <span className="material-symbols-outlined text-[22px]">chevron_left</span>
-                        Início
-                    </button>
-                </div>
-                <div className="flex-1 min-h-0">{panelView}</div>
-            </div>
-        );
-    }
-
-    return (
-        <V2Home
-            topSlot={topSlot}
-            isLoading={isLoading}
-            isInProgress={isInProgress}
-            inProgressLabel={currentUser?.ovIdInProgressMask}
-            onResumeVisit={() => onResumeVisit?.(currentUser?.ovIdInProgress?.toString() || '')}
-            stats={stats}
-            visitsStats={visitsStats}
-            nextScheduled={scheduledOrders[0]}
-            fuelTabAvailable={fuelTabAvailable}
-            fuelMonthTotal={fuelMonthTotal}
-            fuelMonthCount={fuelMonthCount}
-            openList={openV2List}
-        />
-    );
-};
-
-/* ─────────────────────────── Visual novo (v2) ─────────────────────────── */
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-interface V2HomeProps {
-    topSlot?: React.ReactNode;
-    isLoading: boolean;
-    isInProgress: boolean;
-    inProgressLabel?: string;
-    onResumeVisit: () => void;
-    stats: { programadas: number; autorizados: number; agendadas: number; suspensos: number };
-    visitsStats: { rascunho: number; reportadas: number; revisadas: number; reprovadas: number; chatPendentes: number };
-    nextScheduled?: Order;
-    fuelTabAvailable: boolean;
-    fuelMonthTotal: number;
-    fuelMonthCount: number;
-    openList: (tab: DashboardTab, filter?: string) => void;
-}
-
-const V2Home: React.FC<V2HomeProps> = ({
-    topSlot, isLoading, isInProgress, inProgressLabel, onResumeVisit, stats, visitsStats,
-    nextScheduled, fuelTabAvailable, fuelMonthTotal, fuelMonthCount, openList,
-}) => {
-    const nextLabel = nextScheduled
-        ? [nextScheduled.orderMask, nextScheduled.unitName || nextScheduled.unitDescription].filter(Boolean).join(' · ')
-        : null;
-
-    return (
-        <div className="h-full overflow-y-auto no-scrollbar bg-bg safe-area-bottom">
-            {topSlot}
-
-            <div className="flex flex-col gap-3 px-4 pt-3 pb-6">
-                {isLoading ? (
-                    Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="rounded-card bg-surface p-5" aria-hidden="true">
-                            <Skeleton variant="text" width="40%" />
-                            <Skeleton variant="text" width="25%" height={28} className="mt-3" />
-                            <Skeleton variant="text" width="60%" className="mt-2" />
-                        </div>
-                    ))
-                ) : (
-                    <>
-                        {isInProgress && (
-                            <SectionCard
-                                highlight
-                                icon="play_circle"
-                                title="Visita em andamento"
-                                value={inProgressLabel || 'Visita atual'}
-                                action={{ label: 'Retomar visita', onClick: onResumeVisit }}
-                                onClick={onResumeVisit}
-                            />
-                        )}
-
-                        <SectionCard
-                            icon="event_available"
-                            title="Hoje"
-                            value={stats.programadas > 0 ? plural(stats.programadas, 'OS programada', 'OS programadas') : 'Nada programado'}
-                            description={nextLabel ? `Próxima: ${nextLabel}` : 'Sem programação diária para sua equipe hoje'}
-                            onClick={() => openList('services', 'programadas')}
-                        />
-
-                        <SectionCard
-                            icon="assignment"
-                            title="Serviços"
-                            value={plural(stats.autorizados, 'autorizado', 'autorizados')}
-                            description={`${plural(stats.agendadas, 'agendado', 'agendados')} · ${plural(stats.suspensos, 'suspenso', 'suspensos')}`}
-                            onClick={() => openList('services', 'autorizados')}
-                        />
-
-                        <SectionCard
-                            icon="engineering"
-                            title="Visitas"
-                            value={plural(visitsStats.rascunho, 'em rascunho', 'em rascunho')}
-                            description={`${plural(visitsStats.reportadas, 'reportada', 'reportadas')} · ${plural(visitsStats.reprovadas, 'reprovada', 'reprovadas')}`}
-                            onClick={() => openList('visits', 'rascunho')}
-                        >
-                            {visitsStats.chatPendentes > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); openList('visits', 'chats'); }}
-                                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-warning-soft text-warning text-label cursor-pointer"
-                                >
-                                    <span className="material-symbols-outlined text-[18px]">chat</span>
-                                    {plural(visitsStats.chatPendentes, 'chat pendente', 'chats pendentes')}
-                                </button>
-                            )}
-                        </SectionCard>
-
-                        {fuelTabAvailable && (
-                            <SectionCard
-                                icon="local_gas_station"
-                                title="Abastecimentos no mês"
-                                value={<HiddenValue>{formatCurrency(fuelMonthTotal)}</HiddenValue>}
-                                description={plural(fuelMonthCount, 'registro', 'registros')}
-                                onClick={() => openList('fuel')}
-                            />
-                        )}
-                    </>
-                )}
-            </div>
         </div>
     );
 };

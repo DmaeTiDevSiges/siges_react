@@ -24,6 +24,7 @@ import { FilterSelect } from '../../components/ui/FilterSelect';
 import { formatCurrency } from '../../utils/formatters';
 import { Select } from '../../components/ui/Select';
 import { Loading } from '../../components/ui/Loading';
+import { SearchInput } from '../../components/ui/SearchInput';
 
 // Uma visita pertence ao dia selecionado quando começou OU terminou nele.
 // Visitas abertas aparecem quando o período inclui hoje (tracking ao vivo).
@@ -537,16 +538,13 @@ export const DashboardOrdersVisitsTodayScreen: React.FC<DashboardOrdersVisitsTod
 
                     <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-hide">
                         {/* Search */}
-                        <div className="relative group min-w-[200px] md:min-w-[300px]">
-                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors">search</span>
-                            <input aria-label="Buscar visita, unidade, líder..."
-                                type="text"
-                                placeholder="Buscar visita, unidade, líder..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all"
-                            />
-                        </div>
+                        <SearchInput
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onClear={() => setSearchQuery('')}
+                            placeholder="Buscar visita, unidade, líder..."
+                            containerClassName="min-w-[200px] md:min-w-[300px]"
+                        />
 
                         {/* Date Picker Trigger */}
                         <button

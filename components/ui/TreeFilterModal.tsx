@@ -2,6 +2,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { FilterSelectAll } from './FilterSelectAll';
 import { Modal } from './Modal';
 import { ArrowScrollArea } from './ArrowScrollArea';
+import { SearchInput } from './SearchInput';
 
 export interface TreeFilterOption {
     value: string;
@@ -296,17 +297,14 @@ export const TreeFilterModal: React.FC<{
     return (
         <Modal isOpen={isOpen} onClose={safeClose} title={title || `Filtrar por ${label}`} maxWidth="md" compact>
             <div className="flex flex-col gap-4">
-                <div className="relative">
-                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
-                    <input aria-label={`Pesquisar ${label}`}
-                        type="text"
-                        placeholder={`Pesquisar ${label}...`}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
-                        autoFocus
-                    />
-                </div>
+                <SearchInput
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onClear={() => setSearch('')}
+                    placeholder={`Pesquisar ${label}...`}
+                    aria-label={`Pesquisar ${label}`}
+                    autoFocus
+                />
 
                 <ArrowScrollArea
                     className="max-h-[42vh] flex flex-col gap-0.5"
