@@ -72,13 +72,8 @@ Ajustes continua sem foto e sem sino, como hoje. Ações e avisos próprios de c
 - A barra de status do Android acompanha a cor do topo em todas as telas.
 
 ### 6. Fontes (pedido do usuário em 23/12/2026)
-- O Nubank usa a Graphik, fonte comercial que exige licença. Usaremos a **Figtree**, gratuita e de traço
-  parecido, guardada no próprio app para funcionar sem internet.
-- Vale para todo o app no visual novo, para não misturar duas fontes entre o topo e o conteúdo.
-- Títulos em peso 600, no lugar de 700; textos em 400 e rótulos em 500. Tamanhos não mudam.
-- Textos em caixa alta ou peso extra dentro das telas antigas só mudam de fonte; o restante é ajustado
-  quando cada tela for migrada (F4). PDFs e mapas continuam com a fonte atual.
-- Substitui a decisão D2 (manter Inter) do plano de redesign. O visual atual continua com Inter.
+- Os textos do estilo Novo são iguais aos do Atual: fonte Inter, mesmos pesos e mesmas maiúsculas.
+- A primeira versão usava a Figtree, títulos em peso 600 e textos sem maiúsculas espaçadas; foi desfeita.
 
 ## Liberação
 

@@ -55,7 +55,7 @@ são remapeados para a paleta neutra — telas antigas mudam de cor sem edição
 | `text-label` | 14 / 20 / 500 | rótulos, botões, subtítulos |
 | `text-caption` | 12 / 16 / 400 | legendas de atalho, metadados |
 
-**Sentence case.** Não usar `uppercase tracking-*` em UI nova (no v2 é neutralizado por CSS).
+**Sentence case.** Não usar `uppercase tracking-*` em UI nova (nas telas antigas continua valendo nos dois estilos).
 Não usar `font-black` (no v2 vira 700).
 
 ## Forma

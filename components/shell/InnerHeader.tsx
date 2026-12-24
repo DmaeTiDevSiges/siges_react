@@ -34,7 +34,7 @@ export const InnerHeader: React.FC<InnerHeaderProps> = ({
     const isConnected = rawConnected || isLoading;
 
     const titleStyle = collapsed ? 'truncate text-headline'
-        : title.length > LONG_TITLE ? 'line-clamp-2 text-headline md:text-title' : 'truncate text-title max-[379px]:text-headline';
+        : title.length > LONG_TITLE ? 'line-clamp-2 text-headline md:text-title' : 'truncate text-title max-[429px]:text-headline';
 
     return (
         <header className="season-trim sticky top-0 z-20 bg-hero text-on-hero">
