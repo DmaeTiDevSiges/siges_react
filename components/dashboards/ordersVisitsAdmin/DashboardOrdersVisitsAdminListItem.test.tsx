@@ -144,10 +144,10 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             expect(onClick).not.toHaveBeenCalled();
         });
 
-        it('abrir Transp. troca o detalhe aberto', () => {
+        it('abrir Transporte troca o detalhe aberto', () => {
             render(<DashboardOrdersVisitsAdminListItem visit={visit} showCostsDetails />);
             fireEvent.click(screen.getByRole('button', { name: /serviços/i }));
-            fireEvent.click(screen.getByRole('button', { name: /transp\./i }));
+            fireEvent.click(screen.getByRole('button', { name: /transporte/i }));
             expect(details()).toHaveTextContent('vehicles');
         });
 
@@ -161,7 +161,7 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
 
         it.each([
             [/serviços/i, 'services'],
-            [/transp\./i, 'transport'],
+            [/transporte/i, 'transport'],
         ])('clicar no item abre a visita na aba certa (%s)', (box, tab) => {
             const onClick = jest.fn();
             const onOpenVisitTab = jest.fn();
@@ -181,8 +181,8 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             const onOpenDetailsChange = jest.fn();
             render(<DashboardOrdersVisitsAdminListItem visit={visit} showCostsDetails onOpenDetailsChange={onOpenDetailsChange} />);
             fireEvent.click(screen.getByRole('button', { name: /serviços/i }));
-            fireEvent.click(screen.getByRole('button', { name: /transp\./i }));
-            fireEvent.click(screen.getByRole('button', { name: /transp\./i }));
+            fireEvent.click(screen.getByRole('button', { name: /transporte/i }));
+            fireEvent.click(screen.getByRole('button', { name: /transporte/i }));
             expect(onOpenDetailsChange.mock.calls).toEqual([['services'], ['vehicles'], [null]]);
         });
 
