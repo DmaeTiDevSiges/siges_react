@@ -1,6 +1,7 @@
 import React from 'react';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
+import { SidebarFooter } from './SidebarFooter';
 
 interface SidebarProps {
     onNavigate: (screen: string) => void;
@@ -182,6 +183,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     />
                 )}
             </nav>
+
+            <SidebarFooter isCollapsed={isCollapsed} />
         </div>
     );
 };

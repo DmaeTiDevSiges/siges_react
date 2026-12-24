@@ -16,6 +16,8 @@ interface HeroHeaderProps {
     /** Nome da área: não aparece escrito, é o texto do logo para leitor de tela. */
     title: string;
     collapsed?: boolean;
+    /** A tela tem menu lateral: com ele visível, o logo sai do topo. */
+    hasSidebar?: boolean;
     /** Nome da tela atual, ao lado do logo. */
     screenLabel?: string;
     /** Menu à esquerda do título, abre a lista de telas. */
@@ -26,7 +28,7 @@ interface HeroHeaderProps {
 
 export const HeroHeader: React.FC<HeroHeaderProps> = ({
     currentUser, onProfileClick, onNotificationsClick, arrival,
-    title, collapsed = false, screenLabel, onOpenScreens, filter,
+    title, collapsed = false, hasSidebar = false, screenLabel, onOpenScreens, filter,
 }) => {
     const { isConnected: rawConnected, isLoading: networkLoading } = useNetworkStatus();
     const isConnected = rawConnected || networkLoading;
@@ -34,7 +36,9 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
     // Encolhido divide a linha com o filtro: fica só o nome da tela.
     const titleText = (
         <>
-            {!(collapsed && screenLabel) && <HeaderLogo alt={title} />}
+            {!(collapsed && screenLabel) && <HeaderLogo alt={title} hasSidebar={hasSidebar} />}
+            {/* Sem o logo, o nome da área continua existindo para leitor de tela. */}
+            {hasSidebar && !screenLabel && <span className="sr-only max-md:hidden">{title}</span>}
             {screenLabel && <span className="truncate">{screenLabel}</span>}
         </>
     );

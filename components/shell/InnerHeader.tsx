@@ -13,6 +13,8 @@ const LONG_TITLE = 10;
 interface InnerHeaderProps {
     title: string;
     collapsed: boolean;
+    /** A tela tem menu lateral: com ele visível, o logo sai do topo. */
+    hasSidebar?: boolean;
     showBackButton?: boolean;
     onBackClick?: () => void;
     onMenuClick?: () => void;
@@ -27,7 +29,7 @@ interface InnerHeaderProps {
 }
 
 export const InnerHeader: React.FC<InnerHeaderProps> = ({
-    title, collapsed, showBackButton, onBackClick, onMenuClick, currentUser,
+    title, collapsed, hasSidebar = false, showBackButton, onBackClick, onMenuClick, currentUser,
     onProfileClick, onNotificationsClick, arrival, rightAction, userLeftElement, titleRightElement,
 }) => {
     const { isConnected: rawConnected, isLoading } = useNetworkStatus();
@@ -40,7 +42,7 @@ export const InnerHeader: React.FC<InnerHeaderProps> = ({
         <header className="season-trim sticky top-0 z-20 bg-hero text-on-hero">
             <div className="flex min-h-14 items-center gap-x-2 px-3">
                 {showBackButton && <HeaderIconButton icon="arrow_back" label="Voltar" onClick={onBackClick} />}
-                <HeaderLogo />
+                <HeaderLogo hasSidebar={hasSidebar} />
                 <h1 className={`min-w-0 flex-1 ${titleStyle}`}>{title}</h1>
                 <div className="ml-auto flex shrink-0 items-center gap-1">
                     {/* Alertas de Ativos: no escuro, o vermelho translúcido some sobre a cor da marca. */}

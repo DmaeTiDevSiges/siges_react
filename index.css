@@ -896,17 +896,22 @@
     top: -12px;
     border-radius: 9999px;
     background: #fff;
-    animation-name: season-fall, season-gust;
+    animation-name: season-fall, season-path;
     animation-timing-function: linear, ease-in-out;
     animation-iteration-count: infinite;
-    animation-direction: normal, alternate;
 }
 @keyframes season-fall {
-    to { transform: translate3d(var(--wind, 16vw), calc(100vh + 24px), 0); }
+    to { transform: translate3d(0, calc(100vh + 24px), 0); }
 }
-/* Rajada: vai e volta junto em todos os flocos, somada à queda (translate não disputa com transform) */
-@keyframes season-gust {
-    to { translate: var(--gust, 48px) 0; }
+/* Caminho de cada floco (--x1 a --x5, sorteados em SeasonSky.tsx), somado à queda: translate não disputa com transform.
+   Mesma duração da queda, para recomeçar fora da tela. */
+@keyframes season-path {
+    0% { translate: 0 0; }
+    20% { translate: var(--x1, 0) 0; }
+    40% { translate: var(--x2, 0) 0; }
+    60% { translate: var(--x3, 0) 0; }
+    80% { translate: var(--x4, 0) 0; }
+    100% { translate: var(--x5, 0) 0; }
 }
 .season-burst {
     position: absolute;

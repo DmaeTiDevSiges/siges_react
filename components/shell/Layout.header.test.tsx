@@ -112,6 +112,17 @@ describe('visual novo', () => {
         expect(screen.getByRole('button', { name: 'Gestão, trocar de tela' })).toBeInTheDocument();
     });
 
+    it.each([
+        ['Gestão', { title: '', currentScreen: 'visits-dashboard', management: management('visits') }],
+        ['tela interna', { currentScreen: 'units-search' }],
+    ])('%s: o logo só sai do topo onde o menu lateral aparece', (_name, props) => {
+        const logo = () => screen.getByRole('banner').querySelector('img[src="/siges_logo.png"]')!.closest('.bg-white');
+        const { rerender } = render(layout({ ...props, sidebar: <aside>menu</aside> }));
+        expect(logo()).toHaveClass('md:hidden');
+        rerender(layout(props));
+        expect(logo()).not.toHaveClass('md:hidden');
+    });
+
     it('sair de Gestão com a folha aberta não a reabre na volta', async () => {
         const visits = () => layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') });
         const { rerender } = render(visits());
