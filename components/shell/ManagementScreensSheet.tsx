@@ -20,6 +20,7 @@ export const ManagementScreensSheet: React.FC<ManagementScreensSheetProps> = ({ 
         isOpen={isOpen}
         onClose={onClose}
         height="auto"
+        ariaLabel="Telas de Gestão"
         title={<h2 className="text-headline text-fg">Telas de Gestão</h2>}
     >
         <div className="space-y-6 bg-bg px-4 py-5">

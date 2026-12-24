@@ -4,9 +4,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { ProfileScreen } from './ProfileScreen';
 
+/** Usuário logado; null = ainda carregando. */
+let mockLogged: Record<string, unknown> | null = null;
 jest.mock('../../services/dataService', () => ({
     dataService: new Proxy({}, {
-        get: (_t, name) => name === 'getUserSignatureUrl' ? () => '' : () => new Promise(() => {}),
+        get: (_t, name) => name === 'getUserSignatureUrl' ? () => ''
+            : name === 'getCurrentUser' && mockLogged ? async () => mockLogged
+            : () => new Promise(() => {}),
     }),
 }));
 jest.mock('../../hooks/useNetworkStatus', () => ({
@@ -17,6 +21,8 @@ jest.mock('../../contexts/PermissionsContext', () => ({
 }));
 const mockUi = { available: true, isV2: false, setUiVersion: jest.fn() };
 jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => mockUi }));
+
+jest.mock('../../components/users/AccountDeletionSection', () => ({ AccountDeletionSection: () => <div>Excluir conta</div> }));
 
 const user = { id: '2', uuid: 'b', nameFull: 'Fulano de Tal', isAvailable: true } as never;
 
@@ -85,5 +91,16 @@ describe('ProfileScreen — estilo do app (só admin super)', () => {
         mockUi.available = false;
         renderScreen();
         expect(screen.queryByRole('radiogroup', { name: 'Estilo do app' })).toBeNull();
+    });
+
+    it('a escolha vem antes de "Excluir conta"; a versão fica por último', async () => {
+        mockUi.isV2 = true;
+        mockLogged = { id: '2', uuid: 'b' };
+        renderScreen({ onUserUpdate: () => {} });
+        const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const deletion = await screen.findByText('Excluir conta');
+        mockLogged = null;
+        expect(follows(screen.getByRole('radiogroup', { name: 'Estilo do app' }), deletion)).toBe(true);
+        expect(follows(deletion, screen.getByTestId('app-version'))).toBe(true);
     });
 });

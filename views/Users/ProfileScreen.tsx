@@ -1369,10 +1369,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 </div>
             </div>
 
+            {!viewingOtherUser && uiV2Available && <UiStyleSection isV2={isV2} onChange={setUiVersion} />}
+
             {/* Exclusão de conta: só no próprio perfil (exigência da Play Store) */}
             {isOwner && !isEditing && <AccountDeletionSection />}
 
-            {!viewingOtherUser && uiV2Available && <UiStyleSection isV2={isV2} onChange={setUiVersion} />}
             {!viewingOtherUser && isV2 && (
                 <p data-testid="app-version" className="px-5 text-center text-caption text-fg-muted select-all">
                     SIGES v{__BUILD_ID__}

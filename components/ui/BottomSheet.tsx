@@ -8,6 +8,8 @@ interface BottomSheetProps {
     isOpen: boolean;
     onClose: () => void;
     title?: React.ReactNode;
+    /** Nome para leitores de tela; necessário quando `title` não é texto. */
+    ariaLabel?: string;
     children: React.ReactNode;
     showCloseButton?: boolean;
     height?: string;
@@ -19,6 +21,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     isOpen,
     onClose,
     title,
+    ariaLabel,
     children,
     showCloseButton = true,
     height = '92vh'
@@ -77,7 +80,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     if (!isOpen && !isAnimating) return null;
 
     return createPortal(
-        <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-9999 flex items-end justify-center outline-none" role="dialog" aria-modal="true">
+        <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-9999 flex items-end justify-center outline-none" role="dialog" aria-modal="true" aria-label={ariaLabel ?? (typeof title === 'string' ? title : undefined)}>
             {/* Backdrop */}
             <div
                 className={`absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 ${

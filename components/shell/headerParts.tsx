@@ -40,8 +40,9 @@ export const QualityWarning: React.FC<{ isConnected: boolean }> = ({ isConnected
         return () => unsubscribe();
     }, []);
     if (!hasQualityProblem(isConnected, status)) return null;
+    const label = isConnected ? `Conexão fraca, qualidade ${status.overallScore} de 100` : 'Sem conexão';
     return (
-        <span className="mx-1 shrink-0 rounded-full bg-white/90 p-1">
+        <span role="img" aria-label={label} className="mx-1 shrink-0 rounded-full bg-white/90 p-1">
             <DataQualityIndicator size="small" showDetails={false} isConnected={isConnected} />
         </span>
     );
