@@ -67,18 +67,31 @@ describe('HeroHeader', () => {
         expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
     });
 
-    it('Gestão aberta: só o título', () => {
-        render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" onOpenScreens={jest.fn()} />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Gestão$/);
-        expect(screen.queryByText('Disponível')).toBeNull();
-        expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
+    it.each([
+        ['aberta, com a tela atual ao lado', 'Visitas', false, /Gestão\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
+        ['aberta, em tela sem atalho próprio', undefined, false, /Gestão$/, 'Gestão, trocar de tela'],
+        ['encolhida, só a tela atual', 'Visitas', true, /^more_horiz\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
+        ['encolhida, em tela sem atalho próprio', undefined, true, /Gestão$/, 'Gestão, trocar de tela'],
+    ])('Gestão %s: menu à esquerda abre a lista de telas', (_name, screenLabel, collapsed, text, name) => {
+        const onOpenScreens = jest.fn();
+        render(<HeroHeader currentUser={user} title="Gestão" screenLabel={screenLabel} collapsedTitle="" collapsed={collapsed} onOpenScreens={onOpenScreens} />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(text);
+        const menu = screen.getByRole('button', { name });
+        expect(menu).toHaveTextContent(/^more_horiz/);
+        expect(screen.getAllByRole('button')[0]).toBe(menu);
+        fireEvent.click(menu);
+        expect(onOpenScreens).toHaveBeenCalledTimes(1);
     });
 
-    it('Gestão encolhida: o nome da tela abre a lista de telas', () => {
-        const onOpenScreens = jest.fn();
-        render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" collapsed onOpenScreens={onOpenScreens} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Visitas, trocar de tela' }));
-        expect(onOpenScreens).toHaveBeenCalledTimes(1);
+    it('nome da tela com a mesma fonte de "Gestão"', () => {
+        render(<HeroHeader currentUser={user} title="Gestão" screenLabel="Visitas" collapsedTitle="" onOpenScreens={jest.fn()} />);
+        for (const el of [screen.getByText('Gestão'), screen.getByText('Visitas')]) expect(el.className).not.toMatch(/text-|font-/);
+    });
+
+    it('Gestão sem telas permitidas: só o título, sem menu', () => {
+        render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="" />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Gestão$/);
+        expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
     });
 
     it('foto à direita, depois do sino', () => {

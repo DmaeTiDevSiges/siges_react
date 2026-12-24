@@ -12,33 +12,30 @@ it('largura → quantidade de lugares', () => {
 });
 
 describe('ManagementShortcuts', () => {
-    it('mostra 4 atalhos e "Mais", e marca a tela atual', () => {
-        render(<ManagementShortcuts items={items} activeId="visits" onSelect={jest.fn()} onOpenMore={jest.fn()} />);
+    it('mostra 5 atalhos, sem "Mais", e marca a tela atual', () => {
+        render(<ManagementShortcuts items={items} activeId="visits" onSelect={jest.fn()} />);
         expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label')))
-            .toEqual(["OS's", 'Visitas', 'Programação', 'Orçamentos', 'Mais telas de Gestão']);
+            .toEqual(["OS's", 'Visitas', 'Programação', 'Orçamentos', "SS's"]);
         expect(screen.getByRole('button', { name: 'Visitas' })).toHaveAttribute('aria-current', 'page');
         expect(screen.getByRole('button', { name: "OS's" })).not.toHaveAttribute('aria-current');
     });
 
     it('sem tela ativa, nenhum atalho fica marcado', () => {
-        const { container } = render(<ManagementShortcuts items={items} activeId={null} onSelect={jest.fn()} onOpenMore={jest.fn()} />);
+        const { container } = render(<ManagementShortcuts items={items} activeId={null} onSelect={jest.fn()} />);
         expect(screen.getAllByRole('button')).toHaveLength(5);
         expect(container.querySelector('[aria-current]')).toBeNull();
     });
 
     it('sem telas permitidas não mostra nada', () => {
-        const { container } = render(<ManagementShortcuts items={[]} activeId={null} onSelect={jest.fn()} onOpenMore={jest.fn()} />);
+        const { container } = render(<ManagementShortcuts items={[]} activeId={null} onSelect={jest.fn()} />);
         expect(container).toBeEmptyDOMElement();
     });
 
-    it('tocar abre a tela; "Mais" abre a folha', () => {
+    it('tocar abre a tela', () => {
         const onSelect = jest.fn();
-        const onOpenMore = jest.fn();
-        render(<ManagementShortcuts items={items} activeId="orders" onSelect={onSelect} onOpenMore={onOpenMore} />);
+        render(<ManagementShortcuts items={items} activeId="orders" onSelect={onSelect} />);
         fireEvent.click(screen.getByRole('button', { name: 'Orçamentos' }));
         expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'budgets' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Mais telas de Gestão' }));
-        expect(onOpenMore).toHaveBeenCalledTimes(1);
         expect(onSelect).toHaveBeenCalledTimes(1);
     });
 });

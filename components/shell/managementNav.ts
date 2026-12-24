@@ -86,13 +86,10 @@ export const getActiveManagementId = (screen: string, ordersTab: OrdersTab): str
     return ACTIVE_BY_SCREEN[screen] ?? null;
 };
 
-/** Divide entre os atalhos visíveis e o "Mais" (que ocupa um lugar). A tela atual nunca fica escondida. */
-export const splitShortcuts = (
-    items: ManagementItem[], slots: number, activeId: string | null,
-): { visible: ManagementItem[]; hasMore: boolean } => {
-    if (items.length <= slots) return { visible: items, hasMore: false };
-    const visible = items.slice(0, slots - 1);
+/** Atalhos que cabem na fileira. A tela atual nunca fica escondida; as demais estão no menu do título. */
+export const getVisibleShortcuts = (items: ManagementItem[], slots: number, activeId: string | null): ManagementItem[] => {
+    const visible = items.slice(0, slots);
     const active = items.find(i => i.id === activeId);
     if (active && !visible.includes(active)) visible[visible.length - 1] = active;
-    return { visible, hasMore: true };
+    return visible;
 };

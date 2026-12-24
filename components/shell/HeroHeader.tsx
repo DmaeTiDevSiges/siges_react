@@ -25,9 +25,11 @@ interface HeroHeaderProps {
     titleRightElement?: React.ReactNode;
     title?: string;
     collapsed?: boolean;
-    /** Nome mostrado na linha única. */
+    /** Início: nome mostrado na linha única. */
     collapsedTitle: string;
-    /** Gestão: o título encolhido abre a lista de telas. */
+    /** Gestão: nome da tela atual, ao lado do título. */
+    screenLabel?: string;
+    /** Gestão: menu à esquerda do título, abre a lista de telas. */
     onOpenScreens?: () => void;
     /** Filtro da tela: com o topo encolhido, fica ao lado do sino. */
     filter?: HeaderFilterEntry | null;
@@ -54,7 +56,7 @@ const greeting = () => {
 
 export const HeroHeader: React.FC<HeroHeaderProps> = ({
     currentUser, onProfileClick, onNotificationsClick, arrival, userLeftElement, titleRightElement,
-    title, collapsed = false, collapsedTitle, onOpenScreens, filter,
+    title, collapsed = false, collapsedTitle, screenLabel, onOpenScreens, filter,
 }) => {
     const { isConnected: rawConnected, isLoading: networkLoading } = useNetworkStatus();
     const isConnected = rawConnected || networkLoading;
@@ -64,6 +66,14 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
     const status = getUserStatus(currentUser);
     const firstName = (currentUser?.nameFull || '').trim().split(/\s+/)[0] || '';
 
+    // Encolhido divide a linha com o filtro: fica só o nome da tela.
+    const titleText = (
+        <>
+            {!(collapsed && screenLabel) && <span className="shrink-0">{title}</span>}
+            {screenLabel && <span className="truncate">{screenLabel}</span>}
+        </>
+    );
+
     return (
         <header className="season-trim sticky top-0 z-20 bg-hero text-on-hero">
             <div className="flex min-h-14 items-center gap-x-2 px-3">
@@ -71,24 +81,23 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
                     {userLeftElement}
                     {titleRightElement}
                 </div>
-                {collapsed ? (
-                    <h1 className="min-w-0 flex-1 text-headline">
+                {isHome ? collapsed && (
+                    <h1 className="min-w-0 flex-1 truncate text-headline">{collapsedTitle}</h1>
+                ) : (
+                    <h1 className={`min-w-0 flex-1 ${collapsed ? 'text-headline' : 'text-title max-[379px]:text-headline'}`}>
                         {onOpenScreens ? (
                             <button
                                 type="button"
                                 onClick={onOpenScreens}
-                                aria-label={`${collapsedTitle}, trocar de tela`}
-                                className="flex h-11 max-w-full items-center gap-1 rounded-full pr-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                aria-label={`${screenLabel ? `${title}, ${screenLabel}` : title}, trocar de tela`}
+                                aria-haspopup="dialog"
+                                className="flex h-11 max-w-full items-center gap-2 rounded-full pl-1 pr-3 transition-colors cursor-pointer hover:bg-white/10 active:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                             >
-                                <span className="truncate">{collapsedTitle}</span>
-                                <span aria-hidden="true" className="material-symbols-outlined text-[24px]">expand_more</span>
+                                <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[24px]">more_horiz</span>
+                                {titleText}
                             </button>
-                        ) : (
-                            <span className="block truncate">{collapsedTitle}</span>
-                        )}
+                        ) : titleText}
                     </h1>
-                ) : !isHome && (
-                    <h1 className="min-w-0 flex-1 truncate px-1 text-title">{title}</h1>
                 )}
                 <div className="ml-auto flex shrink-0 items-center gap-1">
                     {isHome && (

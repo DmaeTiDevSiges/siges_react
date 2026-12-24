@@ -111,7 +111,8 @@ export const Layout: React.FC<LayoutProps> = ({
                 <HeroHeader
                   title={managementNav ? 'Gestão' : undefined}
                   collapsed={collapsed}
-                  collapsedTitle={managementNav ? activeScreenLabel || 'Gestão' : title}
+                  collapsedTitle={title}
+                  screenLabel={activeScreenLabel}
                   filter={filterEntry}
                   onOpenScreens={managementNav?.items.length ? () => setIsScreensSheetOpen(true) : undefined}
                   arrival={arrival}
@@ -161,7 +162,6 @@ export const Layout: React.FC<LayoutProps> = ({
                     items={managementNav.items}
                     activeId={managementNav.activeId}
                     onSelect={managementNav.onSelect}
-                    onOpenMore={() => setIsScreensSheetOpen(true)}
                   />
                 </CollapsibleArea>
                 <ManagementScreensSheet

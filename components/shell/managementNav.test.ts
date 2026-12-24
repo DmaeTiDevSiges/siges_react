@@ -1,4 +1,4 @@
-import { getActiveManagementId, getManagementItems, isManagementScreen, splitShortcuts } from './managementNav';
+import { getActiveManagementId, getManagementItems, isManagementScreen, getVisibleShortcuts } from './managementNav';
 
 const all = () => true;
 
@@ -39,22 +39,19 @@ describe('tela atual', () => {
     });
 });
 
-describe('splitShortcuts', () => {
+describe('getVisibleShortcuts', () => {
     const items = getManagementItems(all, true);
-    const ids = (slots: number, active: string | null) => splitShortcuts(items, slots, active).visible.map(i => i.id);
+    const ids = (slots: number, active: string | null) => getVisibleShortcuts(items, slots, active).map(i => i.id);
 
-    it('reserva o último lugar para o "Mais"', () => {
-        expect(ids(5, 'orders')).toEqual(['orders', 'visits', 'schedule', 'budgets']);
-        expect(splitShortcuts(items, 5, 'orders').hasMore).toBe(true);
+    it('ocupa todos os lugares, na ordem', () => {
+        expect(ids(5, 'orders')).toEqual(['orders', 'visits', 'schedule', 'budgets', 'requests']);
     });
 
     it('tela atual escondida ocupa o último atalho', () => {
-        expect(ids(5, 'evaluations')).toEqual(['orders', 'visits', 'schedule', 'evaluations']);
+        expect(ids(5, 'evaluations')).toEqual(['orders', 'visits', 'schedule', 'budgets', 'evaluations']);
     });
 
-    it('sem "Mais" quando tudo cabe', () => {
-        const result = splitShortcuts(items.slice(0, 5), 5, null);
-        expect(result.hasMore).toBe(false);
-        expect(result.visible).toHaveLength(5);
+    it('mostra todas quando cabem', () => {
+        expect(getVisibleShortcuts(items.slice(0, 3), 5, null)).toHaveLength(3);
     });
 });

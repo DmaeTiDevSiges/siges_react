@@ -3,7 +3,7 @@ import { BottomSheet } from '../ui/BottomSheet';
 import { ManagementShortcut } from './ManagementShortcuts';
 import { MANAGEMENT_GROUP_LABELS, type ManagementGroup, type ManagementItem } from './managementNav';
 
-/** Folha com todas as telas de Gestão permitidas, por grupo ("Mais" e título encolhido). */
+/** Folha com todas as telas de Gestão permitidas, por grupo (menu do título). */
 
 const GROUPS = Object.keys(MANAGEMENT_GROUP_LABELS) as ManagementGroup[];
 

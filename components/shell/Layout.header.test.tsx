@@ -74,10 +74,10 @@ describe('visual novo', () => {
         expect(screen.queryByText('abas atuais')).toBeNull();
     });
 
-    it('"Mais" abre a folha; escolher fecha e abre a tela', async () => {
+    it('o menu do título abre a folha; escolher fecha e abre a tela', async () => {
         const onSelect = jest.fn();
         render(layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits', onSelect) }));
-        fireEvent.click(screen.getByRole('button', { name: 'Mais telas de Gestão' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Gestão, Visitas, trocar de tela' }));
         fireEvent.click(screen.getByRole('button', { name: 'Avaliações' }));
         expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'evaluations' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -87,7 +87,7 @@ describe('visual novo', () => {
         const { rerender } = render(layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') }));
         const main = scrollMain(300);
         expect(shortcuts()).toBeNull();
-        expect(screen.getByRole('button', { name: 'Visitas, trocar de tela' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Gestão, Visitas, trocar de tela' })).toBeInTheDocument();
         rerender(layout({ title: '', currentScreen: 'orders-dashboard', management: management('orders') }));
         expect(shortcuts()).toBeInTheDocument();
         expect(main.scrollTop).toBe(0);
@@ -96,7 +96,7 @@ describe('visual novo', () => {
     it('título encolhido abre a lista de telas', () => {
         render(layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') }));
         scrollMain(300);
-        fireEvent.click(screen.getByRole('button', { name: 'Visitas, trocar de tela' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Gestão, Visitas, trocar de tela' }));
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
@@ -111,7 +111,7 @@ describe('visual novo', () => {
     it('sair de Gestão com a folha aberta não a reabre na volta', async () => {
         const visits = () => layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') });
         const { rerender } = render(visits());
-        fireEvent.click(screen.getByRole('button', { name: 'Mais telas de Gestão' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Gestão, Visitas, trocar de tela' }));
         rerender(layout({ title: 'Notificações', currentScreen: 'notifications' }));
         rerender(visits());
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

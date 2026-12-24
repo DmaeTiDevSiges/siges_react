@@ -34,17 +34,18 @@ A referência escolhida pelo usuário é o topo do app do Nubank.
 Mantém o bloco existente: olho, sino, foto (à direita), saudação e situação. Muda só o que vale para todos (item 5).
 
 ### 2. Gestão (as telas que hoje mostram as abas)
-- Bloco colorido em uma linha, com sino e foto à direita (sem olho, que só age no Início), e o título "Gestão".
+- Bloco colorido em uma linha, com sino e foto à direita (sem olho, que só age no Início), e, à esquerda, um
+  menu "⋯" seguido de "Gestão" e do nome da tela atual. Tocar nele abre a folha com todas as telas.
 - Abaixo, em fundo claro, atalhos redondos com ícone e nome; o atual fica preenchido na cor da marca.
 - Ordem: OS's, Visitas, Programação, Orçamentos, SS's, Cronograma, Calendário, Unidades, Materiais,
   Transportes, Ociosidade, Contratos, Avaliações.
 - Cada pessoa vê só o que sua permissão permite, com as mesmas regras de hoje.
-- Celular: 4 atalhos + "Mais". Computador: os que couberem + "Mais".
-- "Mais" só aparece se algo não couber e abre uma folha com todas as telas permitidas:
+- Celular: 5 atalhos (4 abaixo de 352 px). Computador: os que couberem. Não há atalho "Mais".
+- A folha do menu mostra todas as telas permitidas:
   - Atendimento: OS's, Visitas, Programação, SS's, Cronograma, Calendário
   - Recursos: Unidades, Materiais, Transportes, Ociosidade
   - Contratos: Orçamentos, Contratos, Avaliações
-- Se a tela atual não estiver entre os atalhos visíveis, ela ocupa o último lugar antes do "Mais".
+- Se a tela atual não estiver entre os atalhos visíveis, ela ocupa o último lugar.
 
 ### 3. Telas internas
 Fundo claro: voltar (quando existe hoje) e sino na primeira linha; título grande embaixo.
@@ -53,7 +54,7 @@ Ajustes continua sem foto e sem sino, como hoje. Ações e avisos próprios de c
 
 ### 4. Ao rolar
 - O topo vira uma linha: voltar ou foto, título menor e sino. Em Gestão, o título passa a ser o nome
-  da tela atual com "▾", que abre a mesma folha do "Mais".
+  da tela atual, ainda com o "⋯" que abre a folha.
 - Volta ao tamanho normal quando o conteúdo retorna ao início.
 - Nos painéis a rolagem acontece dentro da própria tela, então o topo precisa reagir a ela também.
   Rolagens laterais e de listas pequenas não contam. Encolher e abrir usam limites diferentes, para não tremer.

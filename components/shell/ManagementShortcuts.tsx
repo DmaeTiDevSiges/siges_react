@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { splitShortcuts, type ManagementItem } from './managementNav';
+import { getVisibleShortcuts, type ManagementItem } from './managementNav';
 
-/** Atalhos redondos das telas de Gestão (visual novo). Nunca rolam: o que não cabe vai para o "Mais". */
+/** Atalhos redondos das telas de Gestão (visual novo). Nunca rolam: o que não cabe fica no menu do título. */
 
 const PHONE_SLOTS = 5;
 /** Abaixo disto os nomes de 5 atalhos se sobrepõem. */
@@ -17,16 +17,15 @@ export const getShortcutSlots = (width: number): number => {
 interface ManagementShortcutProps {
     icon: string;
     label: string;
-    ariaLabel?: string;
     isActive?: boolean;
     onClick: () => void;
 }
 
-export const ManagementShortcut: React.FC<ManagementShortcutProps> = ({ icon, label, ariaLabel, isActive = false, onClick }) => (
+export const ManagementShortcut: React.FC<ManagementShortcutProps> = ({ icon, label, isActive = false, onClick }) => (
     <button
         type="button"
         onClick={onClick}
-        aria-label={ariaLabel ?? label}
+        aria-label={label}
         aria-current={isActive ? 'page' : undefined}
         className="group flex min-w-0 flex-col items-center gap-1.5 cursor-pointer focus:outline-none"
     >
@@ -41,10 +40,9 @@ interface ManagementShortcutsProps {
     items: ManagementItem[];
     activeId: string | null;
     onSelect: (item: ManagementItem) => void;
-    onOpenMore: () => void;
 }
 
-export const ManagementShortcuts: React.FC<ManagementShortcutsProps> = ({ items, activeId, onSelect, onOpenMore }) => {
+export const ManagementShortcuts: React.FC<ManagementShortcutsProps> = ({ items, activeId, onSelect }) => {
     const navRef = useRef<HTMLElement>(null);
     const [slots, setSlots] = useState(PHONE_SLOTS);
 
@@ -57,7 +55,6 @@ export const ManagementShortcuts: React.FC<ManagementShortcutsProps> = ({ items,
     }, []);
 
     if (items.length === 0) return null;
-    const { visible, hasMore } = splitShortcuts(items, slots, activeId);
 
     return (
         <nav
@@ -66,7 +63,7 @@ export const ManagementShortcuts: React.FC<ManagementShortcutsProps> = ({ items,
             className="grid bg-bg px-1 sm:px-2 pt-4 pb-2"
             style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}
         >
-            {visible.map(item => (
+            {getVisibleShortcuts(items, slots, activeId).map(item => (
                 <ManagementShortcut
                     key={item.id}
                     icon={item.icon}
@@ -75,7 +72,6 @@ export const ManagementShortcuts: React.FC<ManagementShortcutsProps> = ({ items,
                     onClick={() => onSelect(item)}
                 />
             ))}
-            {hasMore && <ManagementShortcut icon="more_horiz" label="Mais" ariaLabel="Mais telas de Gestão" onClick={onOpenMore} />}
         </nav>
     );
 };
