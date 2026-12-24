@@ -10,7 +10,7 @@ A referência escolhida pelo usuário é o topo do app do Nubank.
 
 ## Objetivos
 
-- Início e Gestão com bloco na cor do SIGES; telas internas com topo claro e simples.
+- Topo na cor do SIGES em todas as telas, no padrão de Gestão.
 - Telas de Gestão em um menu no título, sem rolagem lateral.
 - Topo que encolhe ao rolar, para sobrar espaço para o conteúdo.
 
@@ -47,12 +47,12 @@ Mantém o bloco existente: olho, sino, foto (à direita), saudação e situaçã
   - Contratos: Orçamentos, Contratos, Avaliações
 
 ### 3. Telas internas
-Fundo claro: voltar (quando existe hoje) e sino na primeira linha; título grande embaixo.
-Nas telas principais sem voltar (Unidades, Ativos, Ajustes...), a foto fica à direita, depois do sino.
+Mesmo padrão de Gestão, na cor da marca e em uma linha: voltar (quando existe hoje), título, sino e foto à direita.
+Título longo usa letra menor e até duas linhas.
 Ajustes continua sem foto e sem sino, como hoje. Ações e avisos próprios de cada tela são preservados.
 
 ### 4. Ao rolar
-- O topo vira uma linha: voltar ou foto, título menor e sino. Em Gestão, o título passa a ser o nome
+- O topo vira uma linha: voltar, título menor, sino e foto. Em Gestão, o título passa a ser o nome
   da tela atual, ainda com o "⋮" que abre a folha.
 - Volta ao tamanho normal quando o conteúdo retorna ao início.
 - Nos painéis a rolagem acontece dentro da própria tela, então o topo precisa reagir a ela também.
@@ -66,7 +66,7 @@ Ajustes continua sem foto e sem sino, como hoje. Ações e avisos próprios de c
 - A versão sai do topo e vai para o fim do Perfil.
 - Nomes acessíveis nos botões, toque mínimo de 44 px, textos a partir de 12 px, modo escuro e enfeites
   de fim de ano preservados.
-- A barra de status do Android acompanha a cor do topo também em Gestão.
+- A barra de status do Android acompanha a cor do topo em todas as telas.
 
 ### 6. Fontes (pedido do usuário em 23/12/2026)
 - O Nubank usa a Graphik, fonte comercial que exige licença. Usaremos a **Figtree**, gratuita e de traço

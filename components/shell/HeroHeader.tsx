@@ -104,12 +104,11 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
                         <HeaderIconButton
                             icon={hideValues ? 'visibility_off' : 'visibility'}
                             label={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
-                            tone="hero"
                             onClick={toggleHideValues}
                         />
                     )}
                     {collapsed && filter && (
-                        <HeaderIconButton icon="tune" label={filter.count > 0 ? `Filtros, ${filter.count} em uso` : 'Filtros'} tone="hero" onClick={filter.open}>
+                        <HeaderIconButton icon="tune" label={filter.count > 0 ? `Filtros, ${filter.count} em uso` : 'Filtros'} onClick={filter.open}>
                             {filter.count > 0 && (
                                 <span className="absolute top-0.5 right-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1 text-caption font-semibold text-slate-900">
                                     {filter.count}
@@ -117,9 +116,9 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
                             )}
                         </HeaderIconButton>
                     )}
-                    <NotificationBell count={currentUser?.notificationsAmount || 0} tone="hero" onClick={onNotificationsClick} arrival={arrival} />
+                    <NotificationBell count={currentUser?.notificationsAmount || 0} onClick={onNotificationsClick} arrival={arrival} />
                     <QualityWarning isConnected={isConnected} />
-                    {currentUser && <ProfileButton user={currentUser} tone="hero" compact={collapsed} onClick={onProfileClick} />}
+                    {currentUser && <ProfileButton user={currentUser} compact={collapsed} onClick={onProfileClick} />}
                 </div>
             </div>
 

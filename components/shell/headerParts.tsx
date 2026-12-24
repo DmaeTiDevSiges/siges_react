@@ -7,12 +7,7 @@ import { UserAvatar, type UserStatus } from '../ui/UserAvatar';
 
 /** Peças comuns aos topos do visual novo (HeroHeader e InnerHeader). */
 
-export type HeaderTone = 'hero' | 'surface';
-
-const TONE_BUTTON: Record<HeaderTone, string> = {
-    hero: 'text-on-hero hover:bg-white/10 active:bg-white/20 focus-visible:ring-white/60',
-    surface: 'text-fg hover:bg-surface-2 active:bg-surface-2 focus-visible:ring-brand/40',
-};
+const ON_HERO_BUTTON = 'text-on-hero hover:bg-white/10 active:bg-white/20 focus-visible:ring-white/60';
 
 const isTrue = (v: unknown) => v === true || v === 1 || v === 'true';
 
@@ -51,18 +46,17 @@ export const QualityWarning: React.FC<{ isConnected: boolean }> = ({ isConnected
 interface HeaderIconButtonProps {
     icon: string;
     label: string;
-    tone: HeaderTone;
     onClick?: () => void;
     children?: React.ReactNode;
 }
 
-export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label, tone, onClick, children }) => (
+export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label, onClick, children }) => (
     <button
         type="button"
         onClick={onClick}
         aria-label={label}
         title={label}
-        className={`relative shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 ${TONE_BUTTON[tone]}`}
+        className={`relative shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 ${ON_HERO_BUTTON}`}
     >
         <span aria-hidden="true" className="material-symbols-outlined text-[24px]">{icon}</span>
         {children}
@@ -71,14 +65,13 @@ export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label,
 
 interface NotificationBellProps {
     count: number;
-    tone: HeaderTone;
     onClick?: () => void;
     /** Chegada de notificação em curso (pulsa o número). */
     arrival?: ArrivalShow | null;
 }
 
-export const NotificationBell: React.FC<NotificationBellProps> = ({ count, tone, onClick, arrival }) => (
-    <HeaderIconButton icon="notifications" label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'} tone={tone} onClick={onClick}>
+export const NotificationBell: React.FC<NotificationBellProps> = ({ count, onClick, arrival }) => (
+    <HeaderIconButton icon="notifications" label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'} onClick={onClick}>
         {count > 0 && (
             <span
                 key={arrival ? `badge-${arrival.key}` : 'badge'}
@@ -92,18 +85,17 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ count, tone,
 
 interface ProfileButtonProps {
     user: Partial<User>;
-    tone: HeaderTone;
     /** Topo encolhido: foto menor, mesma área de toque. */
     compact: boolean;
     onClick?: () => void;
 }
 
-export const ProfileButton: React.FC<ProfileButtonProps> = ({ user, tone, compact, onClick }) => (
+export const ProfileButton: React.FC<ProfileButtonProps> = ({ user, compact, onClick }) => (
     <button
         type="button"
         onClick={onClick}
         aria-label="Abrir perfil"
-        className={`shrink-0 min-w-11 h-11 flex items-center justify-center rounded-full cursor-pointer active:scale-95 transition-transform motion-reduce:transition-none focus:outline-none focus-visible:ring-2 ${TONE_BUTTON[tone]}`}
+        className={`shrink-0 min-w-11 h-11 flex items-center justify-center rounded-full cursor-pointer active:scale-95 transition-transform motion-reduce:transition-none focus:outline-none focus-visible:ring-2 ${ON_HERO_BUTTON}`}
     >
         <UserAvatar
             src={user.avatarUrl}

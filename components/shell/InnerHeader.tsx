@@ -5,7 +5,10 @@ import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { ConnectionStrip } from '../offline/ConnectionStrip';
 import { HeaderIconButton, NotificationBell, ProfileButton, QualityWarning } from './headerParts';
 
-/** Topo claro das telas internas no visual novo: voltar, ações, foto (sem voltar) e título grande embaixo. */
+/** Topo das telas internas no visual novo, no mesmo padrão de Gestão: voltar, título, ações, sino e foto. */
+
+/** Acima disto o título não cabe em uma linha no celular. */
+const LONG_TITLE = 14;
 
 interface InnerHeaderProps {
     title: string;
@@ -28,23 +31,27 @@ export const InnerHeader: React.FC<InnerHeaderProps> = ({
     const { isConnected: rawConnected, isLoading } = useNetworkStatus();
     const isConnected = rawConnected || isLoading;
 
+    const titleStyle = collapsed ? 'truncate text-headline'
+        : title.length > LONG_TITLE ? 'line-clamp-2 text-headline md:text-title' : 'truncate text-title max-[379px]:text-headline';
+
     return (
-        <header className="season-trim sticky top-0 z-20 bg-surface text-fg">
-            {/* Celular: o título desce para a segunda linha; no computador e encolhido, linha única. */}
-            <div className={`flex items-center gap-x-2 px-3 min-h-14 ${collapsed ? '' : 'flex-wrap py-1.5 md:flex-nowrap'}`}>
-                {showBackButton && <HeaderIconButton icon="arrow_back" label="Voltar" tone="surface" onClick={onBackClick} />}
-                <h1 className={`min-w-0 truncate ${collapsed ? 'flex-1 text-headline' : 'order-last w-full px-1 pb-1 text-title md:order-none md:w-auto md:flex-1 md:pb-0'}`}>
-                    {title}
-                </h1>
+        <header className="season-trim sticky top-0 z-20 bg-hero text-on-hero">
+            <div className="flex min-h-14 items-center gap-x-2 px-3">
+                {showBackButton && <HeaderIconButton icon="arrow_back" label="Voltar" onClick={onBackClick} />}
+                <h1 className={`min-w-0 flex-1 ${showBackButton ? '' : 'pl-1'} ${titleStyle}`}>{title}</h1>
                 <div className="ml-auto flex shrink-0 items-center gap-1">
-                    {titleRightElement}
-                    {rightAction}
+                    {/* Alertas de Ativos: no escuro, o vermelho translúcido some sobre a cor da marca. */}
+                    <div className="empty:hidden dark:[&>button]:bg-red-100! dark:[&>button]:text-red-700!">{titleRightElement}</div>
+                    {/* As ações das telas foram feitas para fundo claro. */}
+                    {rightAction && (
+                        <div className="[&_button]:text-on-hero! [&_button]:hover:bg-white/10!">{rightAction}</div>
+                    )}
                     <QualityWarning isConnected={isConnected} />
                     {currentUser && (
-                        <NotificationBell count={currentUser.notificationsAmount || 0} tone="surface" onClick={onNotificationsClick} arrival={arrival} />
+                        <NotificationBell count={currentUser.notificationsAmount || 0} onClick={onNotificationsClick} arrival={arrival} />
                     )}
-                    {onMenuClick && <HeaderIconButton icon="menu" label="Abrir menu" tone="surface" onClick={onMenuClick} />}
-                    {!showBackButton && currentUser && <ProfileButton user={currentUser} tone="surface" compact={collapsed} onClick={onProfileClick} />}
+                    {onMenuClick && <HeaderIconButton icon="menu" label="Abrir menu" onClick={onMenuClick} />}
+                    {currentUser && <ProfileButton user={currentUser} compact={collapsed} onClick={onProfileClick} />}
                 </div>
             </div>
             <ConnectionStrip isConnected={isConnected} />

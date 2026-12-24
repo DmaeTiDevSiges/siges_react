@@ -40,14 +40,14 @@ it('conexão fraca tem nome para leitor de tela, com a nota', () => {
 
 describe('sino', () => {
     it.each([[0, ''], [7, '7'], [120, '99+']])('com %i avisos mostra "%s"', (count, text) => {
-        render(<NotificationBell count={count} tone="surface" />);
+        render(<NotificationBell count={count} />);
         const bell = screen.getByRole('button', { name: /^Notificações/ });
         expect((bell.textContent ?? '').replace('notifications', '')).toBe(text);
     });
 
     it('tocar abre as notificações', () => {
         const onClick = jest.fn();
-        render(<NotificationBell count={0} tone="hero" onClick={onClick} />);
+        render(<NotificationBell count={0} onClick={onClick} />);
         fireEvent.click(screen.getByRole('button', { name: /^Notificações/ }));
         expect(onClick).toHaveBeenCalledTimes(1);
     });
@@ -125,14 +125,22 @@ describe('HeroHeader', () => {
 });
 
 describe('InnerHeader', () => {
-    it('com voltar: seta no lugar da foto', () => {
+    it('mesmo padrão de Gestão: na cor da marca, com voltar à esquerda e sino e foto à direita', () => {
         const onBackClick = jest.fn();
         render(<InnerHeader title="Ordem" collapsed={false} currentUser={user} showBackButton onBackClick={onBackClick} />);
+        expect(screen.getByRole('banner')).toHaveClass('bg-hero', 'text-on-hero');
+        expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Voltar', 'Notificações', 'Abrir perfil']);
         fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
         expect(onBackClick).toHaveBeenCalledTimes(1);
-        expect(screen.queryByRole('button', { name: 'Abrir perfil' })).toBeNull();
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ordem');
-        expect(screen.getByRole('button', { name: /^Notificações/ })).toBeInTheDocument();
+    });
+
+    it('título longo ocupa até duas linhas em vez de ser cortado', () => {
+        const title = () => screen.getByRole('heading', { level: 1 });
+        const { rerender } = render(<InnerHeader title="Requisitos para Avaliações" collapsed={false} currentUser={user} />);
+        expect(title()).toHaveClass('text-headline', 'line-clamp-2');
+        rerender(<InnerHeader title="Unidades" collapsed={false} currentUser={user} />);
+        expect(title()).toHaveClass('text-title', 'truncate');
     });
 
     it('sem voltar: foto que abre o perfil', () => {

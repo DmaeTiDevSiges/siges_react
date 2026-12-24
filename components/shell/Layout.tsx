@@ -74,7 +74,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const mainRef = React.useRef<HTMLElement>(null);
   const arrival = useNotificationArrival();
   const { isV2 } = useUiVersion();
-  // Visual novo: Início e Gestão usam o topo "hero" na cor da marca; as demais, o topo claro.
+  // Visual novo: todos os topos na cor da marca; Início e Gestão usam o HeroHeader, as demais o InnerHeader.
   const managementNav = isV2 ? management : undefined;
   const useHero = isV2 && (currentScreen === 'dashboard' || !!managementNav);
   const collapsed = useCollapsingHeader(mainRef, isV2, currentScreen ?? title);
@@ -103,7 +103,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
       <div className="flex flex-col flex-1 min-w-0">
         {!hideHeader && (
-          <div className={`safe-area-top ${useHero ? 'bg-hero' : 'bg-surface-light dark:bg-card-dark'}`}>
+          <div className={`safe-area-top ${isV2 ? 'bg-hero' : 'bg-surface-light dark:bg-card-dark'}`}>
             <div className="w-full">
               {useHero ? (
                 <HeroHeader

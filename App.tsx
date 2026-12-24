@@ -921,9 +921,9 @@ const AppContent: React.FC = () => {
     }
   }, [theme]);
 
-  // Visual novo (beta): barra de status acompanha o topo — cor da marca no Início e em Gestão ("hero"),
-  // superfície neutra nas demais. Ao desligar a chave, volta às cores do efeito acima.
-  const isHeroScreen = isUiV2 && (currentScreen === 'dashboard' || isManagementScreen(currentScreen));
+  // Visual novo (beta): barra de status acompanha o topo — cor da marca em todas as telas com topo,
+  // superfície neutra no rastreamento, que não tem. Ao desligar a chave, volta às cores do efeito acima.
+  const isHeroScreen = isUiV2 && currentScreen !== 'users-tracker';
   const season = useSeason(); // muda --color-hero
   const uiV2StatusBarInit = useRef(false);
   useEffect(() => {
