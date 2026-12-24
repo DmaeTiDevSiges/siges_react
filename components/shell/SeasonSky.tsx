@@ -1,15 +1,23 @@
 import React, { useMemo } from 'react';
 import type { Season } from '../../utils/season';
 
-/** Duração de uma rajada. Igual em todos os flocos, para balançarem juntos. */
-export const GUST_SECONDS = 3.5;
+/** Pontos do caminho entre o alto e o pé da tela (--x1 a --x5 em @keyframes season-path). */
+const PATH_POINTS = 5;
 
-/** Vento para a direita: floco mais próximo (`depth` 1) é mais levado. Nasce também fora da tela, à esquerda, para não faltar neve desse lado. */
-export const flakeWind = (depth: number) => ({
-    left: `${-25 + Math.random() * 125}%`,
-    '--wind': `${10 + depth * 12}vw`,
-    '--gust': `${24 + depth * 48}px`,
-}) as React.CSSProperties;
+/**
+ * Caminho sorteado para cada floco: direção própria (a maioria para a direita, levada pelo vento) e desvios
+ * para os lados em cada ponto. Floco mais próximo (`depth` 1) se desvia mais. Nasce também fora da tela, para não faltar neve nas bordas.
+ */
+export const flakePath = (depth: number) => {
+    const drift = -10 + Math.random() * 35;
+    const sway = 20 + depth * 40;
+    const style: Record<string, string> = { left: `${-20 + Math.random() * 130}%` };
+    for (let i = 1; i <= PATH_POINTS; i++) {
+        const offset = (Math.random() * 2 - 1) * sway;
+        style[`--x${i}`] = `calc(${(drift * i / PATH_POINTS).toFixed(1)}vw + ${offset.toFixed(0)}px)`;
+    }
+    return style as React.CSSProperties;
+};
 
 /** Neve (Natal) ou fogos (Ano Novo) da tela de abertura. Só CSS: não disputa a CPU com o carregamento do app. */
 export const SeasonSky: React.FC<{ season: Season }> = ({ season }) => {
@@ -18,12 +26,12 @@ export const SeasonSky: React.FC<{ season: Season }> = ({ season }) => {
         return {
             key: i,
             style: {
-                ...flakeWind(depth),
+                ...flakePath(depth),
                 width: 3 + depth * 4,
                 height: 3 + depth * 4,
                 opacity: 0.35 + depth * 0.5,
-                animationDuration: `${11 - depth * 6}s, ${GUST_SECONDS}s`,
-                animationDelay: `${-Math.random() * 11}s, 0s`,
+                animationDuration: `${11 - depth * 6 + Math.random() * 2}s`,
+                animationDelay: `${-Math.random() * 13}s`,
             },
         };
     }), []);

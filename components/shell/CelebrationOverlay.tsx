@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { seasonNow } from '../../utils/season';
-import { flakeWind, GUST_SECONDS } from './SeasonSky';
+import { flakePath } from './SeasonSky';
 import {
     celebrationAt, celebrationTitle, countdownLabel, msUntilNextCelebration,
     PARTY_MS, type CelebrationKind, type CelebrationPhase,
@@ -108,12 +108,12 @@ const Snow: React.FC = () => {
         return {
             key: i,
             style: {
-                ...flakeWind(depth),
+                ...flakePath(depth),
                 width: 4 + depth * 6,
                 height: 4 + depth * 6,
                 opacity: 0.5 + depth * 0.5,
-                animationDuration: `${9 - depth * 4}s, ${GUST_SECONDS}s`,
-                animationDelay: `${-Math.random() * 9}s, 0s`,
+                animationDuration: `${9 - depth * 4 + Math.random() * 2}s`,
+                animationDelay: `${-Math.random() * 11}s`,
             },
         };
     }), []);

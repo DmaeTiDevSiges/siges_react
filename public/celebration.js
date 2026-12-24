@@ -162,7 +162,11 @@
     if (kind === 'christmas') {
       for (i = 0; i < 140; i++) {
         var d = Math.random();
-        flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1.5 + d * 3, v: 30 + d * 70, sway: 8 + Math.random() * 18, p: Math.random() * TAU, a: 0.5 + d * 0.5, w: 18 + d * 40 });
+        flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1.5 + d * 3, v: 30 + d * 70, a: 0.5 + d * 0.5,
+          // Caminho próprio: direção (a maioria para a direita, levada pelo vento) e duas ondas de ritmo e largura sorteados.
+          w: (Math.random() * 1.4 - 0.4) * (18 + d * 40),
+          s1: 12 + Math.random() * 28, f1: 0.4 + Math.random() * 0.7, p1: Math.random() * TAU,
+          s2: 4 + Math.random() * 14, f2: 1.2 + Math.random() * 1.3, p2: Math.random() * TAU });
       }
     } else {
       for (i = 0; i < 60; i++) {
@@ -177,16 +181,15 @@
       ctx.clearRect(0, 0, W, H);
       if (kind === 'christmas') {
         ctx.fillStyle = '#ffffff';
-        // Vento para a direita com rajadas, junto em todos os flocos.
-        var gust = 1 + 0.9 * Math.cos(t * 0.7);
         for (k = 0; k < flakes.length; k++) {
           var f = flakes[k];
           f.y += f.v * dt;
-          f.x += f.w * gust * dt;
-          if (f.x > W + 30) f.x = -30;
+          f.x += f.w * dt;
+          // Troca de lado fora da tela: a margem (64) cobre a soma das ondas.
+          if (f.x > W + 64) f.x = -64; else if (f.x < -64) f.x = W + 64;
           if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
           ctx.globalAlpha = f.a;
-          ctx.beginPath(); ctx.arc(f.x + Math.sin(t * 0.8 + f.p) * f.sway, f.y, f.r, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(f.x + Math.sin(t * f.f1 + f.p1) * f.s1 + Math.sin(t * f.f2 + f.p2) * f.s2, f.y, f.r, 0, TAU); ctx.fill();
         }
       } else {
         if (ms - lastLaunch > 450) {
