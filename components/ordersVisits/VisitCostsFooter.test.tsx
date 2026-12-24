@@ -152,6 +152,17 @@ describe('VisitCostsFooter - espaçamento', () => {
     });
 });
 
+describe('VisitCostsFooter - largura das caixas de valores', () => {
+    it.each([['com detalhe', jest.fn()], ['sem detalhe', undefined]])('as três dividem a linha por igual e não cortam o valor: %s', (_label, onToggle) => {
+        render(<VisitCostsFooter servicesValue={125080.32} materialsValue={10} vehiclesValue={0} totalValue={1} onToggleDetails={onToggle} />);
+        const boxes = Array.from(screen.getByTestId('visit-costs-footer').children).slice(0, 3) as HTMLElement[];
+        boxes.forEach(b => {
+            expect(b.className).toContain('flex-[1_1_84px]');
+            expect(b.className).toContain('min-w-max');
+        });
+    });
+});
+
 describe('VisitCostsFooter - motivo da rejeição abaixo dos valores', () => {
     it('custos rejeitados mostram o motivo em toda a largura', () => {
         render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="rejected" rejectionReason="  material lançado em dobro  " />);

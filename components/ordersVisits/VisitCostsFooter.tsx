@@ -47,7 +47,8 @@ const ValueBox: React.FC<{
             <span className={`text-[11px] font-bold leading-none ${tone.value}`}>{formatCurrency(value || 0)}</span>
         </>
     );
-    const boxClass = `flex flex-auto flex-col justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl min-w-[70px] ${tone.box}`;
+    // Larguras iguais; a caixa nunca fica menor que o valor: sem espaço, desce para a linha de baixo.
+    const boxClass = `flex flex-[1_1_84px] min-w-max flex-col justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl ${tone.box}`;
     if (hasToggle && kind && onToggle) {
         return (
             <button
