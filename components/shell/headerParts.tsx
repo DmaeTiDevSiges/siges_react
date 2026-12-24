@@ -45,8 +45,12 @@ export const QualityWarning: React.FC<{ isConnected: boolean }> = ({ isConnected
 };
 
 /** Logo do app no topo. Fundo branco: o azul do logo some sobre a cor da marca. */
-export const HeaderLogo: React.FC<{ alt?: string }> = ({ alt = '' }) => (
-    <span className="shrink-0 rounded-full bg-white">
+export const HeaderLogo: React.FC<{
+    alt?: string;
+    /** A tela tem menu lateral: onde ele aparece (md+, ver Sidebar), o logo já está no rodapé dele. */
+    hasSidebar?: boolean;
+}> = ({ alt = '', hasSidebar = false }) => (
+    <span className={`shrink-0 rounded-full bg-white ${hasSidebar ? 'md:hidden' : ''}`}>
         <SigesLogo className="h-9 w-9" alt={alt} />
     </span>
 );

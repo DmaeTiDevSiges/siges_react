@@ -108,6 +108,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 <HeroHeader
                   title="Gestão"
                   collapsed={collapsed}
+                  hasSidebar={!!sidebar}
                   screenLabel={activeScreenLabel}
                   filter={filterEntry}
                   onOpenScreens={managementNav.items.length ? () => setIsScreensSheetOpen(true) : undefined}
@@ -120,6 +121,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 <InnerHeader
                   title={title}
                   collapsed={collapsed}
+                  hasSidebar={!!sidebar}
                   showBackButton={showBackButton}
                   onBackClick={onBackClick}
                   onMenuClick={onMenuClick}
