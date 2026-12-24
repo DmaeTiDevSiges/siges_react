@@ -9,6 +9,10 @@
 > **23/12/2026 — F2 ampliada:** o topo na cor da marca vale também para Gestão (atalhos redondos + "Mais") e as telas
 > internas ganharam topo claro (`InnerHeader`); o topo encolhe ao rolar. A chave virou a escolha **Estilo do app: Atual | Novo**
 > no Perfil (só admin super). Ver [spec](superpowers/specs/2026-12-23-topo-estilo-nubank-design.md).
+>
+> **23/12/2026 — filtros compactos:** em OS's, Visitas, SS's e Cronograma a barra de filtros virou uma linha de 52 px (`components/filters/`)
+> com o que está aplicado e um painel com todos os filtros. Filtro novo na barra atual entra também em `filterFields.ts` (há teste de
+> paridade). Ver [spec](superpowers/specs/2026-12-23-filtros-compactos-design.md).
 > **14/11/2026 — PILOTO APROVADO pelo usuário → F4 liberada.**
 >
 > ## ⏸ F4 PAUSADA em 14/11/2026 (a pedido do usuário) — onde parou e como retomar

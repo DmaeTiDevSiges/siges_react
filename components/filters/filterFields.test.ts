@@ -1,4 +1,4 @@
-import { buildChips, buildFilterFields, countInUse, FILTER_KEYS, fitChips, isFieldInUse, toIds, type FilterFieldsInput, type FilterValues } from './filterFields';
+import { buildChips, buildFilterFields, countInUse, FILTER_KEYS, fitChips, isFieldInUse, layoutChips, toIds, type FilterFieldsInput, type FilterValues } from './filterFields';
 
 const opt = (id: string, description: string) => ({ id, description });
 const input: FilterFieldsInput = {
@@ -101,3 +101,15 @@ it('toIds aceita lista, valor único e vazio', () => {
 
 it.each([[[100, 100, 100], 320, 3], [[100, 100, 100], 319, 2], [[400], 300, 0], [[], 300, 0]])(
     'fitChips %o em %i → %i', (widths, available, n) => expect(fitChips(widths, available, 44, 10)).toBe(n));
+
+describe('layoutChips', () => {
+    const layout = (widths: number[], available: number) => layoutChips(widths, available, 48, 8);
+    it('cabendo tudo, mostra tudo e sem "+N"', () => expect(layout([100, 100], 208)).toEqual({ visible: 2, showMore: false }));
+    it('celular: a primeira aparece encurtada em vez de sumir', () => {
+        expect(layout([250, 100], 172)).toEqual({ visible: 1, showMore: true });
+        expect(layout([250], 120)).toEqual({ visible: 1, showMore: false });
+    });
+    it('pouco espaço: só o "+N"', () => expect(layout([250, 100], 70)).toEqual({ visible: 0, showMore: true }));
+    it('sem espaço nem para o "+N": nada (o botão Filtros já traz o número)', () => expect(layout([250, 100], 0)).toEqual({ visible: 0, showMore: false }));
+    it('sem medida (testes): mostra tudo', () => expect(layout([0, 0], 0)).toEqual({ visible: 2, showMore: false }));
+});

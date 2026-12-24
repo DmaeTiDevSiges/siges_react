@@ -68,7 +68,7 @@ const DocumentEditor: React.FC<{ initialValue: string; onConfirm: (value: string
  */
 export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
     const {
-        draft, setDraft, applied, filterSelectOptions, unitSubTypes, assetTagSubOptions, orderSubTypes,
+        draft, applied, filterSelectOptions, unitSubTypes, assetTagSubOptions, orderSubTypes,
         hiddenFilters, showMaintenancePlanFilter, showDocumentFilter, requireContract = false,
         period, search, leading, below, isApplying,
     } = props;

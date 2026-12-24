@@ -7,6 +7,8 @@ import { buildYearWeeks, isLastWeekOfMonth, monthWeekCounts, toBrazilDay, weekIn
 import { User, OrderFilters, Order } from '../../types';
 import { dataService } from '../../services/dataService';
 import { FilterBarResponsive, FilterBarResponsiveHandle } from '../../components/ui/FilterBarResponsive';
+import { CompactFilterBar } from '../../components/filters/CompactFilterBar';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { toast } from 'sonner';
 import { useClientScope } from '../../hooks/useClientScope';
 import { systemsScopeOption, pruneSystemFilterOutsideOptions } from '../../utils/clientScope';
@@ -239,6 +241,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
     setUnitColWidth(null); // Resets to pure auto
   };
 
+  const { isV2 } = useUiVersion();
   const filterBarRef = useRef<FilterBarResponsiveHandle>(null);
 
   useEffect(() => {
@@ -838,7 +841,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
     }
   };
 
-  const handleApply = useCallback(() => {
+  const handleApply = useCallback((): boolean => {
     const selectedSectors = Array.isArray(advancedOrdersFilters.assetTagId)
       ? advancedOrdersFilters.assetTagId.filter(Boolean)
       : (advancedOrdersFilters.assetTagId ? [advancedOrdersFilters.assetTagId] : []);
@@ -846,7 +849,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
     const selectedContracts = Array.isArray(advancedOrdersFilters.contractId) ? advancedOrdersFilters.contractId : [];
     if (filterOptions.contracts.length > 0 && selectedContracts.length === 0) {
       toast.error('Selecione ao menos um contrato para filtrar');
-      return;
+      return false;
     }
 
     const newFilters = {
@@ -855,6 +858,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
     };
     setAppliedFilters(newFilters);
     fetchGrantOrders(newFilters, selectedYear);
+    return true;
   }, [advancedOrdersFilters, filterOptions.contracts.length, selectedYear, fetchGrantOrders]);
 
   const handleYearChange = (year: number) => {
@@ -1231,6 +1235,27 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
     <div className="flex flex-col min-h-full bg-slate-50 dark:bg-[#050914] text-slate-800 dark:text-slate-200">
 
       {/* ── Filter Bar (from OrdersRequestsDashboardAdmin) ── */}
+      {isV2 ? (
+        <div className="z-30 shrink-0">
+          <CompactFilterBar
+            draft={advancedOrdersFilters as Record<string, unknown>}
+            setDraft={setAdvancedOrdersFilters}
+            applied={appliedFilters as Record<string, unknown>}
+            onApply={handleApply}
+            isApplying={isLoading}
+            filterSelectOptions={filterOptions}
+            unitSubTypes={unitSubTypes}
+            assetTagSubOptions={assetTagSubs}
+            orderSubTypes={orderSubTypes}
+            handleSystemChange={handleSystemChange}
+            handleParentUnitTypeChange={handleParentUnitTypeChange}
+            handleOrderTypeChange={handleOrderTypeChange}
+            handleSectorChange={handleAssetTagChange}
+            showMaintenancePlanFilter
+            requireContract
+          />
+        </div>
+      ) : (
       <div className="z-30 bg-white dark:bg-[#090f1d] border-b border-slate-200 dark:border-[#17233f] shadow-sm shrink-0">
         <div className="flex flex-col p-4">
           <div className="flex items-center gap-2">
@@ -1282,6 +1307,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ── Sub-controls Bar: Year Selector and Current Sector indicator ── */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-4 pb-3">

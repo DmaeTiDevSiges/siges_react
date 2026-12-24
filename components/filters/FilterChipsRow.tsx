@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { fitChips, type FilterChip } from './filterFields';
+import { layoutChips, type FilterChip } from './filterFields';
 
 export interface FilterSearch {
     value: string;
@@ -24,7 +24,7 @@ interface FilterChipsRowProps {
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
 const ICON_BUTTON = `flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg cursor-pointer hover:bg-surface-2 ${FOCUS_RING}`;
 /** 36 px à vista; os botões de dentro têm 44 px de área de toque. */
-const PILL = 'flex h-9 shrink-0 items-center rounded-full bg-surface-2 text-label text-fg';
+const PILL = 'flex h-9 items-center rounded-full bg-surface-2 text-label text-fg';
 const GAP = 8;
 const MORE_WIDTH = 48;
 
@@ -35,16 +35,16 @@ const Icon: React.FC<{ name: string; className?: string }> = ({ name, className 
 );
 
 const Chip: React.FC<{ chip: FilterChip; onEdit: () => void; onRemove: () => void }> = ({ chip, onEdit, onRemove }) => (
-    <div className={PILL}>
+    <div className={`${PILL} min-w-0`}>
         <button
             type="button"
             onClick={onEdit}
             aria-label={`${chip.label}: ${chip.value}`}
             title={`${chip.label}: ${chip.value}`}
-            className={`flex h-11 min-w-11 items-center gap-1 rounded-full pl-3.5 cursor-pointer whitespace-nowrap ${chip.removable ? '' : 'pr-3.5'} ${FOCUS_RING}`}
+            className={`flex h-11 min-w-0 items-center gap-1 rounded-full pl-3.5 cursor-pointer whitespace-nowrap ${chip.removable ? '' : 'pr-3.5'} ${FOCUS_RING}`}
         >
-            <span className="text-fg-muted">{chip.label}:</span>
-            <span className="max-w-[160px] truncate font-semibold">{chip.value}</span>
+            <span className="shrink-0 text-fg-muted">{chip.label}:</span>
+            <span className="min-w-0 max-w-[160px] truncate font-semibold">{chip.value}</span>
         </button>
         {chip.removable && (
             <button type="button" onClick={onRemove} aria-label={`Remover filtro ${chip.label}`} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-muted cursor-pointer hover:text-fg ${FOCUS_RING}`}>
@@ -54,11 +54,11 @@ const Chip: React.FC<{ chip: FilterChip; onEdit: () => void; onRemove: () => voi
     </div>
 );
 
-/** Quantas etiquetas cabem no espaço que sobra. Sem medida (testes), mostra todas. */
+/** Mede as etiquetas e decide quais cabem no espaço que sobra na linha. */
 const useFittingChips = (chips: FilterChip[]) => {
     const areaRef = useRef<HTMLDivElement>(null);
     const measureRef = useRef<HTMLDivElement>(null);
-    const [visible, setVisible] = useState(chips.length);
+    const [layout, setLayout] = useState({ visible: chips.length, showMore: false });
     const signature = chips.map(c => `${c.key}:${c.value}:${c.removable}`).join('|');
 
     useLayoutEffect(() => {
@@ -66,10 +66,9 @@ const useFittingChips = (chips: FilterChip[]) => {
         const measure = measureRef.current;
         if (!area || !measure) return;
         const update = () => {
-            const total = measure.children.length;
-            if (area.clientWidth === 0) { setVisible(total); return; }
             const widths = Array.from(measure.children, el => Math.ceil(el.getBoundingClientRect().width));
-            setVisible(fitChips(widths, area.clientWidth, MORE_WIDTH, GAP));
+            const next = layoutChips(widths, area.clientWidth, MORE_WIDTH, GAP);
+            setLayout(prev => (prev.visible === next.visible && prev.showMore === next.showMore ? prev : next));
         };
         update();
         if (typeof ResizeObserver === 'undefined') return;
@@ -80,7 +79,7 @@ const useFittingChips = (chips: FilterChip[]) => {
         return () => observer.disconnect();
     }, [signature]);
 
-    return { areaRef, measureRef, visible };
+    return { areaRef, measureRef, ...layout };
 };
 
 const SearchField: React.FC<{ search: FilterSearch; onClose: () => void }> = ({ search, onClose }) => (
@@ -112,7 +111,7 @@ const SearchField: React.FC<{ search: FilterSearch; onClose: () => void }> = ({ 
 export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, period, search, leading, onOpenPanel, onEditChip, onRemoveChip }) => {
     const [searchOpen, setSearchOpen] = useState(false);
     const filterButtonRef = useRef<HTMLButtonElement>(null);
-    const { areaRef, measureRef, visible } = useFittingChips(chips);
+    const { areaRef, measureRef, visible, showMore } = useFittingChips(chips);
     const hiddenCount = chips.length - visible;
     const showSearch = !!search && searchOpen;
 
@@ -149,7 +148,7 @@ export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, pe
                     </span>
                 </button>
                 {period && (
-                    <div className={PILL}>
+                    <div className={`${PILL} shrink-0`}>
                         <button type="button" onClick={period.onClick} aria-label={`Período: ${period.label}`} title={`Período: ${period.label}`} className={`flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-semibold cursor-pointer ${FOCUS_RING}`}>
                             <span className="hidden text-fg-muted md:inline-flex"><Icon name="calendar_month" className="text-[18px]" /></span>
                             {period.label}
@@ -158,7 +157,7 @@ export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, pe
                 )}
                 <div ref={areaRef} className="flex h-11 min-w-0 flex-1 items-center gap-2 overflow-hidden">
                     {chips.slice(0, visible).map(renderChip)}
-                    {hiddenCount > 0 && (
+                    {showMore && hiddenCount > 0 && (
                         <button type="button" onClick={onOpenPanel} aria-label={`Mais ${hiddenCount} ${hiddenCount === 1 ? 'filtro' : 'filtros'}`} className={`flex h-11 w-12 shrink-0 items-center justify-center rounded-full cursor-pointer ${FOCUS_RING}`}>
                             <span className="flex h-9 w-full items-center justify-center rounded-full bg-surface-2 text-label font-semibold text-fg">+{hiddenCount}</span>
                         </button>

@@ -154,3 +154,15 @@ export function fitChips(widths: number[], available: number, moreWidth: number,
     }
     return count;
 }
+
+/** Menor largura em que uma etiqueta encurtada ainda se entende ("Contrato: Man…"). */
+const MIN_CHIP_WIDTH = 104;
+
+/** O que mostrar no espaço que sobra. No celular, a primeira etiqueta encurta em vez de sumir. */
+export function layoutChips(widths: number[], available: number, moreWidth: number, gap: number): { visible: number; showMore: boolean } {
+    if (widths.every(w => w === 0)) return { visible: widths.length, showMore: false };
+    let visible = fitChips(widths, available, moreWidth, gap);
+    const reserved = widths.length > 1 ? moreWidth + gap : 0;
+    if (visible === 0 && available - reserved >= MIN_CHIP_WIDTH) visible = 1;
+    return { visible, showMore: visible < widths.length && available >= moreWidth };
+}
