@@ -1,4 +1,5 @@
 import { supabase } from '../core/supabase';
+import { withSuspendedReasons } from './suspendedReasons';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { r2Service } from '../media/r2Service';
 import type { Order, User, OrderFilters, SuspendedReason, CauseReason, ServiceHistoryItem, AssetAlert, OrderStatusLogItem } from '../../types';
@@ -813,7 +814,7 @@ export const ordersService = {
             return null;
         }
 
-        return {
+        const [order] = await withSuspendedReasons([{
             id: data.id?.toString(),
             orderMask: data.order_mask,
             clientId: data.client_id?.toString(),
@@ -859,7 +860,8 @@ export const ordersService = {
             companyId: data.company_id?.toString(),
             priorityCode: data.priority_code,
             teamLeaderId: data.team_leader_id?.toString()
-        } as Order;
+        } as Order]);
+        return order;
     },
 
     async getChildOrders(parentId: string | number): Promise<Order[]> {
@@ -893,7 +895,7 @@ export const ordersService = {
                 }
             }
 
-            return (data || []).map((row: any) => {
+            return await withSuspendedReasons((data || []).map((row: any) => {
                 const providerCompanyIdStr = row.provider_company_id?.toString();
                 const providerCompany = providerCompanyIdStr ? companyMap.get(providerCompanyIdStr) : null;
                 const providerLogoUrl = getPublicImageUrl(
@@ -952,7 +954,7 @@ export const ordersService = {
                     imgFileName: row.img_file_name,
                     imgFilesNames: row.img_files_names
                 } as Order;
-            });
+            }));
         } catch (error) {
             console.error('Error fetching child orders:', error);
             return [];
@@ -1542,7 +1544,7 @@ export const ordersService = {
 
         const orders = (data || []).map((item: any) => this._mapOrder(item, companyMap, realStatusMap, unitMap));
 
-        return { data: orders, hasMore, total };
+        return { data: await withSuspendedReasons(orders), hasMore, total };
     },
 
     async getOrdersForCalendar(filters?: { unitId?: string; statusId?: number }): Promise<any[]> {
@@ -2073,7 +2075,7 @@ export const ordersService = {
         const companies = await getCompaniesBasicCached();
         const companyMap = new Map<string, any>((companies || []).map((c: any) => [c.id?.toString(), c]));
 
-        return (data || []).map((item: any) => {
+        return withSuspendedReasons((data || []).map((item: any) => {
             const providerCompanyIdStr = item.provider_company_id?.toString();
             const company = providerCompanyIdStr ? companyMap.get(providerCompanyIdStr) : null;
 
@@ -2161,7 +2163,7 @@ export const ordersService = {
                 parentId: item.parent_id ? Number(item.parent_id) : null,
                 ovCounter: item.ov_counter
             } as Order;
-        });
+        }));
     },
 
     async getOpenOS(filters?: OrderFilters & { viewName?: string }): Promise<Order[]> {
@@ -2221,7 +2223,7 @@ export const ordersService = {
         const companies = await getCompaniesBasicCached();
         const companyMap = new Map<string, any>((companies || []).map((c: any) => [c.id?.toString(), c]));
 
-        return (data || []).map((item: any) => {
+        return withSuspendedReasons((data || []).map((item: any) => {
             const providerCompanyIdStr = item.provider_company_id?.toString();
             const company = providerCompanyIdStr ? companyMap.get(providerCompanyIdStr) : null;
 
@@ -2315,7 +2317,7 @@ export const ordersService = {
                 requestedServices: item.requested_services,
                 requestedServicesDoc: item.requested_services_doc
             } as Order;
-        });
+        }));
     },
 
     async getOrdersByTeam(teamId: string): Promise<Order[]> {
@@ -2329,7 +2331,7 @@ export const ordersService = {
 
         if (error) { console.error('Error fetching orders by leader:', error); return []; }
 
-        return (data || []).map((row: any) => {
+        return withSuspendedReasons((data || []).map((row: any) => {
             const providerCompanyIdStr = row.provider_company_id?.toString();
             const company = providerCompanyIdStr ? companyMap.get(providerCompanyIdStr) : null;
 
@@ -2396,7 +2398,7 @@ export const ordersService = {
                 imgFileName: row.img_file_name,
                 imgFilesNames: row.img_files_names
             } as Order;
-        });
+        }));
     },
 
     async getOrdersByLeader(leaderId: string): Promise<Order[]> {
@@ -2410,7 +2412,7 @@ export const ordersService = {
 
         if (error) { console.error('Error fetching orders by leader:', error); return []; }
 
-        return (data || []).map((row: any) => {
+        return withSuspendedReasons((data || []).map((row: any) => {
             const providerCompanyIdStr = row.provider_company_id?.toString();
             const company = providerCompanyIdStr ? companyMap.get(providerCompanyIdStr) : null;
 
@@ -2472,7 +2474,7 @@ export const ordersService = {
                 imgFileName: row.img_file_name,
                 imgFilesNames: row.img_files_names
             } as Order;
-        });
+        }));
     },
 
     /**

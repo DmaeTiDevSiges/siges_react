@@ -7,6 +7,7 @@ import { PhotoViewer } from '../ui/PhotoViewer';
 import { Avatar } from '../ui/Avatar';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
 import { FollowButton, RecordCardHeader } from '../ui/RecordCardHeader';
+import { SuspendedReason } from '../orderRequests/SuspendedReason';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 import { toast } from 'sonner';
@@ -248,7 +249,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                 <div className="flex items-center gap-2">
                     <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>
                     <div className="flex flex-col min-w-0 flex-1">
-                        <span className={`text-xs font-bold ${statusCfg.color}`}>{req.statusDescription || statusCfg.label}</span>
+                        <span className={`text-xs font-bold ${statusCfg.color}`}>{req.statusDescription || statusCfg.label}<SuspendedReason order={req} /></span>
                         <span className="text-[10px] text-slate-500 dark:text-slate-400">
                             {formatGridDate(req.statusAt)}
                             {req.statusId === 7 && req.canceledUserNameShort && ` • ${req.canceledUserNameShort}`}
