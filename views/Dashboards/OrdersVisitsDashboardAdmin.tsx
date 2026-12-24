@@ -12,7 +12,7 @@ import DashboardOrdersVisitsAdminListItem from '../../components/dashboards/orde
 import { toast } from 'sonner';
 import { Loading } from '../../components/ui/Loading';
 import { formatCurrency } from '../../utils/formatters';
-import { DateRangePicker } from '../../components/ui/DateRangePicker';
+import { DateRangeModal } from '../../components/ui/DateRangeModal';
 import { VisitsListPDFButton } from '../../components/reports/VisitsListPDFButton';
 import { VisitsListExcelButton } from '../../components/reports/VisitsListExcelButton';
 import { FilterBarResponsive, FilterBarResponsiveHandle } from '../../components/ui/FilterBarResponsive';
@@ -1801,27 +1801,13 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             </div>
 
             {/* Date Range Selection Modal */}
-            <Modal
+            <DateRangeModal
                 isOpen={isDateModalOpen}
                 onClose={() => setIsDateModalOpen(false)}
-                title="INFORMAR PERÍODO"
-                maxWidth="sm"
-                draggable
-            >
-                <div className="flex flex-col gap-4 px-2 pb-2 -mt-4">
-                    <DateRangePicker value={tempDateRange} onChange={setTempDateRange} />
-
-                    <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                        <button
-                            onClick={handleDateModalApply}
-                            className="flex-1 py-3 bg-primary text-white rounded-xl font-bold font-['Inter'] shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-95 text-sm flex items-center justify-center gap-2"
-                        >
-                            <span className="material-symbols-outlined">check</span>
-                            Aplicar Período
-                        </button>
-                    </div>
-                </div>
-            </Modal>
+                value={tempDateRange}
+                onChange={setTempDateRange}
+                onApply={handleDateModalApply}
+            />
 
             {/* Modal: custos por causa da OS */}
             <Modal

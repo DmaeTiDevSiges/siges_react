@@ -6,7 +6,7 @@ import { Select } from '../../../components/ui/Select';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
 import { Modal } from '../../../components/ui/Modal';
-import { DateRangePicker } from '../../../components/ui/DateRangePicker';
+import { DateRangeModal } from '../../../components/ui/DateRangeModal';
 import { toast } from 'sonner';
 
 interface AuditLogListProps {
@@ -194,28 +194,13 @@ export const AuditLogList: React.FC<AuditLogListProps> = () => {
                 </div>
             </div>
 
-            <Modal
+            <DateRangeModal
                 isOpen={isDateModalOpen}
                 onClose={() => setIsDateModalOpen(false)}
-                title="INFORMAR PERÍODO"
-                maxWidth="sm"
-                draggable
-            >
-                <div className="flex flex-col gap-4 px-2 pb-2 -mt-4">
-                    <DateRangePicker value={tempDateRange} onChange={setTempDateRange} />
-
-                    <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                        <button
-                            type="button"
-                            onClick={handleDateModalApply}
-                            className="flex-1 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-95 text-sm flex items-center justify-center gap-2"
-                        >
-                            <span className="material-symbols-outlined">check</span>
-                            Aplicar Período
-                        </button>
-                    </div>
-                </div>
-            </Modal>
+                value={tempDateRange}
+                onChange={setTempDateRange}
+                onApply={handleDateModalApply}
+            />
 
             {loading ? (
                 <div className="flex justify-center py-12">

@@ -4,7 +4,8 @@ import type { OrderBudgetOverview, OrderBudgetStatus, User } from '../../types';
 import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { Loading } from '../../components/ui/Loading';
-import { DateRangePicker, type DateRange } from '../../components/ui/DateRangePicker';
+import { DateRangeModal } from '../../components/ui/DateRangeModal';
+import type { DateRange } from '../../components/ui/DateRangePicker';
 import { FilterSelect } from '../../components/ui/FilterSelect';
 import { FilterSelectionContent } from '../../components/ui/FilterSelectionContent';
 import { Modal } from '../../components/ui/Modal';
@@ -227,21 +228,13 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                 />
             </div>
 
-            <Modal isOpen={!!editingPeriod} onClose={() => setEditingPeriod(null)} title="INFORMAR PERÍODO" maxWidth="sm" draggable>
-                <div className="flex flex-col gap-4 px-2 pb-2 -mt-4">
-                    {editingPeriod && <DateRangePicker value={editingPeriod} onChange={setEditingPeriod} />}
-                    <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                        <button
-                            type="button"
-                            onClick={applyPeriod}
-                            className="flex-1 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-95 text-sm flex items-center justify-center gap-2"
-                        >
-                            <span aria-hidden="true" className="material-symbols-outlined">check</span>
-                            Aplicar Período
-                        </button>
-                    </div>
-                </div>
-            </Modal>
+            <DateRangeModal
+                isOpen={!!editingPeriod}
+                onClose={() => setEditingPeriod(null)}
+                value={editingPeriod}
+                onChange={setEditingPeriod}
+                onApply={applyPeriod}
+            />
             <Modal isOpen={choosingContract} onClose={() => setChoosingContract(false)} title="Filtrar por CONTRATO" maxWidth="md" compact>
                 <FilterSelectionContent
                     label="CONTRATO"
