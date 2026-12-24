@@ -7,6 +7,8 @@ import { useTeamConflicts } from '../../../hooks/useTeamConflicts';
 import { formatDateTime, getPriorityColor, getStatusConfig, getTextColorForBg } from '../../../utils/formatters';
 import { VisitCostsFooter } from '../../ordersVisits/VisitCostsFooter';
 import { IconButton } from '../../ui/IconButton';
+import { useUiVersion } from '../../../contexts/UiVersionContext';
+import { VisitCardHeader } from './VisitCardHeader';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
 import { RevertFinancialApprovalButton } from '../../ordersVisits/RevertFinancialApprovalButton';
 import { FinancialDecisionMenu } from '../../ordersVisits/FinancialDecisionMenu';
@@ -110,6 +112,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     initialOpenDetails = null,
     onOpenDetailsChange
 }) => {
+    const { isV2 } = useUiVersion();
     const conflictOf = useTeamConflicts(visit, teamMembers);
     const [openDetails, setOpenDetails] = useState<VisitCostsDetailsKind | null>(initialOpenDetails);
     const toggleDetails = (kind: VisitCostsDetailsKind) => {
@@ -125,9 +128,10 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
             id={`visit-admin-item-${visit.id}`}
             onClick={onClick}
             highlighted={isHighlighted}
-            className={`group relative bg-white dark:bg-[#0f172a] rounded-[24px]! p-5 transition-all cursor-pointer border-none! shadow-lg dark:shadow-2xl hover:shadow-primary/10 flex flex-col gap-6${isHighlighted ? ' ring-2 ring-primary ring-offset-2 ring-offset-background-light dark:ring-offset-background-dark' : ''}`}
+            className={`group relative bg-white dark:bg-[#0f172a] rounded-[24px]! p-5 transition-all cursor-pointer border-none! shadow-lg dark:shadow-2xl hover:shadow-primary/10 flex flex-col ${isV2 ? 'gap-4' : 'gap-6'}${isHighlighted ? ' ring-2 ring-primary ring-offset-2 ring-offset-background-light dark:ring-offset-background-dark' : ''}`}
         >
             {/* Top Row: Badge, Value and Progress */}
+            {isV2 ? <VisitCardHeader visit={visit} /> : (
             <div className="flex items-start justify-between">
                 <div className="flex flex-col gap-3">
                     {/* ID Badge */}
@@ -156,11 +160,11 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                     {/* OS Status Info */}
                     {visit.ovOStatusId !== 8 && (
                         <div className="flex flex-col items-end text-right mr-1">
-                            <span className="text-[10px] font-black uppercase text-white">
+                            <span className="text-[10px] font-black uppercase text-slate-700 dark:text-white">
                                 {visit.ovOStatusDescription || (visit.ovOStatusId ? getStatusConfig(visit.ovOStatusId).label : '')}
                             </span>
                             {visit.ovOStatusId === 6 && visit.ovOSuspendedReasonDescription && (
-                                <span className="text-[9px] font-bold text-white uppercase max-w-[150px] leading-tight mt-0.5 line-clamp-2" title={visit.ovOSuspendedReasonDescription}>
+                                <span className="text-[9px] font-bold text-slate-500 dark:text-white uppercase max-w-[150px] leading-tight mt-0.5 line-clamp-2" title={visit.ovOSuspendedReasonDescription}>
                                     {visit.ovOSuspendedReasonDescription}
                                 </span>
                             )}
@@ -187,6 +191,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                     </button>
                 </div>
             </div>
+            )}
 
             {/* Content Row: Info */}
             <div className="flex flex-col gap-1.5 min-w-0 flex-1">
