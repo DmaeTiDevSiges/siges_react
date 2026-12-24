@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { ProfileScreen } from './ProfileScreen';
@@ -15,9 +15,8 @@ jest.mock('../../hooks/useNetworkStatus', () => ({
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ refreshPermissions: () => Promise.resolve(), can: () => false }),
 }));
-jest.mock('../../contexts/UiVersionContext', () => ({
-    useUiVersion: () => ({ available: true, isV2: false, setUiVersion: () => {} }),
-}));
+const mockUi = { available: true, isV2: false, setUiVersion: jest.fn() };
+jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => mockUi }));
 
 const user = { id: '2', uuid: 'b', nameFull: 'Fulano de Tal', isAvailable: true } as never;
 
@@ -40,7 +39,7 @@ describe('ProfileScreen — outra pessoa', () => {
         expect(screen.getByText('Detalhe Usuário')).toBeInTheDocument();
         expect(screen.queryByTitle('Sair')).not.toBeInTheDocument();
         expect(screen.queryByTitle('Alternar Tema')).not.toBeInTheDocument();
-        expect(screen.queryByTitle('Experimentar o visual novo')).not.toBeInTheDocument();
+        expect(screen.queryByRole('radiogroup', { name: 'Estilo do app' })).not.toBeInTheDocument();
         expect(availabilityButton()).toBeDisabled();
         expect(screen.getByText('Está')).toBeInTheDocument();
     });
@@ -55,5 +54,36 @@ describe('ProfileScreen — outra pessoa', () => {
     it('carregando usa o mesmo título', () => {
         renderScreen({ user: undefined, viewingOtherUser: true });
         expect(screen.getByText('Detalhe Usuário')).toBeInTheDocument();
+    });
+});
+
+describe('ProfileScreen — estilo do app (só admin super)', () => {
+    beforeEach(() => { Object.assign(mockUi, { available: true, isV2: false }); mockUi.setUiVersion.mockClear(); });
+    afterAll(() => { Object.assign(mockUi, { available: true, isV2: false }); });
+
+    const option = (name: string) => screen.getByRole('radio', { name });
+
+    it('no estilo Atual, tocar em Novo troca; a versão não aparece no fim', () => {
+        renderScreen();
+        expect(option('Atual')).toBeChecked();
+        expect(option('Novo')).not.toBeChecked();
+        fireEvent.click(option('Novo'));
+        expect(mockUi.setUiVersion).toHaveBeenCalledWith('v2');
+        expect(screen.queryByTestId('app-version')).toBeNull();
+    });
+
+    it('no estilo Novo, tocar em Atual volta; a versão aparece no fim', () => {
+        mockUi.isV2 = true;
+        renderScreen();
+        expect(option('Novo')).toBeChecked();
+        fireEvent.click(option('Atual'));
+        expect(mockUi.setUiVersion).toHaveBeenCalledWith('v1');
+        expect(screen.getByTestId('app-version')).toHaveTextContent('SIGES vteste');
+    });
+
+    it('quem não é admin super não vê a escolha', () => {
+        mockUi.available = false;
+        renderScreen();
+        expect(screen.queryByRole('radiogroup', { name: 'Estilo do app' })).toBeNull();
     });
 });

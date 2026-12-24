@@ -1,38 +1,34 @@
 import React from 'react';
 import { UserJobCode } from '../ui/UserJobCode';
 import { User } from '../../types';
-import { UserAvatar } from '../ui/UserAvatar';
-import { DataQualityIndicator } from '../ui/DataQualityIndicator';
+import type { UserStatus } from '../ui/UserAvatar';
+import type { ArrivalShow } from '../../hooks/useNotificationArrival';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { ConnectionStrip } from '../offline/ConnectionStrip';
 import { useUiVersion } from '../../contexts/UiVersionContext';
+import { CollapsibleArea, HeaderIconButton, NotificationBell, ProfileButton, QualityWarning, getUserStatus } from './headerParts';
 
 /**
- * Topo da home no visual novo (v2): bloco na cor da marca com avatar, saudação,
- * ocultar valores e notificações. Substitui o Header só na tela 'dashboard' com a
- * chave ligada (ver Layout). Telas internas continuam com o Header normal.
+ * Topo na cor da marca do visual novo (v2). Sem `title` é o Início (saudação e situação);
+ * com `title` é Gestão. As demais telas usam o InnerHeader (ver Layout).
  */
 
 interface HeroHeaderProps {
     currentUser?: Partial<User> | null;
     onProfileClick?: () => void;
     onNotificationsClick?: () => void;
+    arrival?: ArrivalShow | null;
     /** Ex.: badge de gamificação. */
     userLeftElement?: React.ReactNode;
     /** Ex.: modal de histórico de gamificação. */
     titleRightElement?: React.ReactNode;
+    title?: string;
+    collapsed?: boolean;
+    /** Nome mostrado na linha única. */
+    collapsedTitle: string;
+    /** Gestão: o título encolhido abre a lista de telas. */
+    onOpenScreens?: () => void;
 }
-
-type UserStatus = 'available' | 'unavailable' | 'busy';
-
-const isTrue = (v: unknown) => v === true || v === 1 || v === 'true';
-
-const getStatus = (u?: Partial<User> | null): UserStatus => {
-    if (!u) return 'unavailable';
-    if (isTrue(u.isAvailable ?? (u as any).is_available)) return 'available';
-    if (isTrue(u.isOvInProgress ?? (u as any).is_ov_in_progress)) return 'busy';
-    return 'unavailable';
-};
 
 const STATUS_LABEL: Record<UserStatus, string> = {
     available: 'Disponível',
@@ -54,88 +50,71 @@ const greeting = () => {
 };
 
 export const HeroHeader: React.FC<HeroHeaderProps> = ({
-    currentUser,
-    onProfileClick,
-    onNotificationsClick,
-    userLeftElement,
-    titleRightElement,
+    currentUser, onProfileClick, onNotificationsClick, arrival, userLeftElement, titleRightElement,
+    title, collapsed = false, collapsedTitle, onOpenScreens,
 }) => {
     const { isConnected: rawConnected, isLoading: networkLoading } = useNetworkStatus();
     const isConnected = rawConnected || networkLoading;
     const { hideValues, toggleHideValues } = useUiVersion();
 
-    const status = getStatus(currentUser);
+    const isHome = title === undefined;
+    const status = getUserStatus(currentUser);
     const firstName = (currentUser?.nameFull || '').trim().split(/\s+/)[0] || '';
-    const notifications = currentUser?.notificationsAmount || 0;
-
-    const iconBtn = 'relative w-11 h-11 flex items-center justify-center rounded-full text-on-hero hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
 
     return (
         <header className="season-trim sticky top-0 z-20 bg-hero text-on-hero">
-            <div className="px-4 pt-3 pb-5">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        {currentUser && (
+            {/* Celular: o título desce para a segunda linha; no computador e encolhido, linha única. */}
+            <div className={`flex items-center gap-x-2 px-3 min-h-14 ${collapsed || isHome ? '' : 'flex-wrap py-2 md:flex-nowrap'}`}>
+                <div className="flex shrink-0 items-center gap-2">
+                    {currentUser && <ProfileButton user={currentUser} tone="hero" compact={collapsed} onClick={onProfileClick} />}
+                    {userLeftElement}
+                    {titleRightElement}
+                </div>
+                {collapsed ? (
+                    <h1 className="min-w-0 flex-1 text-headline">
+                        {onOpenScreens ? (
                             <button
                                 type="button"
-                                onClick={onProfileClick}
-                                className="rounded-full cursor-pointer active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                                aria-label="Abrir perfil"
+                                onClick={onOpenScreens}
+                                aria-label={`${collapsedTitle}, trocar de tela`}
+                                className="flex h-11 max-w-full items-center gap-1 rounded-full pr-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                             >
-                                <UserAvatar
-                                    src={currentUser.avatarUrl}
-                                    name={currentUser.nameFull || 'Usuário'}
-                                    size="md"
-                                    status={status}
-                                    isOvInProgress={currentUser.isOvInProgress}
-                                    className="w-12 h-12"
-                                />
+                                <span className="truncate">{collapsedTitle}</span>
+                                <span aria-hidden="true" className="material-symbols-outlined text-[24px]">expand_more</span>
                             </button>
+                        ) : (
+                            <span className="block truncate">{collapsedTitle}</span>
                         )}
-                        {userLeftElement}
-                        {titleRightElement}
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                        <button
-                            type="button"
-                            onClick={toggleHideValues}
-                            className={iconBtn}
-                            aria-label={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
-                            title={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
-                        >
-                            <span className="material-symbols-outlined text-[24px]">
-                                {hideValues ? 'visibility_off' : 'visibility'}
-                            </span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onNotificationsClick}
-                            className={iconBtn}
-                            aria-label="Notificações"
-                        >
-                            <span className="material-symbols-outlined text-[24px]">notifications</span>
-                            {notifications > 0 && (
-                                <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                                    {notifications > 99 ? '99+' : notifications}
-                                </span>
-                            )}
-                        </button>
-                        <span className="ml-1 rounded-full bg-white/90 p-0.5">
-                            <DataQualityIndicator size="small" showDetails={false} isConnected={isConnected} />
-                        </span>
-                    </div>
+                    </h1>
+                ) : !isHome && (
+                    <h1 className="order-last w-full truncate px-1 pt-2 pb-1 text-title md:order-none md:w-auto md:flex-1 md:py-0">{title}</h1>
+                )}
+                <div className="ml-auto flex shrink-0 items-center gap-1">
+                    <HeaderIconButton
+                        icon={hideValues ? 'visibility_off' : 'visibility'}
+                        label={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
+                        tone="hero"
+                        onClick={toggleHideValues}
+                    />
+                    <NotificationBell count={currentUser?.notificationsAmount || 0} tone="hero" onClick={onNotificationsClick} arrival={arrival} />
+                    <QualityWarning isConnected={isConnected} />
                 </div>
-
-                <h1 className="mt-5 text-title">
-                    {greeting()}{firstName ? `, ${firstName}` : ''}
-                </h1>
-                <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-black/15 px-3 py-1 text-label">
-                    <span className={`w-2 h-2 rounded-full ${STATUS_DOT[status]}`} />
-                    {STATUS_LABEL[status]}
-                </div>
-                <UserJobCode userId={currentUser?.id} className="mt-1 text-on-hero! dark:text-on-hero!" />
             </div>
+
+            {isHome && (
+                <CollapsibleArea collapsed={collapsed}>
+                    <div className="px-4 pt-3 pb-5">
+                        <h1 className="text-title">
+                            {greeting()}{firstName ? `, ${firstName}` : ''}
+                        </h1>
+                        <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-black/15 px-3 py-1 text-label">
+                            <span className={`w-2 h-2 rounded-full ${STATUS_DOT[status]}`} />
+                            {STATUS_LABEL[status]}
+                        </div>
+                        <UserJobCode userId={currentUser?.id} className="mt-1 text-on-hero! dark:text-on-hero!" />
+                    </div>
+                </CollapsibleArea>
+            )}
 
             <ConnectionStrip isConnected={isConnected} />
         </header>

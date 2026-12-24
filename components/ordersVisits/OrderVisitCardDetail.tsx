@@ -356,7 +356,7 @@ const OrderVisitCardDetailV1: React.FC<OrderVisitCardDetailProps> = ({
     );
 };
 
-/** Detalhe da visita: escolhe o desenho pela chave "Visual novo (beta)". */
+/** Detalhe da visita: escolhe o desenho pela escolha "Estilo do app". */
 export const OrderVisitCardDetail: React.FC<OrderVisitCardDetailProps> = (props) => {
     const { isV2 } = useUiVersion();
     return isV2 ? <OrderVisitCardDetailV2 {...props} /> : <OrderVisitCardDetailV1 {...props} />;

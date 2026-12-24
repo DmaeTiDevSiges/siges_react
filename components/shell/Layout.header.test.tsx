@@ -1,0 +1,118 @@
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+(globalThis as any).__BUILD_ID__ = 'teste';
+let mockV2 = true;
+jest.mock('../../contexts/UiVersionContext', () => ({
+    useUiVersion: () => ({ isV2: mockV2, hideValues: false, toggleHideValues: () => {} }),
+}));
+jest.mock('../../hooks/useNetworkStatus', () => ({ useNetworkStatus: () => ({ isConnected: true, isLoading: false }) }));
+jest.mock('../../hooks/useNotificationArrival', () => ({ useNotificationArrival: () => null }));
+jest.mock('../offline/ConnectionStrip', () => ({ ConnectionStrip: () => null }));
+jest.mock('../notifications/NotificationArrivalToast', () => ({ NotificationArrivalToast: () => null }));
+jest.mock('../appNotices/AppNoticeTicker', () => ({ AppNoticeTicker: () => null }));
+jest.mock('../appTips/AppTipBanner', () => ({ AppTipBanner: () => null }));
+jest.mock('../ai/AIAssistantBubble', () => ({ AIAssistantBubble: () => null }));
+jest.mock('../ui/UserJobCode', () => ({ UserJobCode: () => null }));
+
+import { Layout } from './Layout';
+import { getManagementItems } from './managementNav';
+
+const user = { id: '1', nameFull: 'Ana Souza', notificationsAmount: 0 };
+const items = getManagementItems(() => true, true);
+
+type Props = Partial<React.ComponentProps<typeof Layout>>;
+const layout = (props: Props) => <Layout title="Unidades" currentUser={user} {...props}>conteúdo</Layout>;
+const management = (activeId: string | null, onSelect = jest.fn()) => ({ items, activeId, onSelect });
+const shortcuts = () => screen.queryByRole('navigation', { name: 'Telas de Gestão' });
+
+const scrollMain = (scrollTop: number) => {
+    const main = screen.getByRole('main');
+    Object.defineProperty(main, 'clientHeight', { value: 600, configurable: true });
+    Object.defineProperty(main, 'scrollHeight', { value: 3000, configurable: true });
+    act(() => { fireEvent.scroll(main, { target: { scrollTop } }); });
+    return main;
+};
+
+beforeEach(() => { mockV2 = true; });
+
+describe('visual atual (chave desligada)', () => {
+    beforeEach(() => { mockV2 = false; });
+
+    it('tela interna: versão no topo e sem o sino novo', () => {
+        render(layout({ currentScreen: 'units-search' }));
+        expect(screen.getByText('SIGES vteste')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Notificações/ })).toBeNull();
+    });
+
+    it('Gestão: continua com as abas', () => {
+        render(layout({ title: '', currentScreen: 'visits-dashboard', tabNavigation: <span>abas atuais</span>, management: management('visits') }));
+        expect(screen.getByText('abas atuais')).toBeInTheDocument();
+        expect(shortcuts()).toBeNull();
+    });
+});
+
+describe('visual novo', () => {
+    it('Início: saudação, sem atalhos', () => {
+        render(layout({ title: 'Meu Painel', currentScreen: 'dashboard' }));
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/, Ana$/);
+        expect(shortcuts()).toBeNull();
+    });
+
+    it('tela interna: título e sino, sem versão', () => {
+        render(layout({ currentScreen: 'units-search' }));
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Unidades');
+        expect(screen.getByRole('button', { name: /^Notificações/ })).toBeInTheDocument();
+        expect(screen.queryByText(/SIGES v/)).toBeNull();
+    });
+
+    it('Gestão: título e atalhos no lugar das abas', () => {
+        render(layout({ title: '', currentScreen: 'visits-dashboard', tabNavigation: <span>abas atuais</span>, management: management('visits') }));
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Gestão');
+        expect(shortcuts()).toBeInTheDocument();
+        expect(screen.queryByText('abas atuais')).toBeNull();
+    });
+
+    it('"Mais" abre a folha; escolher fecha e abre a tela', async () => {
+        const onSelect = jest.fn();
+        render(layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits', onSelect) }));
+        fireEvent.click(screen.getByRole('button', { name: 'Mais telas de Gestão' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Avaliações' }));
+        expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'evaluations' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('encolhe ao rolar e abre, no início, ao trocar para outra tela de mesmo título', () => {
+        const { rerender } = render(layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') }));
+        const main = scrollMain(300);
+        expect(shortcuts()).toBeNull();
+        expect(screen.getByRole('button', { name: 'Visitas, trocar de tela' })).toBeInTheDocument();
+        rerender(layout({ title: '', currentScreen: 'orders-dashboard', management: management('orders') }));
+        expect(shortcuts()).toBeInTheDocument();
+        expect(main.scrollTop).toBe(0);
+    });
+
+    it('título encolhido abre a lista de telas', () => {
+        render(layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') }));
+        scrollMain(300);
+        fireEvent.click(screen.getByRole('button', { name: 'Visitas, trocar de tela' }));
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('tela de Gestão sem atalho próprio: nenhum marcado e título "Gestão" ao encolher', () => {
+        const { container } = render(layout({ title: 'Siges', currentScreen: 'dashboard-units-power-electric', management: management(null) }));
+        expect(shortcuts()).toBeInTheDocument();
+        expect(container.querySelector('[aria-current]')).toBeNull();
+        scrollMain(300);
+        expect(screen.getByRole('button', { name: 'Gestão, trocar de tela' })).toBeInTheDocument();
+    });
+
+    it('sair de Gestão com a folha aberta não a reabre na volta', async () => {
+        const visits = () => layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') });
+        const { rerender } = render(visits());
+        fireEvent.click(screen.getByRole('button', { name: 'Mais telas de Gestão' }));
+        rerender(layout({ title: 'Notificações', currentScreen: 'notifications' }));
+        rerender(visits());
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+});

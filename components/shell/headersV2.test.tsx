@@ -1,0 +1,127 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { DataQualityStatus } from '../../services/core/dataQualityService';
+
+let mockConnected = true;
+jest.mock('../../hooks/useNetworkStatus', () => ({
+    useNetworkStatus: () => ({ isConnected: mockConnected, isLoading: false }),
+}));
+jest.mock('../../contexts/UiVersionContext', () => ({
+    useUiVersion: () => ({ isV2: true, hideValues: false, toggleHideValues: () => {} }),
+}));
+jest.mock('../offline/ConnectionStrip', () => ({ ConnectionStrip: () => null }));
+jest.mock('../ui/UserJobCode', () => ({ UserJobCode: () => null }));
+
+import { HeroHeader } from './HeroHeader';
+import { InnerHeader } from './InnerHeader';
+import { NotificationBell, hasQualityProblem } from './headerParts';
+
+const user = { id: '1', nameFull: 'Ana Souza', isAvailable: true, notificationsAmount: 0 };
+const quality = (overallScore: number, latency = 50) =>
+    ({ overallScore, currentMetrics: { latency, bandwidth: latency ? 5 : 0 } }) as DataQualityStatus;
+
+beforeEach(() => { mockConnected = true; });
+
+it.each([
+    ['sem conexão', false, quality(90), true],
+    ['ainda não medida', true, quality(0, 0), false],
+    ['abaixo de 67', true, quality(66), true],
+    ['67 ou mais', true, quality(67), false],
+])('sinal de qualidade: %s', (_name, connected, status, expected) => {
+    expect(hasQualityProblem(connected, status)).toBe(expected);
+});
+
+describe('sino', () => {
+    it.each([[0, ''], [7, '7'], [120, '99+']])('com %i avisos mostra "%s"', (count, text) => {
+        render(<NotificationBell count={count} tone="surface" />);
+        const bell = screen.getByRole('button', { name: /^Notificações/ });
+        expect((bell.textContent ?? '').replace('notifications', '')).toBe(text);
+    });
+
+    it('tocar abre as notificações', () => {
+        const onClick = jest.fn();
+        render(<NotificationBell count={0} tone="hero" onClick={onClick} />);
+        fireEvent.click(screen.getByRole('button', { name: /^Notificações/ }));
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('HeroHeader', () => {
+    it('Início: saudação com o primeiro nome e a situação, sem versão', () => {
+        render(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Ana$/);
+        expect(screen.getByText('Disponível')).toBeInTheDocument();
+        expect(screen.queryByText(/SIGES v/)).toBeNull();
+    });
+
+    it('Início encolhido: uma linha com o nome da tela, sem troca de tela', () => {
+        render(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" collapsed />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Meu Painel');
+        expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
+    });
+
+    it('Gestão aberta: só o título', () => {
+        render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" onOpenScreens={jest.fn()} />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Gestão$/);
+        expect(screen.queryByText('Disponível')).toBeNull();
+        expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
+    });
+
+    it('Gestão encolhida: o nome da tela abre a lista de telas', () => {
+        const onOpenScreens = jest.fn();
+        render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" collapsed onOpenScreens={onOpenScreens} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Visitas, trocar de tela' }));
+        expect(onOpenScreens).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: 'Ocultar valores' })).toBeInTheDocument();
+    });
+
+    it('mostra o sinal só quando há problema de conexão', () => {
+        const { rerender } = render(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
+        expect(screen.queryByTitle('Sem conexão de internet')).toBeNull();
+        mockConnected = false;
+        rerender(<HeroHeader currentUser={{ ...user }} collapsedTitle="Meu Painel" />);
+        expect(screen.getByTitle('Sem conexão de internet')).toBeInTheDocument();
+    });
+});
+
+describe('InnerHeader', () => {
+    it('com voltar: seta no lugar da foto', () => {
+        const onBackClick = jest.fn();
+        render(<InnerHeader title="Ordem" collapsed={false} currentUser={user} showBackButton onBackClick={onBackClick} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+        expect(onBackClick).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole('button', { name: 'Abrir perfil' })).toBeNull();
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ordem');
+        expect(screen.getByRole('button', { name: /^Notificações/ })).toBeInTheDocument();
+    });
+
+    it('sem voltar: foto que abre o perfil', () => {
+        const onProfileClick = jest.fn();
+        render(<InnerHeader title="Unidades" collapsed={false} currentUser={user} onProfileClick={onProfileClick} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Abrir perfil' }));
+        expect(onProfileClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('a foto cabe no topo (tamanho padrão do UserAvatar é maior)', () => {
+        const photo = () => screen.getByRole('button', { name: 'Abrir perfil' }).firstElementChild!;
+        const { rerender } = render(<InnerHeader title="Unidades" collapsed={false} currentUser={user} />);
+        expect(photo()).toHaveClass('w-[44px]', 'h-[44px]');
+        expect(photo()).not.toHaveClass('w-14');
+        rerender(<InnerHeader title="Unidades" collapsed currentUser={user} />);
+        expect(photo()).toHaveClass('w-[36px]', 'h-[36px]');
+    });
+
+    it('sem usuário (Ajustes, Perfil): sem foto e sem sino, com as ações da tela', () => {
+        render(<InnerHeader title="Ajustes" collapsed={false} currentUser={null} rightAction={<button>Ação</button>} />);
+        expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['Ação']);
+    });
+
+    it('encolher mantém o complemento do título montado (tem modal aberto dentro)', () => {
+        const extra = <input aria-label="complemento" />;
+        const { rerender } = render(<InnerHeader title="Ativos" collapsed={false} titleRightElement={extra} />);
+        const before = screen.getByLabelText('complemento');
+        rerender(<InnerHeader title="Ativos" collapsed titleRightElement={extra} />);
+        expect(screen.getByLabelText('complemento')).toBe(before);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    });
+});

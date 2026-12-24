@@ -6,7 +6,8 @@ import { useCompanyScope, isCompanyAdminOnlyScreen } from './hooks/useCompanySco
 import { announceNotificationArrival } from './hooks/useNotificationArrival';
 import { useNetworkStatus, useNetworkAndQuality, useQualityNotifications } from './hooks/useNetworkStatus';
 import { useNetworkAndQuality as useCombinedNetwork } from './hooks/useNetworkAndQuality';
-import { Layout } from './components/shell/Layout';
+import { AppLayout } from './components/shell/AppLayout';
+import { getActiveManagementId, isManagementScreen, type ManagementItem } from './components/shell/managementNav';
 import { HomeShortcutsRail } from './components/shell/HomeShortcutsRail';
 import { useUiVersion } from './contexts/UiVersionContext';
 import { BottomNav } from './components/shell/BottomNav';
@@ -717,27 +718,7 @@ const AppContent: React.FC = () => {
 
 
   const getTabNavigation = () => {
-    const isDashboardScreen = currentScreen === 'ss-dashboard' ||
-      currentScreen === 'ss-dashboard-period' ||
-      currentScreen === 'orders-dashboard' ||
-      currentScreen === 'orders-dashboard-period' ||
-      currentScreen === 'visits-dashboard' ||
-      currentScreen === 'dashboard-units-power-electric' ||
-      currentScreen === 'dashboard-units-assets-tags' ||
-      currentScreen ===    'dashboard-contracts-evaluations' ||
-      currentScreen === 'contracts-dashboard' ||
-      currentScreen === 'dashboard-orders-admin-calendar' ||
-      currentScreen === 'materials-dashboard' ||
-      currentScreen === 'services-history' ||
-      currentScreen === 'rental-apportionment' ||
-      currentScreen === 'rental-contracts' ||
-      currentScreen === 'rate-contracts' ||
-      currentScreen === 'vehicles' ||
-      currentScreen === 'grant-dashboard' ||
-      currentScreen === 'orders-daily-schedule' ||
-      currentScreen === 'budgets-dashboard' ||
-      currentScreen === 'team-shifts';
-    if (!isDashboardScreen) return undefined;
+    if (!isManagementScreen(currentScreen)) return undefined;
     return (
       <DashboardTabs
         currentScreen={currentScreen}
@@ -748,6 +729,13 @@ const AppContent: React.FC = () => {
         isAdminSuper={currentUser?.isAdminSuper}
       />
     );
+  };
+
+  // Visual novo: atalhos redondos no lugar das abas de Gestão.
+  const handleManagementSelect = ({ target }: ManagementItem) => {
+    if (target.ordersTab) setOrdersDashboardTab(target.ordersTab);
+    setCurrentScreen(target.screen as any);
+    if (target.activeTab) setActiveTab(target.activeTab as any);
   };
 
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
@@ -933,9 +921,9 @@ const AppContent: React.FC = () => {
     }
   }, [theme]);
 
-  // Visual novo (beta): barra de status acompanha o topo — cor da marca na home ("hero"),
+  // Visual novo (beta): barra de status acompanha o topo — cor da marca no Início e em Gestão ("hero"),
   // superfície neutra nas demais. Ao desligar a chave, volta às cores do efeito acima.
-  const isHeroScreen = isUiV2 && currentScreen === 'dashboard';
+  const isHeroScreen = isUiV2 && (currentScreen === 'dashboard' || isManagementScreen(currentScreen));
   const season = useSeason(); // muda --color-hero
   const uiV2StatusBarInit = useRef(false);
   useEffect(() => {
@@ -3833,7 +3821,7 @@ const AppContent: React.FC = () => {
               </div>
             </div>
           ) : (
-            <Layout
+            <AppLayout
               title={getTitle()}
               showBackButton={hasHeaderBack(currentScreen)}
               onBackClick={handleBack}
@@ -3867,6 +3855,11 @@ const AppContent: React.FC = () => {
               sidebar={!hideMainNavigation ? sidebarContent : undefined}
               onMenuClick={undefined}
               tabNavigation={getTabNavigation()}
+              managementNav={isUiV2 && isManagementScreen(currentScreen) ? {
+                activeId: getActiveManagementId(currentScreen, ordersDashboardTab),
+                isAdminSuper: currentUser?.isAdminSuper === true,
+                onSelect: handleManagementSelect,
+              } : undefined}
               userLeftElement={
                 currentScreen === 'dashboard' && dashboardGamification ? (
                   <GamificationBadge
@@ -3911,7 +3904,7 @@ const AppContent: React.FC = () => {
                   {renderContent()}
                 </ErrorBoundary>
               </React.Suspense>
-            </Layout>
+            </AppLayout>
           )}
 
 

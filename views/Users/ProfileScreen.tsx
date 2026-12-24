@@ -25,7 +25,7 @@ import { Loading } from '../../components/ui/Loading';
 import { AccountDeletionSection } from '../../components/users/AccountDeletionSection';
 import { verifyHumanFaceInImage } from '../../services/ai/faceDetectionService';
 import { usePermissions } from '../../contexts/PermissionsContext';
-import { useUiVersion } from '../../contexts/UiVersionContext';
+import { useUiVersion, type UiVersion } from '../../contexts/UiVersionContext';
 
 // Vitrine do kit do visual novo — carregada só quando aberta.
 import { ProfileRankingTab } from './components/ProfileRankingTab';
@@ -804,17 +804,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             currentUser={user}
             rightAction={viewingOtherUser ? undefined : (
                 <div className="flex items-center gap-2">
-                    {uiV2Available && (
-                        <button
-                            onClick={() => setUiVersion(isV2 ? 'v1' : 'v2')}
-                            className={`h-[34px] px-3 flex items-center gap-1.5 rounded-full text-xs font-semibold transition-colors ${isV2 ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800'}`}
-                            title={isV2 ? 'Voltar ao visual atual' : 'Experimentar o visual novo'}
-                            aria-pressed={isV2}
-                        >
-                            <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-                            Visual novo (beta)
-                        </button>
-                    )}
                     {uiV2Available && import.meta.env.DEV && (
                         <button
                             onClick={() => setShowDesignKit(true)}
@@ -1383,6 +1372,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             {/* Exclusão de conta: só no próprio perfil (exigência da Play Store) */}
             {isOwner && !isEditing && <AccountDeletionSection />}
 
+            {!viewingOtherUser && uiV2Available && <UiStyleSection isV2={isV2} onChange={setUiVersion} />}
+            {!viewingOtherUser && isV2 && (
+                <p data-testid="app-version" className="px-5 text-center text-caption text-fg-muted select-all">
+                    SIGES v{__BUILD_ID__}
+                </p>
+            )}
+
             {/* Form Footer */}
             {isEditing && (
                 <div className="mt-8 mb-8 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -1594,6 +1590,38 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 )}
             </Modal>
         </Layout>
+    );
+};
+
+const UI_STYLES: { value: UiVersion; label: string }[] = [
+    { value: 'v1', label: 'Atual' },
+    { value: 'v2', label: 'Novo' },
+];
+
+/** Escolha do estilo do app — só admin super (ver UiVersionContext). */
+const UiStyleSection: React.FC<{ isV2: boolean; onChange: (v: UiVersion) => void }> = ({ isV2, onChange }) => {
+    const current: UiVersion = isV2 ? 'v2' : 'v1';
+    return (
+        <section className="mx-4 rounded-2xl bg-surface p-4">
+            <h3 className="text-label text-fg">Estilo do app</h3>
+            <div role="radiogroup" aria-label="Estilo do app" className="mt-3 grid grid-cols-2 gap-2">
+                {UI_STYLES.map(({ value, label }) => (
+                    <label
+                        key={value}
+                        className={`flex h-11 items-center justify-center rounded-full text-label cursor-pointer transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand/40 ${value === current ? 'bg-brand text-on-brand' : 'bg-surface-2 text-fg'}`}
+                    >
+                        <input
+                            type="radio"
+                            name="ui-style"
+                            className="sr-only"
+                            checked={value === current}
+                            onChange={() => onChange(value)}
+                        />
+                        {label}
+                    </label>
+                ))}
+            </div>
+        </section>
     );
 };
 
