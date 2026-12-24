@@ -32,6 +32,10 @@ import { useClientScope } from '../../hooks/useClientScope';
 import { systemsScopeOption } from '../../utils/clientScope';
 import { withArchivedStage, computeFinancialTotals, computeVisitsInsights, computeVisitsSummary, EMPTY_VISITS_SUMMARY, matchesProcessingSelection, toProcessingSelection, VisitsDashboardSummary } from '../../utils/visitsDashboardSummary';
 import { OrderVisitExtended } from '../../components/dashboards/ordersVisitsAdmin/visitTypes';
+import { CompactFilterBar } from '../../components/filters/CompactFilterBar';
+import { toIds } from '../../components/filters/filterFields';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { formatPeriodLabel } from '../../components/filters/periodLabel';
 import { VisitsDashboardSkeleton } from '../../components/dashboards/ordersVisitsAdmin/VisitsDashboardSkeleton';
 import { mapVisitRow } from '../../components/dashboards/ordersVisitsAdmin/mapVisitRow';
 import { buildVisitsSnapshotKey, saveVisitsDashboardSnapshot, takeVisitsDashboardSnapshot } from '../../components/dashboards/ordersVisitsAdmin/visitsDashboardSnapshot';
@@ -110,6 +114,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     onActiveFiltersChange,
     onOpenVisitAsset
 }) => {
+    const { isV2 } = useUiVersion();
     const companyId = Number(currentUser.companyId);
     const isProviderMode = currentUser.companyId != null
         && Number.isFinite(companyId)
@@ -358,6 +363,9 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         setContractIdsState(ids);
         try { if (ids.length > 0) localStorage.setItem(VISITS_CONTRACT_STORAGE_KEY, JSON.stringify(ids)); } catch { /* sem storage */ }
     };
+    // Estilo Novo: contrato escolhido no painel e ainda não aplicado (null = igual ao que vale na lista).
+    const [draftContractIds, setDraftContractIds] = useState<string[] | null>(null);
+    const optionsContractIds = draftContractIds ?? contractIds;
     // Arquivamento em lote exige exatamente um contrato selecionado.
     const contractId: string | null = contractIds.length === 1 ? contractIds[0] : null;
     const [unitSubTypes, setUnitSubTypes] = useState<any[]>([]);
@@ -427,7 +435,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
     useEffect(() => {
         let active = true;
-        const selectedContractIds = contractIds;
+        const selectedContractIds = optionsContractIds;
         const selectedContractClientIds = [...new Set<string>(
             filterOptions.contracts
                 .filter((contract: any) =>
@@ -453,7 +461,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             });
 
         return () => { active = false; };
-    }, [contractIds, filterOptions.contracts, scopeReady]);
+    }, [optionsContractIds, filterOptions.contracts, scopeReady]);
 
     const [isFetchingAll, setIsFetchingAll] = useState(false);
 
@@ -1239,8 +1247,68 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         setAdvancedFilters(prev => ({ ...prev, ...others }));
     };
 
+    const handleClearSystem = () => handleSystemChange(filterOptions.systems.map((system: any) => String(system.id)));
+
+    /** Aplica os filtros escolhidos; `false` = falta o contrato obrigatório. */
+    const applyDraftFilters = (): boolean => {
+        if (optionsContractIds.length === 0) {
+            toast.error('Selecione ao menos um contrato para filtrar');
+            return false;
+        }
+        setAppliedFilters({ ...advancedFilters });
+        setContractIds(optionsContractIds);
+        setDraftContractIds(null);
+        loadData(true);
+        return true;
+    };
+
+    /** Rascunho da linha nova: o contrato fica à parte e só vale ao aplicar. */
+    const updateCompactDraft = (update: (prev: any) => any) => {
+        setAdvancedFilters(prev => {
+            const { contractId: _ignored, ...others } = update({ ...prev, contractId: contractIds });
+            return { ...prev, ...others };
+        });
+        setDraftContractIds(prev => {
+            const next = toIds(update({ ...advancedFilters, contractId: prev ?? contractIds }).contractId);
+            return next.join(',') === contractIds.join(',') ? null : next;
+        });
+    };
+
+    // Continua montada durante a recarga: só a lista vira esqueleto.
+    const compactFilterBar = isV2 && (
+        <div key="compact-filters" className="z-30 shrink-0">
+            <CompactFilterBar
+                draft={{ ...advancedFilters, contractId: optionsContractIds }}
+                setDraft={updateCompactDraft}
+                applied={{ ...appliedFilters, contractId: contractIds }}
+                onApply={applyDraftFilters}
+                isApplying={loading}
+                filterSelectOptions={filterOptions}
+                unitSubTypes={unitSubTypes}
+                assetTagSubOptions={assetTagSubOptions}
+                orderSubTypes={orderSubTypes}
+                handleSystemChange={handleSystemChange}
+                onClearSystem={handleClearSystem}
+                handleParentUnitTypeChange={handleParentUnitTypeChange}
+                handleOrderTypeChange={handleOrderTypeChange}
+                handleSectorChange={handleSectorChange}
+                hiddenFilters={hiddenVisitFilters}
+                requireContract
+                period={{ label: formatPeriodLabel(dateRange.start, dateRange.end), onClick: handleDateModalOpen }}
+            />
+        </div>
+    );
+
     if (loading) {
-        return <VisitsDashboardSkeleton />;
+        if (!compactFilterBar || !contractsLoaded) return <VisitsDashboardSkeleton />;
+        return (
+            <>
+                <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
+                    {compactFilterBar}
+                    <div className="min-h-0 flex-1 overflow-hidden"><VisitsDashboardSkeleton hideFilters /></div>
+                </div>
+            </>
+        );
     }
 
     if (contractsLoaded && filterOptions.contracts.length === 0) {
@@ -1258,6 +1326,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     return (
         <>
             <div className="flex flex-col h-full bg-background-light dark:bg-background-dark text-slate-900 dark:text-white animate-in fade-in duration-500 relative">
+                {compactFilterBar || (
                 <div className="z-30 bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 shadow-sm shrink-0">
                     <div className="flex flex-col p-4 gap-2">
                         <div className="flex items-center gap-2 pb-1 pt-0 mt-0">
@@ -1267,7 +1336,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 setAdvancedFilters={handleBarFilters}
                                 filterSelectOptions={filterOptions}
                                 handleSystemChange={handleSystemChange}
-                                onClearSystem={() => handleSystemChange(filterOptions.systems.map((system: any) => String(system.id)))}
+                                onClearSystem={handleClearSystem}
                                 handleParentUnitTypeChange={handleParentUnitTypeChange}
                                 handleOrderTypeChange={handleOrderTypeChange}
                                 handleSectorChange={handleSectorChange}
@@ -1277,26 +1346,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 hiddenFilters={hiddenVisitFilters}
                                 requireContract
                                 onActiveFiltersChange={(count) => { setVisitFilterCount(count); onActiveFiltersChange?.(count); }}
-                                onApply={() => {
-                                    const selectedContracts = contractIds;
-                                    if (selectedContracts.length === 0) {
-                                        toast.error('Selecione ao menos um contrato para filtrar');
-                                        return;
-                                    }
-                                    setAppliedFilters({ ...advancedFilters });
-                                    loadData(true);
-                                }}
+                                onApply={applyDraftFilters}
                             />
                                 <button
-                                    onClick={() => {
-                                        const selectedContracts = contractIds;
-                                        if (selectedContracts.length === 0) {
-                                            toast.error('Selecione ao menos um contrato para filtrar');
-                                            return;
-                                        }
-                                        setAppliedFilters({ ...advancedFilters });
-                                        loadData(true);
-                                    }}
+                                    onClick={applyDraftFilters}
                                     disabled={loading}
                                     className="hidden md:inline-flex items-center justify-center gap-2 h-12 px-6 font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary hover:bg-blue-600 text-white shadow-lg shadow-primary/20 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed shrink-0"
                                 >
@@ -1342,6 +1395,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                         </div>
                     </div>
                 </div>
+                )}
 
                 <div className="flex-1 overflow-y-auto no-scrollbar p-4">
                     <div

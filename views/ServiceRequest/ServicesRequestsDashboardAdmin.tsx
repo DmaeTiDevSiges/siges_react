@@ -21,6 +21,9 @@ import { ServiceRequestCardListItem } from '../../components/serviceRequests/Ser
 import { Avatar } from '../../components/ui/Avatar';
 import { UserAvatar } from '../../components/ui/UserAvatar';
 import { useOrderFollow } from '../../hooks/useOrderFollow';
+import { CompactFilterBar } from '../../components/filters/CompactFilterBar';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { formatPeriodLabel } from '../../components/filters/periodLabel';
 import { OrdersVisitsDashboardAdmin } from '../Dashboards/OrdersVisitsDashboardAdmin';
 import { OrderVisit, OrderVisitTeam } from '../../types';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
@@ -37,6 +40,9 @@ import DashboardOrdersVisitsAdminListItem from '../../components/dashboards/orde
 
 // Online: renderização preguiçosa dos cartões fora da tela (a página de período não usa).
 const CARD_CONTENT_VISIBILITY = { contentVisibility: 'auto', containIntrinsicSize: '0 420px' } as const;
+
+// Filtros que não se aplicam a SS.
+const SS_HIDDEN_FILTERS = ['orderObjectId', 'contractId', 'orderPlanId', 'responsibleTeamId'];
 
 // Sessão do app: busca automática só na primeira entrada; retornos usam cache + realtime.
 let ssDashboardSessionLoaded = false;
@@ -87,6 +93,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
     const ssSectorScroll = useDraggableScroll();
 
     const { canCreate, canView } = usePermissions();
+    const { isV2 } = useUiVersion();
 
     // O escopo de clientes do departamento também se aplica ao super admin.
     // scopeReady impede carregar opções antes de resolver o departamento.
@@ -1356,6 +1363,19 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
         }
     };
 
+    /** Aplica os filtros escolhidos (SS não filtra por contrato, finalidade nem plano). */
+    const applyDraftFilters = () => {
+        const newFilters = { ...advancedOrdersFilters };
+        delete newFilters.orderObjectId;
+        delete newFilters.contractId;
+        delete newFilters.orderPlanId;
+        setAppliedFilters(newFilters);
+        setHasAppliedFilters(true);
+        setIsFiltering(true);
+        fetchData(false, true, newFilters);
+    };
+    const handleClearSystem = () => handleSystemChange(scopedSystemOptions.map((system: any) => String(system.id)));
+
     return (
         <div className="flex flex-col h-full bg-slate-100 dark:bg-[#0f172a] animate-in fade-in duration-500 relative">
 
@@ -1384,6 +1404,36 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
             {activeTab === 'OS' && (
                 <>
                     {/* Horizontal Filter Bar */}
+                    {isV2 ? (
+                        <div className="z-30 shrink-0">
+                            <CompactFilterBar
+                                draft={advancedOrdersFilters as Record<string, unknown>}
+                                setDraft={setAdvancedOrdersFilters}
+                                applied={appliedFilters as Record<string, unknown>}
+                                onApply={applyDraftFilters}
+                                isApplying={isLoading}
+                                filterSelectOptions={scopedFilterOptions}
+                                unitSubTypes={unitSubTypes}
+                                assetTagSubOptions={assetTagSubs}
+                                orderSubTypes={orderSubTypes}
+                                handleSystemChange={handleSystemChange}
+                                onClearSystem={handleClearSystem}
+                                handleParentUnitTypeChange={handleParentUnitTypeChange}
+                                handleOrderTypeChange={handleOrderTypeChange}
+                                handleSectorChange={handleAssetTagChange}
+                                hiddenFilters={SS_HIDDEN_FILTERS}
+                                showDocumentFilter
+                                period={{ label: formatPeriodLabel(dateRange.start, dateRange.end), onClick: handleDateModalOpen }}
+                                search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
+                                leading={(
+                                    <SearchModeToggle
+                                        mode={isPeriod ? 'period' : 'online'}
+                                        onToggle={() => onNavigate?.(isPeriod ? onlineScreenKey : 'ss-dashboard-period')}
+                                    />
+                                )}
+                            />
+                        </div>
+                    ) : (
                     <div className="z-30 bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 shadow-sm shrink-0">
                         <div className="flex flex-col p-4">
                             {/* Filters Row */}
@@ -1432,7 +1482,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                     setAdvancedFilters={setAdvancedOrdersFilters}
                                     filterSelectOptions={scopedFilterOptions}
                                     handleSystemChange={handleSystemChange}
-                                    onClearSystem={() => handleSystemChange(scopedSystemOptions.map((system: any) => String(system.id)))}
+                                    onClearSystem={handleClearSystem}
                                     handleParentUnitTypeChange={handleParentUnitTypeChange}
                                     handleOrderTypeChange={handleOrderTypeChange}
                                     handleSectorChange={handleAssetTagChange}
@@ -1440,31 +1490,12 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                     assetTagSubOptions={assetTagSubs}
                                     orderSubTypes={orderSubTypes}
                                     onActiveFiltersChange={(count) => { setOsFilterCount(count); onMobileFilterCountChange?.('OS', count); }}
-                                    hiddenFilters={['orderObjectId', 'contractId', 'orderPlanId', 'responsibleTeamId']}
+                                    hiddenFilters={SS_HIDDEN_FILTERS}
                                     showDocumentFilter
-                                    onApply={() => {
-                                        const selectedContracts = Array.isArray(advancedOrdersFilters.contractId) ? advancedOrdersFilters.contractId : [];
-                                        const newFilters = { ...advancedOrdersFilters };
-                                        delete newFilters.orderObjectId;
-                                        delete newFilters.contractId;
-                                        delete newFilters.orderPlanId;
-                                        setAppliedFilters(newFilters);
-                                        setHasAppliedFilters(true);
-                                        setIsFiltering(true);
-                                        fetchData(false, true, newFilters);
-                                    }}
+                                    onApply={applyDraftFilters}
                                 />
                                 <button
-                                    onClick={() => {
-                                        const newFilters = { ...advancedOrdersFilters };
-                                        delete newFilters.orderObjectId;
-                                        delete newFilters.contractId;
-                                        delete newFilters.orderPlanId;
-                                        setAppliedFilters(newFilters);
-                                        setHasAppliedFilters(true);
-                                        setIsFiltering(true);
-                                        fetchData(false, true, newFilters);
-                                    }}
+                                    onClick={applyDraftFilters}
                                     disabled={isLoading}
                                     className="hidden md:inline-flex items-center justify-center gap-2 h-12 px-6 font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary hover:bg-blue-600 text-white shadow-lg shadow-primary/20 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed shrink-0"
                                 >
@@ -1585,6 +1616,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                             */}
                         </div>
                     </div>
+                    )}
 
                     {/* ── Filtering overlay ── */}
                     {isFiltering && (
@@ -2056,6 +2088,8 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
             {/* Floating Action Button + Busca — fixos à direita inferior */}
             {activeTab === 'OS' && (
                 <div className="fixed bottom-[calc(var(--bottom-nav-h,calc(4.5rem+env(safe-area-inset-bottom,0px)))+1rem)] md:bottom-6 right-6 z-50 flex items-center gap-3">
+                    {/* No estilo Novo a busca fica na lupa da linha de filtros. */}
+                    {!isV2 && (
                     <form onSubmit={handleQuickSearch} className="relative group hidden md:flex items-center">
                         <input aria-label="Buscar SS/OS"
                             type="text"
@@ -2075,6 +2109,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                             </span>
                         </button>
                     </form>
+                    )}
 
                     {canCreate('services_requests_create') && !isProviderMode && (
                         <button

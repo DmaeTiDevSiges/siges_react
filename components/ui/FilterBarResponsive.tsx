@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
 import { FilterSelect } from './FilterSelect';
 import { TreeFilterSelect } from './TreeFilterSelect';
 import { FilterSelectionContent } from './FilterSelectionContent';
@@ -7,6 +7,7 @@ import { Input } from './Input';
 import { contractFilterOptions, type FilterOption } from '../../utils/contractFilterOption';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
+import { useContractTeamOptions } from '../../hooks/useContractTeamOptions';
 
 export interface FilterBarResponsiveHandle {
     openMobileFilters: () => void;
@@ -62,6 +63,26 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
     const isDesktop = useMediaQuery('(min-width: 768px)');
     const filtersScroll = useDraggableScroll();
     const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+
+    // EQ.RESPONSAVEL: equipes agrupadas pelas empresas dos contratos selecionados.
+    const flatTeamOptions = useMemo(
+        () => (filterSelectOptions.teams || []).map((opt: any) => ({ value: String(opt.id), label: opt.name || opt.description, parentId: opt.parentId })),
+        [filterSelectOptions.teams]
+    );
+    const responsibleTeams = useContractTeamOptions(filterSelectOptions.contracts, advancedFilters.contractId, flatTeamOptions);
+    const responsibleTeamOptions = responsibleTeams.options;
+
+    // Trocou os contratos: sai da seleção a equipe que não é dos contratos novos.
+    useEffect(() => {
+        if (!responsibleTeams.grouped) return;
+        const current: unknown = advancedFilters.responsibleTeamId;
+        if (!Array.isArray(current) || current.length === 0) return;
+        const valid = new Set(responsibleTeams.options.map(o => o.value));
+        const kept = current.filter(id => valid.has(String(id)));
+        if (kept.length !== current.length) {
+            setAdvancedFilters((prev: any) => ({ ...prev, responsibleTeamId: kept }));
+        }
+    }, [responsibleTeams, advancedFilters.responsibleTeamId, setAdvancedFilters]);
 
     const [selectionModal, setSelectionModal] = useState<{
         isOpen: boolean;
@@ -190,7 +211,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
                 <FilterSelect label="PLANO" value={advancedFilters.orderPlanId || []} onClick={() => openSelectionModal('orderPlanId', 'PLANO', filterSelectOptions.plans.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} options={() => filterSelectOptions.plans.map((opt: any) => ({ value: String(opt.id), label: opt.description }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderPlanId: [] }))} hidden={hiddenFilters.includes('orderPlanId')} />
                 {showMaintenancePlanFilter && <FilterSelect label="PMP" value={advancedFilters.maintenancePlanId || []} onClick={() => openSelectionModal('maintenancePlanId', 'PMP', filterSelectOptions.maintenancePlans.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} options={() => filterSelectOptions.maintenancePlans.map((opt: any) => ({ value: String(opt.id), label: opt.description }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, maintenancePlanId: [] }))} />}
                 <TreeFilterSelect label="EQ.SOLICITANTE" value={advancedFilters.orderTeamId || []} options={filterSelectOptions.teams.map((opt: any) => ({ value: String(opt.id), label: opt.name || opt.description, parentId: opt.parentId }))} onChange={(vals) => setAdvancedFilters((prev: any) => ({ ...prev, orderTeamId: vals }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderTeamId: [] }))} hidden={hiddenFilters.includes('orderTeamId')} />
-                <TreeFilterSelect label="EQ.RESPONSAVEL" value={advancedFilters.responsibleTeamId || []} options={filterSelectOptions.teams.map((opt: any) => ({ value: String(opt.id), label: opt.name || opt.description, parentId: opt.parentId }))} onChange={(vals) => setAdvancedFilters((prev: any) => ({ ...prev, responsibleTeamId: vals }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, responsibleTeamId: [] }))} hidden={hiddenFilters.includes('responsibleTeamId')} />
+                <TreeFilterSelect label="EQ.RESPONSAVEL" value={advancedFilters.responsibleTeamId || []} options={responsibleTeamOptions} onChange={(vals) => setAdvancedFilters((prev: any) => ({ ...prev, responsibleTeamId: vals }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, responsibleTeamId: [] }))} disabled={responsibleTeams.loading} hidden={hiddenFilters.includes('responsibleTeamId')} />
 
                 {showDocumentFilter && <FilterSelect label="DOCUMENTO" value={advancedFilters.requestedServicesDoc || ''} onClick={openDocumentModal} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, requestedServicesDoc: '' }))} />}
 
@@ -231,7 +252,7 @@ export const FilterBarResponsive = forwardRef<FilterBarResponsiveHandle, FilterB
                     <FilterSelect variant="vertical" label="PLANO" value={advancedFilters.orderPlanId || []} onClick={() => openMobileFilter('orderPlanId', 'PLANO', filterSelectOptions.plans.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} options={() => filterSelectOptions.plans.map((opt: any) => ({ value: String(opt.id), label: opt.description }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderPlanId: [] }))} hidden={hiddenFilters.includes('orderPlanId')} />
                     {showMaintenancePlanFilter && <FilterSelect variant="vertical" label="PMP" value={advancedFilters.maintenancePlanId || []} onClick={() => openMobileFilter('maintenancePlanId', 'PMP', filterSelectOptions.maintenancePlans.map((opt: any) => ({ value: String(opt.id), label: opt.description })))} options={() => filterSelectOptions.maintenancePlans.map((opt: any) => ({ value: String(opt.id), label: opt.description }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, maintenancePlanId: [] }))} />}
                 <TreeFilterSelect label="EQ.SOLICITANTE" value={advancedFilters.orderTeamId || []} options={filterSelectOptions.teams.map((opt: any) => ({ value: String(opt.id), label: opt.name || opt.description, parentId: opt.parentId }))} onChange={(vals) => setAdvancedFilters((prev: any) => ({ ...prev, orderTeamId: vals }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, orderTeamId: [] }))} hidden={hiddenFilters.includes('orderTeamId')} />
-                <TreeFilterSelect label="EQ.RESPONSAVEL" value={advancedFilters.responsibleTeamId || []} options={filterSelectOptions.teams.map((opt: any) => ({ value: String(opt.id), label: opt.name || opt.description, parentId: opt.parentId }))} onChange={(vals) => setAdvancedFilters((prev: any) => ({ ...prev, responsibleTeamId: vals }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, responsibleTeamId: [] }))} hidden={hiddenFilters.includes('responsibleTeamId')} />
+                <TreeFilterSelect label="EQ.RESPONSAVEL" value={advancedFilters.responsibleTeamId || []} options={responsibleTeamOptions} onChange={(vals) => setAdvancedFilters((prev: any) => ({ ...prev, responsibleTeamId: vals }))} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, responsibleTeamId: [] }))} disabled={responsibleTeams.loading} hidden={hiddenFilters.includes('responsibleTeamId')} />
 
                     {showDocumentFilter && <FilterSelect variant="vertical" label="DOCUMENTO" value={advancedFilters.requestedServicesDoc || ''} onClick={openDocumentModal} onClear={() => setAdvancedFilters((prev: any) => ({ ...prev, requestedServicesDoc: '' }))} />}
 

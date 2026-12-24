@@ -1,8 +1,9 @@
 import React from 'react';
 import { Skeleton } from '../../../components/ui/Skeleton';
 
-export const VisitsDashboardSkeleton: React.FC = () => (
+export const VisitsDashboardSkeleton: React.FC<{ hideFilters?: boolean }> = ({ hideFilters = false }) => (
     <div className="flex flex-col h-full bg-background-light dark:bg-background-dark" role="status" aria-label="Carregando painel de visitas">
+        {!hideFilters && (
         <div className="shrink-0 border-b border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0f172a]">
             <div className="flex flex-wrap items-center gap-3">
                 <Skeleton variant="rectangular" width="min(100%, 520px)" height={48} />
@@ -13,6 +14,7 @@ export const VisitsDashboardSkeleton: React.FC = () => (
                 <Skeleton variant="rectangular" width={220} height={44} />
             </div>
         </div>
+        )}
         <div className="flex-1 overflow-hidden p-4">
             <div className="mb-5 flex gap-4 overflow-hidden py-2">
                 {[0, 1, 2, 3].map(card => (

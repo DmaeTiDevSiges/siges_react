@@ -21,6 +21,8 @@ import { ServiceRequestCardListItem } from '../../components/serviceRequests/Ser
 import { Avatar } from '../../components/ui/Avatar';
 import { UserAvatar } from '../../components/ui/UserAvatar';
 import { useOrderFollow } from '../../hooks/useOrderFollow';
+import { CompactFilterBar } from '../../components/filters/CompactFilterBar';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { OrdersVisitsDashboardAdmin } from '../Dashboards/OrdersVisitsDashboardAdmin';
 import { OrderVisit, OrderVisitTeam } from '../../types';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
@@ -154,6 +156,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
     const ssSectorScroll = useDraggableScroll();
 
     const { canCreate, canView } = usePermissions();
+    const { isV2 } = useUiVersion();
 
     // Escopo de cliente do filtro SISTEMA (Fase 1D do plano de escopos por
     // cliente): undefined = sem corte (super admin); lista = clients_ids do
@@ -1476,6 +1479,181 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         }
     };
 
+    /** Aplica os filtros escolhidos; `false` = falta o contrato obrigatório. */
+    const applyDraftFilters = (): boolean => {
+        const selectedContracts = Array.isArray(advancedOrdersFilters.contractId) ? advancedOrdersFilters.contractId : [];
+        if (selectedContracts.length === 0) {
+            toast.error('Selecione ao menos um contrato para filtrar');
+            return false;
+        }
+        const newFilters = { ...advancedOrdersFilters };
+        setAppliedFilters(newFilters);
+        setHasAppliedFilters(true);
+        setIsFiltering(true);
+        fetchData(false, true, newFilters);
+        return true;
+    };
+
+    const leadersToggle = leadersByCompany.length > 0 && (
+        <button
+            type="button"
+            onClick={toggleLeadersCollapsed}
+            aria-expanded={!leadersCollapsed}
+            aria-controls="os-leaders-strip"
+            title={leadersCollapsed ? 'Mostrar líderes' : 'Recolher líderes'}
+            className={`relative flex items-center justify-center gap-0.5 h-[42px] px-2.5 rounded-xl border shadow-sm shrink-0 transition-colors cursor-pointer ${leadersCollapsed
+                ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-primary'
+                : 'bg-primary/10 border-primary/40 text-primary'}`}
+        >
+            <span className="material-symbols-outlined text-[18px]">groups</span>
+            <span className={`material-symbols-outlined text-[18px] transition-transform duration-300 ${leadersCollapsed ? '' : 'rotate-180'}`}>expand_more</span>
+            {leadersCollapsed && selectedLeaderTeamsTotal > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center shadow-md border border-white dark:border-slate-800 pointer-events-none">
+                    {selectedLeaderTeamsTotal}
+                </span>
+            )}
+        </button>
+    );
+
+    const leadersStrip = (
+        <>
+            {/* Cards de Empresas / Líderes — recolhível (libera a área para o conteúdo) */}
+            <div
+                id="os-leaders-strip"
+                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${leadersCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
+                aria-hidden={leadersCollapsed}
+                inert={leadersCollapsed ? true : undefined}
+            >
+            <div className="min-h-0 overflow-hidden">
+            <div
+                className="flex gap-3 overflow-x-auto no-scrollbar px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
+                ref={leadersScroll.ref}
+                onMouseDown={leadersScroll.onMouseDown}
+                onTouchStart={leadersScroll.onTouchStart}
+                onClickCapture={leadersScroll.onClickCapture}>
+
+                {leadersByCompany.map((group) => {
+                    const selectedTeamCount = leaderTeamSelections[group.companyId]?.length || 0;
+                    return (
+                    <div key={group.companyId} className="flex items-center gap-3 shrink-0 p-2 px-3 bg-white dark:bg-slate-800/40 rounded-[12px] border border-slate-100 dark:border-white/5 shadow-sm w-max max-w-none">
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setAvatarPingCompanyId(group.companyId);
+                                if (avatarPingTimeoutRef.current !== null) window.clearTimeout(avatarPingTimeoutRef.current);
+                                avatarPingTimeoutRef.current = window.setTimeout(() => setAvatarPingCompanyId(null), 600);
+                                setTeamsModalCompanyId(group.companyId);
+                            }}
+                            className="flex flex-col items-center shrink-0 border-r border-slate-100 dark:border-white/10 pr-3 cursor-pointer group/empresa transition-transform active:scale-95"
+                            title={`Filtrar equipes — ${group.companyName}`}
+                        >
+                            <div className="relative">
+                                {avatarPingCompanyId === group.companyId && (
+                                    <span className="absolute -inset-1 rounded-[14px] bg-primary/30 animate-ping-button pointer-events-none z-10" />
+                                )}
+                                <CompanyAvatar src={group.companyLogoUrl} name={group.companyName} size="sm" className={`shrink-0 text-[10px] transition-transform ${avatarPingCompanyId === group.companyId ? 'scale-95' : 'group-hover/empresa:scale-105'}`} />
+                                {selectedTeamCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center shadow-md border border-white dark:border-slate-800 pointer-events-none">
+                                        {selectedTeamCount}
+                                    </span>
+                                )}
+                            </div>
+                            <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 text-center leading-none mt-1 truncate w-12 h-[14px] overflow-hidden">{group.companyName}</span>
+                        </button>
+
+                        <div className="flex gap-2.5">
+                            {group.leaders.map((leader) => {
+                                const isBusy = leader.ovIdInProgress && Number(leader.ovIdInProgress) > 0;
+                                const isLoading = loadingLeaderId === leader.id;
+                                return (
+                                    <div
+                                        key={leader.id}
+                                        className={`flex flex-col items-center shrink-0 ${isBusy ? 'cursor-pointer' : 'cursor-default'}`}
+                                        onClick={isBusy ? () => handleBusyLeaderClick(leader) : undefined}
+                                    >
+                                        <div className="relative group">
+                                            <UserAvatar
+                                                src={leader.avatarUrl}
+                                                name={leader.nameShort || leader.nameFull || ''}
+                                                size="sm"
+                                                status={isBusy ? 'busy' : (leader.isAvailable ? 'available' : 'unavailable')}
+                                                className={`shadow-sm transition-transform group-hover:scale-110 ${isLoading ? 'opacity-50' : ''}`}
+                                            />
+                                            {isLoading && (
+                                                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/30">
+                                                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                                </div>
+                                            )}
+                                        </div>
+                                        <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 text-center leading-none mt-1 truncate w-12 h-[14px] overflow-hidden">
+                                            {leader.nameShort || leader.nameFull}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                            {group.leaders.length === 0 && (
+                                <span className="text-[10px] text-slate-400 italic">Nenhum</span>
+                            )}
+                        </div>
+
+                        {canView('dashboard_orders_users_tracker') && (
+                            <div className="border-l border-slate-100 dark:border-white/10 pl-4 shrink-0 flex items-center justify-center">
+                                <button
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onTrackUsers?.({
+                                            id: group.companyId,
+                                            name: group.companyName,
+                                            logoUrl: group.companyLogoUrl || '',
+                                            emailSuffix: '',
+                                            logoPath: '',
+                                            logoName: '',
+                                            status: 'active',
+                                            category: '',
+                                            phone: '',
+                                            location: '',
+                                            cnpj: '',
+                                            contractCount: 0,
+                                            code: ''
+                                        }, group.leaders.map(l => String(l.id)));
+                                    }}
+                                    className="p-1 -mr-1 text-slate-400 hover:text-primary transition-colors flex items-center justify-center"
+                                    title="Rastrear Usuários"
+                                >
+                                    <span className="material-symbols-outlined text-[18px]">location_on</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                    );
+                })}
+            </div>
+            </div>
+            </div>
+
+            {teamsModalCompanyId && (
+                <TreeFilterModal
+                    isOpen
+                    onClose={() => setTeamsModalCompanyId(null)}
+                    label="EQ.RESPONSAVEL"
+                    title={`Filtrar equipes — ${leadersByCompany.find(g => g.companyId === teamsModalCompanyId)?.companyName || ''}`}
+                    options={leaderTeamsModalOptions}
+                    value={leaderTeamSelections[teamsModalCompanyId] || NO_TEAM_SELECTION}
+                    onConfirm={(values) => {
+                        setLeaderTeamSelections(prev => {
+                            const next = { ...prev };
+                            if (values.length > 0) next[teamsModalCompanyId] = values;
+                            else delete next[teamsModalCompanyId];
+                            return next;
+                        });
+                        setTeamsModalCompanyId(null);
+                    }}
+                />
+            )}
+        </>
+    );
+
     return (
         <div className="flex flex-col h-full bg-slate-100 dark:bg-[#0f172a] animate-in fade-in duration-500 relative">
 
@@ -1504,32 +1682,37 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
             {activeTab === 'OS' && (
                 <>
                     {/* Horizontal Filter Bar */}
+                    {isV2 ? (
+                        <div className="z-30 shrink-0">
+                            <CompactFilterBar
+                                draft={advancedOrdersFilters as Record<string, unknown>}
+                                setDraft={setAdvancedOrdersFilters}
+                                applied={appliedFilters as Record<string, unknown>}
+                                onApply={applyDraftFilters}
+                                isApplying={isLoading}
+                                filterSelectOptions={filterOptions}
+                                unitSubTypes={unitSubTypes}
+                                assetTagSubOptions={assetTagSubs}
+                                orderSubTypes={orderSubTypes}
+                                handleSystemChange={handleSystemChange}
+                                handleParentUnitTypeChange={handleParentUnitTypeChange}
+                                handleOrderTypeChange={handleOrderTypeChange}
+                                handleSectorChange={handleAssetTagChange}
+                                hiddenFilters={isProviderMode ? PROVIDER_HIDDEN_FILTERS : []}
+                                requireContract
+                                search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
+                                leading={<><SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />{leadersToggle}</>}
+                                below={leadersByCompany.length > 0 && <div className={leadersCollapsed ? '' : 'px-4 py-2'}>{leadersStrip}</div>}
+                            />
+                        </div>
+                    ) : (
                     <div className="z-30 bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 shadow-sm shrink-0">
                         <div className="flex flex-col p-4">
                             {/* Filters Row */}
                             <div className={`flex items-center gap-2 transition-[padding] duration-300 ${leadersByCompany.length > 0 && !leadersCollapsed ? 'pb-2' : 'pb-0'}`}>
                                 {/* Modo de pesquisa: botão único que alterna entre em aberto e período */}
                                 <SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />
-                                {leadersByCompany.length > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={toggleLeadersCollapsed}
-                                        aria-expanded={!leadersCollapsed}
-                                        aria-controls="os-leaders-strip"
-                                        title={leadersCollapsed ? 'Mostrar líderes' : 'Recolher líderes'}
-                                        className={`relative flex items-center justify-center gap-0.5 h-[42px] px-2.5 rounded-xl border shadow-sm shrink-0 transition-colors cursor-pointer ${leadersCollapsed
-                                            ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-primary'
-                                            : 'bg-primary/10 border-primary/40 text-primary'}`}
-                                    >
-                                        <span className="material-symbols-outlined text-[18px]">groups</span>
-                                        <span className={`material-symbols-outlined text-[18px] transition-transform duration-300 ${leadersCollapsed ? '' : 'rotate-180'}`}>expand_more</span>
-                                        {leadersCollapsed && selectedLeaderTeamsTotal > 0 && (
-                                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center shadow-md border border-white dark:border-slate-800 pointer-events-none">
-                                                {selectedLeaderTeamsTotal}
-                                            </span>
-                                        )}
-                                    </button>
-                                )}
+                                {leadersToggle}
                                 <div className="ml-auto flex items-center gap-2 md:hidden shrink-0">
                                     <form onSubmit={handleQuickSearch} className="relative group flex items-center">
                                         <input aria-label="Buscar SS/OS"
@@ -1578,32 +1761,10 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                     hiddenFilters={isProviderMode ? PROVIDER_HIDDEN_FILTERS : []}
                                     requireContract
                                     onActiveFiltersChange={(count) => { setOsFilterCount(count); onMobileFilterCountChange?.('OS', count); }}
-                                    onApply={() => {
-                                        const selectedContracts = Array.isArray(advancedOrdersFilters.contractId) ? advancedOrdersFilters.contractId : [];
-                                        if (selectedContracts.length === 0) {
-                                            toast.error('Selecione ao menos um contrato para filtrar');
-                                            return;
-                                        }
-                                        const newFilters = { ...advancedOrdersFilters };
-                                        setAppliedFilters(newFilters);
-                                        setHasAppliedFilters(true);
-                                        setIsFiltering(true);
-                                        fetchData(false, true, newFilters);
-                                    }}
+                                    onApply={applyDraftFilters}
                                 />
                                 <button
-                                    onClick={() => {
-                                        const selectedContracts = Array.isArray(advancedOrdersFilters.contractId) ? advancedOrdersFilters.contractId : [];
-                                        if (selectedContracts.length === 0) {
-                                            toast.error('Selecione ao menos um contrato para filtrar');
-                                            return;
-                                        }
-                                        const newFilters = { ...advancedOrdersFilters };
-                                        setAppliedFilters(newFilters);
-                                        setHasAppliedFilters(true);
-                                        setIsFiltering(true);
-                                        fetchData(false, true, newFilters);
-                                    }}
+                                    onClick={applyDraftFilters}
                                     disabled={isLoading}
                                     className="hidden md:inline-flex items-center justify-center gap-2 h-12 px-6 font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary hover:bg-blue-600 text-white shadow-lg shadow-primary/20 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed shrink-0"
                                 >
@@ -1614,142 +1775,10 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 </button>
                             </div>
 
-                            {/* Cards de Empresas / Líderes — recolhível (libera a área para o conteúdo) */}
-                            <div
-                                id="os-leaders-strip"
-                                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${leadersCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
-                                aria-hidden={leadersCollapsed}
-                                inert={leadersCollapsed ? true : undefined}
-                            >
-                            <div className="min-h-0 overflow-hidden">
-                            <div
-                                className="flex gap-3 overflow-x-auto no-scrollbar px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
-                                ref={leadersScroll.ref}
-                                onMouseDown={leadersScroll.onMouseDown}
-                                onTouchStart={leadersScroll.onTouchStart}
-                                onClickCapture={leadersScroll.onClickCapture}>
-
-                                {leadersByCompany.map((group) => {
-                                    const selectedTeamCount = leaderTeamSelections[group.companyId]?.length || 0;
-                                    return (
-                                    <div key={group.companyId} className="flex items-center gap-3 shrink-0 p-2 px-3 bg-white dark:bg-slate-800/40 rounded-[12px] border border-slate-100 dark:border-white/5 shadow-sm w-max max-w-none">
-                                        <button
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setAvatarPingCompanyId(group.companyId);
-                                                if (avatarPingTimeoutRef.current !== null) window.clearTimeout(avatarPingTimeoutRef.current);
-                                                avatarPingTimeoutRef.current = window.setTimeout(() => setAvatarPingCompanyId(null), 600);
-                                                setTeamsModalCompanyId(group.companyId);
-                                            }}
-                                            className="flex flex-col items-center shrink-0 border-r border-slate-100 dark:border-white/10 pr-3 cursor-pointer group/empresa transition-transform active:scale-95"
-                                            title={`Filtrar equipes — ${group.companyName}`}
-                                        >
-                                            <div className="relative">
-                                                {avatarPingCompanyId === group.companyId && (
-                                                    <span className="absolute -inset-1 rounded-[14px] bg-primary/30 animate-ping-button pointer-events-none z-10" />
-                                                )}
-                                                <CompanyAvatar src={group.companyLogoUrl} name={group.companyName} size="sm" className={`shrink-0 text-[10px] transition-transform ${avatarPingCompanyId === group.companyId ? 'scale-95' : 'group-hover/empresa:scale-105'}`} />
-                                                {selectedTeamCount > 0 && (
-                                                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center shadow-md border border-white dark:border-slate-800 pointer-events-none">
-                                                        {selectedTeamCount}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 text-center leading-none mt-1 truncate w-12 h-[14px] overflow-hidden">{group.companyName}</span>
-                                        </button>
-
-                                        <div className="flex gap-2.5">
-                                            {group.leaders.map((leader) => {
-                                                const isBusy = leader.ovIdInProgress && Number(leader.ovIdInProgress) > 0;
-                                                const isLoading = loadingLeaderId === leader.id;
-                                                return (
-                                                    <div
-                                                        key={leader.id}
-                                                        className={`flex flex-col items-center shrink-0 ${isBusy ? 'cursor-pointer' : 'cursor-default'}`}
-                                                        onClick={isBusy ? () => handleBusyLeaderClick(leader) : undefined}
-                                                    >
-                                                        <div className="relative group">
-                                                            <UserAvatar
-                                                                src={leader.avatarUrl}
-                                                                name={leader.nameShort || leader.nameFull || ''}
-                                                                size="sm"
-                                                                status={isBusy ? 'busy' : (leader.isAvailable ? 'available' : 'unavailable')}
-                                                                className={`shadow-sm transition-transform group-hover:scale-110 ${isLoading ? 'opacity-50' : ''}`}
-                                                            />
-                                                            {isLoading && (
-                                                                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/30">
-                                                                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                        <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 text-center leading-none mt-1 truncate w-12 h-[14px] overflow-hidden">
-                                                            {leader.nameShort || leader.nameFull}
-                                                        </span>
-                                                    </div>
-                                                );
-                                            })}
-                                            {group.leaders.length === 0 && (
-                                                <span className="text-[10px] text-slate-400 italic">Nenhum</span>
-                                            )}
-                                        </div>
-
-                                        {canView('dashboard_orders_users_tracker') && (
-                                            <div className="border-l border-slate-100 dark:border-white/10 pl-4 shrink-0 flex items-center justify-center">
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        onTrackUsers?.({
-                                                            id: group.companyId,
-                                                            name: group.companyName,
-                                                            logoUrl: group.companyLogoUrl || '',
-                                                            emailSuffix: '',
-                                                            logoPath: '',
-                                                            logoName: '',
-                                                            status: 'active',
-                                                            category: '',
-                                                            phone: '',
-                                                            location: '',
-                                                            cnpj: '',
-                                                            contractCount: 0,
-                                                            code: ''
-                                                        }, group.leaders.map(l => String(l.id)));
-                                                    }}
-                                                    className="p-1 -mr-1 text-slate-400 hover:text-primary transition-colors flex items-center justify-center"
-                                                    title="Rastrear Usuários"
-                                                >
-                                                    <span className="material-symbols-outlined text-[18px]">location_on</span>
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                    );
-                                })}
-                            </div>
-                            </div>
-                            </div>
-
-                            {teamsModalCompanyId && (
-                                <TreeFilterModal
-                                    isOpen
-                                    onClose={() => setTeamsModalCompanyId(null)}
-                                    label="EQ.RESPONSAVEL"
-                                    title={`Filtrar equipes — ${leadersByCompany.find(g => g.companyId === teamsModalCompanyId)?.companyName || ''}`}
-                                    options={leaderTeamsModalOptions}
-                                    value={leaderTeamSelections[teamsModalCompanyId] || NO_TEAM_SELECTION}
-                                    onConfirm={(values) => {
-                                        setLeaderTeamSelections(prev => {
-                                            const next = { ...prev };
-                                            if (values.length > 0) next[teamsModalCompanyId] = values;
-                                            else delete next[teamsModalCompanyId];
-                                            return next;
-                                        });
-                                        setTeamsModalCompanyId(null);
-                                    }}
-                                />
-                            )}
+                            {leadersStrip}
                         </div>
                     </div>
+                    )}
 
                     {/* ── Filtering overlay ── */}
                     {isFiltering && recentRequests.length > 0 && (
@@ -2187,6 +2216,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
             {/* Floating Action Button + Busca — fixos à direita inferior */}
             {activeTab === 'OS' && (
                 <div className="fixed bottom-[calc(var(--bottom-nav-h,calc(4.5rem+env(safe-area-inset-bottom,0px)))+1rem)] md:bottom-6 right-6 z-50 flex items-center gap-3">
+                    {/* No estilo Novo a busca fica na lupa da linha de filtros. */}
+                    {!isV2 && (
                     <form onSubmit={handleQuickSearch} className="relative group hidden md:flex items-center">
                         <input aria-label="Buscar SS/OS"
                             type="text"
@@ -2206,6 +2237,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                             </span>
                         </button>
                     </form>
+                    )}
 
                     {canCreate('services_requests_create') && !isProviderMode && (
                         <button

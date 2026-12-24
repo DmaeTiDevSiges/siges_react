@@ -24,6 +24,8 @@ const defaults: Record<string, () => unknown> = {
     getCanceledSS: () => Promise.resolve({ data: [], total: 0 }),
     clearMetadataCache: () => undefined,
 };
+let mockV2 = false;
+jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: mockV2, hideValues: false }) }));
 jest.mock('../../hooks/useTeamConflicts', () => ({ useTeamConflicts: () => () => undefined }));
 jest.mock('../../services/dataService', () => ({
     dataService: new Proxy({}, {
@@ -87,6 +89,7 @@ const variants = [
 const lastCall = (name: string) => calls[name].mock.calls[calls[name].mock.calls.length - 1];
 
 beforeEach(() => {
+    mockV2 = false;
     mockToastError.mockClear();
     refreshRequestedAt = Number.MAX_SAFE_INTEGER;
     currentScope = SCOPE_WITH_CLIENT;
@@ -301,5 +304,40 @@ describe('Dashboard SS — Período (o que só ele faz)', () => {
         calls.getOrdersFilters.mockClear();
         render(<Component currentUser={user} />);
         await waitFor(() => expect(calls.getOrdersFilters).toHaveBeenCalled());
+    });
+});
+
+describe.each(variants)('Dashboard SS — $name (filtros compactos)', ({ Component, toggleLabel }) => {
+    const filters = { orderTypeId: ['10'], requestedServicesDoc: 'ABC' };
+    beforeEach(() => {
+        localStorage.setItem('advancedOrdersFilters', JSON.stringify(filters));
+        localStorage.setItem('appliedOrdersFilters', JSON.stringify(filters));
+        localStorage.setItem('hasAppliedOrdersFilters', 'true');
+    });
+
+    it('estilo Atual: a barra continua, sem a linha nova', async () => {
+        render(<Component currentUser={user} />);
+        expect(await screen.findByText('Filtrar')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Filtros, / })).toBeNull();
+    });
+
+    it('estilo Novo: linha com modo, período e etiquetas, sem contrato', async () => {
+        mockV2 = true;
+        render(<Component currentUser={user} />);
+        expect(await screen.findByRole('button', { name: 'Filtros, 2 em uso' })).toBeInTheDocument();
+        expect(screen.getByText(toggleLabel)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Período: / })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Documento: ABC' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Contrato/ })).toBeNull();
+        expect(screen.queryByText('Filtrar')).toBeNull();
+        expect(screen.queryByPlaceholderText('Buscar SS/OS')).toBeNull();
+    });
+
+    it('estilo Novo: remover a etiqueta refaz a consulta sem o documento', async () => {
+        mockV2 = true;
+        render(<Component currentUser={user} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Remover filtro Documento' }));
+        await waitFor(() => expect(JSON.parse(localStorage.getItem('appliedOrdersFilters')!).requestedServicesDoc).toBe(''));
+        await waitFor(() => expect(lastCall('getOrdersFilters')[0].requestedServicesDoc || '').toBe(''));
     });
 });

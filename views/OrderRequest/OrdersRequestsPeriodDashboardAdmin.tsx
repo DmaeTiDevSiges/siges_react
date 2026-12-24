@@ -16,6 +16,9 @@ import { OrderCardDetail } from '../../components/orderRequests/OrderRequestCard
 import { OrderRequestCardListItem } from '../../components/orderRequests/OrderRequestCardListItem';
 import { Avatar } from '../../components/ui/Avatar';
 import { useOrderFollow } from '../../hooks/useOrderFollow';
+import { CompactFilterBar } from '../../components/filters/CompactFilterBar';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { formatPeriodLabel } from '../../components/filters/periodLabel';
 import { OrdersVisitsDashboardAdmin } from '../Dashboards/OrdersVisitsDashboardAdmin';
 import { OrderVisit, OrderVisitTeam } from '../../types';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
@@ -101,6 +104,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
     const ssSectorScroll = useDraggableScroll();
 
     const { canCreate, canView } = usePermissions();
+    const { isV2 } = useUiVersion();
 
     // Escopo de cliente do filtro SISTEMA (Fase 1D): undefined = sem corte
     // (super admin); lista = clients_ids do departamento. scopeReady trava as
@@ -1130,6 +1134,21 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
         }
     };
 
+    /** Aplica os filtros escolhidos; `false` = falta o contrato obrigatório. */
+    const applyDraftFilters = (): boolean => {
+        const selectedContracts = Array.isArray(advancedOrdersFilters.contractId) ? advancedOrdersFilters.contractId : [];
+        if (selectedContracts.length === 0) {
+            toast.error('Selecione ao menos um contrato para filtrar');
+            return false;
+        }
+        const newFilters = { ...advancedOrdersFilters };
+        setAppliedFilters(newFilters);
+        setHasAppliedFilters(true);
+        setIsFiltering(true);
+        fetchData(false, true, newFilters);
+        return true;
+    };
+
     return (
         <div className="flex flex-col h-full bg-slate-100 dark:bg-[#0f172a] animate-in fade-in duration-500 relative">
 
@@ -1158,6 +1177,30 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
             {activeTab === 'OS' && (
                 <>
                     {/* Horizontal Filter Bar */}
+                    {isV2 ? (
+                        <div className="z-30 shrink-0">
+                            <CompactFilterBar
+                                draft={advancedOrdersFilters as Record<string, unknown>}
+                                setDraft={setAdvancedOrdersFilters}
+                                applied={appliedFilters as Record<string, unknown>}
+                                onApply={applyDraftFilters}
+                                isApplying={isLoading}
+                                filterSelectOptions={filterOptions}
+                                unitSubTypes={unitSubTypes}
+                                assetTagSubOptions={assetTagSubs}
+                                orderSubTypes={orderSubTypes}
+                                handleSystemChange={handleSystemChange}
+                                handleParentUnitTypeChange={handleParentUnitTypeChange}
+                                handleOrderTypeChange={handleOrderTypeChange}
+                                handleSectorChange={handleAssetTagChange}
+                                hiddenFilters={isProviderMode ? PROVIDER_HIDDEN_FILTERS : []}
+                                requireContract
+                                period={{ label: formatPeriodLabel(dateRange.start, dateRange.end), onClick: handleDateModalOpen }}
+                                search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
+                                leading={<SearchModeToggle mode="period" onToggle={() => onNavigate?.(onlineScreenKey)} />}
+                            />
+                        </div>
+                    ) : (
                     <div className="z-30 bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 shadow-sm shrink-0">
                         <div className="flex flex-col p-4">
                             {/* Filters Row */}
@@ -1212,32 +1255,10 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                                     hiddenFilters={isProviderMode ? PROVIDER_HIDDEN_FILTERS : []}
                                     requireContract
                                     onActiveFiltersChange={(count) => { setOsFilterCount(count); onMobileFilterCountChange?.('OS', count); }}
-                                    onApply={() => {
-                                        const selectedContracts = Array.isArray(advancedOrdersFilters.contractId) ? advancedOrdersFilters.contractId : [];
-                                        if (selectedContracts.length === 0) {
-                                            toast.error('Selecione ao menos um contrato para filtrar');
-                                            return;
-                                        }
-                                        const newFilters = { ...advancedOrdersFilters };
-                                        setAppliedFilters(newFilters);
-                                        setHasAppliedFilters(true);
-                                        setIsFiltering(true);
-                                        fetchData(false, true, newFilters);
-                                    }}
+                                    onApply={applyDraftFilters}
                                 />
                                 <button
-                                    onClick={() => {
-                                        const selectedContracts = Array.isArray(advancedOrdersFilters.contractId) ? advancedOrdersFilters.contractId : [];
-                                        if (selectedContracts.length === 0) {
-                                            toast.error('Selecione ao menos um contrato para filtrar');
-                                            return;
-                                        }
-                                        const newFilters = { ...advancedOrdersFilters };
-                                        setAppliedFilters(newFilters);
-                                        setHasAppliedFilters(true);
-                                        setIsFiltering(true);
-                                        fetchData(false, true, newFilters);
-                                    }}
+                                    onClick={applyDraftFilters}
                                     disabled={isLoading}
                                     className="hidden md:inline-flex items-center justify-center gap-2 h-12 px-6 font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary hover:bg-blue-600 text-white shadow-lg shadow-primary/20 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed shrink-0"
                                 >
@@ -1274,6 +1295,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                             </div>
                         </div>
                     </div>
+                    )}
 
                     {/* ── Filtering overlay ── */}
                     {isFiltering && (
@@ -1376,6 +1398,8 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
             {/* Floating Action Button + Busca — fixos à direita inferior */}
             {activeTab === 'OS' && (
                 <div className="fixed bottom-[calc(var(--bottom-nav-h,calc(4.5rem+env(safe-area-inset-bottom,0px)))+1rem)] md:bottom-6 right-6 z-50 flex items-center gap-3">
+                    {/* No estilo Novo a busca fica na lupa da linha de filtros. */}
+                    {!isV2 && (
                     <form onSubmit={handleQuickSearch} className="relative group hidden md:flex items-center">
                         <input aria-label="Buscar SS/OS"
                             type="text"
@@ -1395,6 +1419,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                             </span>
                         </button>
                     </form>
+                    )}
 
                     {canCreate('services_requests_create') && !isProviderMode && (
                         <button

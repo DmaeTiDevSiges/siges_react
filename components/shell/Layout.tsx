@@ -9,6 +9,7 @@ import { ManagementShortcuts } from './ManagementShortcuts';
 import { ManagementScreensSheet } from './ManagementScreensSheet';
 import type { ManagementItem } from './managementNav';
 import { useCollapsingHeader } from '../../hooks/useCollapsingHeader';
+import { HeaderFilterContext, type HeaderFilterEntry } from '../../contexts/HeaderFilterContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 import { UserProfileHeader } from '../ui/UserProfileHeader';
 import { Loading } from '../ui/Loading';
@@ -79,6 +80,10 @@ export const Layout: React.FC<LayoutProps> = ({
   const managementNav = isV2 ? management : undefined;
   const useHero = isV2 && (currentScreen === 'dashboard' || !!managementNav);
   const collapsed = useCollapsingHeader(mainRef, isV2, currentScreen ?? title);
+  // Só recolhe a linha de filtros quando o topo tem onde mostrar o botão que a substitui.
+  const [filterEntry, setFilterEntry] = React.useState<HeaderFilterEntry | null>(null);
+  const filterCollapsed = collapsed && useHero && !hideHeader;
+  const headerFilter = React.useMemo(() => ({ collapsed: filterCollapsed, setEntry: setFilterEntry }), [filterCollapsed]);
   const [isScreensSheetOpen, setIsScreensSheetOpen] = React.useState(false);
   // Saiu de Gestão com a folha aberta (ex.: tocou numa notificação): não reabrir na volta.
   const isManagement = !!managementNav;
@@ -107,6 +112,7 @@ export const Layout: React.FC<LayoutProps> = ({
                   title={managementNav ? 'Gestão' : undefined}
                   collapsed={collapsed}
                   collapsedTitle={managementNav ? activeScreenLabel || 'Gestão' : title}
+                  filter={filterEntry}
                   onOpenScreens={managementNav?.items.length ? () => setIsScreensSheetOpen(true) : undefined}
                   arrival={arrival}
                   currentUser={currentUser}
@@ -194,7 +200,7 @@ export const Layout: React.FC<LayoutProps> = ({
             </div>
           )}
           <div className={`w-full h-full transition-opacity duration-300 ${loading ? 'opacity-20 pointer-events-none' : 'opacity-100'}`}>
-            {children}
+            <HeaderFilterContext.Provider value={headerFilter}>{children}</HeaderFilterContext.Provider>
           </div>
           {!isDashboard && <ScrollToTopButton scrollContainerRef={mainRef} />}
           {/* <AIAssistantBubble currentScreen={currentScreen} /> */}

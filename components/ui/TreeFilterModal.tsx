@@ -7,6 +7,8 @@ export interface TreeFilterOption {
     value: string;
     label: string;
     parentId?: string;
+    /** Nó só de agrupamento (ex.: empresa): marca/desmarca os filhos, mas nunca sai no valor confirmado. */
+    isGroup?: boolean;
 }
 
 interface TreeNode extends TreeFilterOption {
@@ -57,6 +59,22 @@ const collectDescendantValues = (node: TreeNode): string[] => {
     };
     walk(node.children);
     return result;
+};
+
+/** Nó de grupo fica marcado só quando todos os descendentes estão marcados. */
+const syncGroupNodes = (nodes: TreeNode[], values: string[]): string[] => {
+    const selected = new Set(values);
+    const walk = (list: TreeNode[]) => {
+        for (const node of list) {
+            walk(node.children);
+            if (!node.isGroup) continue;
+            const descendants = collectDescendantValues(node);
+            if (descendants.length > 0 && descendants.every(v => selected.has(v))) selected.add(node.value);
+            else selected.delete(node.value);
+        }
+    };
+    walk(nodes);
+    return values.filter(v => selected.has(v)).concat([...selected].filter(v => !values.includes(v)));
 };
 
 const findNode = (nodes: TreeNode[], value: string): TreeNode | null => {
@@ -129,7 +147,7 @@ const TreeFilterRow = React.memo(({
                 onChange={() => onToggle(node.value)}
             />
 
-            <span className={`text-[13px] font-medium leading-tight ${selected ? 'text-primary' : 'text-slate-700 dark:text-slate-300'}`}>
+            <span className={`text-[13px] leading-tight ${node.isGroup ? 'font-black uppercase tracking-tight' : 'font-medium'} ${selected ? 'text-primary' : 'text-slate-700 dark:text-slate-300'}`}>
                 {node.label}
             </span>
 
@@ -172,6 +190,8 @@ export const TreeFilterModal: React.FC<{
     }, []);
 
     const tree = useMemo(() => buildTree(options), [options]);
+    const groupValues = useMemo(() => new Set(options.filter(o => o.isGroup).map(o => o.value)), [options]);
+    const hasGroups = groupValues.size > 0;
 
     const filteredOptions = useMemo(() => {
         if (!search.trim()) return options;
@@ -217,7 +237,9 @@ export const TreeFilterModal: React.FC<{
     // re-renders do componente pai apagam o rascunho do usuário.
     useEffect(() => {
         if (isOpen && !wasOpenRef.current) {
-            setTempValue(Array.isArray(value) && value.length > 0 ? [...value] : options.map(option => option.value));
+            setTempValue(Array.isArray(value) && value.length > 0
+                ? syncGroupNodes(buildTree(options), [...value])
+                : options.map(option => option.value));
             setSearch('');
             setConfirming(false);
             setExpandedNodes(collectAllParentValues(buildTree(options)));
@@ -241,15 +263,15 @@ export const TreeFilterModal: React.FC<{
             const descendantValues = node ? collectDescendantValues(node) : [];
             const toToggle = new Set([val, ...descendantValues]);
 
-            if (isCurrentlySelected) {
-                return prev.filter(v => !toToggle.has(v));
-            } else {
-                return [...prev, ...descendantValues.filter(v => !prev.includes(v)), val];
-            }
+            const next = isCurrentlySelected
+                ? prev.filter(v => !toToggle.has(v))
+                : [...prev, ...descendantValues.filter(v => !prev.includes(v)), val];
+            return hasGroups ? syncGroupNodes(tree, next) : next;
         });
-    }, [tree]);
+    }, [tree, hasGroups]);
 
-    const allOptionsSelected = options.length > 0 && options.every(option => selectedSet.has(option.value));
+    const realOptions = useMemo(() => options.filter(option => !option.isGroup), [options]);
+    const allOptionsSelected = realOptions.length > 0 && realOptions.every(option => selectedSet.has(option.value));
 
     const handleToggleAll = useCallback(() => {
         setTempValue(allOptionsSelected ? [] : options.map(option => option.value));
@@ -260,10 +282,10 @@ export const TreeFilterModal: React.FC<{
         setConfirming(true);
         confirmTimeoutRef.current = window.setTimeout(() => {
             confirmTimeoutRef.current = null;
-            onConfirm(allOptionsSelected ? [] : tempValue);
+            onConfirm(allOptionsSelected ? [] : tempValue.filter(v => !groupValues.has(v)));
             setConfirming(false);
         }, 450);
-    }, [confirming, allOptionsSelected, tempValue, onConfirm]);
+    }, [confirming, allOptionsSelected, tempValue, groupValues, onConfirm]);
 
     // Bloqueia fechamento pelo X ou backdrop enquanto a confirmação é processada.
     const safeClose = useCallback(() => {
@@ -331,7 +353,7 @@ export const TreeFilterModal: React.FC<{
                         {confirming ? (
                             <span className="flex items-center justify-center gap-1.5">
                                 <span className="material-symbols-outlined text-[18px] animate-success-pop">check_circle</span>
-                                <span>Confirmado ({tempValue.length})</span>
+                                <span>Confirmado ({tempValue.filter(v => !groupValues.has(v)).length})</span>
                             </span>
                         ) : (
                             'CONFIRMAR'

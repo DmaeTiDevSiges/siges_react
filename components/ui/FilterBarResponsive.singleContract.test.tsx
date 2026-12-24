@@ -3,6 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { FilterBarResponsive } from './FilterBarResponsive';
 
 jest.mock('../../hooks/useMediaQuery', () => ({ useMediaQuery: () => true }));
+// Equipes por contrato usam TanStack Query; aqui basta a lista plana.
+jest.mock('../../hooks/useContractTeamOptions', () => ({ useContractTeamOptions: (_c: unknown, _s: unknown, fallback: unknown) => ({ options: fallback, loading: false, grouped: false }) }));
 
 const contracts = [{ id: 1, description: 'Contrato A' }, { id: 2, description: 'Contrato B' }];
 const options = { systems: [], unitTypes: [], units: [], sectors: [], orderObjects: [], orderTypes: [], contracts, teams: [], causeReasons: [], plans: [], subSystems: [], maintenancePlans: [] };
