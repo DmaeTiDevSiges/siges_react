@@ -31,10 +31,12 @@ A referência escolhida pelo usuário é o topo do app do Nubank.
 ## Como fica
 
 ### 1. Início
-Mantém o bloco existente: olho, sino, foto (à direita), saudação e situação. Muda só o que vale para todos (item 5).
+Topo no padrão de Gestão com o título "Meu Painel", o ranking da equipe, sino e foto. Sem olho, saudação nem situação.
+O conteúdo é o mesmo do estilo Atual (abas Serviços, Visitas e Abastecimentos), sem atalhos nem cartões-resumo
+(pedido do usuário em 23/12/2026).
 
 ### 2. Gestão (as telas que hoje mostram as abas)
-- Bloco colorido em uma linha, com sino e foto à direita (sem olho, que só age no Início), e, à esquerda, um
+- Bloco colorido em uma linha, com sino e foto à direita, e, à esquerda, um
   menu "⋮" seguido de "Gestão" e do nome da tela atual. Tocar nele abre a folha com todas as telas.
 - Não há fileira de atalhos: a troca de tela é só pelo menu. Na folha, a tela atual fica preenchida na cor da marca.
 - Ordem: OS's, Visitas, Programação, Orçamentos, SS's, Cronograma, Calendário, Unidades, Materiais,

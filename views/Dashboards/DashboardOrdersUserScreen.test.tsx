@@ -22,6 +22,7 @@ const ordersChannel = { name: 'orders-channel' };
 const visitsChannel = { name: 'visits-channel' };
 const removeChannel = jest.fn();
 let fuelEnabled = false;
+let mockV2 = false;
 
 jest.mock('../../services/dataService', () => ({
     dataService: {
@@ -43,7 +44,7 @@ jest.mock('../../utils/backButton', () => ({ registerBackHandler: () => () => un
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ canCreate: () => true, canView: () => fuelEnabled, loading: false }),
 }));
-jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: false }) }));
+jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: mockV2, hideValues: true }) }));
 jest.mock('../Vehicles/FuelExpenseScreen', () => ({ FuelExpenseScreen: () => null }));
 jest.mock('../../components/ai/AIContextualBar', () => ({ AIContextualBar: () => null }));
 jest.mock('../../components/ordersVisits/OrderVisitProcessingButton', () => ({ getProcessingStatus: jest.fn() }));
@@ -91,6 +92,7 @@ beforeEach(() => {
     mockData.getFuelExpensesByUser.mockResolvedValue([]);
     localStorage.clear();
     fuelEnabled = false;
+    mockV2 = false;
 });
 
 describe('DashboardOrdersUserScreen — dados do painel do líder', () => {
@@ -144,6 +146,21 @@ describe('DashboardOrdersUserScreen — dados do painel do líder', () => {
         renderScreen(null);
         await act(async () => { await Promise.resolve(); });
         expect(mockData.getOrdersByLeader).not.toHaveBeenCalled();
+    });
+});
+
+describe('DashboardOrdersUserScreen — estilo Novo igual ao Atual', () => {
+    it('mostra o mesmo painel, com as abas e a lista, sem cartões-resumo', async () => {
+        fuelEnabled = true;
+        mockData.getOrdersByLeader.mockResolvedValue([{ id: '1', statusId: 3 }]);
+        const current = renderScreen();
+        await screen.findByText('OS 1');
+        const html = current.container.innerHTML;
+        current.unmount();
+        mockV2 = true;
+        const { container } = renderScreen();
+        await screen.findByText('OS 1');
+        expect(container.innerHTML).toBe(html);
     });
 });
 

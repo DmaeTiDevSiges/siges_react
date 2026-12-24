@@ -8,7 +8,6 @@ import { useNetworkStatus, useNetworkAndQuality, useQualityNotifications } from 
 import { useNetworkAndQuality as useCombinedNetwork } from './hooks/useNetworkAndQuality';
 import { AppLayout } from './components/shell/AppLayout';
 import { getActiveManagementId, isManagementScreen, type ManagementItem } from './components/shell/managementNav';
-import { HomeShortcutsRail } from './components/shell/HomeShortcutsRail';
 import { useUiVersion } from './contexts/UiVersionContext';
 import { BottomNav } from './components/shell/BottomNav';
 import { isOfflineSupported, isOnline } from './services/offline/offlineConfig';
@@ -2421,14 +2420,6 @@ const AppContent: React.FC = () => {
               setCurrentScreen('order-create');
             }}
             onNavigate={(screen) => setCurrentScreen(screen as any)}
-            topSlot={isUiV2 ? (
-              // Visual novo: atalhos circulares no topo da home (docs/PLANO_DESIGN_ESTILO_NUBANK.md, F3)
-              <HomeShortcutsRail
-                navigate={(tab) => handleMainTabChange(tab)}
-                isAdminSuper={currentUser?.isAdminSuper}
-                isAdmin={currentUser?.isAdmin}
-              />
-            ) : undefined}
           />
         );
         return dashboardScreen;

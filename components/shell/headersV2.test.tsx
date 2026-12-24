@@ -54,19 +54,6 @@ describe('sino', () => {
 });
 
 describe('HeroHeader', () => {
-    it('Início: saudação com o primeiro nome e a situação, sem versão', () => {
-        render(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Ana$/);
-        expect(screen.getByText('Disponível')).toBeInTheDocument();
-        expect(screen.queryByText(/SIGES v/)).toBeNull();
-    });
-
-    it('Início encolhido: uma linha com o nome da tela, sem troca de tela', () => {
-        render(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" collapsed />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Meu Painel');
-        expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
-    });
-
     it.each([
         ['aberta, com a tela atual ao lado', 'Visitas', false, /Gestão\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
         ['aberta, em tela sem atalho próprio', undefined, false, /Gestão$/, 'Gestão, trocar de tela'],
@@ -74,7 +61,7 @@ describe('HeroHeader', () => {
         ['encolhida, em tela sem atalho próprio', undefined, true, /Gestão$/, 'Gestão, trocar de tela'],
     ])('Gestão %s: menu à esquerda abre a lista de telas', (_name, screenLabel, collapsed, text, name) => {
         const onOpenScreens = jest.fn();
-        render(<HeroHeader currentUser={user} title="Gestão" screenLabel={screenLabel} collapsedTitle="" collapsed={collapsed} onOpenScreens={onOpenScreens} />);
+        render(<HeroHeader currentUser={user} title="Gestão" screenLabel={screenLabel} collapsed={collapsed} onOpenScreens={onOpenScreens} />);
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(text);
         const menu = screen.getByRole('button', { name });
         expect(menu).toHaveTextContent(/^more_vert/);
@@ -84,41 +71,33 @@ describe('HeroHeader', () => {
     });
 
     it('nome da tela com a mesma fonte de "Gestão"', () => {
-        render(<HeroHeader currentUser={user} title="Gestão" screenLabel="Visitas" collapsedTitle="" onOpenScreens={jest.fn()} />);
+        render(<HeroHeader currentUser={user} title="Gestão" screenLabel="Visitas" onOpenScreens={jest.fn()} />);
         for (const el of [screen.getByText('Gestão'), screen.getByText('Visitas')]) expect(el.className).not.toMatch(/text-|font-/);
     });
 
     it('Gestão sem telas permitidas: só o título, sem menu', () => {
-        render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="" />);
+        render(<HeroHeader currentUser={user} title="Gestão" />);
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Gestão$/);
         expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
     });
 
     it('foto à direita, depois do sino', () => {
         const lastButton = () => screen.getAllByRole('button').at(-1);
-        const { rerender } = render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" />);
+        const { rerender } = render(<HeroHeader currentUser={user} title="Gestão" />);
         expect(lastButton()).toHaveAccessibleName('Abrir perfil');
-        rerender(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" collapsed />);
+        rerender(<HeroHeader currentUser={user} title="Gestão" collapsed />);
         expect(lastButton()).toHaveAccessibleName('Abrir perfil');
-        rerender(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
+        rerender(<InnerHeader title="Meu Painel" collapsed={false} currentUser={user} userLeftElement={<button>1º</button>} />);
         expect(lastButton()).toHaveAccessibleName('Abrir perfil');
         rerender(<InnerHeader title="Unidades" collapsed={false} currentUser={user} />);
         expect(lastButton()).toHaveAccessibleName('Abrir perfil');
     });
 
-    it('"Ocultar valores" só no Início, onde há valores para ocultar', () => {
-        const eye = () => screen.queryByRole('button', { name: 'Ocultar valores' });
-        const { rerender } = render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" />);
-        expect(eye()).toBeNull();
-        rerender(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
-        expect(eye()).toBeInTheDocument();
-    });
-
     it('mostra o sinal só quando há problema de conexão', () => {
-        const { rerender } = render(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
+        const { rerender } = render(<HeroHeader currentUser={user} title="Gestão" />);
         expect(screen.queryByTitle('Sem conexão de internet')).toBeNull();
         mockConnected = false;
-        rerender(<HeroHeader currentUser={{ ...user }} collapsedTitle="Meu Painel" />);
+        rerender(<HeroHeader currentUser={{ ...user }} title="Gestão" />);
         expect(screen.getByTitle('Sem conexão de internet')).toBeInTheDocument();
         expect(screen.getByRole('img', { name: 'Sem conexão' })).toBeInTheDocument();
     });

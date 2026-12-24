@@ -54,9 +54,11 @@ describe('visual atual (chave desligada)', () => {
 });
 
 describe('visual novo', () => {
-    it('Início: saudação, sem menu de telas', () => {
-        render(layout({ title: 'Meu Painel', currentScreen: 'dashboard' }));
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/, Ana$/);
+    it('Início: título "Meu Painel" e ranking da equipe, sem saudação, olho nem menu de telas', () => {
+        render(layout({ title: 'Meu Painel', currentScreen: 'dashboard', userLeftElement: <span>1º lugar</span> }));
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Meu Painel$/);
+        expect(screen.getByText('1º lugar')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Ocultar valores' })).toBeNull();
         expect(screensMenu()).toBeNull();
     });
 

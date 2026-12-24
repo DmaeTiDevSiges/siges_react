@@ -5,7 +5,7 @@ import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { ConnectionStrip } from '../offline/ConnectionStrip';
 import { HeaderIconButton, NotificationBell, ProfileButton, QualityWarning } from './headerParts';
 
-/** Topo das telas internas no visual novo, no mesmo padrão de Gestão: voltar, título, ações, sino e foto. */
+/** Topo do Início e das telas internas no visual novo, no mesmo padrão de Gestão: voltar, título, ações, sino e foto. */
 
 /** Acima disto o título não cabe em uma linha no celular. */
 const LONG_TITLE = 14;
@@ -21,12 +21,14 @@ interface InnerHeaderProps {
     onNotificationsClick?: () => void;
     arrival?: ArrivalShow | null;
     rightAction?: React.ReactNode;
+    /** Ex.: posição da equipe no ranking (Início). */
+    userLeftElement?: React.ReactNode;
     titleRightElement?: React.ReactNode;
 }
 
 export const InnerHeader: React.FC<InnerHeaderProps> = ({
     title, collapsed, showBackButton, onBackClick, onMenuClick, currentUser,
-    onProfileClick, onNotificationsClick, arrival, rightAction, titleRightElement,
+    onProfileClick, onNotificationsClick, arrival, rightAction, userLeftElement, titleRightElement,
 }) => {
     const { isConnected: rawConnected, isLoading } = useNetworkStatus();
     const isConnected = rawConnected || isLoading;
@@ -46,6 +48,7 @@ export const InnerHeader: React.FC<InnerHeaderProps> = ({
                     {rightAction && (
                         <div className="[&_button]:text-on-hero! [&_button]:hover:bg-white/10!">{rightAction}</div>
                     )}
+                    {userLeftElement}
                     <QualityWarning isConnected={isConnected} />
                     {currentUser && (
                         <NotificationBell count={currentUser.notificationsAmount || 0} onClick={onNotificationsClick} arrival={arrival} />

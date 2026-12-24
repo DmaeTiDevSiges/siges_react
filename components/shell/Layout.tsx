@@ -74,13 +74,12 @@ export const Layout: React.FC<LayoutProps> = ({
   const mainRef = React.useRef<HTMLElement>(null);
   const arrival = useNotificationArrival();
   const { isV2 } = useUiVersion();
-  // Visual novo: todos os topos na cor da marca; Início e Gestão usam o HeroHeader, as demais o InnerHeader.
+  // Visual novo: todos os topos na cor da marca; Gestão usa o HeroHeader, as demais telas o InnerHeader.
   const managementNav = isV2 ? management : undefined;
-  const useHero = isV2 && (currentScreen === 'dashboard' || !!managementNav);
   const collapsed = useCollapsingHeader(mainRef, isV2, currentScreen ?? title);
   // Só recolhe a linha de filtros quando o topo tem onde mostrar o botão que a substitui.
   const [filterEntry, setFilterEntry] = React.useState<HeaderFilterEntry | null>(null);
-  const filterCollapsed = collapsed && useHero && !hideHeader;
+  const filterCollapsed = collapsed && !!managementNav && !hideHeader;
   const headerFilter = React.useMemo(() => ({ collapsed: filterCollapsed, setEntry: setFilterEntry }), [filterCollapsed]);
   const [isScreensSheetOpen, setIsScreensSheetOpen] = React.useState(false);
   // Saiu de Gestão com a folha aberta (ex.: tocou numa notificação): não reabrir na volta.
@@ -105,20 +104,17 @@ export const Layout: React.FC<LayoutProps> = ({
         {!hideHeader && (
           <div className={`safe-area-top ${isV2 ? 'bg-hero' : 'bg-surface-light dark:bg-card-dark'}`}>
             <div className="w-full">
-              {useHero ? (
+              {managementNav ? (
                 <HeroHeader
-                  title={managementNav ? 'Gestão' : undefined}
+                  title="Gestão"
                   collapsed={collapsed}
-                  collapsedTitle={title}
                   screenLabel={activeScreenLabel}
                   filter={filterEntry}
-                  onOpenScreens={managementNav?.items.length ? () => setIsScreensSheetOpen(true) : undefined}
+                  onOpenScreens={managementNav.items.length ? () => setIsScreensSheetOpen(true) : undefined}
                   arrival={arrival}
                   currentUser={currentUser}
                   onProfileClick={onProfileClick}
                   onNotificationsClick={onNotificationsClick}
-                  userLeftElement={userLeftElement}
-                  titleRightElement={titleRightElement}
                 />
               ) : isV2 ? (
                 <InnerHeader
@@ -132,6 +128,7 @@ export const Layout: React.FC<LayoutProps> = ({
                   onNotificationsClick={onNotificationsClick}
                   arrival={arrival}
                   rightAction={rightAction}
+                  userLeftElement={userLeftElement}
                   titleRightElement={titleRightElement}
                 />
               ) : (

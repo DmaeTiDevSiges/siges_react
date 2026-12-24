@@ -81,7 +81,7 @@ Superfícies planas: sem borda e sem sombra em cards; separação por espaço e 
 | `BottomSheet` | confirmações e ações secundárias (preferir a modal centralizada) |
 | `PDFButton` | **todo** botão de PDF — continua vermelho |
 
-Shell: `components/shell/HeroHeader.tsx` (topo da home no v2), `HomeShortcutsRail.tsx`.
+Shell: `components/shell/HeroHeader.tsx` (topo de Gestão no v2), `InnerHeader.tsx` (topo do Início e das demais telas).
 
 ## Regras
 
