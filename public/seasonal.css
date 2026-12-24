@@ -69,5 +69,8 @@ html[data-season] .store .belly { fill:var(--deep); }
 html[data-season] .brand-group .brand, html[data-season] .login-head > div { position:relative; }
 html[data-season] .brand-group .brand::after, html[data-season] .login-head > div::after { content:""; position:absolute; left:0; top:50%; width:50px; height:50px; margin-top:-25px; background:center/contain no-repeat; pointer-events:none; }
 html[data-season] .login-head > div::after { width:56px; height:56px; margin-top:-28px; }
+/* Acompanha o logo menor do modal em tela estreita ou baixa (about.html) */
+@media (max-width: 420px) { html[data-season] .login-head > div::after { width:44px; height:44px; margin-top:-22px; } }
+@media (max-height: 540px) { html[data-season] .login-head > div::after { width:32px; height:32px; margin-top:-16px; } }
 html[data-season="christmas"] .brand-group .brand::after, html[data-season="christmas"] .login-head > div::after { background-image:url("/season/logo-christmas.svg"); }
 html[data-season="new-year"] .brand-group .brand::after, html[data-season="new-year"] .login-head > div::after { background-image:url("/season/logo-new-year.svg"); }

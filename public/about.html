@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>SIGES — Sistema Integrado de Gestão de Serviços</title>
 <meta name="description" content="O SIGES reúne solicitações, ordens de serviço, visitas técnicas, ativos, almoxarifado e equipes em um só lugar, no celular, no navegador e no computador.">
 <meta name="theme-color" content="#2563eb">
@@ -293,17 +293,18 @@
     .queue li { padding-left:16px; padding-right:16px; }
   }
   /* Modal de login */
-  .login { width:min(100% - 32px, 420px); padding:0; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); color:var(--text); box-shadow:0 30px 80px -20px rgba(15,23,42,.45); }
+  .login { width:min(100% - 32px, 420px); max-width:none; max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow:hidden auto; overscroll-behavior:contain; padding:0; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); color:var(--text); box-shadow:0 30px 80px -20px rgba(15,23,42,.45); }
   .login::backdrop { background:rgba(15,23,42,.55); backdrop-filter:blur(4px); }
   .login[open] { animation:pop .2s ease-out; }
   @keyframes pop { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:none; } }
-  .login form { display:grid; gap:18px; padding:28px; }
+  /* minmax(0, 1fr): sem isso o nome da empresa, que não quebra linha, alarga a coluna e os campos vazam do modal. */
+  .login form { display:grid; grid-template-columns:minmax(0, 1fr); gap:18px; padding:28px; }
   .login-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  .login-head div { display:flex; align-items:center; gap:14px; }
+  .login-head div { display:flex; align-items:center; gap:14px; min-width:0; }
   .login h2 { margin:0; font-size:1.35rem; }
-  .login .close { display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--muted); cursor:pointer; }
+  .login .close { flex:none; display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--muted); cursor:pointer; }
   .login .close:hover { background:var(--bg); color:var(--text); }
-  .field { display:grid; gap:6px; }
+  .field { display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; }
   .field label { font-weight:600; font-size:.9rem; }
   .field select, .field input { width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--bg); color:var(--text); font:inherit; }
   .field select:focus, .field input:focus { outline:2px solid var(--focus); outline-offset:0; border-color:transparent; }
@@ -312,6 +313,7 @@
   .picker > button { display:flex; align-items:center; gap:10px; width:100%; padding:8px 12px; min-height:48px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--bg); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
   .picker > button:focus-visible, .picker > button[aria-expanded="true"] { outline:2px solid var(--focus); outline-offset:0; border-color:transparent; }
   .picker-value { flex:1; min-width:0; display:flex; align-items:center; gap:10px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .picker-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .picker-value.empty { color:var(--muted); }
   .picker > button > svg { color:var(--muted); }
   .picker ul { position:absolute; z-index:2; top:calc(100% + 6px); left:0; right:0; max-height:240px; overflow:auto; margin:0; padding:6px; list-style:none; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface); box-shadow:0 18px 40px -16px rgba(15,23,42,.35); }
@@ -335,6 +337,26 @@
   .login-done h3 { margin:4px 0 0; font-size:1.2rem; }
   .login-done p { margin:0; color:var(--muted); }
   .login [hidden] { display:none !important; }
+  @media (max-width: 420px) {
+    .login form { padding:22px 20px; gap:16px; }
+    .login-head img { width:44px; height:44px; }
+    .login h2 { font-size:1.1rem; }
+    .login-head, .login-head div { gap:10px; }
+    .picker-name { font-size:.9rem; }
+  }
+  /* Tela baixa (teclado aberto ou celular deitado): modal compacto para caber o máximo sem rolar. */
+  @media (max-height: 540px) {
+    .login { max-height:calc(100vh - 16px); max-height:calc(100dvh - 16px); }
+    .login form { padding:12px 16px; gap:8px; }
+    .login-head img { width:32px; height:32px; }
+    .login h2 { font-size:1.05rem; }
+    .field { gap:2px; }
+    .field label, .field .label { font-size:.8rem; line-height:1.3; }
+    .field input { padding-top:7px; padding-bottom:7px; }
+    .picker > button { min-height:40px; padding-top:3px; padding-bottom:3px; }
+    .picker ul { max-height:160px; }
+    .login .btn-primary { padding-top:11px; padding-bottom:11px; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .login[open] { animation:none; }
@@ -865,12 +887,18 @@
     function selected() {
       return (companies || []).filter(function (x) { return String(x.id) === selectedId; })[0];
     }
+    function companyName(c) {
+      var name = document.createElement('span');
+      name.className = 'picker-name';
+      name.textContent = c.description;
+      return name;
+    }
     function select(id) {
       selectedId = id;
       var c = selected();
       companyValue.textContent = '';
       companyValue.classList.toggle('empty', !c);
-      if (c) { companyValue.appendChild(avatar(c)); companyValue.appendChild(document.createTextNode(c.description)); }
+      if (c) { companyValue.appendChild(avatar(c)); companyValue.appendChild(companyName(c)); }
       else companyValue.textContent = 'Selecione a empresa';
       [].forEach.call(list.children, function (li) { li.setAttribute('aria-selected', String(li.dataset.id === id)); });
     }
@@ -1060,6 +1088,11 @@
     }
 
     document.querySelectorAll('[data-login]').forEach(function (a) { a.addEventListener('click', open); });
+    // Teclado do celular abriu: mantém o campo em foco (e o que vem logo abaixo) à vista dentro do modal.
+    window.addEventListener('resize', function () {
+      var el = document.activeElement;
+      if (dialog.open && el && el.tagName === 'INPUT' && dialog.contains(el)) el.scrollIntoView({ block: 'center' });
+    });
     document.getElementById('login-close').addEventListener('click', function () { dialog.close(); });
     dialog.addEventListener('click', function (e) {
       // Nova senha: clique fora não fecha, porque o link do e-mail só vale uma vez.

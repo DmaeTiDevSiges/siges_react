@@ -24,7 +24,7 @@ const contrast = (a: string, b: string) => {
 describe('landing page /about.html', () => {
     it('é pt-BR, responsiva e tem título SIGES', () => {
         expect(html).toContain('lang="pt-BR"');
-        expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+        expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">');
         expect(html).toMatch(/<title>[^<]*SIGES[^<]*<\/title>/);
     });
 
@@ -128,6 +128,12 @@ describe('landing page /about.html', () => {
         expect(script).toContain("'/auth/v1/recover'");
         expect(script).toContain("'Recuperar senha'");
         expect(script).toContain("'Enviar link'");
+    });
+
+    it('modal de login cabe em tela estreita e com o teclado aberto', () => {
+        expect(html).toMatch(/\.login form \{[^}]*grid-template-columns:minmax\(0, 1fr\)/);
+        expect(html).toMatch(/\.login \{[^}]*max-height:calc\(100dvh - 32px\)/);
+        expect(html).toMatch(/@media \(max-height: 540px\) \{\s*\.login \{/);
     });
 
     it('login do modal grava a sessão na chave do supabase-js e abre o app', () => {
