@@ -2171,6 +2171,9 @@ const AppContent: React.FC = () => {
     setCurrentScreen('order-visit-asset-report');
   };
 
+  // NF de serviço → visita que abateu dela; o voltar retorna às NFs (lastVisitSource).
+  const handleOpenInvoiceVisit = (visitId: string) => handleVisitSelect({ id: visitId }, 'services');
+
   // Card de Gestão → Visitas: item de material → relatório do ativo; o voltar retorna ao painel.
   const handleOpenVisitAssetFromDashboard = (ovaId: string) => {
     setSelectedOrderVisitAssetId(ovaId);
@@ -2375,7 +2378,7 @@ const AppContent: React.FC = () => {
             handleUnitSelect, handleSaveUnit,
             selectedActivity, handleActivitySelect, handleSaveActivity,
             selectedService, handleServiceSelect, handleSaveService,
-            selectedMaterial, setSelectedMaterial, materialDefaultTab, materialFlowCompanyId, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset,
+            selectedMaterial, setSelectedMaterial, materialDefaultTab, materialFlowCompanyId, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset, handleOpenInvoiceVisit,
             selectedPriority, handlePrioritySelect, handleSavePriority,
             selectedOrderType, handleOrderTypeSelect, handleSaveOrderType,
             selectedOrderSubType, handleOrderSubTypeSelect, handleSaveOrderSubType,
