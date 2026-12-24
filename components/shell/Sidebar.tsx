@@ -1,5 +1,4 @@
 import React from 'react';
-import { SigesLogo } from '../ui/SigesLogo';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 
@@ -42,26 +41,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {/* Toggle Button for Desktop */}
                 <button
                     onClick={onToggleCollapse}
-                    className={`flex items-center rounded-lg transition-colors ${isV2
-                        ? 'min-h-11 px-1 cursor-pointer hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60'
-                        : `gap-1 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 ${isCollapsed ? 'justify-center flex-col' : ''}`}`}
+                    className={`flex items-center justify-center rounded-lg transition-colors ${isV2
+                        ? 'h-11 w-11 cursor-pointer hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60'
+                        : 'h-10 w-10 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
                     title={isCollapsed ? "Expandir" : "Recolher"}
+                    aria-label={isCollapsed ? "Expandir menu" : "Recolher menu"}
                 >
-                    {!isCollapsed && (
-                        <span className={`material-symbols-outlined ${chevronColor}`}>
-                            chevron_left
-                        </span>
-                    )}
-                    {isV2 ? (
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white">
-                            <SigesLogo className="h-9 w-9" />
-                        </span>
-                    ) : <SigesLogo className="w-14 h-14" />}
-                    {isCollapsed && (
-                        <span className={`material-symbols-outlined rotate-180 ${chevronColor}`}>
-                            chevron_left
-                        </span>
-                    )}
+                    <span aria-hidden="true" className={`material-symbols-outlined ${chevronColor} ${isCollapsed ? 'rotate-180' : ''}`}>
+                        chevron_left
+                    </span>
                 </button>
             </div>
 
