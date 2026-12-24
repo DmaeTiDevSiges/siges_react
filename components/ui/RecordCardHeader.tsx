@@ -30,7 +30,7 @@ export const orderSituation = (statusId?: number | string | null): Situation | n
 };
 
 /** O banco manda parte das descrições em maiúsculas: "EXECUÇÃO" → "Execução". */
-const sentenceCase = (text: string) => {
+export const sentenceCase = (text: string) => {
     const lower = text.trim().toLocaleLowerCase('pt-BR');
     return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
 };

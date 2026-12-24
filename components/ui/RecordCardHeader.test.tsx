@@ -48,6 +48,17 @@ it('SS: situação só no rodapé, e seguir não abre o cartão', () => {
     expect(onClick).not.toHaveBeenCalled();
 });
 
+it.each([
+    ['cartão da OS', OrderRequestCardListItem], ['detalhe da OS', OrderCardDetail],
+    ['cartão da SS', ServiceRequestCardListItem], ['detalhe da SS', ServiceRequestCardDetail],
+])('%s: motivo ao lado da situação, só quando suspensa', (_name, Component) => {
+    const suspended = { ...order, statusId: 6, statusDescription: 'SUSPENSA', suspendedReasonDescription: 'AGUARDANDO MATERIAL' };
+    const { rerender } = render(<Component order={suspended} />);
+    expect(screen.getByText('SUSPENSA')).toHaveTextContent('SUSPENSA · Aguardando material');
+    rerender(<Component order={{ ...suspended, statusId: 5, statusDescription: 'EXECUÇÃO' }} />);
+    expect(screen.queryByText(/Aguardando material/)).toBeNull();
+});
+
 it('SS sem a opção de seguir: sem estrela', () => {
     render(<ServiceRequestCardListItem order={order} />);
     expect(screen.queryByRole('button', { name: 'Seguir' })).toBeNull();

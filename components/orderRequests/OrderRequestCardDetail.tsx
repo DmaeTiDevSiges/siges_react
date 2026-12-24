@@ -6,6 +6,7 @@ import { Card } from '../ui/Card';
 import { CompanyAvatar } from '../ui/CompanyAvatar';
 import { formatDateTime, getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
 import { OrderActionManager } from './OrderActionManager';
+import { SuspendedReason } from './SuspendedReason';
 import { dataService } from '../../services/dataService';
 import { captureCardImage } from '../../services/media/screenshotService';
 import { copyImageWithFallback } from '../../utils/imageClipboard';
@@ -312,7 +313,7 @@ export const OrderCardDetail: React.FC<OrderCardDetailProps> = ({ order: req, cu
                 ) : (
                     <div className="flex items-center gap-2.5 mt-2">
                         <div
-                            className={`w-10 h-10 rounded-lg flex items-center justify-center shadow-sm ${statusCfg.bgColor}`}
+                            className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center shadow-sm ${statusCfg.bgColor}`}
                         >
                             <span
                                 className={`material-symbols-outlined text-xl ${statusCfg.color}`}
@@ -321,7 +322,7 @@ export const OrderCardDetail: React.FC<OrderCardDetailProps> = ({ order: req, cu
                             </span>
                         </div>
                         <div className="flex flex-col flex-1">
-                            <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">{req.statusDescription || (req as any).status_description || (req as any).status_name || 'Status'}</span>
+                            <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">{req.statusDescription || (req as any).status_description || (req as any).status_name || 'Status'}<SuspendedReason order={req} /></span>
                             <span className="text-xs font-bold text-slate-400">{formatDateTime(req.statusAt || (req as any).status_at)}</span>
                             <OrderTeamLeaderLine order={req} />
                         </div>

@@ -5,6 +5,7 @@ import { CompanyAvatar } from '../ui/CompanyAvatar';
 import { Avatar } from '../ui/Avatar';
 import { formatDateTime, getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
 import { OrderActionManager } from './OrderActionManager';
+import { SuspendedReason } from './SuspendedReason';
 import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { RecordCardHeader } from '../ui/RecordCardHeader';
@@ -180,7 +181,7 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                     <div className="flex justify-between items-center">
                         <div className="flex items-center gap-3">
                             <div
-                                className={`w-12 h-12 rounded-xl flex items-center justify-center transition-transform hover:scale-110 shadow-sm ${statusCfg.bgColor}`}
+                                className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center transition-transform hover:scale-110 shadow-sm ${statusCfg.bgColor}`}
                             >
                                 <span
                                     className={`material-symbols-outlined text-2xl ${statusCfg.color}`}
@@ -189,7 +190,7 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                                 </span>
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-tight">{req.statusDescription || (req as any).status_description || 'N/A'}</span>
+                                <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-tight">{req.statusDescription || (req as any).status_description || 'N/A'}<SuspendedReason order={req} /></span>
                                 <span className="text-[10px] font-bold text-slate-400">{req.statusAt || (req as any).status_at ? formatDateTime(req.statusAt || (req as any).status_at) : '---'}</span>
                                 <span className="text-[10px] font-black text-slate-500/70 dark:text-slate-400/50 uppercase tracking-tighter">{req.teamCode || (req as any).team_code || '---'} {(req.teamLeaderNameShort || (req as any).team_leader_name_short) && `| ${req.teamLeaderNameShort || (req as any).team_leader_name_short}`}</span>
                                 {req.statusId === 7 && (req.cancelReasonDescription || req.cancelComments || req.canceledUserNameShort) && (

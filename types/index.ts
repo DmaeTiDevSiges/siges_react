@@ -1129,6 +1129,8 @@ export interface Order {
   teamCode?: string;
   causeReasonDescription?: string;
   causeReasonId?: number | null;
+  /** Motivo da suspensão, vindo da última visita que suspendeu a OS (ver services/orders/suspendedReasons.ts). */
+  suspendedReasonDescription?: string;
   cancelReasonId?: string;
   cancelReasonDescription?: string;
   cancelComments?: string;

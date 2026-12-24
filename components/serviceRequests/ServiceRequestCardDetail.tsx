@@ -13,6 +13,7 @@ import { IconButton } from '../ui/IconButton';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
 import { Modal } from '../ui/Modal';
 import { CancelOrderModal } from '../orderRequests/modals/CancelOrderModal';
+import { SuspendedReason } from '../orderRequests/SuspendedReason';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { DialogShell } from '../ui/DialogShell';
 import { CopyImageButton, FollowButton, RecordCardHeader } from '../ui/RecordCardHeader';
@@ -345,7 +346,7 @@ export const ServiceRequestCardDetail: React.FC<ServiceRequestCardDetailProps> =
                 <div className="flex justify-between items-center">
                     <div className="flex items-center gap-3">
                         <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center ${statusCfg.bgColor}`}
+                            className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${statusCfg.bgColor}`}
                         >
                             <span
                                 className={`material-symbols-outlined text-[22px] ${statusCfg.color}`}
@@ -355,7 +356,7 @@ export const ServiceRequestCardDetail: React.FC<ServiceRequestCardDetailProps> =
                         </div>
                         <div className="flex flex-col gap-0.5">
                             <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-tight">
-                                {req.statusDescription}
+                                {req.statusDescription}<SuspendedReason order={req} />
                             </span>
                             <span className="text-xs font-bold text-slate-400">
                                 {formatGridDate(req.statusAt || req.requestedAt)}
