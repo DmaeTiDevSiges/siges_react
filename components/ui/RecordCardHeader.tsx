@@ -75,7 +75,7 @@ export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, types,
                 <div className="min-w-0">
                     <p className="break-words text-title max-[429px]:text-headline font-semibold tabular-nums leading-tight text-fg">{mask}</p>
                     <p className="text-caption text-fg-muted">
-                        <span>{types}</span>{priorityCode && <> · <span>Prioridade {priorityCode}</span></>}
+                        <span>{types}</span>{priorityCode && <> · <span className="whitespace-nowrap">Prioridade {priorityCode}</span></>}
                     </p>
                 </div>
             </div>
@@ -85,4 +85,40 @@ export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, types,
             <ul aria-label="Situação" className="flex flex-wrap gap-1.5">{children}</ul>
         )}
     </div>
+);
+
+const ACTION_BUTTON = 'flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+
+/** Seguir a SS. O cartão inteiro abre o registro: o toque para aqui. */
+export const FollowButton: React.FC<{ isFollowed?: boolean; onToggle: (e: React.MouseEvent) => void }> = ({ isFollowed = false, onToggle }) => (
+    <button
+        type="button"
+        aria-label={isFollowed ? 'Deixar de seguir' : 'Seguir'}
+        aria-pressed={isFollowed}
+        onClick={(e) => { e.stopPropagation(); onToggle(e); }}
+        className={`${ACTION_BUTTON} ${isFollowed ? 'text-yellow-500' : 'text-fg-muted'}`}
+    >
+        <span
+            key={isFollowed ? 'followed' : 'unfollowed'}
+            aria-hidden="true"
+            className={`material-symbols-outlined text-[28px] ${isFollowed ? 'animate-star-pop' : ''}`}
+            style={{ fontVariationSettings: isFollowed ? "'FILL' 1" : "'FILL' 0" }}
+        >
+            star
+        </span>
+    </button>
+);
+
+/** Copiar o cartão como imagem (`onCopy` já interrompe o toque no cartão). */
+export const CopyImageButton: React.FC<{ subject: 'OS' | 'SS'; isCopying: boolean; onCopy: (e: React.MouseEvent) => void }> = ({ subject, isCopying, onCopy }) => (
+    <button
+        type="button"
+        title={isCopying ? 'Gerando imagem...' : `Copiar imagem da ${subject} (Ctrl+C)`}
+        aria-label={`Copiar imagem da ${subject}`}
+        disabled={isCopying}
+        onClick={onCopy}
+        className={`${ACTION_BUTTON} disabled:opacity-60 ${isCopying ? 'text-primary' : 'text-fg-muted'}`}
+    >
+        <span aria-hidden="true" className={`material-symbols-outlined text-[24px] ${isCopying ? 'animate-spin' : ''}`}>{isCopying ? 'progress_activity' : 'content_copy'}</span>
+    </button>
 );

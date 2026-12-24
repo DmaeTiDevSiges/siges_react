@@ -15,6 +15,8 @@ import { Modal } from '../ui/Modal';
 import { CancelOrderModal } from '../orderRequests/modals/CancelOrderModal';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { DialogShell } from '../ui/DialogShell';
+import { CopyImageButton, FollowButton, RecordCardHeader } from '../ui/RecordCardHeader';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 interface ServiceRequestCardDetailProps {
     order: Order;
@@ -34,6 +36,7 @@ export const ServiceRequestCardDetail: React.FC<ServiceRequestCardDetailProps> =
     const [showMenu, setShowMenu] = useState(false);
     const [showCancelModal, setShowCancelModal] = useState(false);
     const statusCfg = getStatusConfig(req.statusId);
+    const { isV2 } = useUiVersion();
     // Parse date for Badge (Day.Month.Year - No padding based on image Step 1020)
     const parseDate = (dateStr?: string) => {
         if (!dateStr) return { day: '21', month: '1', year: '2026' };
@@ -150,6 +153,20 @@ export const ServiceRequestCardDetail: React.FC<ServiceRequestCardDetailProps> =
             className="rounded-[12px]! p-4 hover:shadow-xl active:scale-[0.98] transition-all cursor-pointer group relative overflow-visible"
         >
             {/* Header with Date Badge and Company Logo */}
+            {isV2 ? (
+                <div className="mb-3">
+                    <RecordCardHeader
+                        mask={req.orderMask}
+                        types={['SS', req.typeCode].filter(Boolean).join(' ')}
+                        priorityCode={req.priorityCode || (req as any).priority_code}
+                        priorityColor={req.priorityColor || (req as any).priority_color}
+                        actions={<>
+                            {isWeb && <CopyImageButton subject="SS" isCopying={isCopying} onCopy={handleCopyImage} />}
+                            {onToggleFollow && <FollowButton isFollowed={isFollowed} onToggle={onToggleFollow} />}
+                        </>}
+                    />
+                </div>
+            ) : (
             <div className="flex justify-between items-start mb-3">
                 {/* Date Badge - Priority Based Color */}
                 <div
@@ -208,6 +225,7 @@ export const ServiceRequestCardDetail: React.FC<ServiceRequestCardDetailProps> =
                     </button>
                 </div>
             </div>
+            )}
 
             {/* Client Name */}
             {

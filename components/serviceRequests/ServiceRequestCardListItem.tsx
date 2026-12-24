@@ -6,7 +6,7 @@ import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { Avatar } from '../ui/Avatar';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
-import { RecordCardHeader } from '../ui/RecordCardHeader';
+import { FollowButton, RecordCardHeader } from '../ui/RecordCardHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 import { toast } from 'sonner';
@@ -146,24 +146,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                             {imageUrls.length > 0 && (
                                 <span role="img" aria-label="Tem fotos" title="Tem fotos" className="material-symbols-outlined text-[24px] text-fg-muted">image</span>
                             )}
-                            {onToggleFollow && (
-                                <button
-                                    type="button"
-                                    aria-label={isFollowed ? 'Deixar de seguir' : 'Seguir'}
-                                    aria-pressed={!!isFollowed}
-                                    onClick={(e) => { e.stopPropagation(); onToggleFollow(e); }}
-                                    className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isFollowed ? 'text-yellow-500' : 'text-fg-muted'}`}
-                                >
-                                    <span
-                                        key={isFollowed ? 'followed' : 'unfollowed'}
-                                        aria-hidden="true"
-                                        className={`material-symbols-outlined text-[28px] ${isFollowed ? 'animate-star-pop' : ''}`}
-                                        style={{ fontVariationSettings: isFollowed ? "'FILL' 1" : "'FILL' 0" }}
-                                    >
-                                        star
-                                    </span>
-                                </button>
-                            )}
+                            {onToggleFollow && <FollowButton isFollowed={isFollowed} onToggle={onToggleFollow} />}
                         </>}
                     />
                 </div>
