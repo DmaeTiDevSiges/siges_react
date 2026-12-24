@@ -22,7 +22,7 @@ const MONTH_KEY = 'siges.nfs-servico.month';
 const NO_INVOICES: ServiceInvoice[] = [];
 const NO_COMPANIES: { id: string; name: string }[] = [];
 
-export const ServicesInvoicesList: React.FC = () => {
+export const ServicesInvoicesList: React.FC<{ onOpenVisit?: (visitId: string) => void }> = ({ onOpenVisit }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
     const queryClient = useQueryClient();
     const [editing, setEditing] = useState<ServiceInvoice | 'new' | null>(null);
@@ -121,6 +121,7 @@ export const ServicesInvoicesList: React.FC = () => {
             <ServiceInvoiceDetailsModal
                 invoice={selected}
                 onClose={() => setSelected(null)}
+                onOpenVisit={onOpenVisit}
                 onEdit={canWrite && canEdit('services_invoices') ? (n) => { setSelected(null); setEditing(n); } : undefined}
                 onDelete={canWrite && canDelete('services_invoices') ? (n) => { setSelected(null); setDeleting(n); } : undefined}
             />

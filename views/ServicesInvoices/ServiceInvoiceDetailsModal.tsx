@@ -16,6 +16,7 @@ interface Props {
     onClose(): void;
     onEdit?: (invoice: ServiceInvoice) => void;
     onDelete?: (invoice: ServiceInvoice) => void;
+    onOpenVisit?: (visitId: string) => void;
 }
 
 const Value: React.FC<{ label: string; value: number }> = ({ label, value }) => (
@@ -25,7 +26,7 @@ const Value: React.FC<{ label: string; value: number }> = ({ label, value }) => 
     </div>
 );
 
-export const ServiceInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onDelete }) => {
+export const ServiceInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, onEdit, onDelete, onOpenVisit }) => {
     const { data: uses = [], isLoading, isError } = useQuery({
         queryKey: ['servicesInvoices', 'uses', invoice?.id],
         queryFn: () => dataService.getServiceInvoiceUses(invoice!.id),
@@ -65,7 +66,13 @@ export const ServiceInvoiceDetailsModal: React.FC<Props> = ({ invoice, onClose, 
                             <div key={u.ovsId} data-testid="service-invoice-use" className="flex items-center justify-between gap-3 rounded-xl p-3 border border-slate-100 dark:border-slate-800">
                                 <div className="min-w-0">
                                     <p className="text-sm font-bold text-slate-900 dark:text-white">{u.serviceDescription}</p>
-                                    <p className="text-xs text-slate-500">Visita {u.visitMask || u.visitId} · {qty(u.quantity)} × {brl(u.unitPrice)}</p>
+                                    <p className="text-xs text-slate-500">
+                                        {onOpenVisit && u.visitId ? (
+                                            <button type="button" onClick={() => onOpenVisit(u.visitId)} title="Abrir a visita" className="font-bold text-primary underline underline-offset-2">
+                                                Visita {u.visitMask || u.visitId}
+                                            </button>
+                                        ) : <>Visita {u.visitMask || u.visitId}</>} · {qty(u.quantity)} × {brl(u.unitPrice)}
+                                    </p>
                                 </div>
                                 <p className="shrink-0 text-sm font-black text-primary tabular-nums">{brl(u.amount)}</p>
                             </div>

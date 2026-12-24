@@ -110,6 +110,14 @@ describe('detalhe', () => {
         expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Excluir NF' })).not.toBeInTheDocument();
     });
+    it('o número da visita é link e abre a visita', async () => {
+        const onOpenVisit = jest.fn();
+        svc.getServiceInvoiceUses.mockResolvedValue([{ ovsId: '4', visitId: '9', visitMask: '2345.1.2026.03', serviceDescription: 'Auxiliar mecânica', quantity: 1, unitPrice: 10, amount: 10 }]);
+        wrap(<ServicesInvoicesScreen onOpenVisit={onOpenVisit} />);
+        await userEvent.click(await screen.findByRole('button', { name: /^NF 154/ }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Visita 2345.1.2026.03' }));
+        expect(onOpenVisit).toHaveBeenCalledWith('9');
+    });
     it('sem uso: exclui depois de confirmar', async () => {
         await open(nf({ used: 0, balance: 5000 }));
         await userEvent.click(screen.getByRole('button', { name: 'Excluir NF' }));
