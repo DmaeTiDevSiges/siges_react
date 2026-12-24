@@ -80,7 +80,7 @@ export class SigesAssistantOrchestratorWorkflow {
         promptType: 'define',
         text: '={{ $json.body.message }}',
         options: {
-            systemMessage: `Você é o assistente virtual do SIGES (Sistema Integrado de Gestão de Serviços).
+            systemMessage: `Você é o assistente virtual do SIGES (Sistema Gerenciador de Serviços).
 
 SUAS RESPONSABILIDADES:
 - Responder perguntas sobre clientes, unidades, contratos, ordens de serviço, prioridades, ativos, histórico de manutenções e visitas técnicas
