@@ -65,6 +65,7 @@ Ajustes continua sem foto e sem sino, como hoje. Ações e avisos próprios de c
 - Sino sempre visível; número só quando há avisos (99+ no máximo).
 - O sinal de qualidade aparece só com problema: sem conexão ou menos de 3 barras (nota abaixo de 67).
   A faixa de conexão/fila do modo offline não muda.
+- O menu lateral (computador) tem a cor do topo e a mesma altura de linha; o item atual fica em destaque branco.
 - A versão sai do topo e vai para o fim do Perfil.
 - Nomes acessíveis nos botões, toque mínimo de 44 px, textos a partir de 12 px, modo escuro e enfeites
   de fim de ano preservados.

@@ -1,6 +1,7 @@
 import React from 'react';
 import { SigesLogo } from '../ui/SigesLogo';
 import { usePermissions } from '../../contexts/PermissionsContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 interface SidebarProps {
     onNavigate: (screen: string) => void;
@@ -22,32 +23,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
     currentUser
 }) => {
     const { canView, canSearch } = usePermissions();
+    // Visual novo: mesma cor e mesma altura de linha do topo.
+    const { isV2 } = useUiVersion();
+    const chevronColor = isV2 ? 'text-on-hero' : 'text-slate-400';
 
     return (
         <div className={`
-            hidden md:flex flex-col h-full bg-white dark:bg-card-dark border-r border-slate-100 dark:border-slate-800 transition-all duration-300 safe-area-top safe-area-bottom
+            hidden md:flex flex-col h-full transition-all duration-300 safe-area-top safe-area-bottom
+            ${isV2 ? 'bg-hero text-on-hero' : 'bg-white dark:bg-card-dark border-r border-slate-100 dark:border-slate-800'}
             ${isCollapsed ? 'w-20' : 'w-64'}
         `}>
             {/* Header */}
-            <div className={`px-4 py-2.5 flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
+            <div className={`flex items-center ${isV2 ? 'min-h-14 shrink-0 px-3' : 'px-4 py-2.5'} ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
                 {!isCollapsed && (
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white animate-in fade-in duration-300">Menu</h2>
+                    <h2 className={`animate-in fade-in duration-300 ${isV2 ? 'pl-2 text-title' : 'text-xl font-bold text-slate-900 dark:text-white'}`}>Menu</h2>
                 )}
 
                 {/* Toggle Button for Desktop */}
                 <button
                     onClick={onToggleCollapse}
-                    className={`flex items-center gap-1 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors ${isCollapsed ? 'justify-center flex-col' : ''}`}
+                    className={`flex items-center rounded-lg transition-colors ${isV2
+                        ? 'min-h-11 px-1 cursor-pointer hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60'
+                        : `gap-1 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 ${isCollapsed ? 'justify-center flex-col' : ''}`}`}
                     title={isCollapsed ? "Expandir" : "Recolher"}
                 >
                     {!isCollapsed && (
-                        <span className="material-symbols-outlined text-slate-400">
+                        <span className={`material-symbols-outlined ${chevronColor}`}>
                             chevron_left
                         </span>
                     )}
-                    <SigesLogo className="w-14 h-14" />
+                    {isV2 ? (
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white">
+                            <SigesLogo className="h-9 w-9" />
+                        </span>
+                    ) : <SigesLogo className="w-14 h-14" />}
                     {isCollapsed && (
-                        <span className="material-symbols-outlined text-slate-400 rotate-180">
+                        <span className={`material-symbols-outlined rotate-180 ${chevronColor}`}>
                             chevron_left
                         </span>
                     )}
@@ -195,23 +206,28 @@ interface SidebarItemProps {
     onClick: () => void;
 }
 
-const SidebarItem: React.FC<SidebarItemProps> = ({ icon, label, isActive, isCollapsed, onClick }) => (
-    <button
-        onClick={onClick}
-        title={isCollapsed ? label : undefined}
-        className={`
-            w-full flex items-center rounded-xl transition-all duration-200
-            ${isCollapsed ? 'justify-center p-3' : 'p-3 gap-3'}
-            ${isActive
-                ? 'bg-primary text-white shadow-lg shadow-primary/20'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50'}
-        `}
-    >
-        <span className="material-symbols-outlined">{icon}</span>
-        {!isCollapsed && (
-            <span className="font-medium text-sm whitespace-nowrap animate-in fade-in slide-in-from-left-2 duration-300">
-                {label}
-            </span>
-        )}
-    </button>
-);
+const SidebarItem: React.FC<SidebarItemProps> = ({ icon, label, isActive, isCollapsed, onClick }) => {
+    const { isV2 } = useUiVersion();
+    const activeStyle = isV2 ? 'bg-white text-hero' : 'bg-primary text-white shadow-lg shadow-primary/20';
+    const idleStyle = isV2 ? 'text-on-hero hover:bg-white/10' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50';
+    return (
+        <button
+            onClick={onClick}
+            aria-current={isActive ? 'page' : undefined}
+            title={isCollapsed ? label : undefined}
+            className={`
+                w-full flex items-center rounded-xl transition-all duration-200
+                ${isCollapsed ? 'justify-center p-3' : 'p-3 gap-3'}
+                ${isActive ? activeStyle : idleStyle}
+                ${isV2 ? 'cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60' : ''}
+            `}
+        >
+            <span className="material-symbols-outlined">{icon}</span>
+            {!isCollapsed && (
+                <span className="font-medium text-sm whitespace-nowrap animate-in fade-in slide-in-from-left-2 duration-300">
+                    {label}
+                </span>
+            )}
+        </button>
+    );
+};
