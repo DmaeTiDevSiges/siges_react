@@ -79,7 +79,26 @@ describe('HeroHeader', () => {
         render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" collapsed onOpenScreens={onOpenScreens} />);
         fireEvent.click(screen.getByRole('button', { name: 'Visitas, trocar de tela' }));
         expect(onOpenScreens).toHaveBeenCalledTimes(1);
-        expect(screen.getByRole('button', { name: 'Ocultar valores' })).toBeInTheDocument();
+    });
+
+    it('foto à direita, depois do sino', () => {
+        const lastButton = () => screen.getAllByRole('button').at(-1);
+        const { rerender } = render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" />);
+        expect(lastButton()).toHaveAccessibleName('Abrir perfil');
+        rerender(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" collapsed />);
+        expect(lastButton()).toHaveAccessibleName('Abrir perfil');
+        rerender(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
+        expect(lastButton()).toHaveAccessibleName('Abrir perfil');
+        rerender(<InnerHeader title="Unidades" collapsed={false} currentUser={user} />);
+        expect(lastButton()).toHaveAccessibleName('Abrir perfil');
+    });
+
+    it('"Ocultar valores" só no Início, onde há valores para ocultar', () => {
+        const eye = () => screen.queryByRole('button', { name: 'Ocultar valores' });
+        const { rerender } = render(<HeroHeader currentUser={user} title="Gestão" collapsedTitle="Visitas" />);
+        expect(eye()).toBeNull();
+        rerender(<HeroHeader currentUser={user} collapsedTitle="Meu Painel" />);
+        expect(eye()).toBeInTheDocument();
     });
 
     it('mostra o sinal só quando há problema de conexão', () => {

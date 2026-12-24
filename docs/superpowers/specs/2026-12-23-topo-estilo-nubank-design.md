@@ -31,10 +31,10 @@ A referência escolhida pelo usuário é o topo do app do Nubank.
 ## Como fica
 
 ### 1. Início
-Mantém o bloco existente: foto, olho, sino, saudação e situação. Muda só o que vale para todos (item 5).
+Mantém o bloco existente: olho, sino, foto (à direita), saudação e situação. Muda só o que vale para todos (item 5).
 
 ### 2. Gestão (as telas que hoje mostram as abas)
-- Bloco colorido com foto à esquerda, olho e sino à direita, e o título "Gestão".
+- Bloco colorido em uma linha, com sino e foto à direita (sem olho, que só age no Início), e o título "Gestão".
 - Abaixo, em fundo claro, atalhos redondos com ícone e nome; o atual fica preenchido na cor da marca.
 - Ordem: OS's, Visitas, Programação, Orçamentos, SS's, Cronograma, Calendário, Unidades, Materiais,
   Transportes, Ociosidade, Contratos, Avaliações.
@@ -48,7 +48,7 @@ Mantém o bloco existente: foto, olho, sino, saudação e situação. Muda só o
 
 ### 3. Telas internas
 Fundo claro: voltar (quando existe hoje) e sino na primeira linha; título grande embaixo.
-Nas telas principais sem voltar (Unidades, Ativos, Ajustes...), a foto ocupa o lugar do voltar.
+Nas telas principais sem voltar (Unidades, Ativos, Ajustes...), a foto fica à direita, depois do sino.
 Ajustes continua sem foto e sem sino, como hoje. Ações e avisos próprios de cada tela são preservados.
 
 ### 4. Ao rolar

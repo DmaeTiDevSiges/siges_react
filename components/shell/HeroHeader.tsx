@@ -66,10 +66,8 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
 
     return (
         <header className="season-trim sticky top-0 z-20 bg-hero text-on-hero">
-            {/* Celular: o título desce para a segunda linha; no computador e encolhido, linha única. */}
-            <div className={`flex items-center gap-x-2 px-3 min-h-14 ${collapsed || isHome ? '' : 'flex-wrap py-2 md:flex-nowrap'}`}>
-                <div className="flex shrink-0 items-center gap-2">
-                    {currentUser && <ProfileButton user={currentUser} tone="hero" compact={collapsed} onClick={onProfileClick} />}
+            <div className="flex min-h-14 items-center gap-x-2 px-3">
+                <div className="flex shrink-0 items-center gap-2 empty:hidden">
                     {userLeftElement}
                     {titleRightElement}
                 </div>
@@ -90,15 +88,17 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
                         )}
                     </h1>
                 ) : !isHome && (
-                    <h1 className="order-last w-full truncate px-1 pt-2 pb-1 text-title md:order-none md:w-auto md:flex-1 md:py-0">{title}</h1>
+                    <h1 className="min-w-0 flex-1 truncate px-1 text-title">{title}</h1>
                 )}
                 <div className="ml-auto flex shrink-0 items-center gap-1">
-                    <HeaderIconButton
-                        icon={hideValues ? 'visibility_off' : 'visibility'}
-                        label={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
-                        tone="hero"
-                        onClick={toggleHideValues}
-                    />
+                    {isHome && (
+                        <HeaderIconButton
+                            icon={hideValues ? 'visibility_off' : 'visibility'}
+                            label={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
+                            tone="hero"
+                            onClick={toggleHideValues}
+                        />
+                    )}
                     {collapsed && filter && (
                         <HeaderIconButton icon="tune" label={filter.count > 0 ? `Filtros, ${filter.count} em uso` : 'Filtros'} tone="hero" onClick={filter.open}>
                             {filter.count > 0 && (
@@ -110,6 +110,7 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
                     )}
                     <NotificationBell count={currentUser?.notificationsAmount || 0} tone="hero" onClick={onNotificationsClick} arrival={arrival} />
                     <QualityWarning isConnected={isConnected} />
+                    {currentUser && <ProfileButton user={currentUser} tone="hero" compact={collapsed} onClick={onProfileClick} />}
                 </div>
             </div>
 
