@@ -33,7 +33,7 @@ export const ManagementShortcut: React.FC<ManagementShortcutProps> = ({ icon, la
         <span className={`w-12 h-12 rounded-full flex items-center justify-center transition-transform duration-150 group-active:scale-95 motion-reduce:transition-none group-focus-visible:ring-2 group-focus-visible:ring-brand/40 ${isActive ? 'bg-brand text-on-brand' : 'bg-surface text-fg'}`}>
             <span aria-hidden="true" className="material-symbols-outlined text-[24px]">{icon}</span>
         </span>
-        <span className={`text-caption whitespace-nowrap ${isActive ? 'font-semibold text-fg' : 'text-fg-muted'}`}>{label}</span>
+        <span className={`text-caption tracking-tight whitespace-nowrap ${isActive ? 'font-semibold text-fg' : 'text-fg-muted'}`}>{label}</span>
     </button>
 );
 
@@ -63,7 +63,7 @@ export const ManagementShortcuts: React.FC<ManagementShortcutsProps> = ({ items,
         <nav
             ref={navRef}
             aria-label="Telas de Gestão"
-            className="grid bg-bg px-2 pt-4 pb-2"
+            className="grid bg-bg px-1 sm:px-2 pt-4 pb-2"
             style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}
         >
             {visible.map(item => (
