@@ -1,6 +1,6 @@
 # 📘 SIGES — Manual de Operação
 
-**Sistema Integrado de Gestão de Serviços**
+**Sistema Gerenciador de Serviços**
 
 ---
 

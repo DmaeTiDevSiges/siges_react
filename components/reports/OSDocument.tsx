@@ -108,7 +108,7 @@ export const OSDocument = ({ data }: OSDocumentProps) => (
             <View style={styles.header}>
                 <View>
                     <Text style={styles.title}>ORDEM DE SERVIÇO</Text>
-                    <Text>Siges - Sistema de Gestão</Text>
+                    <Text>SIGES - Sistema Gerenciador de Serviços</Text>
                 </View>
                 <Text style={{ fontSize: 14, fontWeight: 'bold' }}>#{data.id}</Text>
             </View>

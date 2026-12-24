@@ -38,7 +38,7 @@ export const AvailabilityReportDocument = ({ availability, logoBase64, unitDescr
             <View style={styles.header} fixed>
                 <View style={styles.titleContainer}>
                     <Text style={styles.title}>Relatório de Disponibilidade</Text>
-                    <Text style={styles.subtitle}>Siges - Sistema de Gestão | {unitDescription} | {startDate} a {endDate}</Text>
+                    <Text style={styles.subtitle}>SIGES - Sistema Gerenciador de Serviços | {unitDescription} | {startDate} a {endDate}</Text>
                 </View>
                 {logoBase64 ? <Image src={logoBase64} style={styles.logo} /> : null}
             </View>

@@ -263,16 +263,23 @@ describe('landing page /about.html', () => {
         expect(html).not.toMatch(/\.platforms\b/);
     });
 
-    it('usa o nome oficial "Sistema Integrado de Gestão de Serviços" no app, no manifest e na landing', () => {
-        const official = 'Sistema Integrado de Gestão de Serviços';
+    it('usa o nome oficial "Sistema Gerenciador de Serviços" no app, no manifest e na landing', () => {
+        const official = 'Sistema Gerenciador de Serviços';
         const read = (f: string) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
         expect(JSON.parse(read('public/manifest.json')).name).toBe(`SIGES - ${official}`);
         expect(html).toContain(`<title>SIGES — ${official}</title>`);
         expect(read('index.html')).toContain(`<title>SIGES - ${official}</title>`);
         expect(read('components/shell/SplashScreen.tsx')).toContain(official);
         for (const f of ['index.html', 'public/about.html', 'components/shell/SplashScreen.tsx', 'README.md']) {
-            expect(read(f)).not.toMatch(/Sistema (de Gestão|Gerenciador) de Serviços/);
+            expect(read(f)).not.toMatch(/Sistema (Integrado )?de Gestão/);
         }
+    });
+
+    it('usa o nome oficial no cabeçalho dos relatórios em PDF', () => {
+        const dir = path.join(__dirname, '../../components/reports');
+        const sources = fs.readdirSync(dir).filter((f) => f.endsWith('.tsx')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+        expect(sources.filter((s) => s.includes('SIGES - Sistema Gerenciador de Serviços'))).toHaveLength(6);
+        for (const source of sources) expect(source).not.toMatch(/Siges - |Sistema (Integrado )?de Gestão/);
     });
 
     it('usa o mesmo nome e theme-color do manifest do app', () => {

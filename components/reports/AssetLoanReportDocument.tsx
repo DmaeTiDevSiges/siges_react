@@ -436,7 +436,7 @@ export const AssetLoanReportDocument = ({
                     <View style={styles.header}>
                         <View>
                             <Text style={styles.title}>{typeConfig.reportTitle}</Text>
-                            <Text style={styles.subtitle}>Siges - Sistema de Gestão</Text>
+                            <Text style={styles.subtitle}>SIGES - Sistema Gerenciador de Serviços</Text>
                         </View>
                         {logoBase64 ? <Image src={logoBase64} style={styles.logo} /> : null}
                     </View>

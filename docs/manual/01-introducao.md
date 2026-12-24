@@ -2,7 +2,7 @@
 
 ## 1. O que é o SIGES?
 
-O **SIGES** (Sistema Integrado de Gestão de Serviços) é uma plataforma completa para gestão de operações de campo, manutenção e serviços técnicos. Ele conecta **Contratantes** (quem solicita) e **Contratadas** (quem executa) em um fluxo digital único, do chamado ao arquivo final.
+O **SIGES** (Sistema Gerenciador de Serviços) é uma plataforma completa para gestão de operações de campo, manutenção e serviços técnicos. Ele conecta **Contratantes** (quem solicita) e **Contratadas** (quem executa) em um fluxo digital único, do chamado ao arquivo final.
 
 ### Principais Capacidades
 
