@@ -45,6 +45,13 @@ describe('VisitCostsFooter - destaque e ação do total', () => {
 });
 
 describe('VisitCostsFooter - alinhamento', () => {
+    it('total em linha própria, em toda a largura, abaixo das outras caixas', () => {
+        render(<VisitCostsFooter servicesValue={1} totalValue={1} processingId={5} costsStatus="approved" />);
+        const total = screen.getByTestId('visit-costs-total');
+        expect(total).toHaveClass('basis-full');
+        expect(screen.getByTestId('visit-costs-footer').lastElementChild).toBe(total);
+    });
+
     it('caixas de valores com a mesma altura (esticam até a mais alta)', () => {
         render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="rejected" rejectionReason="x" />);
         const footer = screen.getByTestId('visit-costs-footer');

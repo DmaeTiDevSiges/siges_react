@@ -53,6 +53,13 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
         expect(screen.getByText('ELE/SRV')).toBeInTheDocument();
     });
 
+    it('data e hora só quebram entre uma e outra, nunca no meio', () => {
+        render(<DashboardOrdersVisitsAdminListItem visit={{ id: '1', ovMask: '1.1', ovStartedAt: '2026-11-03T09:28:00' } as any} />);
+        expect(screen.getByText('03/11/2026')).toHaveClass('whitespace-nowrap');
+        expect(screen.getByText('09:28 h')).toHaveClass('whitespace-nowrap');
+        expect(screen.getByText('N/A')).toBeInTheDocument();
+    });
+
     it('visual atual: situação da OS legível também no tema claro', () => {
         render(<DashboardOrdersVisitsAdminListItem visit={{ id: '1', ovMask: '1.1', ovOStatusId: 6, ovOStatusDescription: 'SUSPENSA', ovOSuspendedReasonDescription: 'AGUARDANDO MATERIAL' } as any} />);
         for (const text of ['SUSPENSA', 'AGUARDANDO MATERIAL']) expect(screen.getByText(text).className.split(' ')).not.toContain('text-white');
