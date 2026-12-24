@@ -17,7 +17,6 @@ import { loadVisitAdFactor } from '../../../components/ordersVisits/ordersVisits
 import { AD_TOOLTIP, AdjustHint, NumberInput, brl } from '../../../components/ordersVisits/ordersVisitsCosts/CostFields';
 import { sanitizeCostNumber } from '../../../hooks/useCostRowEditor';
 import { Loading } from '../../../components/ui/Loading';
-import { Button } from '../../../components/ui/Button';
 import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { SearchInput } from '../../../components/ui/SearchInput';
 
@@ -35,7 +34,6 @@ interface OrderVisitVehiclesListProps {
     stacked?: boolean;
     /** Abertura da visita: ainda não há leitura final, então só a foto inicial é oferecida. */
     initialPhotoOnly?: boolean;
-    onBack?: () => void;
 }
 
 /** Leitura do Km pela foto só faz sentido para veículo medido em Km (não horímetro). */
@@ -62,8 +60,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     companyId,
     onVisitRefresh,
     stacked = false,
-    initialPhotoOnly = false,
-    onBack
+    initialPhotoOnly = false
 }) => {
     const isEditable = canEdit && !costsApproved;
     const [visitVehicles, setVisitVehicles] = useState<OrderVisitVehicle[]>([]);
@@ -435,22 +432,11 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
     const split = isEditable && !stacked;
 
     return (
-        // Mesmo layout das abas Serviços e Materiais. Desktop (lg+): voltar e busca à esquerda,
-        // resumo e veículos à direita. Mobile: empilhado — voltar, resumo, busca, lista.
-        <div className={`flex flex-col gap-4 ${split ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-6 lg:items-start' : ''}`}>
-            {onBack && (
-                <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={onBack}
-                    className={`self-start ${split ? 'lg:col-start-1 lg:row-start-1 lg:justify-self-start' : ''}`}
-                >
-                    <span className="material-symbols-outlined mr-1 text-base" aria-hidden="true">arrow_back</span>Voltar
-                </Button>
-            )}
-
+        // Mesmo layout das abas Serviços e Materiais. Desktop (lg+): busca à esquerda,
+        // resumo e veículos à direita. Mobile: empilhado — resumo, busca, lista.
+        <div className={`flex flex-col gap-4 ${split ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:items-start' : ''}`}>
             {/* Resumo */}
-            <div className={`flex items-end justify-between gap-3 ${split ? 'lg:col-start-2 lg:row-start-1' : ''}`}>
+            <div className={`flex items-baseline justify-between gap-3 ${split ? 'lg:col-start-2 lg:row-start-1' : ''}`}>
                 <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                     Veículos na visita ({count})
                 </h3>
@@ -467,7 +453,7 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
             {/* Busca na frota */}
             {isEditable && (
                 <section
-                    className={`space-y-2 ${split ? 'lg:col-start-1 lg:row-start-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60' : ''}`}
+                    className={`space-y-2 ${split ? 'lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-0 lg:p-4 lg:rounded-2xl lg:border lg:border-slate-200 lg:dark:border-slate-800 lg:bg-white lg:dark:bg-slate-900/60' : ''}`}
                     aria-label="Frota"
                 >
                     {split && (

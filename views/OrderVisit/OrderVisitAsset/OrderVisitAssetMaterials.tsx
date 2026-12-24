@@ -509,7 +509,7 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
 
                     <section aria-label="Materiais neste ativo">
                         {/* Resumo, como na aba Serviços */}
-                        <div className="mb-4 flex items-end justify-between gap-3">
+                        <div className="mb-4 flex items-baseline justify-between gap-3">
                             <div>
                                 <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                                     Materiais neste ativo ({count})

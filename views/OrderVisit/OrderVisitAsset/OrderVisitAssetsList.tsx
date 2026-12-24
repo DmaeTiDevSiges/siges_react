@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { OrderVisitAssetView, Asset, Unit } from '../../../types';
 import { dataService } from '../../../services/dataService';
 import { Card } from '../../../components/ui/Card';
+import { useUiVersion } from '../../../contexts/UiVersionContext';
+import { Button } from '../../../components/ui/Button';
 import { ButtonDelete } from '../../../components/ui/ButtonDelete';
 import { ButtonNew } from '../../../components/ui/ButtonNew';
 import { ButtonSearch } from '../../../components/ui/ButtonSearch';
@@ -52,6 +54,7 @@ export const OrderVisitAssetsList: React.FC<OrderVisitAssetsListProps> = ({
     const [loading, setLoading] = useState(true);
 
     // Add Asset State
+    const { isV2 } = useUiVersion();
     const [isAdding, setIsAdding] = useState(false);
     const [searchCode, setSearchCode] = useState('');
     const [selectedUnit, setSelectedUnit] = useState<Unit | null>(
@@ -291,6 +294,11 @@ export const OrderVisitAssetsList: React.FC<OrderVisitAssetsListProps> = ({
         );
     }
 
+    const toggleAdding = () => {
+        if (isAdding) setSelectedAssets(new Map());
+        setIsAdding(!isAdding);
+    };
+
     return (
         // Desktop (lg+): associando → busca à esquerda (fixa ao rolar) e lista à direita;
         // sem associar → lista na largura toda, 2 colunas. Mobile: empilhado como antes.
@@ -300,9 +308,15 @@ export const OrderVisitAssetsList: React.FC<OrderVisitAssetsListProps> = ({
                 <h3 className="text-sm font-black text-slate-500 uppercase tracking-widest">
                     ATIVOS
                 </h3>
-                {isEditable && (
+                {isEditable && isV2 && (
+                    <Button size="sm" variant={isAdding ? 'secondary' : 'primary'} className="h-11 gap-1.5" onClick={toggleAdding}>
+                        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{isAdding ? 'close' : 'add'}</span>
+                        {isAdding ? 'Cancelar' : 'Associar'}
+                    </Button>
+                )}
+                {isEditable && !isV2 && (
                     <button
-                        onClick={() => { if (isAdding) setSelectedAssets(new Map()); setIsAdding(!isAdding); }}
+                        onClick={toggleAdding}
                         className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 ${isAdding
                             ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                             : 'bg-indigo-500 text-white hover:bg-indigo-600'
