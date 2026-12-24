@@ -17,7 +17,7 @@ interface Props extends VisitCostsStage {
     rejectionReason?: string | null;
     /** Substitui o ícone da situação financeira no total (ex.: botão de estornar a aprovação). */
     totalIcon?: React.ReactNode;
-    /** Com esta função, as caixas Serviços e Transp. (com valor) abrem/recolhem o detalhe. */
+    /** Com esta função, as caixas de valores (com valor) abrem/recolhem o detalhe. */
     onToggleDetails?: (kind: VisitCostsDetailsKind) => void;
     /** Detalhe aberto no momento (para a setinha e o aria-expanded). */
     openDetails?: VisitCostsDetailsKind | null;
@@ -44,11 +44,12 @@ const ValueBox: React.FC<{
                     <span className={`material-symbols-outlined text-[12px] leading-none transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
                 )}
             </span>
-            <span className={`text-[11px] font-bold leading-none ${tone.value}`}>{formatCurrency(value || 0)}</span>
+            <span className={`self-end @min-[540px]:self-auto text-[11px] font-bold leading-none ${tone.value}`}>{formatCurrency(value || 0)}</span>
         </>
     );
     // Larguras iguais; a caixa nunca fica menor que o valor: sem espaço, desce para a linha de baixo.
-    const boxClass = `flex flex-[1_1_84px] min-w-max flex-col justify-between gap-0.5 px-2.5 py-1.5 border rounded-xl ${tone.box}`;
+    // Valor sempre à direita: abaixo do nome no cartão estreito, na mesma linha no largo.
+    const boxClass = `flex flex-[1_1_84px] min-w-max flex-col justify-between gap-x-2 gap-y-0.5 @min-[540px]:flex-row @min-[540px]:items-center px-2.5 py-1.5 border rounded-xl ${tone.box}`;
     if (hasToggle && kind && onToggle) {
         return (
             <button
@@ -92,10 +93,10 @@ export const VisitCostsFooter: React.FC<Props> = ({ servicesValue, materialsValu
         ? { box: 'bg-red-500/10 border-red-500/30', label: 'text-red-600 dark:text-red-400', value: 'text-red-600 dark:text-red-400' }
         : { box: 'bg-emerald-500/10 border-emerald-500/20', label: 'text-emerald-600 dark:text-emerald-500/70', value: 'text-emerald-600 dark:text-emerald-500' };
     return (
-        <div data-testid="visit-costs-footer" className="flex flex-wrap items-stretch gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
+        <div data-testid="visit-costs-footer" className="@container flex flex-wrap items-stretch gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/30">
             <ValueBox label="Serviços" value={servicesValue} tone={SERVICES_TONE} kind="services" onToggle={onToggleDetails} isOpen={openDetails === 'services'} />
             <ValueBox label="Materiais" value={materialsValue} tone={MATERIALS_TONE} kind="materials" onToggle={onToggleDetails} isOpen={openDetails === 'materials'} />
-            <ValueBox label="Transp." value={vehiclesValue} tone={VEHICLES_TONE} kind="vehicles" onToggle={onToggleDetails} isOpen={openDetails === 'vehicles'} />
+            <ValueBox label="Transporte" value={vehiclesValue} tone={VEHICLES_TONE} kind="vehicles" onToggle={onToggleDetails} isOpen={openDetails === 'vehicles'} />
             <div
                 // Linha própria, em toda a largura, abaixo das caixas de valores.
                 data-testid="visit-costs-total"

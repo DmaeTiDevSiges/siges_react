@@ -95,7 +95,7 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
         const onToggleDetails = jest.fn();
         render(<VisitCostsFooter servicesValue={10} vehiclesValue={5} onToggleDetails={onToggleDetails} openDetails="services" />);
         const services = screen.getByRole('button', { name: /serviços/i });
-        const vehicles = screen.getByRole('button', { name: /transp\./i });
+        const vehicles = screen.getByRole('button', { name: /transporte/i });
         expect(services).toHaveAttribute('aria-expanded', 'true');
         expect(vehicles).toHaveAttribute('aria-expanded', 'false');
         services.click();
@@ -120,7 +120,7 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
                 <VisitCostsFooter servicesValue={0} materialsValue={0} vehiclesValue={0} onToggleDetails={onToggleDetails} />
             </div>
         );
-        for (const name of [/serviços/i, /materiais/i, /transp\./i]) {
+        for (const name of [/serviços/i, /materiais/i, /transporte/i]) {
             const box = screen.getByRole('button', { name });
             expect(box).toHaveAttribute('aria-disabled', 'true');
             expect(box).toHaveTextContent('expand_more');
@@ -133,7 +133,7 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
     it('com valor a caixa fica habilitada', () => {
         render(<VisitCostsFooter servicesValue={10} vehiclesValue={0} onToggleDetails={jest.fn()} />);
         expect(screen.getByRole('button', { name: /serviços/i })).not.toHaveAttribute('aria-disabled', 'true');
-        expect(screen.getByRole('button', { name: /transp\./i })).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('button', { name: /transporte/i })).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('sem detalhe disponível, nada é clicável', () => {
