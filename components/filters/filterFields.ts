@@ -40,6 +40,13 @@ export interface FilterChip {
     removable: boolean;
 }
 
+/** Todas as chaves de filtro, visíveis ou não na tela. */
+export const FILTER_KEYS = [
+    'contractId', 'responsibleTeamId', 'orderTeamId',
+    'systemParentId', 'systemId', 'unitTypeParentId', 'unitTypeId', 'unitId', 'assetTagId', 'assetTagSubId',
+    'orderTypeId', 'orderTypeSubId', 'orderObjectId', 'causeReasonId', 'orderPlanId', 'maintenancePlanId', 'requestedServicesDoc',
+];
+
 const byDescription = (list: any[] | undefined): FilterOption[] =>
     (list || []).map(opt => ({ value: String(opt.id), label: opt.description }));
 

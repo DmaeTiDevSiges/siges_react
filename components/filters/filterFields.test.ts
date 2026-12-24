@@ -1,4 +1,4 @@
-import { buildChips, buildFilterFields, countInUse, fitChips, isFieldInUse, toIds, type FilterFieldsInput, type FilterValues } from './filterFields';
+import { buildChips, buildFilterFields, countInUse, FILTER_KEYS, fitChips, isFieldInUse, toIds, type FilterFieldsInput, type FilterValues } from './filterFields';
 
 const opt = (id: string, description: string) => ({ id, description });
 const input: FilterFieldsInput = {
@@ -86,6 +86,11 @@ describe('buildFilterFields', () => {
         expect(keys({})).not.toContain('requestedServicesDoc');
         expect(keys({}, { showMaintenancePlanFilter: true, showDocumentFilter: true })).toEqual(expect.arrayContaining(['maintenancePlanId', 'requestedServicesDoc']));
     });
+});
+
+it('FILTER_KEYS tem todos os campos', () => {
+    const parents = { systemParentId: ['1'], unitTypeParentId: ['1'], orderTypeId: ['1'], assetTagId: ['1'] };
+    expect(keys(parents, { showMaintenancePlanFilter: true, showDocumentFilter: true })).toEqual(FILTER_KEYS);
 });
 
 it('toIds aceita lista, valor único e vazio', () => {
