@@ -24,7 +24,7 @@ it('estilo Novo: na cor do topo, com o item atual em destaque', () => {
     expect(onNavigate).toHaveBeenCalledWith('assets');
 });
 
-it('estilo Novo recolhido: o logotipo expande o menu', () => {
+it('estilo Novo recolhido: a seta expande o menu', () => {
     mockV2 = true;
     const { onToggleCollapse } = renderBar(true);
     fireEvent.click(screen.getByTitle('Expandir'));
@@ -38,4 +38,11 @@ it('estilo Atual: continua claro', () => {
     expect(bar).toHaveClass('bg-white');
     expect(bar).not.toHaveClass('bg-hero');
     expect(screen.getByRole('button', { name: /Unidades/ })).toHaveClass('bg-primary', 'text-white');
+});
+
+it.each([[true, false], [true, true], [false, false], [false, true]])('sem o logo do app (estilo novo: %s, recolhido: %s)', (v2, isCollapsed) => {
+    mockV2 = v2;
+    const { bar } = renderBar(isCollapsed);
+    expect(bar.querySelector('img')).toBeNull();
+    expect(screen.getByRole('button', { name: isCollapsed ? 'Expandir menu' : 'Recolher menu' })).toBeInTheDocument();
 });

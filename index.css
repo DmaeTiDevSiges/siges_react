@@ -896,10 +896,17 @@
     top: -12px;
     border-radius: 9999px;
     background: #fff;
-    animation: season-fall linear infinite;
+    animation-name: season-fall, season-gust;
+    animation-timing-function: linear, ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: normal, alternate;
 }
 @keyframes season-fall {
-    to { transform: translate3d(24px, calc(100vh + 24px), 0); }
+    to { transform: translate3d(var(--wind, 16vw), calc(100vh + 24px), 0); }
+}
+/* Rajada: vai e volta junto em todos os flocos, somada à queda (translate não disputa com transform) */
+@keyframes season-gust {
+    to { translate: var(--gust, 48px) 0; }
 }
 .season-burst {
     position: absolute;

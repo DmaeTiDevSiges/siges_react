@@ -162,7 +162,7 @@
     if (kind === 'christmas') {
       for (i = 0; i < 140; i++) {
         var d = Math.random();
-        flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1.5 + d * 3, v: 30 + d * 70, sway: 8 + Math.random() * 18, p: Math.random() * TAU, a: 0.5 + d * 0.5 });
+        flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1.5 + d * 3, v: 30 + d * 70, sway: 8 + Math.random() * 18, p: Math.random() * TAU, a: 0.5 + d * 0.5, w: 18 + d * 40 });
       }
     } else {
       for (i = 0; i < 60; i++) {
@@ -177,9 +177,13 @@
       ctx.clearRect(0, 0, W, H);
       if (kind === 'christmas') {
         ctx.fillStyle = '#ffffff';
+        // Vento para a direita com rajadas, junto em todos os flocos.
+        var gust = 1 + 0.9 * Math.cos(t * 0.7);
         for (k = 0; k < flakes.length; k++) {
           var f = flakes[k];
           f.y += f.v * dt;
+          f.x += f.w * gust * dt;
+          if (f.x > W + 30) f.x = -30;
           if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
           ctx.globalAlpha = f.a;
           ctx.beginPath(); ctx.arc(f.x + Math.sin(t * 0.8 + f.p) * f.sway, f.y, f.r, 0, TAU); ctx.fill();

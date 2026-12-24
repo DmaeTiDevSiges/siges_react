@@ -28,7 +28,6 @@ const ICON_BUTTON = `flex h-11 w-11 shrink-0 items-center justify-center rounded
 /** 36 px à vista; os botões de dentro têm 44 px de área de toque. */
 const PILL = 'flex h-9 items-center rounded-full bg-surface-2 text-label text-fg';
 const GAP = 8;
-const MORE_WIDTH = 48;
 
 export const filterButtonLabel = (count: number) => (count > 0 ? `Filtros, ${count} em uso` : 'Filtros');
 
@@ -60,7 +59,7 @@ const Chip: React.FC<{ chip: FilterChip; onEdit: () => void; onRemove: () => voi
 const useFittingChips = (chips: FilterChip[]) => {
     const areaRef = useRef<HTMLDivElement>(null);
     const measureRef = useRef<HTMLDivElement>(null);
-    const [layout, setLayout] = useState({ visible: chips.length, showMore: false });
+    const [visible, setVisible] = useState(chips.length);
     const signature = chips.map(c => `${c.key}:${c.value}:${c.removable}`).join('|');
 
     useLayoutEffect(() => {
@@ -69,8 +68,7 @@ const useFittingChips = (chips: FilterChip[]) => {
         if (!area || !measure) return;
         const update = () => {
             const widths = Array.from(measure.children, el => Math.ceil(el.getBoundingClientRect().width));
-            const next = layoutChips(widths, area.clientWidth, MORE_WIDTH, GAP);
-            setLayout(prev => (prev.visible === next.visible && prev.showMore === next.showMore ? prev : next));
+            setVisible(layoutChips(widths, area.clientWidth, GAP));
         };
         update();
         if (typeof ResizeObserver === 'undefined') return;
@@ -81,7 +79,7 @@ const useFittingChips = (chips: FilterChip[]) => {
         return () => observer.disconnect();
     }, [signature]);
 
-    return { areaRef, measureRef, ...layout };
+    return { areaRef, measureRef, visible };
 };
 
 const SearchField: React.FC<{ search: FilterSearch; onClose: () => void }> = ({ search, onClose }) => (
@@ -113,8 +111,7 @@ const SearchField: React.FC<{ search: FilterSearch; onClose: () => void }> = ({ 
 export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, period, search, leading, trailing, onOpenPanel, onEditChip, onRemoveChip }) => {
     const [searchOpen, setSearchOpen] = useState(false);
     const filterButtonRef = useRef<HTMLButtonElement>(null);
-    const { areaRef, measureRef, visible, showMore } = useFittingChips(chips);
-    const hiddenCount = chips.length - visible;
+    const { areaRef, measureRef, visible } = useFittingChips(chips);
     const showSearch = !!search && searchOpen;
 
     const renderChip = (chip: FilterChip) => (
@@ -159,11 +156,6 @@ export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, pe
                 )}
                 <div ref={areaRef} className={`${trailing ? 'hidden md:flex' : 'flex'} h-11 min-w-0 flex-1 items-center gap-2 overflow-hidden`}>
                     {chips.slice(0, visible).map(renderChip)}
-                    {showMore && hiddenCount > 0 && (
-                        <button type="button" onClick={onOpenPanel} aria-label={`Mais ${hiddenCount} ${hiddenCount === 1 ? 'filtro' : 'filtros'}`} className={`flex h-11 w-12 shrink-0 items-center justify-center rounded-full cursor-pointer ${FOCUS_RING}`}>
-                            <span className="flex h-9 w-full items-center justify-center rounded-full bg-surface-2 text-label font-semibold text-fg">+{hiddenCount}</span>
-                        </button>
-                    )}
                 </div>
                 {trailing && <div className="flex min-w-0 flex-1 items-center gap-2 md:min-w-[320px] md:max-w-[480px]">{trailing}</div>}
                 {search && (

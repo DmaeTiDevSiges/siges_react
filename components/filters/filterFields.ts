@@ -160,14 +160,12 @@ export function buildChips(fields: FilterField[], applied: FilterValues, require
 export const countInUse = (fields: FilterField[], applied: FilterValues): number =>
     fields.filter(field => isFieldInUse(field, applied)).length;
 
-/** Quantas etiquetas cabem na linha, reservando o "+N" só quando alguma fica de fora. */
-export function fitChips(widths: number[], available: number, moreWidth: number, gap: number): number {
-    const total = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1);
-    if (total <= available) return widths.length;
-    let used = moreWidth;
+/** Quantas etiquetas cabem na linha. */
+export function fitChips(widths: number[], available: number, gap: number): number {
+    let used = 0;
     let count = 0;
     for (const width of widths) {
-        used += width + gap;
+        used += width + (count > 0 ? gap : 0);
         if (used > available) break;
         count++;
     }
@@ -177,11 +175,9 @@ export function fitChips(widths: number[], available: number, moreWidth: number,
 /** Menor largura em que uma etiqueta encurtada ainda se entende ("Contrato: Man…"). */
 const MIN_CHIP_WIDTH = 104;
 
-/** O que mostrar no espaço que sobra. No celular, a primeira etiqueta encurta em vez de sumir. */
-export function layoutChips(widths: number[], available: number, moreWidth: number, gap: number): { visible: number; showMore: boolean } {
-    if (widths.every(w => w === 0)) return { visible: widths.length, showMore: false };
-    let visible = fitChips(widths, available, moreWidth, gap);
-    const reserved = widths.length > 1 ? moreWidth + gap : 0;
-    if (visible === 0 && available - reserved >= MIN_CHIP_WIDTH) visible = 1;
-    return { visible, showMore: visible < widths.length && available >= moreWidth };
+/** Quantas etiquetas mostrar no espaço que sobra; o número no botão Filtros conta as demais. No celular, a primeira encurta em vez de sumir. */
+export function layoutChips(widths: number[], available: number, gap: number): number {
+    if (widths.every(w => w === 0)) return widths.length;
+    const visible = fitChips(widths, available, gap);
+    return visible === 0 && available >= MIN_CHIP_WIDTH ? 1 : visible;
 }
