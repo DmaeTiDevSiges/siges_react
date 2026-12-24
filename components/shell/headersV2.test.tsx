@@ -55,14 +55,15 @@ describe('sino', () => {
 
 describe('HeroHeader', () => {
     it.each([
-        ['aberta, com a tela atual ao lado', 'Visitas', false, /Gestão\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
-        ['aberta, em tela sem atalho próprio', undefined, false, /Gestão$/, 'Gestão, trocar de tela'],
-        ['encolhida, só a tela atual', 'Visitas', true, /^more_vert\s*Visitas$/, 'Gestão, Visitas, trocar de tela'],
-        ['encolhida, em tela sem atalho próprio', undefined, true, /Gestão$/, 'Gestão, trocar de tela'],
-    ])('Gestão %s: menu à esquerda abre a lista de telas', (_name, screenLabel, collapsed, text, name) => {
+        ['aberta, com a tela atual ao lado', 'Visitas', false, /^more_vert\s*Visitas$/, true, 'Gestão, Visitas, trocar de tela'],
+        ['aberta, em tela sem atalho próprio', undefined, false, /^more_vert$/, true, 'Gestão, trocar de tela'],
+        ['encolhida, só a tela atual', 'Visitas', true, /^more_vert\s*Visitas$/, false, 'Gestão, Visitas, trocar de tela'],
+        ['encolhida, em tela sem atalho próprio', undefined, true, /^more_vert$/, true, 'Gestão, trocar de tela'],
+    ])('Gestão %s: menu à esquerda abre a lista de telas', (_name, screenLabel, collapsed, text, hasLogo, name) => {
         const onOpenScreens = jest.fn();
         render(<HeroHeader currentUser={user} title="Gestão" screenLabel={screenLabel} collapsed={collapsed} onOpenScreens={onOpenScreens} />);
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(text);
+        expect(screen.queryByAltText('Gestão') !== null).toBe(hasLogo);
         const menu = screen.getByRole('button', { name });
         expect(menu).toHaveTextContent(/^more_vert/);
         expect(screen.getAllByRole('button')[0]).toBe(menu);
@@ -70,14 +71,9 @@ describe('HeroHeader', () => {
         expect(onOpenScreens).toHaveBeenCalledTimes(1);
     });
 
-    it('nome da tela com a mesma fonte de "Gestão"', () => {
-        render(<HeroHeader currentUser={user} title="Gestão" screenLabel="Visitas" onOpenScreens={jest.fn()} />);
-        for (const el of [screen.getByText('Gestão'), screen.getByText('Visitas')]) expect(el.className).not.toMatch(/text-|font-/);
-    });
-
-    it('Gestão sem telas permitidas: só o título, sem menu', () => {
+    it('Gestão sem telas permitidas: só o logo, sem menu', () => {
         render(<HeroHeader currentUser={user} title="Gestão" />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Gestão$/);
+        expect(screen.getByRole('heading', { level: 1, name: 'Gestão' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /trocar de tela/ })).toBeNull();
     });
 
@@ -112,6 +108,13 @@ describe('InnerHeader', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
         expect(onBackClick).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ordem');
+    });
+
+    it.each([[false, false], [true, false], [false, true], [true, true]])('logo do app à esquerda do título (voltar: %s, encolhido: %s)', (showBackButton, collapsed) => {
+        const { container } = render(<InnerHeader title="Unidades" collapsed={collapsed} currentUser={user} showBackButton={showBackButton} />);
+        const logo = container.querySelector('img[src="/siges_logo.png"]')!;
+        const heading = screen.getByRole('heading', { level: 1, name: 'Unidades' });
+        expect(logo.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('título longo ocupa até duas linhas em vez de ser cortado', () => {

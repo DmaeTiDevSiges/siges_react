@@ -3,12 +3,12 @@ import type { User } from '../../types';
 import type { ArrivalShow } from '../../hooks/useNotificationArrival';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { ConnectionStrip } from '../offline/ConnectionStrip';
-import { HeaderIconButton, NotificationBell, ProfileButton, QualityWarning } from './headerParts';
+import { HeaderIconButton, HeaderLogo, NotificationBell, ProfileButton, QualityWarning } from './headerParts';
 
-/** Topo do Início e das telas internas no visual novo, no mesmo padrão de Gestão: voltar, título, ações, sino e foto. */
+/** Topo do Início e das telas internas no visual novo, no mesmo padrão de Gestão: voltar, logo, título, ações, sino e foto. */
 
-/** Acima disto o título não cabe em uma linha no celular. */
-const LONG_TITLE = 14;
+/** Acima disto o título não cabe em uma linha no celular, ao lado do logo. */
+const LONG_TITLE = 10;
 
 interface InnerHeaderProps {
     title: string;
@@ -40,7 +40,8 @@ export const InnerHeader: React.FC<InnerHeaderProps> = ({
         <header className="season-trim sticky top-0 z-20 bg-hero text-on-hero">
             <div className="flex min-h-14 items-center gap-x-2 px-3">
                 {showBackButton && <HeaderIconButton icon="arrow_back" label="Voltar" onClick={onBackClick} />}
-                <h1 className={`min-w-0 flex-1 ${showBackButton ? '' : 'pl-1'} ${titleStyle}`}>{title}</h1>
+                <HeaderLogo />
+                <h1 className={`min-w-0 flex-1 ${titleStyle}`}>{title}</h1>
                 <div className="ml-auto flex shrink-0 items-center gap-1">
                     {/* Alertas de Ativos: no escuro, o vermelho translúcido some sobre a cor da marca. */}
                     <div className="empty:hidden dark:[&>button]:bg-red-100! dark:[&>button]:text-red-700!">{titleRightElement}</div>

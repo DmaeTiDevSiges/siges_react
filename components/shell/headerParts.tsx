@@ -3,6 +3,7 @@ import type { User } from '../../types';
 import type { ArrivalShow } from '../../hooks/useNotificationArrival';
 import { dataQualityService, type DataQualityStatus } from '../../services/core/dataQualityService';
 import { DataQualityIndicator } from '../ui/DataQualityIndicator';
+import { SigesLogo } from '../ui/SigesLogo';
 import { UserAvatar, type UserStatus } from '../ui/UserAvatar';
 
 /** Peças comuns aos topos do visual novo (HeroHeader e InnerHeader). */
@@ -42,6 +43,13 @@ export const QualityWarning: React.FC<{ isConnected: boolean }> = ({ isConnected
         </span>
     );
 };
+
+/** Logo do app no topo. Fundo branco: o azul do logo some sobre a cor da marca. */
+export const HeaderLogo: React.FC<{ alt?: string }> = ({ alt = '' }) => (
+    <span className="shrink-0 rounded-full bg-white">
+        <SigesLogo className="h-9 w-9" alt={alt} />
+    </span>
+);
 
 interface HeaderIconButtonProps {
     icon: string;
