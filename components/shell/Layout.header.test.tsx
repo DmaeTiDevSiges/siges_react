@@ -25,7 +25,7 @@ const items = getManagementItems(() => true, true);
 type Props = Partial<React.ComponentProps<typeof Layout>>;
 const layout = (props: Props) => <Layout title="Unidades" currentUser={user} {...props}>conteúdo</Layout>;
 const management = (activeId: string | null, onSelect = jest.fn()) => ({ items, activeId, onSelect });
-const shortcuts = () => screen.queryByRole('navigation', { name: 'Telas de Gestão' });
+const screensMenu = () => screen.queryByRole('button', { name: /trocar de tela$/ });
 
 const scrollMain = (scrollTop: number) => {
     const main = screen.getByRole('main');
@@ -49,15 +49,15 @@ describe('visual atual (chave desligada)', () => {
     it('Gestão: continua com as abas', () => {
         render(layout({ title: '', currentScreen: 'visits-dashboard', tabNavigation: <span>abas atuais</span>, management: management('visits') }));
         expect(screen.getByText('abas atuais')).toBeInTheDocument();
-        expect(shortcuts()).toBeNull();
+        expect(screensMenu()).toBeNull();
     });
 });
 
 describe('visual novo', () => {
-    it('Início: saudação, sem atalhos', () => {
+    it('Início: saudação, sem menu de telas', () => {
         render(layout({ title: 'Meu Painel', currentScreen: 'dashboard' }));
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/, Ana$/);
-        expect(shortcuts()).toBeNull();
+        expect(screensMenu()).toBeNull();
     });
 
     it('tela interna: título e sino, sem versão', () => {
@@ -67,10 +67,12 @@ describe('visual novo', () => {
         expect(screen.queryByText(/SIGES v/)).toBeNull();
     });
 
-    it('Gestão: título e atalhos no lugar das abas', () => {
+    it('Gestão: menu de telas no lugar das abas, sem fileira de atalhos', () => {
         render(layout({ title: '', currentScreen: 'visits-dashboard', tabNavigation: <span>abas atuais</span>, management: management('visits') }));
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Gestão');
-        expect(shortcuts()).toBeInTheDocument();
+        expect(screensMenu()).toBeInTheDocument();
+        expect(screen.queryByRole('navigation')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Visitas' })).toBeNull();
         expect(screen.queryByText('abas atuais')).toBeNull();
     });
 
@@ -86,10 +88,9 @@ describe('visual novo', () => {
     it('encolhe ao rolar e abre, no início, ao trocar para outra tela de mesmo título', () => {
         const { rerender } = render(layout({ title: '', currentScreen: 'visits-dashboard', management: management('visits') }));
         const main = scrollMain(300);
-        expect(shortcuts()).toBeNull();
-        expect(screen.getByRole('button', { name: 'Gestão, Visitas, trocar de tela' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Gestão');
         rerender(layout({ title: '', currentScreen: 'orders-dashboard', management: management('orders') }));
-        expect(shortcuts()).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Gestão\s*OS's$/);
         expect(main.scrollTop).toBe(0);
     });
 
@@ -100,10 +101,9 @@ describe('visual novo', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
-    it('tela de Gestão sem atalho próprio: nenhum marcado e título "Gestão" ao encolher', () => {
-        const { container } = render(layout({ title: 'Siges', currentScreen: 'dashboard-units-power-electric', management: management(null) }));
-        expect(shortcuts()).toBeInTheDocument();
-        expect(container.querySelector('[aria-current]')).toBeNull();
+    it('tela de Gestão sem atalho próprio: título "Gestão", aberto e encolhido', () => {
+        render(layout({ title: 'Siges', currentScreen: 'dashboard-units-power-electric', management: management(null) }));
+        expect(screen.getByRole('button', { name: 'Gestão, trocar de tela' })).toBeInTheDocument();
         scrollMain(300);
         expect(screen.getByRole('button', { name: 'Gestão, trocar de tela' })).toBeInTheDocument();
     });

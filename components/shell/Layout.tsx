@@ -4,8 +4,6 @@ import { NotificationArrivalToast } from '../notifications/NotificationArrivalTo
 import { useNotificationArrival } from '../../hooks/useNotificationArrival';
 import { HeroHeader } from './HeroHeader';
 import { InnerHeader } from './InnerHeader';
-import { CollapsibleArea } from './headerParts';
-import { ManagementShortcuts } from './ManagementShortcuts';
 import { ManagementScreensSheet } from './ManagementScreensSheet';
 import type { ManagementItem } from './managementNav';
 import { useCollapsingHeader } from '../../hooks/useCollapsingHeader';
@@ -43,7 +41,7 @@ export interface LayoutProps {
   hideHeader?: boolean;
   dashboard?: string;
   currentScreen?: string;
-  /** Telas de Gestão no visual novo: atalhos redondos no lugar das abas (`tabNavigation`). */
+  /** Telas de Gestão no visual novo: menu de telas no título, no lugar das abas (`tabNavigation`). */
   management?: { items: ManagementItem[]; activeId: string | null; onSelect: (item: ManagementItem) => void };
 }
 
@@ -156,22 +154,13 @@ export const Layout: React.FC<LayoutProps> = ({
               )}
             </div>
             {managementNav && (
-              <>
-                <CollapsibleArea collapsed={collapsed}>
-                  <ManagementShortcuts
-                    items={managementNav.items}
-                    activeId={managementNav.activeId}
-                    onSelect={managementNav.onSelect}
-                  />
-                </CollapsibleArea>
-                <ManagementScreensSheet
-                  isOpen={isScreensSheetOpen}
-                  onClose={() => setIsScreensSheetOpen(false)}
-                  items={managementNav.items}
-                  activeId={managementNav.activeId}
-                  onSelect={managementNav.onSelect}
-                />
-              </>
+              <ManagementScreensSheet
+                isOpen={isScreensSheetOpen}
+                onClose={() => setIsScreensSheetOpen(false)}
+                items={managementNav.items}
+                activeId={managementNav.activeId}
+                onSelect={managementNav.onSelect}
+              />
             )}
             <AppNoticeTicker dashboard={dashboard} />
             {currentScreen && currentUser?.id && (

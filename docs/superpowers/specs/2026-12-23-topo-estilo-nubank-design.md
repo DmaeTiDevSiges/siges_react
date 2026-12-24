@@ -11,7 +11,7 @@ A referência escolhida pelo usuário é o topo do app do Nubank.
 ## Objetivos
 
 - Início e Gestão com bloco na cor do SIGES; telas internas com topo claro e simples.
-- Telas de Gestão em atalhos redondos, sem rolagem lateral.
+- Telas de Gestão em um menu no título, sem rolagem lateral.
 - Topo que encolhe ao rolar, para sobrar espaço para o conteúdo.
 
 ## Fora do escopo
@@ -26,7 +26,7 @@ A referência escolhida pelo usuário é o topo do app do Nubank.
 |---|---|---|
 | Abas em grupos | Um clique a mais para trocar de grupo | Recusada |
 | Abas fixadas + "Mais" | Mantém a linguagem de abas | Recusada |
-| Bloco colorido + atalhos redondos | Ocupa mais altura; compensado ao encolher | **Escolhida pelo usuário** |
+| Bloco colorido + atalhos redondos | Ocupa mais altura; compensado ao encolher | **Escolhida pelo usuário**; depois a fileira de atalhos saiu e ficou só o menu do título |
 
 ## Como fica
 
@@ -36,16 +36,14 @@ Mantém o bloco existente: olho, sino, foto (à direita), saudação e situaçã
 ### 2. Gestão (as telas que hoje mostram as abas)
 - Bloco colorido em uma linha, com sino e foto à direita (sem olho, que só age no Início), e, à esquerda, um
   menu "⋯" seguido de "Gestão" e do nome da tela atual. Tocar nele abre a folha com todas as telas.
-- Abaixo, em fundo claro, atalhos redondos com ícone e nome; o atual fica preenchido na cor da marca.
+- Não há fileira de atalhos: a troca de tela é só pelo menu. Na folha, a tela atual fica preenchida na cor da marca.
 - Ordem: OS's, Visitas, Programação, Orçamentos, SS's, Cronograma, Calendário, Unidades, Materiais,
   Transportes, Ociosidade, Contratos, Avaliações.
 - Cada pessoa vê só o que sua permissão permite, com as mesmas regras de hoje.
-- Celular: 5 atalhos (4 abaixo de 352 px). Computador: os que couberem. Não há atalho "Mais".
 - A folha do menu mostra todas as telas permitidas:
   - Atendimento: OS's, Visitas, Programação, SS's, Cronograma, Calendário
   - Recursos: Unidades, Materiais, Transportes, Ociosidade
   - Contratos: Orçamentos, Contratos, Avaliações
-- Se a tela atual não estiver entre os atalhos visíveis, ela ocupa o último lugar.
 
 ### 3. Telas internas
 Fundo claro: voltar (quando existe hoje) e sino na primeira linha; título grande embaixo.
@@ -87,12 +85,12 @@ A troca é imediata e fica salva no aparelho. Os demais usuários não veem a op
 
 ## A cargo de quem constrói
 
-- Uma única lista de telas de Gestão (nome, ícone, grupo, permissão, destino) alimenta atalhos e folha.
+- Uma única lista de telas de Gestão (nome, ícone, grupo, permissão, destino) alimenta a folha.
   As abas atuais não são reescritas; testes garantem que as duas versões mostram as mesmas telas por permissão.
 - Escolha dos ícones, medidas exatas e altura do bloco no computador (mais baixo que no celular).
 
 ## Como validar
 
-- Testes: permissões, destino de cada atalho, tela atual fora dos visíveis, folha "Mais", sino com e sem
+- Testes: permissões, destino de cada tela, menu do título e folha, sino com e sem
   avisos, sinal de conexão, encolher/abrir e visual atual inalterado com a chave desligada.
 - Conferência visual do usuário no computador e no celular, nos modos claro e escuro.

@@ -1,4 +1,4 @@
-import { getActiveManagementId, getManagementItems, isManagementScreen, getVisibleShortcuts } from './managementNav';
+import { getActiveManagementId, getManagementItems, isManagementScreen } from './managementNav';
 
 const all = () => true;
 
@@ -36,22 +36,5 @@ describe('tela atual', () => {
     it('Meu Painel não é Gestão; histórico de serviços é', () => {
         expect(isManagementScreen('dashboard')).toBe(false);
         expect(isManagementScreen('services-history')).toBe(true);
-    });
-});
-
-describe('getVisibleShortcuts', () => {
-    const items = getManagementItems(all, true);
-    const ids = (slots: number, active: string | null) => getVisibleShortcuts(items, slots, active).map(i => i.id);
-
-    it('ocupa todos os lugares, na ordem', () => {
-        expect(ids(5, 'orders')).toEqual(['orders', 'visits', 'schedule', 'budgets', 'requests']);
-    });
-
-    it('tela atual escondida ocupa o último atalho', () => {
-        expect(ids(5, 'evaluations')).toEqual(['orders', 'visits', 'schedule', 'budgets', 'evaluations']);
-    });
-
-    it('mostra todas quando cabem', () => {
-        expect(getVisibleShortcuts(items.slice(0, 3), 5, null)).toHaveLength(3);
     });
 });
