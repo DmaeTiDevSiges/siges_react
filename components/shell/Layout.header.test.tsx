@@ -17,6 +17,7 @@ jest.mock('../ui/UserJobCode', () => ({ UserJobCode: () => null }));
 
 import { Layout } from './Layout';
 import { getManagementItems } from './managementNav';
+import { HeaderFilterContext } from '../../contexts/HeaderFilterContext';
 
 const user = { id: '1', nameFull: 'Ana Souza', notificationsAmount: 0 };
 const items = getManagementItems(() => true, true);
@@ -114,5 +115,48 @@ describe('visual novo', () => {
         rerender(layout({ title: 'Notificações', currentScreen: 'notifications' }));
         rerender(visits());
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+});
+
+describe('filtro no topo encolhido', () => {
+    const openFilters = jest.fn();
+    const FilteredScreen: React.FC<{ count: number }> = ({ count }) => {
+        const { collapsed, setEntry } = React.useContext(HeaderFilterContext);
+        React.useEffect(() => { setEntry({ count, open: openFilters }); }, [count, setEntry]);
+        React.useEffect(() => () => setEntry(null), [setEntry]);
+        return <p>{collapsed ? 'linha recolhida' : 'linha aberta'}</p>;
+    };
+    const screenWith = (children: React.ReactNode, props: Props = {}) => (
+        <Layout title="" currentUser={user} currentScreen="visits-dashboard" management={management('visits')} {...props}>{children}</Layout>
+    );
+    const filterButton = () => screen.queryByRole('button', { name: /^Filtros/ });
+
+    it('só aparece com o topo encolhido, antes do sino, e abre o painel', () => {
+        render(screenWith(<FilteredScreen count={2} />));
+        expect(filterButton()).toBeNull();
+        expect(screen.getByText('linha aberta')).toBeInTheDocument();
+        scrollMain(300);
+        expect(filterButton()).toHaveAccessibleName('Filtros, 2 em uso');
+        expect(screen.getByText('linha recolhida')).toBeInTheDocument();
+        const bell = screen.getByRole('button', { name: /^Notificações/ });
+        expect(filterButton()!.compareDocumentPosition(bell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        fireEvent.click(filterButton()!);
+        expect(openFilters).toHaveBeenCalledTimes(1);
+    });
+
+    it('acompanha o número e some ao sair da tela', () => {
+        const { rerender } = render(screenWith(<FilteredScreen count={2} />));
+        scrollMain(300);
+        rerender(screenWith(<FilteredScreen count={0} />));
+        expect(filterButton()).toHaveAccessibleName('Filtros');
+        rerender(screenWith('sem filtros'));
+        expect(filterButton()).toBeNull();
+    });
+
+    it('tela sem o topo de Gestão: a linha nunca se recolhe', () => {
+        render(screenWith(<FilteredScreen count={1} />, { management: undefined, currentScreen: 'units-search' }));
+        scrollMain(300);
+        expect(screen.getByText('linha aberta')).toBeInTheDocument();
+        expect(filterButton()).toBeNull();
     });
 });

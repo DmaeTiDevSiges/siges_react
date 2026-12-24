@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { CompactFilterBar, type CompactFilterBarProps } from './CompactFilterBar';
 import type { FilterValues } from './filterFields';
+import { HeaderFilterContext, type HeaderFilterEntry } from '../../contexts/HeaderFilterContext';
 
 jest.mock('../../hooks/useMediaQuery', () => ({ useMediaQuery: () => true }));
 // Equipes por contrato, já agrupadas: contrato 1 tem 7 e 8; contrato 2 tem 8 e 9.
@@ -249,5 +250,29 @@ describe('período e busca', () => {
     it('sem busca na tela, sem lupa', () => {
         render(<Screen initialApplied={base} />);
         expect(screen.queryByRole('button', { name: 'Buscar SS/OS' })).toBeNull();
+    });
+});
+
+describe('ligação com o topo', () => {
+    const setEntry = jest.fn<void, [HeaderFilterEntry | null]>();
+    const inHeader = (collapsed: boolean, children: React.ReactNode) => (
+        <HeaderFilterContext.Provider value={{ collapsed, setEntry }}>{children}</HeaderFilterContext.Provider>
+    );
+
+    it('publica o número e tira ao sair', () => {
+        const { unmount } = render(inHeader(false, <Screen initialApplied={base} />));
+        expect(setEntry).toHaveBeenLastCalledWith({ count: 3, open: expect.any(Function) });
+        click('Remover filtro Tipo OS');
+        expect(setEntry).toHaveBeenLastCalledWith({ count: 1, open: expect.any(Function) });
+        unmount();
+        expect(setEntry).toHaveBeenLastCalledWith(null);
+    });
+
+    it('topo encolhido: linha recolhida; o painel aberto pelo topo aparece', () => {
+        render(inHeader(true, <Screen initialApplied={base} />));
+        expect(screen.queryByRole('button', { name: /^Filtros/ })).toBeNull();
+        act(() => setEntry.mock.calls.at(-1)![0]!.open());
+        expect(panel()).not.toBeNull();
+        expect(panel()!.closest('[aria-hidden="true"]')).toBeNull();
     });
 });

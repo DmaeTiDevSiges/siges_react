@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { HeaderFilterContext } from '../../contexts/HeaderFilterContext';
 import { useContractTeamOptions } from '../../hooks/useContractTeamOptions';
 import type { FilterOption } from '../../utils/contractFilterOption';
+import { CollapsibleArea } from '../shell/headerParts';
 import { FilterSelectionContent } from '../ui/FilterSelectionContent';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
@@ -160,6 +162,11 @@ export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
         setIsPanelOpen(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+    // Com o topo encolhido a linha se recolhe e o botão de filtro passa para o topo.
+    const { collapsed, setEntry } = useContext(HeaderFilterContext);
+    useEffect(() => { setEntry({ count, open: openPanel }); }, [count, openPanel, setEntry]);
+    useEffect(() => () => setEntry(null), [setEntry]);
+
     const discardPanel = () => {
         syncDraft();
         setIsPanelOpen(false);
@@ -194,19 +201,21 @@ export const CompactFilterBar: React.FC<CompactFilterBarProps> = (props) => {
 
     return (
         <>
-            <div className="border-b border-fg/10 bg-surface">
-                <FilterChipsRow
-                    chips={chips}
-                    count={count}
-                    period={period}
-                    search={search}
-                    leading={leading}
-                    onOpenPanel={openPanel}
-                    onEditChip={editChip}
-                    onRemoveChip={removeChip}
-                />
-                {below}
-            </div>
+            <CollapsibleArea collapsed={collapsed}>
+                <div className="border-b border-fg/10 bg-surface">
+                    <FilterChipsRow
+                        chips={chips}
+                        count={count}
+                        period={period}
+                        search={search}
+                        leading={leading}
+                        onOpenPanel={openPanel}
+                        onEditChip={editChip}
+                        onRemoveChip={removeChip}
+                    />
+                    {below}
+                </div>
+            </CollapsibleArea>
 
             <FilterPanel
                 isOpen={isPanelOpen}

@@ -6,6 +6,7 @@ import type { ArrivalShow } from '../../hooks/useNotificationArrival';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { ConnectionStrip } from '../offline/ConnectionStrip';
 import { useUiVersion } from '../../contexts/UiVersionContext';
+import type { HeaderFilterEntry } from '../../contexts/HeaderFilterContext';
 import { CollapsibleArea, HeaderIconButton, NotificationBell, ProfileButton, QualityWarning, getUserStatus } from './headerParts';
 
 /**
@@ -28,6 +29,8 @@ interface HeroHeaderProps {
     collapsedTitle: string;
     /** Gestão: o título encolhido abre a lista de telas. */
     onOpenScreens?: () => void;
+    /** Filtro da tela: com o topo encolhido, fica ao lado do sino. */
+    filter?: HeaderFilterEntry | null;
 }
 
 const STATUS_LABEL: Record<UserStatus, string> = {
@@ -51,7 +54,7 @@ const greeting = () => {
 
 export const HeroHeader: React.FC<HeroHeaderProps> = ({
     currentUser, onProfileClick, onNotificationsClick, arrival, userLeftElement, titleRightElement,
-    title, collapsed = false, collapsedTitle, onOpenScreens,
+    title, collapsed = false, collapsedTitle, onOpenScreens, filter,
 }) => {
     const { isConnected: rawConnected, isLoading: networkLoading } = useNetworkStatus();
     const isConnected = rawConnected || networkLoading;
@@ -96,6 +99,15 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
                         tone="hero"
                         onClick={toggleHideValues}
                     />
+                    {collapsed && filter && (
+                        <HeaderIconButton icon="tune" label={filter.count > 0 ? `Filtros, ${filter.count} em uso` : 'Filtros'} tone="hero" onClick={filter.open}>
+                            {filter.count > 0 && (
+                                <span className="absolute top-0.5 right-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1 text-caption font-semibold text-slate-900">
+                                    {filter.count}
+                                </span>
+                            )}
+                        </HeaderIconButton>
+                    )}
                     <NotificationBell count={currentUser?.notificationsAmount || 0} tone="hero" onClick={onNotificationsClick} arrival={arrival} />
                     <QualityWarning isConnected={isConnected} />
                 </div>
