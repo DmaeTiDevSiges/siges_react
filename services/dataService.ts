@@ -1170,6 +1170,7 @@ export const dataService = {
 
     getUnitsForSearch: (...args: Parameters<typeof unitsService.getUnitsForSearch>): ReturnType<typeof unitsService.getUnitsForSearch> => unitsService.getUnitsForSearch(...args),
 
+    getUnitsPositionsLocations: (...args: Parameters<typeof unitsService.getUnitsPositionsLocations>): ReturnType<typeof unitsService.getUnitsPositionsLocations> => unitsService.getUnitsPositionsLocations(...args),
     getUnitsByIds: (...args: Parameters<typeof unitsService.getUnitsByIds>): ReturnType<typeof unitsService.getUnitsByIds> => unitsService.getUnitsByIds(...args),
 
     getFilteredUnits: (...args: Parameters<typeof unitsService.getFilteredUnits>): ReturnType<typeof unitsService.getFilteredUnits> => unitsService.getFilteredUnits(...args),

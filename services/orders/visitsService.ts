@@ -150,6 +150,10 @@ export const visitsService = {
             statusColor: row.ov_status_color,
 
             unitId: row.o_unit_id?.toString(),
+            assetTagId: row.o_asset_tag_id?.toString(),
+            assetTagSubId: row.o_asset_tag_sub_id?.toString(),
+            assetTagDescription: row.o_asset_tag_description,
+            assetTagSubDescription: row.o_asset_tag_sub_description,
             orderMask: row.o_mask,
             teamCode: row.o_team_code,
             contractDescription: row.o_contract_description,
