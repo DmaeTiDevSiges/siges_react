@@ -130,7 +130,7 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/Asset
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportRecorderSection', () => ({
     AssetReportRecorderSection: (p: Record<string, any>) => (
-        <div data-testid="recorder" data-state={p.state} data-on={String(p.hasRecorder)} data-before={p.before} data-after={p.after} data-reason={p.waiverReason ?? ''} data-last={p.lastReading?.value}>
+        <div data-testid="recorder" data-state={p.state} data-on={String(p.hasRecorder)} data-before={p.before} data-after={p.after} data-reason={p.waiverReason ?? ''} data-last={p.lastReading?.value} data-unit={p.unit ?? ''}>
             <button onClick={() => p.onBeforeChange('100')}>ler antes 100</button>
             <button onClick={() => p.onAfterChange('120')}>ler depois 120</button>
             <button onClick={() => p.onCopyBeforeToAfter()}>copiar leitura</button>
@@ -1541,9 +1541,10 @@ describe('OrderVisitAssetReport — registrador obrigatório', () => {
         expect(mockAutosave.stage.mock.invocationCallOrder[0]).toBeLessThan(mockAutosave.flushSave.mock.invocationCallOrder[0]);
     });
 
-    it('passa a última marcação do setor para a seção', async () => {
-        await open({ lastRecorderReading: { value: 90, at: null, unit: 'h' } });
+    it('passa a última marcação e a unidade do setor para a seção', async () => {
+        await open({ lastRecorderReading: { value: 90, at: null }, recorderUnit: 'h' });
         expect(recorder()).toHaveAttribute('data-last', '90');
+        expect(recorder()).toHaveAttribute('data-unit', 'h');
     });
 
     it('relatório somente leitura mostra o que foi gravado', async () => {

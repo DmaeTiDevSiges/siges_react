@@ -22,6 +22,8 @@ interface Props {
     waiverReason: string | null;
     /** Última marcação do setor: null = nenhuma; undefined = não se sabe (não mostra). */
     lastReading?: LastRecorderReading | null;
+    /** Unidade de operação do setor (h, km, m³), mostrada dentro dos campos. */
+    unit?: string | null;
     onToggle: (value: boolean) => void;
     /** Destravar a leitura obrigatória, com o motivo. */
     onWaive: (reason: string) => void;
@@ -34,13 +36,13 @@ interface Props {
 const inputClass =
     'w-full h-12 px-3 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-2xl text-base font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all disabled:opacity-70 disabled:cursor-not-allowed text-center';
 
-const describeLastReading = (last: LastRecorderReading | null): string => {
+const describeLastReading = (last: LastRecorderReading | null, unit?: string | null): string => {
     if (!last) return 'nenhuma neste setor';
     const value = last.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
-    return `${value}${last.unit ? ` ${last.unit}` : ''}${last.at ? ` em ${formatDateInBrazil(last.at, 'date')}` : ''}`;
+    return `${value}${unit ? ` ${unit}` : ''}${last.at ? ` em ${formatDateInBrazil(last.at, 'date')}` : ''}`;
 };
 
-export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, hasRecorder, before, after, isReadOnly, state, physicalMovement, waiverReason, lastReading, onToggle, onWaive, onBeforeChange, onAfterChange, onCopyBeforeToAfter, onBlur }) => {
+export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, hasRecorder, before, after, isReadOnly, state, physicalMovement, waiverReason, lastReading, unit, onToggle, onWaive, onBeforeChange, onAfterChange, onCopyBeforeToAfter, onBlur }) => {
     const b = parseRecorder(before);
     const a = parseRecorder(after);
     const diff = b !== null && a !== null ? a - b : null;
@@ -71,22 +73,26 @@ export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, has
             {hasRecorder ? (
                 <>
                     {lastReading !== undefined && (
-                        <p className="mb-3 text-xs font-medium text-slate-500 dark:text-slate-400">Última marcação: {describeLastReading(lastReading)}</p>
+                        <p className="mb-3 text-xs font-medium text-slate-500 dark:text-slate-400">Última marcação: {describeLastReading(lastReading, unit)}</p>
                     )}
                     <div className="flex items-end gap-3">
                         <div className="flex-1">
                             <label className={reportLabelClass} htmlFor={`${id}-before`}>Antes</label>
-                            <input
-                                id={`${id}-before`}
-                                type="text"
-                                inputMode="decimal"
-                                value={before}
-                                onChange={(e) => onBeforeChange(e.target.value)}
-                                onBlur={onBlur}
-                                disabled={isReadOnly}
-                                placeholder="0"
-                                className={inputClass}
-                            />
+                            <div className="relative">
+                                <input
+                                    id={`${id}-before`}
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={before}
+                                    onChange={(e) => onBeforeChange(e.target.value)}
+                                    onBlur={onBlur}
+                                    disabled={isReadOnly}
+                                    placeholder="0"
+                                    aria-describedby={unit ? `${id}-before-unit` : undefined}
+                                    className={`${inputClass} ${unit ? 'pr-10' : ''}`}
+                                />
+                                {unit && <span id={`${id}-before-unit`} className="pointer-events-none absolute right-3 top-1/2 max-w-[2.5rem] -translate-y-1/2 truncate text-xs font-bold text-slate-400 dark:text-slate-500">{unit}</span>}
+                            </div>
                         </div>
 
                         <div className="flex h-12 w-14 flex-col items-center justify-center">
@@ -113,17 +119,21 @@ export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, has
 
                         <div className="flex-1">
                             <label className={reportLabelClass} htmlFor={`${id}-after`}>Depois</label>
-                            <input
-                                id={`${id}-after`}
-                                type="text"
-                                inputMode="decimal"
-                                value={after}
-                                onChange={(e) => onAfterChange(e.target.value)}
-                                onBlur={onBlur}
-                                disabled={isReadOnly || followsBefore}
-                                placeholder="0"
-                                className={inputClass}
-                            />
+                            <div className="relative">
+                                <input
+                                    id={`${id}-after`}
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={after}
+                                    onChange={(e) => onAfterChange(e.target.value)}
+                                    onBlur={onBlur}
+                                    disabled={isReadOnly || followsBefore}
+                                    placeholder="0"
+                                    aria-describedby={unit ? `${id}-after-unit` : undefined}
+                                    className={`${inputClass} ${unit ? 'pr-10' : ''}`}
+                                />
+                                {unit && <span id={`${id}-after-unit`} className="pointer-events-none absolute right-3 top-1/2 max-w-[2.5rem] -translate-y-1/2 truncate text-xs font-bold text-slate-400 dark:text-slate-500">{unit}</span>}
+                            </div>
                         </div>
                     </div>
                     {isCharged && (state === 'must-match' || state === 'must-differ') && (

@@ -1484,13 +1484,13 @@ export interface OrderVisitAsset {
 export interface LastRecorderReading {
   value: number;
   at: string | null;
-  /** Unidade de operação do setor (h, km, m³). */
-  unit: string | null;
 }
 
 export interface OrderVisitAssetView extends OrderVisitAsset {
   /** Só no detalhe do relatório. null = nenhuma; undefined = não foi possível saber. */
   lastRecorderReading?: LastRecorderReading | null;
+  /** Unidade de operação do setor de origem (h, km, m³); só no detalhe do relatório. */
+  recorderUnit?: string | null;
   code?: string;
   description?: string;
   brand?: string;
