@@ -1,4 +1,5 @@
 import { supabase } from '../core/supabase';
+import type { TrackerPosition } from '../../utils/trackerPositions';
 
 /**
  * Posição do rastreador em public.users_tracker (migration 20261111), fora da
@@ -48,6 +49,29 @@ export async function applyTrackerPositions<T extends { id?: unknown }>(rows: T[
         for (const column of TRACKER_COLUMNS) row[column] = tracker[column];
     }
     return rows;
+}
+
+/**
+ * Só as posições, para o mapa consultar de poucos em poucos segundos sem recarregar
+ * usuários e visitas. Falha → lista vazia: o mapa segue com a última posição conhecida.
+ */
+export async function getTrackerPositions(userIds: string[]): Promise<TrackerPosition[]> {
+    if (userIds.length === 0) return [];
+    const { data, error } = await supabase
+        .from('users_tracker')
+        .select('user_id, latitude, longitude, tracker_accuracy, tracker_heartbeat_at')
+        .in('user_id', userIds);
+    if (error) {
+        console.warn('[userTracker] Falha ao ler posições:', error.message);
+        return [];
+    }
+    return (data || []).map((row: any) => ({
+        id: String(row.user_id),
+        latitude: row.latitude ?? undefined,
+        longitude: row.longitude ?? undefined,
+        trackerHeartbeatAt: row.tracker_heartbeat_at ?? undefined,
+        trackerAccuracy: row.tracker_accuracy != null ? Number(row.tracker_accuracy) : undefined,
+    }));
 }
 
 /**
