@@ -26,23 +26,28 @@ const topSituations = () => screen.queryByRole('list', { name: 'Situação' });
 
 beforeEach(() => { mockV2 = true; });
 
-it('OS: número, tipo e prioridade no topo; situação e data só no rodapé', () => {
+it('OS: número, tipo, prioridade e situação no topo; data da situação no rodapé', () => {
     render(<OrderRequestCardListItem order={order} />);
     expect(screen.getByText('2546.0.2026')).toBeInTheDocument();
     expect(screen.getByText('MEC/COR/SRV')).toBeInTheDocument();
-    expect(screen.getByText('Prioridade MD')).toBeInTheDocument();
-    expect(topSituations()).toBeNull();
-    expect(screen.getByText('EXECUÇÃO')).toBeInTheDocument();
+    expect(screen.getByText('Prioridade Média')).toBeInTheDocument();
+    expect(topSituations()).toHaveTextContent('Execução');
+    expect(screen.queryByText('EXECUÇÃO')).toBeNull();
     expect(screen.getByText('03/11/2026 09:28 h')).toBeInTheDocument();
 });
 
-it('SS: situação só no rodapé, e seguir não abre o cartão', () => {
+it('SS não programada: idade no lugar da situação; seguir e Gerar OS não abrem o cartão', () => {
     const onClick = jest.fn();
     const onToggleFollow = jest.fn();
-    render(<ServiceRequestCardListItem order={{ ...order, statusId: 1, statusDescription: 'PENDENTE' }} onClick={onClick} onToggleFollow={onToggleFollow} />);
+    const onGenerateOS = jest.fn();
+    const requestedAt = new Date(Date.now() - 40 * 86_400_000).toISOString();
+    render(<ServiceRequestCardListItem order={{ ...order, statusId: 1, statusDescription: 'NAO PROGRAMADA', requestedAt }} onClick={onClick} onToggleFollow={onToggleFollow} onGenerateOS={onGenerateOS} />);
     expect(screen.getByText('SS MEC')).toBeInTheDocument();
     expect(topSituations()).toBeNull();
-    expect(screen.getByText('PENDENTE')).toBeInTheDocument();
+    expect(screen.queryByText('NAO PROGRAMADA')).toBeNull();
+    expect(screen.getByText('Aberta há 40 dias')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar OS' }));
+    expect(onGenerateOS).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Seguir' }));
     expect(onToggleFollow).toHaveBeenCalledTimes(1);
     expect(onClick).not.toHaveBeenCalled();
@@ -56,7 +61,7 @@ it.each([['novo', true], ['atual', false]])('SS (estilo %s): data do pedido junt
 });
 
 it.each([
-    ['cartão da OS', OrderRequestCardListItem], ['detalhe da OS', OrderCardDetail],
+    ['detalhe da OS', OrderCardDetail],
     ['cartão da SS', ServiceRequestCardListItem], ['detalhe da SS', ServiceRequestCardDetail],
 ])('%s: motivo ao lado da situação, só quando suspensa', (_name, Component) => {
     const suspended = { ...order, statusId: 6, statusDescription: 'SUSPENSA', suspendedReasonDescription: 'AGUARDANDO MATERIAL' };
@@ -64,6 +69,17 @@ it.each([
     expect(screen.getByText('SUSPENSA')).toHaveTextContent('SUSPENSA · Aguardando material');
     rerender(<Component order={{ ...suspended, statusId: 5, statusDescription: 'EXECUÇÃO' }} />);
     expect(screen.queryByText(/Aguardando material/)).toBeNull();
+});
+
+it('OS suspensa: há quantos dias parou, motivo e idade no topo; concluída não mostra idade', () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const suspended = { ...order, statusId: 6, statusDescription: 'SUSPENSA', statusAt: ago(12), requestedAt: ago(20), suspendedReasonDescription: 'AGUARDANDO MATERIAL' };
+    const { rerender } = render(<OrderRequestCardListItem order={suspended} />);
+    expect(topSituations()).toHaveTextContent('Suspensa há 12 dias · Aguardando material');
+    expect(screen.getByText('Aberta há 20 dias')).toBeInTheDocument();
+    rerender(<OrderRequestCardListItem order={{ ...suspended, statusId: 8, statusDescription: 'CONCLUIDA' }} />);
+    expect(topSituations()).toHaveTextContent('Concluida');
+    expect(screen.queryByText(/Aberta há|Aguardando/)).toBeNull();
 });
 
 it('SS sem a opção de seguir: sem estrela', () => {
@@ -78,7 +94,7 @@ it.each([
     const onClick = jest.fn();
     render(<Detail order={order} onClick={onClick} />);
     expect(screen.getByText(types)).toBeInTheDocument();
-    expect(screen.getByText('Prioridade MD')).toBeInTheDocument();
+    expect(screen.getByText('Prioridade Média')).toBeInTheDocument();
     expect(topSituations()).toBeNull();
     expect(screen.getByText('EXECUÇÃO')).toBeInTheDocument();
     const copy = screen.getByRole('button', { name: `Copiar imagem da ${subject}` });
@@ -92,5 +108,5 @@ it('estilo Atual: OS e SS continuam com o topo antigo', () => {
     mockV2 = false;
     render(<><OrderRequestCardListItem order={order} /><ServiceRequestCardListItem order={order} /><OrderCardDetail order={order} /><ServiceRequestCardDetail order={order} /></>);
     expect(screen.getAllByText('EXECUÇÃO')).toHaveLength(4);
-    expect(screen.queryByText('Prioridade MD')).toBeNull();
+    expect(screen.queryByText('Prioridade Média')).toBeNull();
 });

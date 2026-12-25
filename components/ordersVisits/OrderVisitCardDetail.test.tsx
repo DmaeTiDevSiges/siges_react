@@ -361,7 +361,7 @@ describe('OrderVisitCardDetail — visual novo (v2)', () => {
     it('topo igual ao da lista: tipo, prioridade, PDF e as situações da OS e da visita', () => {
         renderCard({ visit: visit({ typeCode: 'MEC', typeSubCode: 'COR', objectCode: 'MAN', priorityCode: 'MD', ovProcessingId: 5, processingDescription: 'APROVADA' }) });
         expect(screen.getByText('MEC/COR/MAN')).toBeInTheDocument();
-        expect(screen.getByText('Prioridade MD')).toBeInTheDocument();
+        expect(screen.getByText('Prioridade Média')).toBeInTheDocument();
         const situations = screen.getByRole('list', { name: 'Situação' });
         expect(situations).toHaveTextContent(/OS: Execução.*Aprovada/);
         expect(situations).not.toHaveTextContent('Custos:');

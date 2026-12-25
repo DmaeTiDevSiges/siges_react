@@ -8,7 +8,9 @@ import { OrderActionManager } from './OrderActionManager';
 import { SuspendedReason } from './SuspendedReason';
 import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
-import { RecordCardHeader } from '../ui/RecordCardHeader';
+import { orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
+import { OrderAge } from './OrderAge';
+import { ageLabel, daysSince } from '../../utils/orderAttention';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 
 interface OrderRequestCardListItemProps {
@@ -26,6 +28,13 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
     const [viewerIndex, setViewerIndex] = useState(0);
     const statusCfg = getStatusConfig(req.statusId);
     const { isV2 } = useUiVersion();
+    const statusId = Number(req.statusId);
+    const situation = orderSituation(statusId);
+    const statusText = req.statusDescription || (req as any).status_description || situation?.label;
+    const isSuspended = statusId === 6;
+    const suspendedDays = isSuspended ? daysSince(req.statusAt || (req as any).status_at) : null;
+    /** Avaliação, autorizada, agendada, execução e suspensa: a idade só importa enquanto a OS está aberta. */
+    const isOpen = statusId >= 2 && statusId <= 6;
 
     const progressValue = useMemo(() => {
         if (req.progress === null || req.progress === undefined) return 0;
@@ -89,7 +98,14 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                         priorityCode={req.priorityCode || (req as any).priority_code}
                         priorityColor={req.priorityColor || (req as any).priority_color}
                         actions={<CompanyAvatar src={req.providerLogo || (req as any).provider_logo || undefined} name={req.providerCompanyName || (req as any).provider_company_name || 'Provider'} size="md" />}
-                    />
+                    >
+                        {situation && <SituationChip
+                            subject="OS" isOwnSubject situation={situation}
+                            description={suspendedDays === null ? statusText : `${statusText} ${ageLabel(suspendedDays)}`}
+                            detail={isSuspended ? req.suspendedReasonDescription?.trim() || undefined : undefined}
+                        />}
+                        {isOpen && <li><OrderAge date={req.requestedAt || (req as any).requested_at} prefix="Aberta" /></li>}
+                    </RecordCardHeader>
                 </div>
             ) : (
             <div className="flex justify-between items-start mb-4">
@@ -118,7 +134,7 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                         : req.typeDescription}
                 </p>
                 <div className="relative mb-2 flex-1 min-h-0">
-                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-tight whitespace-pre-line pr-6">{req.requestedServices}</p>
+                    <p className={`text-sm text-slate-600 dark:text-slate-400 leading-tight whitespace-pre-line pr-6 ${isV2 ? 'line-clamp-3' : ''}`} title={isV2 ? req.requestedServices : undefined}>{req.requestedServices}</p>
                     <span className="material-symbols-outlined text-slate-300 dark:text-slate-600 absolute -right-2 top-0.5">chevron_right</span>
                 </div>
                 {req.requestedServicesDoc && (
@@ -180,7 +196,7 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
 
                     <div className="flex justify-between items-center">
                         <div className="flex items-center gap-3">
-                            <div
+                            {!isV2 && <div
                                 className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center transition-transform hover:scale-110 shadow-sm ${statusCfg.bgColor}`}
                             >
                                 <span
@@ -188,9 +204,9 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                                 >
                                     {statusCfg.icon}
                                 </span>
-                            </div>
+                            </div>}
                             <div className="flex flex-col">
-                                <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-tight">{req.statusDescription || (req as any).status_description || 'N/A'}<SuspendedReason order={req} /></span>
+                                {!isV2 && <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-tight">{req.statusDescription || (req as any).status_description || 'N/A'}<SuspendedReason order={req} /></span>}
                                 <span className="text-[10px] font-bold text-slate-400">{req.statusAt || (req as any).status_at ? formatDateTime(req.statusAt || (req as any).status_at) : '---'}</span>
                                 <span className="text-[10px] font-black text-slate-500/70 dark:text-slate-400/50 uppercase tracking-tighter">{req.teamCode || (req as any).team_code || '---'} {(req.teamLeaderNameShort || (req as any).team_leader_name_short) && `| ${req.teamLeaderNameShort || (req as any).team_leader_name_short}`}</span>
                                 {req.statusId === 7 && (req.cancelReasonDescription || req.cancelComments || req.canceledUserNameShort) && (
@@ -225,4 +241,4 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
             )}
         </Card>
     );
-};
+};
