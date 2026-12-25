@@ -78,7 +78,7 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             render(<DashboardOrdersVisitsAdminListItem visit={visit} />);
             expect(screen.getByText('2546.0.2026.1')).toBeInTheDocument();
             expect(screen.getByText('MEC/COR')).toBeInTheDocument();
-            expect(screen.getByText('Prioridade MD')).toBeInTheDocument();
+            expect(screen.getByText('Prioridade Média')).toBeInTheDocument();
             expect(situations()).toEqual(['OS: Suspensa · Aguardando material', 'Visita: Aprovada']);
             expect(screen.getByText('Visita:')).toHaveClass('sr-only');
             expect(screen.getByText('OS:')).not.toHaveClass('sr-only');

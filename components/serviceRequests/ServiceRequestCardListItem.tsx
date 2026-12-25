@@ -7,6 +7,8 @@ import { PhotoViewer } from '../ui/PhotoViewer';
 import { Avatar } from '../ui/Avatar';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
 import { FollowButton, RecordCardHeader } from '../ui/RecordCardHeader';
+import { OrderAge } from '../orderRequests/OrderAge';
+import { Button } from '../ui/Button';
 import { SuspendedReason } from '../orderRequests/SuspendedReason';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
@@ -19,15 +21,19 @@ interface ServiceRequestCardListItemProps {
     onToggleFollow?: (e: React.MouseEvent) => void;
     showSyncStatusButton?: boolean;
     onStatusSynced?: () => void;
+    /** Atalho "Gerar OS" na SS não programada (estilo Novo). */
+    onGenerateOS?: () => void;
 }
 
-export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProps> = ({ order: req, onClick, isFollowed, onToggleFollow, showSyncStatusButton = false, onStatusSynced }) => {
+export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProps> = ({ order: req, onClick, isFollowed, onToggleFollow, showSyncStatusButton = false, onStatusSynced, onGenerateOS }) => {
     const [expanded, setExpanded] = useState(false);
     const { currentUser } = useAuth();
     const isSuperAdmin = currentUser?.isAdminSuper === true;
     const [isSyncingStatus, setIsSyncingStatus] = useState(false);
     const statusCfg = getStatusConfig(req.statusId);
     const { isV2 } = useUiVersion();
+    /** Ainda sem OS: a idade e o atalho ocupam o rodapé, no lugar da situação repetida. */
+    const isUnscheduled = isV2 && Number(req.statusId) === 1;
     
     // Parse date for Badge (Day.Month.Year - No padding based on image Step 1020)
     const parseDate = (dateStr?: string) => {
@@ -238,14 +244,23 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                 </div>
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400 text-right flex flex-col">
                     <span>{formatGridDate(req.requestedAt)}</span>
-                    <span className="text-[10px] uppercase text-slate-400 tracking-tight mt-0.5">
+                    {!isUnscheduled && <span className="text-[10px] uppercase text-slate-400 tracking-tight mt-0.5">
                         {getRelativeTime(req.requestedAt)}
-                    </span>
+                    </span>}
                 </div>
             </div>
 
+            {isUnscheduled && (
+                <div className="mt-auto flex min-h-11 items-center justify-between gap-2 pt-1">
+                    <OrderAge date={req.requestedAt} prefix="Aberta" />
+                    {onGenerateOS && (
+                        <Button size="sm" variant="secondary" className="ml-auto" onClick={(e) => { e.stopPropagation(); onGenerateOS(); }}>Gerar OS</Button>
+                    )}
+                </div>
+            )}
+
             {/* Status Badge */}
-            <div className={`flex flex-col p-2.5 rounded-xl mt-auto ${statusCfg.bgColor}`}>
+            {!isUnscheduled && <div className={`flex flex-col p-2.5 rounded-xl mt-auto ${statusCfg.bgColor}`}>
                 <div className="flex items-center gap-2">
                     <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>
                     <div className="flex flex-col min-w-0 flex-1">
@@ -286,7 +301,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                         )}
                     </div>
                 )}
-            </div>
+            </div>}
 
             {/* Photo Viewer */}
             {
