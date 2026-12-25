@@ -145,3 +145,45 @@ it('remover Sistema marca todos e a etiqueta some', async () => {
     expect(summaryCalls().at(-1)![0].filters.systemParentId).toEqual(['5', '6']);
     expect(screen.queryByRole('button', { name: 'Remover filtro Sistema' })).toBeNull();
 });
+
+describe('contrato compartilhado com as outras telas de Gestão', () => {
+    const save = (contractId: string[]) => ['advancedOrdersFilters', 'appliedOrdersFilters']
+        .forEach(key => localStorage.setItem(key, JSON.stringify({ contractId, orderTypeId: ['10'] })));
+    const saved = (key = 'appliedOrdersFilters') => JSON.parse(localStorage.getItem(key)!).contractId;
+
+    it('abre com o contrato escolhido em outra tela, não com o último usado aqui', async () => {
+        localStorage.setItem('visits_dashboard_contract_id', JSON.stringify(['1']));
+        save(['2']);
+        render(<OrdersVisitsDashboardAdmin currentUser={user} onSelectVisit={jest.fn()} />);
+        expect(await screen.findByRole('button', { name: 'Contrato: Contrato B' })).toBeInTheDocument();
+        await waitFor(() => expect(summaryCalls().at(-1)?.[0].filters.contractId).toEqual(['2']));
+    });
+
+    it('contrato aplicado aqui vale para as outras telas', async () => {
+        save(['1']);
+        await open();
+        fireEvent.click(screen.getByRole('button', { name: /^Filtros/ }));
+        pickContractB();
+        expect(saved()).toEqual(['1']);
+        fireEvent.click(inPanel('Aplicar filtros'));
+        await settle();
+        expect(saved()).toEqual(['2']);
+        expect(saved('advancedOrdersFilters')).toEqual(['2']);
+        expect(summaryCalls()).toHaveLength(1);
+    });
+
+    it('contrato sem acesso aqui não se perde ao aplicar outro filtro', async () => {
+        save(['1', '99']);
+        await open();
+        fireEvent.click(screen.getByRole('button', { name: 'Remover filtro Tipo OS' }));
+        await settle();
+        expect(summaryCalls()[0][0].filters.contractId).toEqual(['1']);
+        expect(saved()).toEqual(['1', '99']);
+    });
+
+    it('nenhum contrato compartilhado disponível: usa o primeiro, sem mudar as outras telas', async () => {
+        save(['99']);
+        await open();
+        expect(saved()).toEqual(['99']);
+    });
+});
