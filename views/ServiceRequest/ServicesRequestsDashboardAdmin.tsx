@@ -133,6 +133,8 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
 
     const [isLoading, setIsLoading] = useState(() => {
         if (isPeriod) return true;
+        // Sem carga inicial nesta montagem ninguém desligaria o carregamento.
+        if (!shouldInitialLoad) return false;
         // Only start loading if we have no cache to show
         const saved = localStorage.getItem('cachedRecentRequests_v4');
         return !(saved && JSON.parse(saved).length > 0);

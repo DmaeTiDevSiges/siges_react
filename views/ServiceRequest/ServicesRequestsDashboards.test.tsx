@@ -227,6 +227,23 @@ describe('Dashboard SS — Online (o que só ele faz)', () => {
         render(<Component currentUser={user} />);
         await waitFor(() => expect(calls.getOrdersFilters).toHaveBeenCalled());
     });
+
+    it('voltar à tela com a lista vazia não deixa o "Filtrar" preso em "Filtrando..."', async () => {
+        const original = defaults.getOrdersFilters;
+        defaults.getOrdersFilters = () => Promise.resolve({ data: [], hasMore: false, total: 0 });
+        try {
+            const { unmount } = render(<ServicesRequestsDashboardAdmin currentUser={user} />);
+            await waitFor(() => expect(calls.getOrdersFilters).toHaveBeenCalled());
+            expect(await screen.findByText('Filtrar')).toBeInTheDocument();
+            unmount();
+            refreshRequestedAt = 0; // volta à tela sem mutação pendente: não refaz a carga inicial
+            render(<ServicesRequestsDashboardAdmin currentUser={user} />);
+            expect(await screen.findByText('Filtrar')).toBeInTheDocument();
+            expect(screen.queryByText('Filtrando...')).toBeNull();
+        } finally {
+            defaults.getOrdersFilters = original;
+        }
+    });
 });
 
 describe('Dashboard SS — filtro de escopo de clientes na lista de SS sem agenda', () => {
