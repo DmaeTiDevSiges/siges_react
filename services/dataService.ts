@@ -72,6 +72,7 @@ import { assetAttributeGroupsService } from './assets/assetAttributeGroupsServic
 import { usersService } from './users/usersService';
 import { accountDeletionService, AccountDeletionRequest } from './users/accountDeletionService';
 import { trackerService } from './users/trackerService';
+import { getTrackerPositions } from './users/userTrackerService';
 import { notificationsService } from './core/notificationsService';
 import { settingsService } from './core/settingsService';
 import { dashboardService } from './core/dashboardService';
@@ -175,6 +176,9 @@ export const dataService = {
     issueTrackerToken: (...args: Parameters<typeof trackerService.issueTrackerToken>): ReturnType<typeof trackerService.issueTrackerToken> => trackerService.issueTrackerToken(...args),
 
     revokeTrackerToken: (...args: Parameters<typeof trackerService.revokeTrackerToken>): ReturnType<typeof trackerService.revokeTrackerToken> => trackerService.revokeTrackerToken(...args),
+
+    /** Só as posições do rastreador (consulta rápida do mapa). */
+    getTrackerPositions: (...args: Parameters<typeof getTrackerPositions>): ReturnType<typeof getTrackerPositions> => getTrackerPositions(...args),
 
     // Atualização de localização do usuário (tracker)
     updateUserLocation: (...args: Parameters<typeof usersService.updateUserLocation>): ReturnType<typeof usersService.updateUserLocation> => usersService.updateUserLocation(...args),

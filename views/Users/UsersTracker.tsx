@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { Company, User, OrderVisit, OrderVisitTeam } from '../../types';
@@ -12,6 +13,7 @@ import { getInitials } from '../../utils/formatters';
 import { haversineDistance, formatDistance } from '../../utils/geo';
 import { UsersTeamsLeadersByCompanyId } from '../../components/users/UsersTeamsLeadersByCompanyId';
 import { Capacitor } from '@capacitor/core';
+import { mergeNewerPositions } from '../../utils/trackerPositions';
 import { VisitsMapPanel } from '../../components/visitsMap/VisitsMapPanel';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useUiVersion } from '../../contexts/UiVersionContext';
@@ -50,7 +52,7 @@ function animateMarkerTo(
 
     const step = (now: number) => {
         const elapsed = now - startTime;
-        const rawT = Math.min(elapsed / duration, 1);
+        const rawT = Math.max(0, Math.min(elapsed / duration, 1));
         // ease-in-out cubic: smooth acceleration and deceleration
         const t = rawT < 0.5
             ? 4 * rawT * rawT * rawT
@@ -116,6 +118,11 @@ const VISIT_COLORS_V2 = [
     '#6366F1', '#0891B2', '#C026D3', '#2563EB',
     '#0D9488', '#DB2777', '#7C3AED', '#0369A1',
 ];
+
+/** De quanto em quanto tempo o mapa busca só as posições (o resto recarrega a cada 30 s). */
+const POSITIONS_REFRESH_MS = 5_000;
+/** Andou menos que isto: mantém a rota já calculada, em vez de pedir outra a cada posição. */
+const REROUTE_METERS = 50;
 
 interface UsersTrackerProps {
     company: Company;
@@ -218,8 +225,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         const visits = allowed
             ? allVisits.filter(v => !!v.ovTeamLeadId && allowed.has(String(v.ovTeamLeadId)))
             : allVisits;
-        setUsers(allUsers);
-        setLeaders(allowed ? allLeaders.filter(l => allowed.has(String(l.id))) : allLeaders);
+        setUsers(prev => mergeNewerPositions(allUsers, prev));
+        setLeaders(prev => mergeNewerPositions(allowed ? allLeaders.filter(l => allowed.has(String(l.id))) : allLeaders, prev));
         setTodayVisits(visits);
 
         // Pre-select open visits on first load so technicians appear selected by default
@@ -343,6 +350,23 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             routeAbortRef.current.clear();
         };
     }, [loadInitialData]);
+
+    // Posições em ritmo rápido; com a página em segundo plano o TanStack Query pausa sozinho.
+    const trackedIds = [...new Set([
+        ...leaders.map(l => String(l.id)),
+        ...todayVisits.filter(v => !v.ovEndedAt && v.ovTeamLeadId).map(v => String(v.ovTeamLeadId)),
+    ])].sort();
+    const { data: positions } = useQuery({
+        queryKey: ['users-tracker-positions', trackedIds],
+        queryFn: () => dataService.getTrackerPositions(trackedIds),
+        enabled: trackedIds.length > 0,
+        refetchInterval: POSITIONS_REFRESH_MS,
+    });
+    useEffect(() => {
+        if (!positions?.length) return;
+        setUsers(prev => mergeNewerPositions(prev, positions));
+        setLeaders(prev => mergeNewerPositions(prev, positions));
+    }, [positions]);
 
     // Initialize Map
     useEffect(() => {
@@ -767,12 +791,10 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
         if (loadRoutesTimeoutRef.current) clearTimeout(loadRoutesTimeoutRef.current);
 
+        let superseded = false;
         loadRoutesTimeoutRef.current = setTimeout(async () => {
-            polylinesRef.current.forEach(p => p.remove());
-            polylinesRef.current = [];
-            setRouteDistances({});
-
             const newDistances: Record<string, number> = {};
+            const newRoutes: { geometry: [number, number][]; color: string }[] = [];
 
             for (const visitId of selectedVisitIds) {
                 const visit = todayVisits.find(v => v.id === visitId);
@@ -788,16 +810,15 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 const startLng = user.longitude;
 
                 const currentPos: [number, number] = [startLat, startLng];
-                const posKey = `${startLat.toFixed(5)},${startLng.toFixed(5)}`;
                 const unitKey = `${unitCoords.lat.toFixed(5)},${unitCoords.lng.toFixed(5)}`;
-                const cacheKey = `${visitId}-${posKey}-${unitKey}`;
+                const cacheKey = `${visitId}-${unitKey}`;
 
                 const cached = routesCacheRef.current.get(cacheKey);
 
                 let geometry: [number, number][] = [];
                 let distance = 0;
 
-                if (cached) {
+                if (cached && haversineDistance(startLat, startLng, ...cached.lastPos) < REROUTE_METERS) {
                     geometry = cached.geometry;
                     distance = cached.distance;
                 } else {
@@ -835,18 +856,27 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 newDistances[visitId] = distance;
 
                 if (geometry.length > 0) {
-                    const visitColor = getVisitColor(visitId, selectedVisitIds);
-                    const shadow = L.polyline(geometry, { color: visitColor, weight: 9, opacity: 0.15, lineCap: 'round' }).addTo(map);
-                    const main = L.polyline(geometry, { color: visitColor, weight: 5, opacity: 0.85, lineCap: 'round', className: 'routing-line' }).addTo(map);
-                    const dash = L.polyline(geometry, { color: 'white', weight: 2, opacity: 0.5, dashArray: '8, 12', lineCap: 'round' }).addTo(map);
-                    polylinesRef.current.push(shadow, main, dash);
+                    newRoutes.push({ geometry, color: getVisitColor(visitId, selectedVisitIds) });
                 }
             }
+
+            // Chegou posição ou seleção mais nova enquanto a rota era calculada: a próxima rodada desenha.
+            if (superseded) return;
+            // Só agora troca as linhas: apagar antes de calcular fazia a rota piscar a cada posição.
+            polylinesRef.current.forEach(p => p.remove());
+            polylinesRef.current = [];
+            newRoutes.forEach(({ geometry, color: visitColor }) => {
+                const shadow = L.polyline(geometry, { color: visitColor, weight: 9, opacity: 0.15, lineCap: 'round' }).addTo(map);
+                const main = L.polyline(geometry, { color: visitColor, weight: 5, opacity: 0.85, lineCap: 'round', className: 'routing-line' }).addTo(map);
+                const dash = L.polyline(geometry, { color: 'white', weight: 2, opacity: 0.5, dashArray: '8, 12', lineCap: 'round' }).addTo(map);
+                polylinesRef.current.push(shadow, main, dash);
+            });
 
             setRouteDistances(newDistances);
         }, 800);
 
         return () => {
+            superseded = true;
             if (loadRoutesTimeoutRef.current) clearTimeout(loadRoutesTimeoutRef.current);
         };
     }, [selectedVisitIds, users, visitTargets, todayVisits]);
