@@ -7,7 +7,6 @@ const show = (over: Record<string, unknown> = {}) => render(
 );
 const toggle = () => screen.getByRole('switch', { name: 'Ativo tem registrador' });
 const click = async (el: HTMLElement) => { await act(async () => { fireEvent.click(el); }); };
-const HINT = 'Obrigatório nesta posição';
 const COPY = 'Copiar valor de Antes para Depois';
 
 beforeEach(() => Object.values(fns).forEach(f => f.mockReset()));
@@ -15,22 +14,23 @@ beforeEach(() => Object.values(fns).forEach(f => f.mockReset()));
 describe('AssetReportRecorderSection', () => {
     it('posição opcional: como antes', async () => {
         show({ state: 'optional' });
-        expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('obrigatório')).not.toBeInTheDocument();
         expect(screen.getByLabelText('Depois')).toBeEnabled();
         await click(toggle());
         expect(fns.onToggle).toHaveBeenCalledWith(false);
     });
 
-    it('obrigatório sem leitura avisa e marca como faltando', () => {
+    it('obrigatório sem leitura: só o asterisco e o selo de faltando', () => {
         show();
-        expect(screen.getByText(HINT)).toBeInTheDocument();
+        expect(screen.getByLabelText('obrigatório')).toBeInTheDocument();
+        expect(screen.queryByText('Obrigatório nesta posição')).not.toBeInTheDocument();
         expect(screen.getByLabelText('faltando')).toBeInTheDocument();
     });
 
     it('somente leitura não acusa falta', () => {
         show({ isReadOnly: true });
         expect(screen.queryByLabelText('faltando')).not.toBeInTheDocument();
-        expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('obrigatório')).not.toBeInTheDocument();
     });
 
     it('desligar pede o motivo antes de destravar', async () => {

@@ -70,9 +70,6 @@ export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, has
         >
             {hasRecorder ? (
                 <>
-                    {isCharged && (
-                        <p className="mb-3 text-xs font-bold text-slate-500 dark:text-slate-400">Obrigatório nesta posição</p>
-                    )}
                     {lastReading !== undefined && (
                         <p className="mb-3 text-xs font-medium text-slate-500 dark:text-slate-400">Última marcação: {describeLastReading(lastReading)}</p>
                     )}

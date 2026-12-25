@@ -31,7 +31,7 @@ A leitura do registrador é esquecida ou pulada: hoje o técnico liga e desliga
   posição: leitura opcional.
 - **Posição opcional:** o relatório fica exatamente como hoje.
 - **Posição obrigatória:**
-  - a chave aparece ligada, com o aviso "Obrigatório nesta posição";
+  - a chave aparece ligada, com o asterisco vermelho de obrigatório;
   - Antes e Depois precisam ser números válidos;
   - **Depois igual ao Antes** quando não há movimentação ou quando só mudou a
     situação. O campo Depois fica travado e acompanha o Antes;
