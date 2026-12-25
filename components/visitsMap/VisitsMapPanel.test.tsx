@@ -18,7 +18,7 @@ const setup = (props = {}) => {
 describe('VisitsMapPanel', () => {
     it('mostra líder, posição, distância da rota e tempo da visita aberta', () => {
         setup();
-        expect(screen.getByText('Jones · GMB 01')).toBeInTheDocument();
+        expect(screen.getByText('EBAP 11B · GMB 01')).toBeInTheDocument();
         expect(screen.getByText('A 7,5 km do local')).toBeInTheDocument();
         expect(screen.getByText('há 1 h 20 min')).toBeInTheDocument();
     });
@@ -27,7 +27,7 @@ describe('VisitsMapPanel', () => {
         setup({ visits: [closed] });
         expect(screen.getByText('09:06 → 09:31 (25 min)')).toBeInTheDocument();
         expect(screen.queryByText(/do local/)).toBeNull();
-        expect(screen.queryByText('Jones · GMB 01')).toBeNull();
+        expect(screen.getByText('EBAP 06')).toBeInTheDocument();
     });
 
     it('posição antiga não vira alerta de distância', () => {
@@ -38,7 +38,7 @@ describe('VisitsMapPanel', () => {
 
     it('aciona visita, líder e filtro; recolhido esconde as visitas', () => {
         const h = setup();
-        fireEvent.click(screen.getByText('EBAP 11B'));
+        fireEvent.click(screen.getByText('EBAP 11B · GMB 01'));
         expect(h.onVisitClick).toHaveBeenCalledWith('9');
         fireEvent.click(screen.getByTitle('Jones — Em visita'));
         expect(h.onLeaderClick).toHaveBeenCalledWith(jones);
@@ -48,7 +48,7 @@ describe('VisitsMapPanel', () => {
 
     it('recolhido mantém os líderes e esconde as visitas', () => {
         setup({ collapsed: true });
-        expect(screen.queryByText('EBAP 11B')).toBeNull();
+        expect(screen.queryByText(/EBAP 11B/)).toBeNull();
         expect(screen.getByTitle('Jones — Em visita')).toBeInTheDocument();
     });
 });

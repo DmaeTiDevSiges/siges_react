@@ -194,13 +194,13 @@ export const VisitsMapPanel: React.FC<VisitsMapPanelProps> = ({
                             className={`flex h-full w-full flex-col gap-1.5 rounded-xl border-l-4 p-3 text-left ${closed ? 'cursor-default bg-surface-2/60' : 'cursor-pointer bg-surface-2'}`}
                             style={{ borderLeftColor: color || (closed ? 'transparent' : 'var(--color-line)') }}
                         >
-                            <span className="flex w-full items-baseline justify-between gap-2">
-                                <span className="truncate text-sm font-bold">{visit.unitDescription || 'Unidade não informada'}</span>
+                            <span className="flex w-full items-center gap-2">
+                                <LeaderFace leader={leader} name={leaderName} className="h-7 w-7 bg-surface! text-[11px]!" />
+                                <span className="min-w-0 flex-1 truncate text-sm font-bold">{leaderName}</span>
                                 <span className="shrink-0 text-xs tabular-nums text-fg-muted">{visit.ovMask || `#${visit.id}`}</span>
                             </span>
-                            <span className="flex w-full items-center gap-2">
-                                <LeaderFace leader={leader} name={leaderName} className="h-6 w-6 bg-surface! text-[10px]!" />
-                                <span className="truncate text-xs font-semibold">{leaderName}{showPlace ? ` · ${place}` : ''}</span>
+                            <span className="w-full truncate text-xs font-semibold">
+                                {visit.unitDescription || 'Unidade não informada'}{showPlace ? ` · ${place}` : ''}
                             </span>
                             {services && <span className="line-clamp-2 text-xs text-fg-muted">{services}</span>}
                             <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-x-2">
