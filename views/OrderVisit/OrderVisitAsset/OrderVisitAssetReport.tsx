@@ -328,6 +328,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const progressItems: ReportProgressItem[] = buildProgressSpecs({
         beforeDone, afterDone, hasPlan: hasMaintenancePlan, maintenanceProgress,
         activitiesCount: activities.length, isMoved, movementComplete: isMovementComplete,
+        recorderState: 'optional',
     }).map(({ section, ...item }) => ({ ...item, sectionId: REPORT_SECTION_IDS[section] }));
 
     /** Regras para reportar, revisar e aprovar (mesmas nos três caminhos). */
@@ -336,6 +337,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
             uploadingCount, beforeDone, afterDone, activitiesCount: activities.length,
             isMoved, movementComplete: isMovementComplete,
             sameDestination: () => isSameMovementDestination(asset, movementDestination),
+            recorderState: 'optional',
             verb,
         });
         if (check.ok) return true;
