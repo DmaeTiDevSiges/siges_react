@@ -333,6 +333,21 @@ describe.each(variants)('Dashboard SS — $name (filtros compactos)', ({ Compone
         expect(screen.queryByPlaceholderText('Buscar SS/OS')).toBeNull();
     });
 
+    it('estilo Novo: Lista nas não programadas, com Gerar OS, e a escolha fica salva', async () => {
+        mockV2 = true;
+        const onEdit = jest.fn();
+        const { unmount } = render(<Component currentUser={user} onEdit={onEdit} />);
+        expect(await screen.findByText('cartao-1')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Ver em lista' }));
+        expect(screen.getByRole('list', { name: "SS's não programadas" })).toBeInTheDocument();
+        expect(screen.queryByText('cartao-1')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Gerar OS' }));
+        expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }));
+        unmount();
+        render(<Component currentUser={user} />);
+        expect(await screen.findByRole('list', { name: "SS's não programadas" })).toBeInTheDocument();
+    });
+
     it('estilo Novo: remover a etiqueta refaz a consulta sem o documento', async () => {
         mockV2 = true;
         render(<Component currentUser={user} />);

@@ -17,6 +17,10 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 import { OrderCardDetail } from '../../components/orderRequests/OrderRequestCardDetail';
+import { OrdersList } from '../../components/orderRequests/OrdersList';
+import { LayoutToggle, SortSelect } from '../../components/orderRequests/OrdersViewControls';
+import { useOrdersView } from '../../hooks/useOrdersView';
+import { sortOrders } from '../../utils/orderAttention';
 import { ServiceRequestCardListItem } from '../../components/serviceRequests/ServiceRequestCardListItem';
 import { Avatar } from '../../components/ui/Avatar';
 import { UserAvatar } from '../../components/ui/UserAvatar';
@@ -94,6 +98,8 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
 
     const { canCreate, canView } = usePermissions();
     const { isV2 } = useUiVersion();
+    const { isList, toggleLayout, ssSort, osSort, changeSort } = useOrdersView('ssdash', isV2);
+    const generateOS = onEdit && canCreate('orders_requests_create') ? onEdit : undefined;
 
     // O escopo de clientes do departamento também se aplica ao super admin.
     // scopeReady impede carregar opções antes de resolver o departamento.
@@ -713,11 +719,12 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                     ? appliedFilters.assetTagId.filter(v => v != null && String(v) !== '')
                     : [appliedFilters.assetTagId]
                 : [];
-        if (activeAssetTagIds.length === 0) return systemFilteredUnscheduledSS;
-        return systemFilteredUnscheduledSS.filter(ss =>
+        const sorted = isV2 ? sortOrders(systemFilteredUnscheduledSS, ssSort) : systemFilteredUnscheduledSS;
+        if (activeAssetTagIds.length === 0) return sorted;
+        return sorted.filter(ss =>
             ss.assetTagId != null && activeAssetTagIds.includes(ss.assetTagId.toString())
         );
-    }, [systemFilteredUnscheduledSS, ssAssetTagId, appliedFilters.assetTagId]);
+    }, [systemFilteredUnscheduledSS, ssAssetTagId, appliedFilters.assetTagId, ssSort, isV2]);
 
     const systemFilteredOpenOS = React.useMemo(
         () => filterOrdersBySystem(openOS, appliedFilters),
@@ -731,11 +738,12 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                     ? appliedFilters.assetTagId.filter(v => v != null && String(v) !== '')
                     : [appliedFilters.assetTagId]
                 : [];
-        if (activeAssetTagIds.length === 0) return systemFilteredOpenOS;
-        return systemFilteredOpenOS.filter(os =>
+        const sorted = isV2 ? sortOrders(systemFilteredOpenOS, osSort) : systemFilteredOpenOS;
+        if (activeAssetTagIds.length === 0) return sorted;
+        return sorted.filter(os =>
             os.assetTagId != null && activeAssetTagIds.includes(os.assetTagId.toString())
         );
-    }, [systemFilteredOpenOS, osAssetTagId, appliedFilters.assetTagId]);
+    }, [systemFilteredOpenOS, osAssetTagId, appliedFilters.assetTagId, osSort, isV2]);
 
     // Effective filters for reports - combining persisted filters with interactive dashboard filters
     const effectiveFilters = React.useMemo(() => {
@@ -1431,6 +1439,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                         onToggle={() => onNavigate?.(isPeriod ? onlineScreenKey : 'ss-dashboard-period')}
                                     />
                                 )}
+                                trailing={<LayoutToggle isList={isList} onToggle={toggleLayout} />}
                             />
                         </div>
                     ) : (
@@ -1656,9 +1665,10 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                         {!isProviderMode && (
                         <div className="mx-4 mb-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/30 border border-slate-200/50 dark:border-slate-700/30 p-4">
                             <section className="pt-1 pb-0">
-                                <div className="flex items-center gap-2 mb-2 px-1">
+                                <div className={`flex items-center gap-2 mb-2 px-1 ${isV2 ? 'flex-wrap' : ''}`}>
                                     <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">SS's Não Programadas</h2>
-                                    <div className="flex items-center gap-2 shrink-0 ml-auto">
+                                    {isV2 && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && <SortSelect label="Ordem das SS's não programadas" value={ssSort} onChange={sort => changeSort('ss', sort, unscheduledSSScroll.ref.current)} />}
+                                    <div className={`flex items-center gap-2 shrink-0 ${isV2 && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 ? '' : 'ml-auto'}`}>
                                         {displayedUnscheduledSS.length > 0 && (
                                             <>
                                                 <RequestsListPDFButton
@@ -1718,7 +1728,20 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                 )}
                             </section>
 
-                            {isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
+                            {isList && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
+                                <OrdersList
+                                    label="SS's não programadas"
+                                    record="SS"
+                                    phase="unscheduled"
+                                    orders={displayedUnscheduledSS}
+                                    currentUser={currentUser}
+                                    onSelect={onSelectOrder}
+                                    followedIds={followedOrderIds}
+                                    onToggleFollow={toggleFollow}
+                                    onGenerateOS={generateOS}
+                                />
+                            )}
+                            {!isList && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
                                 <section className="py-0">
 
                                     <div className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
@@ -1733,6 +1756,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                     onClick={() => onSelectOrder?.(ss)}
                                                     isFollowed={followedOrderIds.includes(ss.id)}
                                                     onToggleFollow={() => toggleFollow(ss.id)}
+                                                    onGenerateOS={generateOS && (() => generateOS(ss))}
                                                 />
                                             </div>
                                         ))}
@@ -1760,11 +1784,12 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                         <>
                                             <div className="flex items-center gap-2 mb-2 px-1">
                                                 <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">SS's Abertas</h2>
+                                                {isV2 && isOsAbertasOpen && displayedOpenOS.length > 0 && <SortSelect label="Ordem das SS's abertas" value={osSort} onChange={sort => changeSort('os', sort, openOSCarouselScroll.ref.current)} />}
                                                 {displayedOpenOS.length > 0 && (
                                                 <ChevronButton
                                                     isOpen={isOsAbertasOpen}
                                                     onToggle={() => setIsOsAbertasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(next)); return next; })}
-                                                    className="shrink-0 ml-auto"
+                                                    className={`shrink-0 ${isV2 && isOsAbertasOpen ? '' : 'ml-auto'}`}
                                                 />
                                                 )}
                                             </div>
@@ -1871,7 +1896,18 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                 )}
                             </section>
 
-                            {isOsAbertasOpen && displayedOpenOS.length > 0 && (
+                            {isList && isOsAbertasOpen && displayedOpenOS.length > 0 && (
+                                <OrdersList
+                                    label="SS's abertas"
+                                    record="SS"
+                                    phase="open"
+                                    orders={displayedOpenOS}
+                                    currentUser={currentUser}
+                                    onSelect={onSelectOrder}
+                                    onStatusSynced={() => fetchData(false, true)}
+                                />
+                            )}
+                            {!isList && isOsAbertasOpen && displayedOpenOS.length > 0 && (
                                 <section className="py-0">
                                     <div
                                         className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
@@ -1881,7 +1917,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                         onClickCapture={openOSCarouselScroll.onClickCapture}
                                     >
                                         {displayedOpenOS.map((os) => (
-                                            <div key={os.id} className="min-w-[352px] max-w-[352px] shrink-0 h-[420px]" style={isPeriod ? undefined : CARD_CONTENT_VISIBILITY}>
+                                            <div key={os.id} className={`min-w-[352px] max-w-[352px] shrink-0 ${isV2 ? 'h-auto' : 'h-[420px]'}`} style={isPeriod ? undefined : CARD_CONTENT_VISIBILITY}>
                                                 <ServiceRequestCardListItem
                                                     order={os}
                                                     onClick={() => onSelectOrder?.(os)}
@@ -1965,7 +2001,16 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                 </div>
 
                                 {isOsConcluidasOpen && (
-                                    displayedCompletedOS.length > 0 ? (
+                                    isList && displayedCompletedOS.length > 0 ? (
+                                        <OrdersList
+                                            label="SS's concluídas"
+                                            record="SS"
+                                            phase="done"
+                                            orders={displayedCompletedOS}
+                                            currentUser={currentUser}
+                                            onSelect={onSelectOrder}
+                                        />
+                                    ) : displayedCompletedOS.length > 0 ? (
                                         <div
                                             className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
                                             ref={completedOSCardsScroll.ref}
@@ -1974,7 +2019,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                             onClickCapture={completedOSCardsScroll.onClickCapture}
                                         >
                                             {displayedCompletedOS.map((os) => (
-                                                <div key={os.id} className="min-w-[352px] max-w-[352px] shrink-0 h-[420px]" style={isPeriod ? undefined : CARD_CONTENT_VISIBILITY}>
+                                                <div key={os.id} className={`min-w-[352px] max-w-[352px] shrink-0 ${isV2 ? 'h-auto' : 'h-[420px]'}`} style={isPeriod ? undefined : CARD_CONTENT_VISIBILITY}>
                                                     <ServiceRequestCardListItem
                                                         order={os}
                                                         onClick={() => onSelectOrder?.(os)}
@@ -2057,7 +2102,16 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                 </div>
 
                                 {isCanceledSSOpen && (
-                                    displayedCanceledOS.length > 0 ? (
+                                    isList && displayedCanceledOS.length > 0 ? (
+                                        <OrdersList
+                                            label="SS's canceladas"
+                                            record="SS"
+                                            phase="canceled"
+                                            orders={displayedCanceledOS}
+                                            currentUser={currentUser}
+                                            onSelect={onSelectOrder}
+                                        />
+                                    ) : displayedCanceledOS.length > 0 ? (
                                         <div
                                             className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
                                             ref={canceledOSCardsScroll.ref}
@@ -2066,7 +2120,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                             onClickCapture={canceledOSCardsScroll.onClickCapture}
                                         >
                                             {displayedCanceledOS.map((os) => (
-                                                <div key={os.id} className="min-w-[352px] max-w-[352px] shrink-0 h-[420px]" style={isPeriod ? undefined : CARD_CONTENT_VISIBILITY}>
+                                                <div key={os.id} className={`min-w-[352px] max-w-[352px] shrink-0 ${isV2 ? 'h-auto' : 'h-[420px]'}`} style={isPeriod ? undefined : CARD_CONTENT_VISIBILITY}>
                                                     <ServiceRequestCardListItem
                                                         order={os}
                                                         onClick={() => onSelectOrder?.(os)}

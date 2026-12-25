@@ -4,6 +4,7 @@ import { formatDateTime, getPriorityColor } from '../../utils/formatters';
 import { priorityLabel, situationText } from '../../utils/orderAttention';
 import { Button } from '../ui/Button';
 import { FollowButton, orderSituation, sentenceCase } from '../ui/RecordCardHeader';
+import { SyncStatusButton } from '../serviceRequests/SyncStatusButton';
 import { OrderActionManager } from './OrderActionManager';
 import { OrderAge } from './OrderAge';
 
@@ -14,9 +15,13 @@ const INITIAL_ROWS = 15;
 
 const COLUMNS = 'xl:grid xl:grid-cols-[150px_minmax(0,1.2fr)_minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_160px] xl:items-center xl:gap-4';
 
+/** Título da última coluna em cada seção. Encerradas mostram a data; as demais, a idade. */
+const LAST_COLUMN = { unscheduled: 'Idade', open: 'Idade', done: 'Concluída em', canceled: 'Cancelada em' };
+
 interface OrdersListProps {
     label: string;
-    kind: 'SS' | 'OS' | 'closedOS';
+    record: 'SS' | 'OS';
+    phase: keyof typeof LAST_COLUMN;
     orders: Order[];
     currentUser?: User | null;
     onSelect?: (order: Order) => void;
@@ -27,15 +32,21 @@ interface OrdersListProps {
     followedIds?: string[];
     onToggleFollow?: (id: string) => void;
     onGenerateOS?: (order: Order) => void;
+    /** SS aberta: botão de recalcular a situação (super admin). */
+    onStatusSynced?: () => void;
 }
 
 const join = (parts: (string | undefined | null)[], separator: string) => parts.filter(Boolean).join(separator);
 
-export const OrdersList: React.FC<OrdersListProps> = ({ label, kind, orders, currentUser, onSelect, onSuccess, onEdit, followedIds = [], onToggleFollow, onGenerateOS }) => {
+export const OrdersList: React.FC<OrdersListProps> = ({ label, record, phase, orders, currentUser, onSelect, onSuccess, onEdit, followedIds = [], onToggleFollow, onGenerateOS, onStatusSynced }) => {
     const [showAll, setShowAll] = useState(false);
-    const isSS = kind === 'SS';
+    const isSS = record === 'SS';
+    const isUnscheduled = phase === 'unscheduled';
+    const isClosed = phase === 'done' || phase === 'canceled';
+    const canSync = isSS && !!onStatusSynced && currentUser?.isAdminSuper === true;
     const visible = showAll ? orders : orders.slice(0, INITIAL_ROWS);
-    const actionsWidth = isSS ? 'xl:w-[148px]' : 'xl:w-9';
+    const actionsWidth = isUnscheduled ? 'xl:w-[148px]' : 'xl:w-9';
+    const hasActions = !isSS || isUnscheduled || canSync;
 
     return (
         <div className="mt-2 overflow-hidden rounded-card bg-surface">
@@ -43,16 +54,17 @@ export const OrdersList: React.FC<OrdersListProps> = ({ label, kind, orders, cur
                 <span className="w-1.5 shrink-0" />
                 <div className={`min-w-0 flex-1 ${COLUMNS}`}>
                     <span>Número</span><span>Unidade</span><span>Serviço</span>
-                    <span>{isSS ? 'Solicitante' : 'Situação'}</span><span>Equipe</span>
-                    <span>{kind === 'closedOS' ? 'Concluída em' : 'Idade'}</span>
+                    <span>{isUnscheduled ? 'Solicitante' : 'Situação'}</span><span>Equipe</span>
+                    <span>{LAST_COLUMN[phase]}</span>
                 </div>
-                <span className={`shrink-0 ${actionsWidth}`} />
+                {hasActions && <span className={`shrink-0 ${actionsWidth}`} />}
             </div>
             <ul aria-label={label} className="divide-y divide-line">
                 {visible.map(order => {
-                    const situation = isSS ? null : orderSituation(order.statusId);
-                    const suspendedReason = Number(order.statusId) === 6 ? order.suspendedReasonDescription?.trim() : '';
-                    const situationLabel = join([sentenceCase(situationText(order) || situation?.label || ''), suspendedReason && sentenceCase(suspendedReason)], ' · ');
+                    const situation = isUnscheduled ? null : orderSituation(order.statusId);
+                    const reason = phase === 'canceled' ? order.cancelReasonDescription?.trim()
+                        : Number(order.statusId) === 6 ? order.suspendedReasonDescription?.trim() : '';
+                    const situationLabel = join([sentenceCase(situationText(order) || situation?.label || ''), reason && sentenceCase(reason)], ' · ');
                     const types = isSS
                         ? join(['SS', order.typeCode], ' ')
                         : join([order.typeCode, order.typeSubCode, order.objectCode], '/') || 'OS';
@@ -83,7 +95,7 @@ export const OrdersList: React.FC<OrdersListProps> = ({ label, kind, orders, cur
                                     {sector && <p className="truncate" title={sector}>{sector}</p>}
                                 </div>
                                 <p className="line-clamp-2 w-full min-w-0 text-fg xl:w-auto" title={order.requestedServices}>{order.requestedServices || 'Sem descrição'}</p>
-                                {isSS ? (
+                                {isUnscheduled ? (
                                     <div className="w-full min-w-0 xl:w-auto">
                                         <p className="truncate">{join([order.requesterName, order.requesterPhone], ' · ')}</p>
                                     </div>
@@ -95,15 +107,15 @@ export const OrdersList: React.FC<OrdersListProps> = ({ label, kind, orders, cur
                                 )}
                                 <p className="hidden min-w-0 truncate xl:block" title={team}>{team}</p>
                                 <div className="min-w-0">
-                                    {kind === 'closedOS' ? formatDateTime(order.statusAt) : <OrderAge date={order.requestedAt} prefix="Aberta" />}
+                                    {isClosed ? formatDateTime(order.statusAt) : <OrderAge date={order.requestedAt} prefix="Aberta" />}
                                 </div>
                             </div>
-                            <div onClick={e => e.stopPropagation()} className={`flex shrink-0 flex-col items-end justify-end gap-1 xl:flex-row xl:items-center ${actionsWidth}`}>
-                                {isSS ? <>
+                            {hasActions && <div onClick={e => e.stopPropagation()} className={`flex shrink-0 flex-col items-end justify-end gap-1 xl:flex-row xl:items-center ${actionsWidth}`}>
+                                {isUnscheduled ? <>
                                     {onToggleFollow && <FollowButton isFollowed={followedIds.includes(order.id)} onToggle={() => onToggleFollow(order.id)} />}
                                     {onGenerateOS && <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => onGenerateOS(order)}>Gerar OS</Button>}
-                                </> : <OrderActionManager order={order} currentUser={currentUser ?? null} onSuccess={onSuccess} onEdit={onEdit} />}
-                            </div>
+                                </> : isSS ? <SyncStatusButton orderId={order.id} onSynced={onStatusSynced} /> : <OrderActionManager order={order} currentUser={currentUser ?? null} onSuccess={onSuccess} onEdit={onEdit} />}
+                            </div>}
                         </li>
                     );
                 })}

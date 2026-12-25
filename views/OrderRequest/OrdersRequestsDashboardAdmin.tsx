@@ -8,7 +8,9 @@ import { toast } from 'sonner';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { useClientScope } from '../../hooks/useClientScope';
 import { systemsScopeOption } from '../../utils/clientScope';
-import { ORDER_SORT_OPTIONS, sortOrders, type OrderSort } from '../../utils/orderAttention';
+import { sortOrders } from '../../utils/orderAttention';
+import { useOrdersView } from '../../hooks/useOrdersView';
+import { LayoutToggle, SortSelect } from '../../components/orderRequests/OrdersViewControls';
 import { scheduleIdleTask } from '../../utils/scheduleIdleTask';
 import { Select } from '../../components/ui/Select';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -65,39 +67,6 @@ const clearProviderHiddenFilters = (filters: OrderFilters): OrderFilters => ({
 // Referência estável para "nenhuma equipe selecionada" — evita criar um array
 // novo a cada render e disparar resets/renders desnecessários no TreeFilterModal.
 const NO_TEAM_SELECTION: string[] = [];
-
-const readSort = (key: string): OrderSort => {
-    const saved = localStorage.getItem(key);
-    return ORDER_SORT_OPTIONS.find(o => o.id === saved)?.id ?? 'urgent';
-};
-
-/** Alterna a tela entre cartões e lista (estilo Novo). O ícone mostra a visão para onde o toque leva. */
-const LayoutToggle: React.FC<{ isList: boolean; onToggle: () => void }> = ({ isList, onToggle }) => {
-    const label = isList ? 'Ver em cartões' : 'Ver em lista';
-    return (
-        <button
-            type="button"
-            title={label}
-            aria-label={label}
-            onClick={onToggle}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{isList ? 'view_carousel' : 'view_list'}</span>
-        </button>
-    );
-};
-
-/** Ordem dos cartões de uma seção (estilo Novo). */
-const SortSelect: React.FC<{ label: string; value: OrderSort; onChange: (sort: OrderSort) => void }> = ({ label, value, onChange }) => (
-    <select
-        aria-label={label}
-        value={value}
-        onChange={e => onChange(e.target.value as OrderSort)}
-        className="h-11 min-w-0 cursor-pointer rounded-full border-0 bg-surface-2 pl-4 pr-9 text-caption font-semibold text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
-        {ORDER_SORT_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-    </select>
-);
 
 const OrdersDashboardSkeleton: React.FC = () => (
     <div className="space-y-5 px-4 py-4" aria-hidden="true">
@@ -444,21 +413,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         } catch { return []; }
     });
     const [ssAssetTagId, setSsAssetTagId] = useState<string[]>([]);
-    const [ssSort, setSsSort] = useState<OrderSort>(() => readSort('osdash_ssSort'));
-    const [osSort, setOsSort] = useState<OrderSort>(() => readSort('osdash_osSort'));
-    const [layout, setLayout] = useState<'cards' | 'list'>(() => localStorage.getItem('osdash_layout') === 'list' ? 'list' : 'cards');
-    const isList = isV2 && layout === 'list';
-    const toggleLayout = () => {
-        const next = isList ? 'cards' : 'list';
-        setLayout(next);
-        localStorage.setItem('osdash_layout', next);
-    };
+    const { isList, toggleLayout, ssSort, osSort, changeSort } = useOrdersView('osdash', isV2);
     const generateOS = onEdit && canCreate('orders_requests_create') ? onEdit : undefined;
-    const changeSort = (key: string, sort: OrderSort, setSort: (sort: OrderSort) => void, carousel: HTMLDivElement | null) => {
-        setSort(sort);
-        localStorage.setItem(key, sort);
-        if (carousel) carousel.scrollLeft = 0; // a nova ordem começa do primeiro cartão
-    };
 
     const [stats, setStats] = useState(() => {
         try {
@@ -1879,7 +1835,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                             <section className="pt-1 pb-0">
                                 <div className="flex items-center gap-2 mb-2 px-1">
                                     <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">SS's Não Programadas</h2>
-                                    {isV2 && isNaoProgramadasOpen && <div className="ml-auto min-w-0"><SortSelect label="Ordem das SS's" value={ssSort} onChange={sort => changeSort('osdash_ssSort', sort, setSsSort, unscheduledSSScroll.ref.current)} /></div>}
+                                    {isV2 && isNaoProgramadasOpen && <SortSelect label="Ordem das SS's" value={ssSort} onChange={sort => changeSort('ss', sort, unscheduledSSScroll.ref.current)} />}
                                     <ChevronButton
                                         isOpen={isNaoProgramadasOpen}
                                         onToggle={() => setIsNaoProgramadasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(next)); return next; })}
@@ -1974,7 +1930,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                             {isList && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
                                 <OrdersList
                                     label="SS's não programadas"
-                                    kind="SS"
+                                    record="SS"
+                                    phase="unscheduled"
                                     orders={displayedUnscheduledSS}
                                     onSelect={onSelectOrder}
                                     followedIds={followedOrderIds}
@@ -2025,7 +1982,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                         <>
                                             <div className="flex items-center gap-2 mb-2 px-1">
                                                 <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">OS's Abertas</h2>
-                                                {isV2 && isOsAbertasOpen && <div className="ml-auto min-w-0"><SortSelect label="Ordem das OS's" value={osSort} onChange={sort => changeSort('osdash_osSort', sort, setOsSort, openOSCarouselScroll.ref.current)} /></div>}
+                                                {isV2 && isOsAbertasOpen && <SortSelect label="Ordem das OS's" value={osSort} onChange={sort => changeSort('os', sort, openOSCarouselScroll.ref.current)} />}
                                                 <ChevronButton
                                                     isOpen={isOsAbertasOpen}
                                                     onToggle={() => setIsOsAbertasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(next)); return next; })}
@@ -2130,7 +2087,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                             {isList && isOsAbertasOpen && displayedOpenOS.length > 0 && (
                                 <OrdersList
                                     label="OS's abertas"
-                                    kind="OS"
+                                    record="OS"
+                                    phase="open"
                                     orders={displayedOpenOS}
                                     currentUser={currentUser}
                                     onSelect={onSelectOrder}
@@ -2253,7 +2211,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                     isList && completedOS.data.length > 0 ? (
                                         <OrdersList
                                             label="OS's concluídas"
-                                            kind="closedOS"
+                                            record="OS"
+                                            phase="done"
                                             orders={completedOS.data}
                                             currentUser={currentUser}
                                             onSelect={onSelectOrder}
