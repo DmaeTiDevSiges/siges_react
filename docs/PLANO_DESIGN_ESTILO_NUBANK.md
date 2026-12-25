@@ -8,18 +8,20 @@
 > e voltar do Android retornam) · F4–F6 ⏳.
 > **23/12/2026 — F2 ampliada:** o topo na cor da marca vale também para Gestão (atalhos redondos + "Mais") e as telas
 > internas ganharam topo claro (`InnerHeader`); o topo encolhe ao rolar. A chave virou a escolha **Estilo do app: Atual | Novo**
-> no Perfil (só admin super). Ver [spec](superpowers/specs/2026-12-23-topo-estilo-nubank-design.md).
+> no Perfil (na época, só admin super). Ver [spec](superpowers/specs/2026-12-23-topo-estilo-nubank-design.md).
 >
 > **23/12/2026 — filtros compactos:** em OS's, Visitas, SS's e Cronograma a barra de filtros virou uma linha de 52 px (`components/filters/`)
 > com o que está aplicado e um painel com todos os filtros. Filtro novo na barra atual entra também em `filterFields.ts` (há teste de
 > paridade). Ver [spec](superpowers/specs/2026-12-23-filtros-compactos-design.md). Em 24/12/2026 as buscas de Ativos e de Unidades adotaram a mesma linha, com o campo de busca nela.
 > **23/12/2026 — F3 desfeita a pedido do usuário:** o Meu Painel do estilo Novo voltou a ser igual ao do Atual (abas e listas),
 > sem atalhos nem cartões-resumo; todas as telas usam o topo no padrão de Gestão, em uma linha.
+> **25/12/2026 — estilo Novo liberado a todos os perfis:** a escolha "Estilo do app" aparece no Perfil de todo usuário logado;
+> o padrão continua sendo o Atual. Quem ainda não escolheu no aparelho vê o aviso `components/shell/NewStyleModal.tsx` ao abrir o app. Substitui a restrição a `isAdminSuper` de 14/11/2026 descrita abaixo.
 > **14/11/2026 — PILOTO APROVADO pelo usuário → F4 liberada.**
 >
 > ## ⏸ F4 PAUSADA em 14/11/2026 (a pedido do usuário) — onde parou e como retomar
 >
-> **Decisão que vale agora:** a chave "Visual novo (beta)" no Perfil aparece **somente para `isAdminSuper`**
+> **Decisão de 14/11/2026 (substituída em 25/12/2026):** a chave "Visual novo (beta)" no Perfil aparece **somente para `isAdminSuper`**
 > (`contexts/UiVersionContext.tsx`: `available = flag de build && currentUser.isAdminSuper`). Os demais usuários ficam
 > SEMPRE no visual atual — inclusive quem já tinha ligado a chave antes (a preferência guardada não é apagada).
 > `VITE_FEATURE_UI_V2=true` continua no `.env.production`; para esconder de todos basta `false`. 8 testes em

@@ -8,9 +8,8 @@ import { useOptionalAuth } from './AuthContext';
  *
  * - `v1` = visual atual (padrão). `v2` = redesign.
  * - Com VITE_FEATURE_UI_V2 desligada, fica sempre em v1 e a chave nem aparece.
- * - **Só o super admin (`isAdminSuper`) pode usar o visual novo** (decisão de 14/11/2026, F4 pausada):
- *   para os demais a chave não aparece e o visual é sempre o atual, mesmo que já tenham ligado
- *   a chave antes — a preferência guardada NÃO é apagada (volta se o usuário virar super admin).
+ * - **Todo usuário logado, de qualquer perfil, pode escolher** (decisão de 25/12/2026); o padrão é o atual.
+ *   Sem usuário logado o visual é sempre o atual. A preferência é do aparelho, não do usuário.
  * - Aplica a classe `ui-v2` em <html>; os tokens de index.css só mudam dentro dela,
  *   então desligar a chave devolve o app exatamente ao visual anterior.
  * - Persistência igual ao tema: localStorage + espelho no Preferences nativo
@@ -28,6 +27,8 @@ interface UiVersionContextValue {
     uiVersion: UiVersion;
     isV2: boolean;
     setUiVersion: (v: UiVersion) => void;
+    /** Pode escolher e ainda não escolheu neste aparelho: mostra o aviso do estilo novo (NewStyleModal). */
+    choicePending: boolean;
     /** "Ocultar valores" (ícone de olho) — só tem efeito em componentes v2 (HiddenValue). */
     hideValues: boolean;
     toggleHideValues: () => void;
@@ -46,12 +47,14 @@ export const UiVersionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     /** A flag de build está ligada neste APK. */
     const flag = isUiV2Available();
     const auth = useOptionalAuth();
-    /** Flag ligada E usuário logado é super admin: só então a chave aparece e o visual novo vale. */
-    const available = flag && auth?.currentUser?.isAdminSuper === true;
+    /** Flag ligada E usuário logado (qualquer perfil): só então a chave aparece e o visual novo vale. */
+    const available = flag && !!auth?.currentUser;
 
     const [uiVersion, setUiVersionState] = useState<UiVersion>(() =>
         flag && readLocal(UI_KEY) === 'v2' ? 'v2' : 'v1'
     );
+    /** `loading` até o Preferences nativo responder: evita perguntar de novo a quem já escolheu. */
+    const [choice, setChoice] = useState<'loading' | 'none' | 'made'>(() => (readLocal(UI_KEY) ? 'made' : 'loading'));
     const [hideValues, setHideValues] = useState<boolean>(() => readLocal(HIDE_VALUES_KEY) === 'true');
 
     // Restaura do Preferences nativo quando o localStorage foi apagado.
@@ -59,12 +62,15 @@ export const UiVersionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (!flag || readLocal(UI_KEY)) return;
         Preferences.get({ key: UI_KEY })
             .then(({ value }) => {
-                if (value === 'v2' || value === 'v1') setUiVersionState(value);
+                const saved = value === 'v2' || value === 'v1';
+                if (saved) setUiVersionState(value);
+                setChoice(prev => (prev === 'loading' ? (saved ? 'made' : 'none') : prev));
             })
-            .catch(() => {});
+            .catch(() => setChoice(prev => (prev === 'loading' ? 'none' : prev)));
     }, [flag]);
 
     const isV2 = available && uiVersion === 'v2';
+    const choicePending = available && choice === 'none';
 
     // Classe na raiz — mesmo mecanismo do `dark`.
     useEffect(() => {
@@ -72,8 +78,9 @@ export const UiVersionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }, [isV2]);
 
     const setUiVersion = useCallback((v: UiVersion) => {
-        if (!available) return; // quem não é super admin não troca de visual (nem por código)
+        if (!available) return; // sem flag ou sem login não troca de visual (nem por código)
         setUiVersionState(v);
+        setChoice('made');
         writeLocal(UI_KEY, v);
         Preferences.set({ key: UI_KEY, value: v }).catch(() => {});
     }, [available]);
@@ -91,9 +98,10 @@ export const UiVersionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         uiVersion: isV2 ? 'v2' : 'v1',
         isV2,
         setUiVersion,
+        choicePending,
         hideValues,
         toggleHideValues,
-    }), [available, isV2, setUiVersion, hideValues, toggleHideValues]);
+    }), [available, isV2, setUiVersion, choicePending, hideValues, toggleHideValues]);
 
     return <UiVersionContext.Provider value={value}>{children}</UiVersionContext.Provider>;
 };
@@ -103,6 +111,7 @@ const FALLBACK: UiVersionContextValue = {
     uiVersion: 'v1',
     isV2: false,
     setUiVersion: () => {},
+    choicePending: false,
     hideValues: false,
     toggleHideValues: () => {},
 };
