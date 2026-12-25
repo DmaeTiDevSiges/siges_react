@@ -141,7 +141,23 @@ it("OS's: botão de líderes sempre à vista; sem líder disponível, a faixa av
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(button('Recolher líderes')).toHaveAttribute('aria-expanded', 'true');
-    expect(await screen.findByText(/^Nenhum líder disponível/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Nenhum líder conectado ou disponível/)).toBeInTheDocument();
+});
+
+it("OS's: líder com o app aberto aparece mesmo sem estar disponível; desconectado não", async () => {
+    const leader = (id: string, nameShort: string) => ({ id, nameShort, isTeamLeader: true, statusId: 2, isAvailable: false, companyId: '9', companyName: 'Empresa' });
+    const users = [leader('11', 'Conectada'), leader('12', 'Ausente')];
+    mockDefaults.getUsers = () => Promise.resolve(users);
+    mockDefaults.getOnlineUserIds = () => Promise.resolve(['11']);
+    localStorage.setItem('cachedUsers', JSON.stringify(users));
+    localStorage.setItem('cachedRecentRequests_v4', JSON.stringify([{ id: '70' }]));
+    localStorage.setItem('os_leaders_collapsed', 'false');
+    render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    expect(await screen.findByText('Conectada')).toBeInTheDocument();
+    expect(screen.getByTitle('Conectado ao app, mas não disponível')).toBeInTheDocument();
+    expect(screen.queryByText('Ausente')).toBeNull();
+    delete mockDefaults.getUsers;
+    delete mockDefaults.getOnlineUserIds;
 });
 
 it("OS's: sem contrato, avisa e o painel continua aberto", async () => {
