@@ -127,14 +127,22 @@ interface OrdersRequestsDashboardAdminProps {
     onlineScreenKey?: string;
 }
 
-export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdminProps> = ({ currentUser, onSelectOrder, onSelectVisit, onOpenVisitAsset, onTrackUsers, onCreateServiceRequest, onNavigate, onEdit, activeTab = 'OS', onFilterBarRef, onMobileFilterCountChange, providerCompanyId, onlineScreenKey = 'orders-dashboard' }) => {
+/**
+ * OS's e Visitas ocupam a mesma posição no App: sem a `key`, o React reaproveitaria a montagem
+ * ao trocar de aba, e a carga inicial e o Realtime da aba OS's não rodariam na volta.
+ */
+export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdminProps> = (props) => (
+    <OrdersRequestsDashboardTab key={props.activeTab ?? 'OS'} {...props} />
+);
+
+const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = ({ currentUser, onSelectOrder, onSelectVisit, onOpenVisitAsset, onTrackUsers, onCreateServiceRequest, onNavigate, onEdit, activeTab = 'OS', onFilterBarRef, onMobileFilterCountChange, providerCompanyId, onlineScreenKey = 'orders-dashboard' }) => {
 
     // We removed the internal activeTab state and the header tabs. activeTab is now controlled by props.
     const isProviderMode = !!providerCompanyId;
     // Esta tela também é montada para a aba VISITAS (que renderiza
     // OrdersVisitsDashboardAdmin com consultas próprias). Nesse caso nenhuma
     // consulta/assinatura da aba OS's deve rodar. activeTab é fixo por montagem
-    // (cada aba é uma tela diferente em App.tsx).
+    // (garantido pela `key` em OrdersRequestsDashboardAdmin).
     const isOsTab = activeTab === 'OS';
     const companyScope = providerCompanyId || '1';
     // Frozen for this mount: true on first entry of the app session and when a
