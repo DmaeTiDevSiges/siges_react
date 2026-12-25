@@ -1526,6 +1526,21 @@ describe('OrderVisitAssetReport — registrador obrigatório', () => {
         expect(recorder()).toHaveAttribute('data-state', 'missing');
     });
 
+    it('leitura já gravada com a chave desligada: reportar liga a chave (senão some do PDF)', async () => {
+        await open({ hasRecorder: false, beforeRecorder: 100, afterRecorder: 100 });
+        await click('Reportar');
+        expect(mockAutosave.stage).toHaveBeenCalledWith({ has_recorder: true });
+    });
+
+    it('o mesmo ao confirmar a revisão, antes de gravar', async () => {
+        mockPerms.view = new Set(['orders_visits_processing_review']);
+        await open({ processingId: 2, hasRecorder: false, beforeRecorder: 100, afterRecorder: 100 });
+        await click('Iniciar revisão');
+        await click('Confirmar edição');
+        expect(mockAutosave.stage).toHaveBeenCalledWith({ has_recorder: true });
+        expect(mockAutosave.stage.mock.invocationCallOrder[0]).toBeLessThan(mockAutosave.flushSave.mock.invocationCallOrder[0]);
+    });
+
     it('relatório somente leitura mostra o que foi gravado', async () => {
         await open({ processingId: 5, hasRecorder: false });
         expect(recorder()).toHaveAttribute('data-on', 'false');

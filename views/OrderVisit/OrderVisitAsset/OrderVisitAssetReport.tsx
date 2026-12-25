@@ -382,7 +382,14 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
             recorderState,
             verb,
         });
-        if (check.ok) return true;
+        if (check.ok) {
+            // Leitura gravada com a chave desligada: liga junto, senão ela não sai no PDF.
+            if (recorderState === 'ok' && !hasRecorder) {
+                setHasRecorder(true);
+                stage({ has_recorder: true });
+            }
+            return true;
+        }
         if (check.problem === 'same-destination') setShowMovementModal(true);
         else if (check.level === 'info') toast.info(check.message ?? '');
         else toast.error(check.message ?? '');
