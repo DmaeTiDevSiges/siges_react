@@ -80,3 +80,13 @@ it('SS cancelada: motivo e data do cancelamento', () => {
     expect(screen.getByText('Cancelada · Duplicada')).toBeInTheDocument();
     expect(screen.getByText('03/11/2026 09:28 h')).toBeInTheDocument();
 });
+
+it('OS mostra a empresa responsável (logo ou iniciais); SS e OS sem empresa não', () => {
+    const company = { providerCompanyName: 'Alfa Engenharia', providerLogo: 'https://exemplo/logo.png' };
+    const { rerender } = render(<OrdersList label="OS's" record="OS" phase="open" orders={[make(6, company), make(7, { ...company, providerLogo: undefined }), make(8)]} />);
+    expect(within(rows()[0]).getByRole('img', { name: 'Empresa responsável: Alfa Engenharia' }).querySelector('img')).not.toBeNull();
+    expect(within(rows()[1]).getByRole('img', { name: 'Empresa responsável: Alfa Engenharia' })).toHaveTextContent('AE');
+    expect(within(rows()[2]).queryByRole('img', { name: /Empresa/ })).toBeNull();
+    rerender(<OrdersList label="SS's" record="SS" phase="open" orders={[make(6, company)]} />);
+    expect(screen.queryByRole('img', { name: /Empresa/ })).toBeNull();
+});

@@ -3,6 +3,7 @@ import type { Order, User } from '../../types';
 import { formatDateTime, getPriorityColor } from '../../utils/formatters';
 import { priorityLabel, situationText } from '../../utils/orderAttention';
 import { Button } from '../ui/Button';
+import { CompanyAvatar } from '../ui/CompanyAvatar';
 import { FollowButton, orderSituation, sentenceCase } from '../ui/RecordCardHeader';
 import { SyncStatusButton } from '../serviceRequests/SyncStatusButton';
 import { OrderActionManager } from './OrderActionManager';
@@ -52,6 +53,7 @@ export const OrdersList: React.FC<OrdersListProps> = ({ label, record, phase, or
         <div className="mt-2 overflow-hidden rounded-card bg-surface">
             <div aria-hidden="true" className="hidden items-center gap-3 border-b border-line px-4 py-2 text-caption font-semibold text-fg-muted xl:flex">
                 <span className="w-1.5 shrink-0" />
+                {!isSS && <span className="w-8 shrink-0" />}
                 <div className={`min-w-0 flex-1 ${COLUMNS}`}>
                     <span>Número</span><span>Unidade</span><span>Serviço</span>
                     <span>{isUnscheduled ? 'Solicitante' : 'Situação'}</span><span>Equipe</span>
@@ -69,6 +71,7 @@ export const OrdersList: React.FC<OrdersListProps> = ({ label, record, phase, or
                         ? join(['SS', order.typeCode], ' ')
                         : join([order.typeCode, order.typeSubCode, order.objectCode], '/') || 'OS';
                     const sector = join([order.unitAssetTagDescription, order.assetTagSubDescription || order.unitAssetTagSubDescription], ' / ');
+                    const company = order.providerCompanyName?.trim();
                     const team = isSS ? order.requesterTeamCode : join([order.teamCode, order.teamLeaderNameShort], ' · ');
                     return (
                         <li
@@ -79,6 +82,12 @@ export const OrdersList: React.FC<OrdersListProps> = ({ label, record, phase, or
                             style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 56px' }}
                         >
                             <span aria-hidden="true" className="w-1.5 shrink-0 self-stretch rounded-full" style={{ backgroundColor: getPriorityColor(order.priorityColor || order.priorityCode || 'AT') }} />
+                            {/* Sem empresa definida, o espaço fica vazio para as colunas não desalinharem. */}
+                            {!isSS && (company ? (
+                                <span role="img" aria-label={`Empresa responsável: ${company}`} title={company} className="shrink-0">
+                                    <CompanyAvatar src={order.providerLogo || undefined} name={company} size="xs" className="h-8! w-8! rounded-lg!" imageClassName="p-0.5!" />
+                                </span>
+                            ) : <span aria-hidden="true" className="w-8 shrink-0" />)}
                             <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted ${COLUMNS}`}>
                                 <div className="w-full min-w-0 xl:w-auto">
                                     <button
