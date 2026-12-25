@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useTransition, useRef } from 'react';
+import { dropOtherCompanyCache, filtersKey, markCompanyScope, readAppliedFilters } from '../../utils/sharedOrderFilters';
 import { LeadersLine } from '../../components/orderRequests/LeadersLine';
 import { AnimatedValue, formatCount } from '../../components/ui/AnimatedValue';
 import { SearchModeToggle } from '../../components/dashboards/SearchModeToggle';
@@ -48,6 +49,8 @@ let osDashboardSessionLoaded = false;
 // Última carga deste dashboard — comparado com o carimbo de invalidação
 // (ex.: cancelamento feito na tela de detalhe) para forçar refetch no retorno.
 let osDashboardLastLoadedAt = 0;
+// Filtros da lista em cache: se mudaram em outra tela, o retorno refaz a busca.
+let osDashboardLoadedFilters = '';
 const PROVIDER_HIDDEN_FILTERS = [
     'systemParentId', 'systemId',
     'unitTypeParentId', 'unitTypeId',
@@ -133,26 +136,18 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
     // consulta/assinatura da aba OS's deve rodar. activeTab é fixo por montagem
     // (cada aba é uma tela diferente em App.tsx).
     const isOsTab = activeTab === 'OS';
+    const companyScope = providerCompanyId || '1';
     // Frozen for this mount: true on first entry of the app session and when a
     // mutation happened while this dashboard was unmounted (see dashboardRefresh).
     const [shouldInitialLoad] = React.useState(() => {
         // Escopo de empresa: se o snapshot em localStorage pertence a outra empresa
         // (ex.: logout/login sem reload da página), descarta o cache e força o
         // reload inicial com o filtro providerCompanyId da empresa atual.
-        const cacheCompanyScope = localStorage.getItem('osdash_cacheCompanyScope');
-        const currentCompanyScope = providerCompanyId || '1';
-        if (cacheCompanyScope !== currentCompanyScope) {
-            [
-                'cachedRecentRequests_v4', 'cachedCurrentPage_v2', 'cachedHasMore_v2', 'cachedTotalOrders_v2',
-                'osdash_cachedCompletedOS_v2', 'osdash_cachedCompletedOSCounts',
-                'osdash_cachedUnscheduledSS_v2', 'osdash_cachedOpenOS_v2', 'osdash_cachedStats',
-                'osdash_cachedOsAssetTagId',
-                'advancedOrdersFilters', 'appliedOrdersFilters', 'hasAppliedOrdersFilters'
-            ].forEach(k => localStorage.removeItem(k));
-            return true;
-        }
-        return !osDashboardSessionLoaded || getDashboardRefreshRequestedAt() > osDashboardLastLoadedAt;
+        if (dropOtherCompanyCache(companyScope)) return true;
+        return !osDashboardSessionLoaded || getDashboardRefreshRequestedAt() > osDashboardLastLoadedAt
+            || filtersKey(readAppliedFilters()) !== osDashboardLoadedFilters;
     });
+    useEffect(() => { markCompanyScope(companyScope); }, [companyScope]);
     const unscheduledSSScroll = useDraggableScroll();
     const openOSScroll = useDraggableScroll();
     const osSectorScroll = useDraggableScroll();
@@ -458,7 +453,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
 
     useEffect(() => {
         localStorage.setItem('appliedOrdersFilters', JSON.stringify(appliedFilters));
-    }, [appliedFilters]);
+        if (isOsTab) osDashboardLoadedFilters = filtersKey(appliedFilters);
+    }, [appliedFilters, isOsTab]);
 
     useEffect(() => {
         localStorage.setItem('hasAppliedOrdersFilters', String(hasAppliedFilters));
@@ -1399,6 +1395,11 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                     const results = await Promise.all(ids.map(id => dataService.getOrderSubTypesByType(id)));
                     setOrderSubTypes(results.flat());
                 }
+            }
+            const sectorIds = [advancedOrdersFilters.assetTagId ?? []].flat();
+            if (sectorIds.length > 0) {
+                const results = await Promise.all(sectorIds.map(id => dataService.getAssetTagSubs(id, 'active')));
+                setAssetTagSubs(results.flat());
             }
         };
         recoverOptions();

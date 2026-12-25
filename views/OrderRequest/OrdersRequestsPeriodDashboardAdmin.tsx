@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useTransition, useRef } from 'react';
+import { dropOtherCompanyCache, markCompanyScope } from '../../utils/sharedOrderFilters';
 import { SearchModeToggle } from '../../components/dashboards/SearchModeToggle';
 import { User, OrderFilters, Order, Company } from '../../types';
 import { dataService } from '../../services/dataService';
@@ -76,26 +77,17 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
 
     // We removed the internal activeTab state and the header tabs. activeTab is now controlled by props.
     const isProviderMode = !!providerCompanyId;
+    const companyScope = providerCompanyId || '1';
     // Frozen for this mount: true on first entry of the app session and when a
     // mutation happened while this dashboard was unmounted (see dashboardRefresh).
     const [shouldInitialLoad] = React.useState(() => {
         // Escopo de empresa: se o snapshot em localStorage pertence a outra empresa
         // (ex.: logout/login sem reload da página), descarta o cache e força o
         // reload inicial com o filtro providerCompanyId da empresa atual.
-        const cacheCompanyScope = localStorage.getItem('osdash_cacheCompanyScope');
-        const currentCompanyScope = providerCompanyId || '1';
-        if (cacheCompanyScope !== currentCompanyScope) {
-            [
-                'cachedRecentRequests_v4', 'cachedCurrentPage_v2', 'cachedHasMore_v2', 'cachedTotalOrders_v2',
-                'osdash_cachedCompletedOS_v2', 'osdash_cachedCompletedOSCounts',
-                'osdash_cachedUnscheduledSS_v2', 'osdash_cachedOpenOS_v2', 'osdash_cachedStats',
-                'osdash_cachedOsAssetTagId',
-                'advancedOrdersFilters', 'appliedOrdersFilters', 'hasAppliedOrdersFilters'
-            ].forEach(k => localStorage.removeItem(k));
-            return true;
-        }
+        if (dropOtherCompanyCache(companyScope)) return true;
         return !osDashboardSessionLoaded || getDashboardRefreshRequestedAt() > osDashboardLastLoadedAt;
     });
+    useEffect(() => { markCompanyScope(companyScope); }, [companyScope]);
     const unscheduledSSScroll = useDraggableScroll();
     const openOSScroll = useDraggableScroll();
     const osSectorScroll = useDraggableScroll();
@@ -1041,6 +1033,11 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                     const results = await Promise.all(ids.map(id => dataService.getOrderSubTypesByType(id)));
                     setOrderSubTypes(results.flat());
                 }
+            }
+            const sectorIds = [advancedOrdersFilters.assetTagId ?? []].flat();
+            if (sectorIds.length > 0) {
+                const results = await Promise.all(sectorIds.map(id => dataService.getAssetTagSubs(id, 'active')));
+                setAssetTagSubs(results.flat());
             }
         };
         recoverOptions();
