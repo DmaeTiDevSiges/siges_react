@@ -1433,13 +1433,13 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                 showDocumentFilter
                                 period={{ label: formatPeriodLabel(dateRange.start, dateRange.end), onClick: handleDateModalOpen }}
                                 search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
-                                leading={(
+                                leading={<>
+                                    <LayoutToggle isList={isList} onToggle={toggleLayout} />
                                     <SearchModeToggle
                                         mode={isPeriod ? 'period' : 'online'}
                                         onToggle={() => onNavigate?.(isPeriod ? onlineScreenKey : 'ss-dashboard-period')}
                                     />
-                                )}
-                                trailing={<LayoutToggle isList={isList} onToggle={toggleLayout} />}
+                                </>}
                             />
                         </div>
                     ) : (
@@ -1690,7 +1690,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                     <ChevronButton
                                         isOpen={isNaoProgramadasOpen}
                                         onToggle={() => setIsNaoProgramadasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(next)); return next; })}
-                                        className="shrink-0"
+                                        className={`shrink-0 ${isV2 ? 'ml-auto sm:ml-0' : ''}`}
                                     />
                                     )}
                                 </div>

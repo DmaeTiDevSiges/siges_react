@@ -1709,8 +1709,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 hiddenFilters={isProviderMode ? PROVIDER_HIDDEN_FILTERS : []}
                                 requireContract
                                 search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
-                                leading={<><SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />{leadersToggle}</>}
-                                trailing={<LayoutToggle isList={isList} onToggle={toggleLayout} />}
+                                leading={<><LayoutToggle isList={isList} onToggle={toggleLayout} /><SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />{leadersToggle}</>}
                                 below={leadersByCompany.length > 0 && <div className={leadersCollapsed ? '' : 'px-4 py-2'}>{leadersStrip}</div>}
                             />
                         </div>

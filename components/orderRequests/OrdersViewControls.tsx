@@ -10,7 +10,7 @@ export const LayoutToggle: React.FC<{ isList: boolean; onToggle: () => void }> =
             title={label}
             aria-label={label}
             onClick={onToggle}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-2 text-fg transition-[filter] hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
             <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{isList ? 'view_carousel' : 'view_list'}</span>
         </button>
@@ -20,7 +20,7 @@ export const LayoutToggle: React.FC<{ isList: boolean; onToggle: () => void }> =
 /** Ordem de uma seção. No celular vira só o ícone: o título e o botão de recolher ocupam a linha. */
 export const SortSelect: React.FC<{ label: string; value: OrderSort; onChange: (sort: OrderSort) => void }> = ({ label, value, onChange }) => (
     <div className="relative ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-fg focus-within:ring-2 focus-within:ring-primary sm:w-auto">
-        <span aria-hidden="true" className="material-symbols-outlined text-[22px] sm:hidden">sort</span>
+        <span aria-hidden="true" className="flex sm:hidden"><span className="material-symbols-outlined text-[22px]">sort</span></span>
         <select
             aria-label={label}
             value={value}
