@@ -1502,13 +1502,16 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         return true;
     };
 
-    const leadersToggle = leadersByCompany.length > 0 && (
+    // No estilo Novo o botão fica sempre à vista: sem líder disponível, a faixa explica por que está vazia.
+    const showLeaders = isV2 || leadersByCompany.length > 0;
+    const leadersToggle = showLeaders && (
         <button
             type="button"
             onClick={toggleLeadersCollapsed}
             aria-expanded={!leadersCollapsed}
             aria-controls="os-leaders-strip"
             title={leadersCollapsed ? 'Mostrar líderes' : 'Recolher líderes'}
+            aria-label={leadersCollapsed ? 'Mostrar líderes' : 'Recolher líderes'}
             className={`relative flex items-center justify-center gap-0.5 h-[42px] px-2.5 rounded-xl border shadow-sm shrink-0 transition-colors cursor-pointer ${leadersCollapsed
                 ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-primary'
                 : 'bg-primary/10 border-primary/40 text-primary'}`}
@@ -1540,6 +1543,12 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                 onTouchStart={leadersScroll.onTouchStart}
                 onClickCapture={leadersScroll.onClickCapture}>
 
+                {leadersByCompany.length === 0 && (
+                    <p className="flex min-h-11 items-center gap-2 px-1 text-label text-fg-muted">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">person_off</span>
+                        {isLoading && users.length === 0 ? 'Carregando líderes...' : 'Nenhum líder disponível nas empresas dos contratos filtrados'}
+                    </p>
+                )}
                 {leadersByCompany.map((group) => {
                     const selectedTeamCount = leaderTeamSelections[group.companyId]?.length || 0;
                     return (
@@ -1710,7 +1719,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 requireContract
                                 search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
                                 leading={<><LayoutToggle isList={isList} onToggle={toggleLayout} /><SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />{leadersToggle}</>}
-                                below={leadersByCompany.length > 0 && <div className={leadersCollapsed ? '' : 'px-4 py-2'}>{leadersStrip}</div>}
+                                below={showLeaders && <div className={leadersCollapsed ? '' : 'px-4 py-2'}>{leadersStrip}</div>}
                             />
                         </div>
                     ) : (

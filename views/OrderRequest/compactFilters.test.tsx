@@ -133,6 +133,17 @@ it("OS's: alterna entre cartões e lista e guarda a escolha", async () => {
     delete mockDefaults.getOpenOS;
 });
 
+it("OS's: botão de líderes sempre à vista; sem líder disponível, a faixa avisa", async () => {
+    localStorage.setItem('os_leaders_collapsed', 'true');
+    localStorage.setItem('cachedRecentRequests_v4', JSON.stringify([{ id: '70' }]));
+    render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    const toggle = await screen.findByRole('button', { name: 'Mostrar líderes' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(button('Recolher líderes')).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByText(/^Nenhum líder disponível/)).toBeInTheDocument();
+});
+
 it("OS's: sem contrato, avisa e o painel continua aberto", async () => {
     saveFilters('', { contractId: [], orderTypeId: ['10'] });
     mockDefaults.getManagedContracts = () => Promise.resolve([]);
