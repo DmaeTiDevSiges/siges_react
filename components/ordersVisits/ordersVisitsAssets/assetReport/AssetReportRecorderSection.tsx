@@ -4,6 +4,8 @@
 import React, { useState } from 'react';
 import { RECORDER_MESSAGES, type RecorderState } from '../../../../utils/assetReportRules';
 import { RecorderWaiverModal } from './RecorderWaiverModal';
+import { formatDateInBrazil } from '../../../../utils/formatters';
+import type { LastRecorderReading } from '../../../../types';
 import { parseRecorder, ReportSection, ReportSwitch, reportLabelClass } from './assetReportShared';
 
 interface Props {
@@ -18,6 +20,8 @@ interface Props {
     /** O ativo mudou de lugar: Antes e Depois são digitados e têm de ser diferentes. */
     physicalMovement: boolean;
     waiverReason: string | null;
+    /** Última marcação do setor: null = nenhuma; undefined = não se sabe (não mostra). */
+    lastReading?: LastRecorderReading | null;
     onToggle: (value: boolean) => void;
     /** Destravar a leitura obrigatória, com o motivo. */
     onWaive: (reason: string) => void;
@@ -30,7 +34,13 @@ interface Props {
 const inputClass =
     'w-full h-12 px-3 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-2xl text-base font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all disabled:opacity-70 disabled:cursor-not-allowed text-center';
 
-export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, hasRecorder, before, after, isReadOnly, state, physicalMovement, waiverReason, onToggle, onWaive, onBeforeChange, onAfterChange, onCopyBeforeToAfter, onBlur }) => {
+const describeLastReading = (last: LastRecorderReading | null): string => {
+    if (!last) return 'nenhuma neste setor';
+    const value = last.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    return `${value}${last.unit ? ` ${last.unit}` : ''}${last.at ? ` em ${formatDateInBrazil(last.at, 'date')}` : ''}`;
+};
+
+export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, hasRecorder, before, after, isReadOnly, state, physicalMovement, waiverReason, lastReading, onToggle, onWaive, onBeforeChange, onAfterChange, onCopyBeforeToAfter, onBlur }) => {
     const b = parseRecorder(before);
     const a = parseRecorder(after);
     const diff = b !== null && a !== null ? a - b : null;
@@ -62,6 +72,9 @@ export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, has
                 <>
                     {isCharged && (
                         <p className="mb-3 text-xs font-bold text-slate-500 dark:text-slate-400">Obrigatório nesta posição</p>
+                    )}
+                    {lastReading !== undefined && (
+                        <p className="mb-3 text-xs font-medium text-slate-500 dark:text-slate-400">Última marcação: {describeLastReading(lastReading)}</p>
                     )}
                     <div className="flex items-end gap-3">
                         <div className="flex-1">

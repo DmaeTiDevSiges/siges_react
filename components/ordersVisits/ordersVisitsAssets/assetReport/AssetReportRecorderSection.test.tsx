@@ -81,4 +81,17 @@ describe('AssetReportRecorderSection', () => {
         expect(screen.getByText('Ativo movimentado: o registrador Depois deve ser diferente do Antes')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: COPY })).not.toBeInTheDocument();
     });
+
+    it('mostra a última marcação do setor, com unidade e data', () => {
+        show({ state: 'optional', lastReading: { value: 1234.5, at: '2026-12-20T10:00:00', unit: 'h' } });
+        expect(screen.getByText('Última marcação: 1.234,5 h em 20/12/2026')).toBeInTheDocument();
+    });
+
+    it('sem marcação anterior avisa; sem a informação (offline) não mostra nada', () => {
+        const { unmount } = show({ lastReading: null });
+        expect(screen.getByText('Última marcação: nenhuma neste setor')).toBeInTheDocument();
+        unmount();
+        show();
+        expect(screen.queryByText(/Última marcação/)).not.toBeInTheDocument();
+    });
 });

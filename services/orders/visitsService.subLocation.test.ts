@@ -29,6 +29,8 @@ jest.mock('../core/supabase', () => ({
     },
 }));
 const mockInsert = jest.fn();
+const mockLastReading = jest.fn();
+jest.mock('./lastRecorderReading', () => ({ getLastRecorderReading: (...a: unknown[]) => mockLastReading(...a) }));
 jest.mock('../core/offlineUuidInsert', () => ({ insertWithOfflineUuid: (...a: unknown[]) => mockInsert(...a) }));
 jest.mock('../media/r2Service', () => ({ r2Service: {} }));
 jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: jest.fn() }));
@@ -140,6 +142,19 @@ describe('visitsService — registrador obrigatório', () => {
         expect((await visitsService.getOrderVisitAssets('70'))[0]).toMatchObject({ recorderRequired: true, recorderWaiverReason: 'visor quebrado' });
         mockViewRows = row as any;
         expect(await visitsService.getOrderVisitAssetById('5')).toMatchObject({ recorderRequired: true, recorderWaiverReason: 'visor quebrado' });
+    });
+
+    it('detalhe traz a última marcação do setor de origem', async () => {
+        mockViewRows = { ...row, before_unit_asset_tag_id: 8, processing_id: 2, reported_at: '2026-12-22T10:00:00' } as any;
+        mockLastReading.mockResolvedValue({ value: 100, at: null, unit: 'h' });
+        expect(await visitsService.getOrderVisitAssetById('5')).toMatchObject({ lastRecorderReading: { value: 100, unit: 'h' } });
+        expect(mockLastReading).toHaveBeenCalledWith({ ovaId: '5', unitAssetTagId: '8', reportedAt: '2026-12-22T10:00:00' });
+    });
+
+    it('rascunho: última marcação sem limite de data', async () => {
+        mockViewRows = { ...row, before_unit_asset_tag_id: 8, processing_id: 1, reported_at: '2026-12-22T10:00:00' } as any;
+        await visitsService.getOrderVisitAssetById('5');
+        expect(mockLastReading).toHaveBeenLastCalledWith({ ovaId: '5', unitAssetTagId: '8', reportedAt: undefined });
     });
 
     it('trocar o ativo grava o local de origem do novo', async () => {
