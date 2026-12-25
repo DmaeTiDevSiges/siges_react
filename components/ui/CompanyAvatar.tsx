@@ -11,7 +11,7 @@ interface CompanyAvatarProps {
 
 /**
  * Premium Company Avatar component optimized for logos.
- * Features a clean white background and standard Sigēs rounding.
+ * A logo ocupa o quadro todo; o fundo branco só aparece em logo transparente ou nas iniciais.
  */
 export const CompanyAvatar: React.FC<CompanyAvatarProps> = ({
     src,
@@ -29,7 +29,8 @@ export const CompanyAvatar: React.FC<CompanyAvatarProps> = ({
             // Logo specific styling: force white background and clean border
             // We use w-full! h-full! to ensure it adheres to the className passed from parent
             className={`bg-white! dark:bg-white! border-slate-100! ${className}`}
-            imageClassName={`object-contain p-1 ${imageClassName}`}
+            // A logo preenche o avatar inteiro (sem margem branca); logo muito larga perde as pontas.
+            imageClassName={imageClassName}
         />
     );
 };
