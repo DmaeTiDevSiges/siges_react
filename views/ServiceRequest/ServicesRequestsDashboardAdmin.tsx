@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useTransition, useRef } from 'react';
+import { filtersKey, readAppliedFilters } from '../../utils/sharedOrderFilters';
 import { AnimatedValue, formatCount } from '../../components/ui/AnimatedValue';
 import { SearchModeToggle } from '../../components/dashboards/SearchModeToggle';
 import { User, OrderFilters, Order, Company } from '../../types';
@@ -53,6 +54,11 @@ let ssDashboardSessionLoaded = false;
 // Última carga deste dashboard — comparado com o carimbo de invalidação
 // (ex: cancelamento feito na tela de detalhe) para forçar refetch no retorno.
 let ssDashboardLastLoadedAt = 0;
+// Filtros da lista em cache: se mudaram em outra tela, o retorno refaz a busca.
+let ssDashboardLoadedFilters = '';
+
+/** SS não filtra por contrato, finalidade nem plano: ficam guardados para as outras telas, sem valer aqui. */
+const withoutOsOnlyFilters = ({ contractId: _contract, orderObjectId: _object, orderPlanId: _plan, ...rest }: OrderFilters): OrderFilters => rest;
 
 export interface ServicesRequestsDashboardAdminProps {
     currentUser: User | null;
@@ -88,6 +94,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
     // mutation happened while this dashboard was unmounted (see dashboardRefresh).
     const [shouldInitialLoad] = React.useState(
         () => !ssDashboardSessionLoaded || getDashboardRefreshRequestedAt() > ssDashboardLastLoadedAt
+            || filtersKey(withoutOsOnlyFilters(readAppliedFilters())) !== ssDashboardLoadedFilters
     );
     const unscheduledSSScroll = useDraggableScroll();
     const openOSScroll = useDraggableScroll();
@@ -334,12 +341,14 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
     });
 
     // Applied Filters State (Persisted to restore view on return)
-    const [appliedFilters, setAppliedFilters] = useState<OrderFilters>(() => {
+    const [sharedAppliedFilters, setAppliedFilters] = useState<OrderFilters>(() => {
         try {
             const saved = localStorage.getItem('appliedOrdersFilters');
             return saved ? JSON.parse(saved) : {};
         } catch (e) { return {}; }
     });
+
+    const appliedFilters = React.useMemo(() => withoutOsOnlyFilters(sharedAppliedFilters), [sharedAppliedFilters]);
 
     // Control flag (Persisted)
     const [hasAppliedFilters, setHasAppliedFilters] = useState<boolean>(() => {
@@ -429,8 +438,9 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
     }, [advancedOrdersFilters]);
 
     useEffect(() => {
-        localStorage.setItem('appliedOrdersFilters', JSON.stringify(appliedFilters));
-    }, [appliedFilters]);
+        localStorage.setItem('appliedOrdersFilters', JSON.stringify(sharedAppliedFilters));
+        if (!isPeriod) ssDashboardLoadedFilters = filtersKey(withoutOsOnlyFilters(sharedAppliedFilters));
+    }, [sharedAppliedFilters, isPeriod]);
 
     useEffect(() => {
         localStorage.setItem('hasAppliedOrdersFilters', String(hasAppliedFilters));
@@ -1248,9 +1258,9 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
 
     // Persist Applied Query State
     useEffect(() => {
-        localStorage.setItem('appliedOrdersFilters', JSON.stringify(appliedFilters));
+        localStorage.setItem('appliedOrdersFilters', JSON.stringify(sharedAppliedFilters));
         localStorage.setItem('hasAppliedOrdersFilters', String(hasAppliedFilters));
-    }, [appliedFilters, hasAppliedFilters]);
+    }, [sharedAppliedFilters, hasAppliedFilters]);
 
     // Recover unitSubTypes if unitTypeParentId exists on mount (first entry only; cached later)
     useEffect(() => {
@@ -1282,6 +1292,11 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                     const results = await Promise.all(ids.map(id => dataService.getOrderSubTypesByType(id)));
                     setOrderSubTypes(results.flat());
                 }
+            }
+            const sectorIds = [advancedOrdersFilters.assetTagId ?? []].flat();
+            if (sectorIds.length > 0) {
+                const results = await Promise.all(sectorIds.map(id => dataService.getAssetTagSubs(id, 'active')));
+                setAssetTagSubs(results.flat());
             }
         };
         recoverOptions();
@@ -1373,13 +1388,10 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
         }
     };
 
-    /** Aplica os filtros escolhidos (SS não filtra por contrato, finalidade nem plano). */
+    /** Aplica os filtros escolhidos; os que são só de OS continuam como estavam guardados. */
     const applyDraftFilters = () => {
-        const newFilters = { ...advancedOrdersFilters };
-        delete newFilters.orderObjectId;
-        delete newFilters.contractId;
-        delete newFilters.orderPlanId;
-        setAppliedFilters(newFilters);
+        const newFilters = withoutOsOnlyFilters(advancedOrdersFilters);
+        setAppliedFilters(({ contractId, orderObjectId, orderPlanId }) => ({ ...newFilters, contractId, orderObjectId, orderPlanId }));
         setHasAppliedFilters(true);
         setIsFiltering(true);
         fetchData(false, true, newFilters);
@@ -1400,7 +1412,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                         onOpenVisitAsset={onOpenVisitAsset}
                         currentFilters={advancedOrdersFilters}
                         onFiltersChange={setAdvancedOrdersFilters}
-                        appliedFilters={appliedFilters}
+                        appliedFilters={sharedAppliedFilters}
                         onAppliedFiltersChange={setAppliedFilters}
                         searchQuery={searchQuery}
                         onSearchQueryChange={setSearchQuery}
