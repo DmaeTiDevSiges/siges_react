@@ -49,6 +49,16 @@ const remindBatteryOptimization = async () => {
     }
 };
 
+/** Navegador com a localização negada: sem aviso, o líder fica sem posição e não sabe. */
+const warnWebLocationDenied = () => {
+    let last = 0;
+    try { last = Number(localStorage.getItem(WEB_DENIED_REMINDER_KEY) || 0); } catch { /* sem storage */ }
+    if (Date.now() - last < WEB_DENIED_REMINDER_MS) return;
+    try { localStorage.setItem(WEB_DENIED_REMINDER_KEY, String(Date.now())); } catch { /* sem storage */ }
+    toast.warning('Sua posição não está sendo enviada: a localização está bloqueada neste navegador. Permita a localização para o SIGES nas configurações do site e recarregue a página.', {
+        duration: 20000,
+    });
+};
 
 /** Minimum interval between Supabase writes for the liveness heartbeat, in seconds. */
 const HEARTBEAT_MIN_SECONDS = 30;
@@ -57,6 +67,13 @@ const WATCHDOG_INTERVAL_MS = 60_000;
 /** Backoff para voltar do GPS da WebView ao serviço nativo após falha. */
 const NATIVE_RETRY_MIN_MS = 60_000;
 const NATIVE_RETRY_MAX_MS = 10 * 60_000;
+/** Depois de ligar, o serviço leva um instante para constar como ativo. */
+const NATIVE_START_GRACE_MS = 15_000;
+/** Intervalo mínimo entre religadas de um serviço nativo que parou sozinho. */
+const NATIVE_RECOVER_MIN_MS = 5 * 60_000;
+/** Aviso de localização negada no navegador: no máximo 1x a cada 4 h. */
+const WEB_DENIED_REMINDER_KEY = 'siges_tracker_web_denied_at';
+const WEB_DENIED_REMINDER_MS = 1000 * 60 * 60 * 4;
 /** Espera antes de revogar o token de um serviço parado (um reinício cancela). */
 const REVOKE_DELAY_MS = 20_000;
 /** Distance filter in meters — triggers a location write if user moves this much. */
@@ -157,6 +174,12 @@ export function useLocationTracker(
         let nativeFallback = false;
         let nativeRetryDelayMs = NATIVE_RETRY_MIN_MS;
         let nativeNextRetryAt = 0;
+        let nativeStartedAt = 0;
+        let nativeRecoveredAt = 0;
+        // Navegador com a localização negada: insistir só repetiria o erro; tenta de novo
+        // quando a permissão muda ou a pessoa volta para a página.
+        let webDenied = false;
+        let webDeniedLogged = false;
 
         const stopAll = async () => {
             if (watcherIdRef.current === 'native') {
@@ -300,6 +323,32 @@ export function useLocationTracker(
             }
         };
 
+        /**
+         * O serviço nativo pode parar com o app ainda na memória (Android encerrou, token
+         * revogado, servidor respondeu "paused"). Sem conferir, ele só voltaria ao reabrir o app.
+         */
+        const recoverNativeIfStopped = async () => {
+            if (cancelled || starting || watcherIdRef.current !== 'native') return;
+            if (document.visibilityState !== 'visible') return;
+            const now = Date.now();
+            if (now - nativeStartedAt < NATIVE_START_GRACE_MS || now - nativeRecoveredAt < NATIVE_RECOVER_MIN_MS) return;
+            starting = true;
+            try {
+                const status = await LocationService.getStatus();
+                if (cancelled || (status.trackingEnabled && status.running !== false)) return;
+                nativeRecoveredAt = now;
+                watcherIdRef.current = null;
+                logClientEvent('error', 'Rastreamento: serviço nativo estava parado, religando', {
+                    extra: { stage: 'native_recover', level: 'info', trackingEnabled: status.trackingEnabled, running: status.running ?? null, ...networkSnapshot() },
+                });
+                await startNativeWatcher();
+            } catch {
+                // plugin antigo (APK sem getStatus) — ignora
+            } finally {
+                starting = false;
+            }
+        };
+
         const startNativeWatcher = async () => {
             // Token por aparelho (fn_tracker_issue_token): o serviço nativo grava
             // a posição só via fn_tracker_report_location, nunca direto em users.
@@ -349,6 +398,7 @@ export function useLocationTracker(
                 });
                 // 'native' é usado como sentinela para saber que o serviço está ativo
                 watcherIdRef.current = 'native';
+                nativeStartedAt = Date.now();
                 logClientEvent('error', 'Rastreamento: serviço nativo iniciado', {
                     extra: { stage: 'native_started', level: 'info', hasOpenVisit, isAvailable, intervalSeconds, ...networkSnapshot() },
                 });
@@ -386,8 +436,26 @@ export function useLocationTracker(
                     if (cancelled) return;
                     console.warn('[LocationTracker] Web geolocation error:', err.code, err.message);
                     if (err.code === err.PERMISSION_DENIED) {
-                        // O usuário consegue resolver: mostra a tela de bloqueio.
+                        // O usuário consegue resolver: tela de bloqueio no app, aviso no navegador.
                         setBlockReason('permission_denied');
+                        if (!Capacitor.isNativePlatform()) {
+                            webDenied = true;
+                            if (webWatchIdRef.current !== null) {
+                                navigator.geolocation.clearWatch(webWatchIdRef.current);
+                                webWatchIdRef.current = null;
+                            }
+                            if (heartbeatTimerRef.current !== null) {
+                                window.clearInterval(heartbeatTimerRef.current);
+                                heartbeatTimerRef.current = null;
+                            }
+                            if (!webDeniedLogged) {
+                                webDeniedLogged = true;
+                                logClientEvent('error', 'Rastreamento web: localização negada no navegador', {
+                                    extra: { stage: 'web_permission_denied', code: err.code },
+                                });
+                            }
+                            warnWebLocationDenied();
+                        }
                         return;
                     }
                     // POSITION_UNAVAILABLE / TIMEOUT são transitórios: o watch segue
@@ -479,6 +547,11 @@ export function useLocationTracker(
             // If we *should* have a watcher but don't, try to restart it.
             // Also detects the "tracker died silently" case after a long sleep.
             if (cancelled) return;
+            if (webDenied) return;
+            if (watcherIdRef.current === 'native') {
+                void recoverNativeIfStopped();
+                return;
+            }
             const hasWatcher = !!watcherIdRef.current || webWatchIdRef.current !== null;
             if (!hasWatcher) {
                 start();
@@ -494,15 +567,34 @@ export function useLocationTracker(
         // force a re-check on visibility change for snappier recovery.
         const handleVisibilityChange = () => {
             if (document.visibilityState === 'visible') {
+                webDenied = false;
                 if (nativeFallback) void retryNative();
-                else void start();
+                else void recoverNativeIfStopped().then(start);
             }
         };
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
+        // Navegador: a pessoa liberou a localização nas configurações do site.
+        let webPermission: PermissionStatus | null = null;
+        const handleWebPermissionChange = () => {
+            if (cancelled || webPermission?.state === 'denied') return;
+            webDenied = false;
+            void start();
+        };
+        if (!Capacitor.isNativePlatform()) {
+            navigator.permissions?.query({ name: 'geolocation' })
+                .then(permission => {
+                    if (cancelled) return;
+                    webPermission = permission;
+                    permission.addEventListener('change', handleWebPermissionChange);
+                })
+                .catch(() => undefined);
+        }
+
         return () => {
             cancelled = true;
             document.removeEventListener('visibilitychange', handleVisibilityChange);
+            webPermission?.removeEventListener('change', handleWebPermissionChange);
             if (watchdogRef.current !== null) {
                 window.clearInterval(watchdogRef.current);
                 watchdogRef.current = null;

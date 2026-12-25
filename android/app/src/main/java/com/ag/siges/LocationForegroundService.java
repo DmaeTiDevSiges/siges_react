@@ -107,7 +107,12 @@ public class LocationForegroundService extends Service {
     private String supabaseKey;
     private String trackerToken;
     private float distanceMeters = 50f;
-    private boolean running = false;
+    // static: o plugin consulta (getStatus). Processo encerrado → volta a false.
+    private static volatile boolean running = false;
+
+    static boolean isRunning() {
+        return running;
+    }
 
     // ── Activity Recognition state ──
     // Confidence threshold to act on detected activity
