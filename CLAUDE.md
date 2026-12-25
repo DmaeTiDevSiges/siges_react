@@ -52,6 +52,7 @@ Verificação padrão antes de commitar: `npx tsc --noEmit && npm test && npm ru
 - Datas: formatar com `formatDateInBrazil` (`utils/formatters.ts`), nunca `toLocale*String`. Timestamp sem offset do banco = horário de São Paulo; em SQL use `timezone('America/Sao_Paulo', now())`.
 - Todo botão de PDF usa `components/ui/PDFButton` (vermelho).
 - Todo botão de exclusão tem fundo vermelho e texto branco (`Button variant="danger"`), e a exclusão sempre confirma em `components/ui/ConfirmDeleteModal`.
+- Todo componente clicável responde ao toque: o efeito é global (`utils/clickPulse.ts`) e já pega `button`/`a`/`role`. Área clicável que não é botão (`div`, `li`, cartão) precisa de `cursor-pointer`; `data-no-pulse` só em exceção.
 - Testes: `*.test.ts` rodam em node; `*.test.tsx` em jsdom com Testing Library (`tests/setupUi.ts`).
 - Visual novo (redesign estilo Nubank) só para `isAdminSuper`; planos em `docs/PLANO_DESIGN_ESTILO_NUBANK.md` e `design-system/MASTER.md`.
 - Planos de trabalho em andamento ficam em `docs/PLANO_*.md` (melhorias do frontend, programação diária, etc.) — consulte o plano do tema antes de continuar uma frente.

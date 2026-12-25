@@ -840,6 +840,7 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
                                                             {assets.map(asset => (
                                                                 <div key={asset.id} className="flex flex-col">
                                                                     <div
+                                                                        className="cursor-pointer"
                                                                         onClick={() => setSelectedAssetIds(prev =>
                                                                             prev.includes(asset.id)
                                                                                 ? prev.filter(id => id !== asset.id)

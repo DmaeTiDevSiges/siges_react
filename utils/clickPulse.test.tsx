@@ -53,9 +53,59 @@ describe('installClickPulse', () => {
         expect([drop.style.left, drop.style.top]).toEqual(['24px', '4px']);
     });
 
-    it('não anima com "reduzir movimento" ligado', () => {
+    it('com "reduzir movimento" ligado responde sem crescer', () => {
         window.matchMedia = ((q: string) => ({ matches: true, media: q, addListener() {}, removeListener() {} })) as any;
         document.getElementById('b')!.click();
-        expect(rings()).toHaveLength(0);
+        expect(rings()).toHaveLength(1);
+        expect(rings()[0]).toHaveClass('click-pulse-ring--still');
+    });
+
+    const pointer = (type: string, pointerType: string, x = 30, y = 50) =>
+        document.getElementById('b')!.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerType, isPrimary: true }));
+    const click = () => document.getElementById('b')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 30, clientY: 50 }));
+
+    it('mouse: sai ao apertar e o clique não repete', () => {
+        pointer('pointerdown', 'mouse');
+        expect(rings()).toHaveLength(1);
+        pointer('pointerup', 'mouse');
+        click();
+        expect(rings()).toHaveLength(1);
+    });
+
+    it('dedo: sai logo após encostar, antes de soltar; toque muito rápido também responde', () => {
+        jest.useFakeTimers();
+        try {
+            pointer('pointerdown', 'touch');
+            expect(rings()).toHaveLength(0);
+            jest.advanceTimersByTime(60);
+            expect(rings()).toHaveLength(1);
+            pointer('pointerdown', 'touch');
+            pointer('pointerup', 'touch');
+            click();
+            expect(rings()).toHaveLength(2);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it('rolar a lista não desenha a gota', () => {
+        jest.useFakeTimers();
+        try {
+            pointer('pointerdown', 'touch');
+            pointer('pointermove', 'touch', 30, 80);
+            jest.advanceTimersByTime(100);
+            pointer('pointerdown', 'touch');
+            pointer('pointercancel', 'touch');
+            jest.advanceTimersByTime(100);
+            expect(rings()).toHaveLength(0);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it('a gota usa a cor do texto, não a do fundo do botão', () => {
+        document.getElementById('b')!.setAttribute('style', 'background-color: rgb(1, 2, 3); color: rgb(200, 100, 50)');
+        click();
+        expect((rings()[0] as HTMLElement).style.getPropertyValue('--pulse-color')).toBe('rgb(200, 100, 50)');
     });
 });

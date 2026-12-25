@@ -34,7 +34,7 @@ export const Card: React.FC<CardProps> = ({ children, className = '', onClick, i
             id={id}
             data-highlighted={highlighted ? 'true' : undefined}
             onClick={onClick}
-            className={`bg-white dark:bg-slate-800/40 backdrop-blur-sm p-4 rounded-[16px] ${noShadow ? '' : 'shadow-sm'} ${noBorder ? '' : 'border border-slate-100 dark:border-white/5'} ${className}`}
+            className={`bg-white dark:bg-slate-800/40 backdrop-blur-sm p-4 rounded-[16px] ${noShadow ? '' : 'shadow-sm'} ${noBorder ? '' : 'border border-slate-100 dark:border-white/5'} ${onClick ? 'cursor-pointer' : ''} ${className}`}
         >
             {children}
         </div>
