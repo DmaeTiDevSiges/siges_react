@@ -1251,6 +1251,8 @@ export interface OrderVisit {
   systemDescription?: string;
   clientName?: string;
   clientAddress?: string;
+  assetTagId?: string;
+  assetTagSubId?: string;
   assetTagDescription?: string;
   assetTagSubDescription?: string;
   requestedServices?: string;

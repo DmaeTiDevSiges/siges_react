@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { Unit } from '../../types';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { normalizeClientScope } from '../../utils/clientScope';
+import type { PositionLocation } from '../../utils/visitMapTarget';
 
 export const unitsService = {
     async searchUnits(
@@ -440,6 +441,29 @@ export const unitsService = {
             .select('id, description, latitude, longitude, img_file_path, img_file_name')
             .in('id', numericIds);
         return { data, error };
+    },
+
+    /** Setores/posições das unidades com localização informada no cadastro. Complemento do mapa: falha devolve lista vazia. */
+    async getUnitsPositionsLocations(unitIds: string[]): Promise<PositionLocation[]> {
+        const numericIds = unitIds.map(Number).filter(id => Number.isFinite(id));
+        if (numericIds.length === 0) return [];
+        const { data, error } = await supabase
+            .from('cfg_units_assets_tags')
+            .select('unit_id, asset_tag_id, asset_tag_sub_id, latitude, longitude')
+            .in('unit_id', numericIds)
+            .eq('is_deleted', false)
+            .not('latitude', 'is', null);
+        if (error) {
+            console.warn('Localização das posições indisponível:', error);
+            return [];
+        }
+        return (data || []).map(row => ({
+            unitId: String(row.unit_id),
+            assetTagId: String(row.asset_tag_id),
+            assetTagSubId: row.asset_tag_sub_id != null ? String(row.asset_tag_sub_id) : null,
+            latitude: row.latitude,
+            longitude: row.longitude,
+        }));
     },
 
     async getFilteredUnits(filters: {

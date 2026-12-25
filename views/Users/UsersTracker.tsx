@@ -12,6 +12,7 @@ import { getInitials } from '../../utils/formatters';
 import { haversineDistance, formatDistance } from '../../utils/geo';
 import { UsersTeamsLeadersByCompanyId } from '../../components/users/UsersTeamsLeadersByCompanyId';
 import { Capacitor } from '@capacitor/core';
+import { visitMapTarget, type VisitMapTarget } from '../../utils/visitMapTarget';
 
 /**
  * Animates a Leaflet marker from its current position to [toLat, toLng]
@@ -125,7 +126,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
     const [visitStatusFilter, setVisitStatusFilter] = useState<'all' | 'open' | 'closed'>('all');
 
     const [selectedVisitIds, setSelectedVisitIds] = useState<Set<string>>(new Set());
-    const [unitsData, setUnitsData] = useState<Record<string, { lat: number, lng: number, imageUrl?: string }>>({});
+    /** Onde marcar cada visita (id da visita): setor/posição localizado ou a unidade. */
+    const [visitTargets, setVisitTargets] = useState<Record<string, VisitMapTarget>>({});
     const [visitsTeams, setVisitsTeams] = useState<Record<string, OrderVisitTeam[]>>({});
     const [routeDistances, setRouteDistances] = useState<Record<string, number>>({});
 
@@ -215,20 +217,22 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         const uniqueUnitIds = [...new Set(visits.map(v => v.unitId).filter(Boolean) as string[])];
         if (uniqueUnitIds.length > 0) {
             try {
-                const { data: units, error } = await dataService.getUnitsByIds(uniqueUnitIds);
-                if (!error && units) {
-                    const coordsMap: Record<string, { lat: number, lng: number, imageUrl?: string }> = {};
-                    units.forEach((u: any) => {
-                        if (u.latitude && u.longitude) {
-                            coordsMap[u.id] = {
-                                lat: u.latitude,
-                                lng: u.longitude,
-                                imageUrl: dataService.getPublicImageUrl(u.img_file_path, u.img_file_name)
-                            };
-                        }
-                    });
-                    setUnitsData(coordsMap);
-                }
+                const [{ data: units, error }, positions] = await Promise.all([
+                    dataService.getUnitsByIds(uniqueUnitIds),
+                    dataService.getUnitsPositionsLocations(uniqueUnitIds)
+                ]);
+                if (error) throw error;
+                const unitsById = new Map((units || []).map(u => [String(u.id), {
+                    latitude: u.latitude,
+                    longitude: u.longitude,
+                    imageUrl: dataService.getPublicImageUrl(u.img_file_path, u.img_file_name)
+                }]));
+                const targets: Record<string, VisitMapTarget> = {};
+                visits.forEach(visit => {
+                    const target = visitMapTarget(visit, positions, unitsById.get(String(visit.unitId)));
+                    if (target) targets[visit.id] = target;
+                });
+                setVisitTargets(targets);
             } catch (e) {
                 console.error("Error loading units coordinates:", e);
             }
@@ -421,7 +425,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 if (user?.latitude && user?.longitude) {
                     bounds.extend([user.latitude, user.longitude]);
                 }
-                const unitCoords = unitsData[visit.unitId];
+                const unitCoords = visitTargets[visit.id];
                 if (unitCoords) {
                     bounds.extend([unitCoords.lat, unitCoords.lng]);
                 }
@@ -568,8 +572,10 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         filteredVisits.forEach(visit => {
             if (selectedVisitIds.size === 0 || !selectedVisitIds.has(visit.id)) return;
 
-            if (visit?.unitId && unitsData[visit.unitId]) {
-                const data = unitsData[visit.unitId];
+            const data = visitTargets[visit.id];
+            if (data) {
+                // Com setor/posição localizado, o rótulo diz qual é; a unidade fica na dica.
+                const placeLabel = data.place?.split(' / ').pop() || visit.unitDescription || 'Unidade';
                 const visitColor = getVisitColor(visit.id, selectedVisitIds);
                 const initials = getInitials(visit.unitDescription || 'U');
                 const avatarContent = data.imageUrl
@@ -584,7 +590,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                     html: `
                         <div style="display: flex; flex-direction: column; align-items: center;">
                             <div style="background:${visitColor};color:white;font-size:8px;font-weight:800;padding:1px 5px;border-radius:4px;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px ${visitColor}44;font-family:'Inter',sans-serif;">
-                                ${(visit.unitDescription || 'Unidade').substring(0, 14)}
+                                ${placeLabel.substring(0, 14)}
                             </div>
                             <div style="width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid ${visitColor}; margin-top: -1px;"></div>
                             <div style="width: 34px; height: 34px; border-radius: 8px; border: 3px solid ${visitColor}; box-shadow: 0 4px 14px ${visitColor}55; overflow: hidden; background: white; transform: scale(1.05);">
@@ -599,7 +605,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
                 const marker = L.marker([data.lat, data.lng], { icon: unitIcon, zIndexOffset: 1000 })
                     .addTo(map)
-                    .bindTooltip(visit.unitDescription || 'Unidade', {
+                    .bindTooltip([visit.unitDescription || 'Unidade', data.place].filter(Boolean).join(' · '), {
                         direction: 'top',
                         className: 'leaflet-tooltip-premium',
                         offset: [0, -50],
@@ -625,7 +631,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             prevSelectedLeaderIdRef.current = selectedLeaderId;
             prevSelectedVisitIdsRef.current = new Set(selectedVisitIds);
         }
-    }, [filteredUsers, selectedLeaderId, selectedVisitIds, routeDistances]);
+    }, [filteredUsers, selectedLeaderId, selectedVisitIds, routeDistances, visitTargets]);
 
     // Pinned technician markers (toggled from avatar bar)
     useEffect(() => {
@@ -763,7 +769,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 if (!visit || !visit.unitId) continue;
 
                 const user = users.find(u => String(u.id) === String(visit.ovTeamLeadId));
-                const unitCoords = unitsData[visit.unitId];
+                const unitCoords = visitTargets[visit.id];
                 if (!unitCoords) continue;
 
                 const hasUserCoords = user?.latitude && user?.longitude;
@@ -832,7 +838,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         return () => {
             if (loadRoutesTimeoutRef.current) clearTimeout(loadRoutesTimeoutRef.current);
         };
-    }, [selectedVisitIds, users, unitsData, todayVisits]);
+    }, [selectedVisitIds, users, visitTargets, todayVisits]);
 
     return (
         <div className="absolute inset-0 w-full h-full">
