@@ -3,6 +3,9 @@ import { FilterSelectAll } from './FilterSelectAll';
 import { Modal } from './Modal';
 import { ArrowScrollArea } from './ArrowScrollArea';
 import { SearchInput } from './SearchInput';
+import { Button } from './Button';
+import { FilterOptionRow } from './FilterOptionRow';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 export interface TreeFilterOption {
     value: string;
@@ -91,6 +94,8 @@ interface TreeFilterRowProps {
     node: TreeNode;
     level: number;
     selected: boolean;
+    /** Só parte dos descendentes está marcada. */
+    partial: boolean;
     expanded: boolean;
     childCount: number;
     onToggleExpand: (value: string) => void;
@@ -103,12 +108,39 @@ const TreeFilterRow = React.memo(({
     node,
     level,
     selected,
+    partial,
     expanded,
     childCount,
     onToggleExpand,
     onToggle
 }: TreeFilterRowProps) => {
+    const { isV2 } = useUiVersion();
     const hasChildren = node.children.length > 0;
+
+    if (isV2) {
+        return (
+            <FilterOptionRow
+                label={node.label}
+                level={level}
+                checked={selected}
+                indeterminate={partial}
+                strong={node.isGroup || hasChildren}
+                onChange={() => onToggle(node.value)}
+                trailing={hasChildren ? childCount : undefined}
+                leading={hasChildren && (
+                    <button
+                        type="button"
+                        aria-label={`${expanded ? 'Recolher' : 'Expandir'} ${node.label}`}
+                        aria-expanded={expanded}
+                        onClick={(e) => { e.preventDefault(); onToggleExpand(node.value); }}
+                        className="-my-1.5 -mr-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40"
+                    >
+                        <span aria-hidden="true" className={`material-symbols-outlined text-[20px] transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>expand_more</span>
+                    </button>
+                )}
+            />
+        );
+    }
     const indent = level * 20;
 
     return (
@@ -166,6 +198,7 @@ interface VisibleRow {
     node: TreeNode;
     level: number;
     selected: boolean;
+    partial: boolean;
     expanded: boolean;
     childCount: number;
 }
@@ -179,6 +212,7 @@ export const TreeFilterModal: React.FC<{
     value: string[];
     onConfirm: (values: string[]) => void;
 }> = ({ isOpen, onClose, label, title, options, value, onConfirm }) => {
+    const { isV2 } = useUiVersion();
     const [search, setSearch] = useState('');
     const [tempValue, setTempValue] = useState<string[]>(value);
     const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
@@ -221,6 +255,7 @@ export const TreeFilterModal: React.FC<{
                     node,
                     level,
                     selected: selectedSet.has(node.value),
+                    partial: hasChildren && !selectedSet.has(node.value) && collectDescendantValues(node).some(v => selectedSet.has(v)),
                     expanded,
                     childCount: shownChildren.length
                 });
@@ -313,6 +348,7 @@ export const TreeFilterModal: React.FC<{
                             ariaLabel="Selecionar ou desmarcar todas as opções"
                             checked={allOptionsSelected}
                             disabled={options.length === 0 || confirming}
+                            count={`${realOptions.filter(o => selectedSet.has(o.value)).length} de ${realOptions.length}`}
                             onChange={handleToggleAll}
                         />
                     }
@@ -324,6 +360,7 @@ export const TreeFilterModal: React.FC<{
                                 node={row.node}
                                 level={row.level}
                                 selected={row.selected}
+                                partial={row.partial}
                                 expanded={row.expanded}
                                 childCount={row.childCount}
                                 onToggleExpand={toggleExpand}
@@ -338,7 +375,11 @@ export const TreeFilterModal: React.FC<{
                     )}
                 </ArrowScrollArea>
 
-                <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                {isV2 ? (
+                    <Button fullWidth disabled={confirming} onClick={handleConfirm}>
+                        {confirming ? <><span aria-hidden="true" className="material-symbols-outlined mr-1.5 text-[20px]">check_circle</span>Confirmado</> : 'Confirmar'}
+                    </Button>
+                ) : <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                     <button
                         onClick={handleConfirm}
                         disabled={confirming}
@@ -357,7 +398,7 @@ export const TreeFilterModal: React.FC<{
                             'CONFIRMAR'
                         )}
                     </button>
-                </div>
+                </div>}
             </div>
         </Modal>
     );

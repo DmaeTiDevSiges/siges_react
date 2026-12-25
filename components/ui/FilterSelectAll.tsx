@@ -1,4 +1,6 @@
 import React from 'react';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { FilterOptionRow } from './FilterOptionRow';
 
 /** "Selecionar todas as opções" dos modais de filtro, com o mesmo visual das opções da lista. */
 export const FilterSelectAll: React.FC<{
@@ -6,7 +8,18 @@ export const FilterSelectAll: React.FC<{
     onChange: () => void;
     disabled?: boolean;
     ariaLabel: string;
-}> = ({ checked, onChange, disabled = false, ariaLabel }) => (
+    /** "3 de 12", à direita (estilo Novo). */
+    count?: string;
+}> = ({ checked, onChange, disabled = false, ariaLabel, count }) => {
+    const { isV2 } = useUiVersion();
+    if (isV2) {
+        return (
+            <div className="border-b border-line pb-1">
+                <FilterOptionRow label="Selecionar todas" ariaLabel={ariaLabel} strong checked={checked} indeterminate={!!count && !count.startsWith('0 ')} disabled={disabled} onChange={onChange} trailing={count} />
+            </div>
+        );
+    }
+    return (
     <label
         className={`relative flex items-center gap-3 p-3 rounded-xl transition-all ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50'} ${checked ? 'bg-primary/5' : ''}`}
     >
@@ -27,4 +40,5 @@ export const FilterSelectAll: React.FC<{
         </span>
         <span className={`text-sm font-medium ${checked ? 'text-primary' : 'text-slate-700 dark:text-slate-300'}`}>Selecionar todas as opções</span>
     </label>
-);
+    );
+};

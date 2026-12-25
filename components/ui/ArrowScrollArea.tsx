@@ -1,4 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+
+/** Estilo Novo: seta redonda sobre a borda da lista, só quando há mais para aquele lado. Não ocupa linha própria. */
+const FloatingArrow: React.FC<{ direction: 'up' | 'down'; onClick: () => void }> = ({ direction, onClick }) => (
+    <div className={`pointer-events-none absolute inset-x-0 z-10 flex justify-center from-surface to-transparent ${direction === 'up' ? 'top-0 bg-linear-to-b pb-4' : 'bottom-0 bg-linear-to-t pt-4'}`}>
+        <button
+            type="button"
+            aria-label={direction === 'up' ? 'Rolar para cima' : 'Rolar para baixo'}
+            onClick={onClick}
+            className="pointer-events-auto flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface-2 text-fg shadow-md hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        >
+            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{direction === 'up' ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}</span>
+        </button>
+    </div>
+);
 
 const ArrowButton: React.FC<{ direction: 'up' | 'down'; disabled: boolean; onClick: () => void }> = ({ direction, disabled, onClick }) => (
     <button
@@ -20,6 +35,7 @@ const ArrowButton: React.FC<{ direction: 'up' | 'down'; disabled: boolean; onCli
  * Roda do mouse, toque e teclado continuam rolando. `className` vai na área que rola (altura máxima, layout).
  */
 export const ArrowScrollArea: React.FC<{ className?: string; header?: React.ReactNode; children: React.ReactNode }> = ({ className = '', header, children }) => {
+    const { isV2 } = useUiVersion();
     const areaRef = useRef<HTMLDivElement>(null);
     const [canScrollUp, setCanScrollUp] = useState(false);
     const [canScrollDown, setCanScrollDown] = useState(false);
@@ -44,6 +60,21 @@ export const ArrowScrollArea: React.FC<{ className?: string; header?: React.Reac
         const el = areaRef.current;
         el?.scrollBy({ top: sign * el.clientHeight * 0.8, behavior: 'smooth' });
     };
+
+    if (isV2) {
+        return (
+            <div className="flex flex-col gap-1">
+                {header}
+                <div className="relative">
+                    {canScrollUp && <FloatingArrow direction="up" onClick={() => scrollPage(-1)} />}
+                    <div ref={areaRef} onScroll={measure} className={`overflow-y-auto no-scrollbar ${className}`}>
+                        {children}
+                    </div>
+                    {canScrollDown && <FloatingArrow direction="down" onClick={() => scrollPage(1)} />}
+                </div>
+            </div>
+        );
+    }
 
     const hasOverflow = canScrollUp || canScrollDown;
 

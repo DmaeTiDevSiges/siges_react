@@ -58,7 +58,7 @@ const pickContractB = () => {
     const dialog = within(screen.getByRole('dialog', { name: 'Filtrar por Contrato' }));
     fireEvent.click(dialog.getByText('Contrato A'));
     fireEvent.click(dialog.getByText('Contrato B'));
-    fireEvent.click(dialog.getByRole('button', { name: 'CONFIRMAR' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Confirmar' }));
 };
 
 beforeAll(() => {
@@ -123,7 +123,7 @@ it('esvaziar o contrato no painel: avisa e continua aberto', async () => {
     fireEvent.click(inPanel('Contrato: Contrato A'));
     const dialog = within(screen.getByRole('dialog', { name: 'Filtrar por Contrato' }));
     fireEvent.click(dialog.getByText('Contrato A'));
-    fireEvent.click(dialog.getByRole('button', { name: 'CONFIRMAR' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Confirmar' }));
     fireEvent.click(inPanel('Aplicar filtros'));
     expect(mockToastError).toHaveBeenCalledWith('Selecione ao menos um contrato para filtrar');
     expect(panel()).not.toBeNull();
