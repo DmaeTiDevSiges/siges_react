@@ -252,6 +252,11 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
             return;
         }
 
+        if (requiresRecorder && !operationUnit.trim()) {
+            toast.error('Informe a Unidade de Operação (km, h, m³) do registrador');
+            return;
+        }
+
         // Coeficiente de rateio pode ser zero (setor sem participação no rateio).
         // Só bloqueia campo vazio/inválido — valor 0 é aceito.
         const parsedRate = parseFloat((availabilityRate || '').replace(',', '.'));
@@ -286,7 +291,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                 assetTagId: parseInt(selectedTagId),
                 assetTagSubId: selectedSubId ? parseInt(selectedSubId) : null,
                 assetTagTagSubDescription: combinedDescription,
-                operationUnit: operationUnit || null,
+                operationUnit: operationUnit.trim() || null,
                 assetAvailableRate: parseNumericValue(availabilityRate),
                 flowRateIsVisible: flowRate.visible,
                 flowRateUnit: flowRate.name || null,
@@ -408,24 +413,26 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     />
                 </div>
 
-                <Input
-                    label="Unidade Operação (km, h e etc)"
-                    value={operationUnit}
-                    onChange={(e) => setOperationUnit(e.target.value)}
-                    placeholder="Ex: km, h, m³"
-                />
-
-                <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                        Registrador obrigatório
+                <div className="flex items-center gap-3">
+                    <span className="shrink-0 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                        Registrador Operação {requiresRecorder && <span className="text-red-500">*</span>}
                     </span>
+                    <div className="min-w-0 flex-1">
+                        <Input
+                            aria-label="Unidade Operação (km, h e etc)"
+                            value={operationUnit}
+                            onChange={(e) => setOperationUnit(e.target.value)}
+                            placeholder="Ex: km, h, m³"
+                            aria-required={requiresRecorder}
+                        />
+                    </div>
                     <button
                         type="button"
                         role="switch"
                         aria-checked={requiresRecorder}
-                        aria-label="Registrador obrigatório"
+                        aria-label="Registrador Operação"
                         onClick={() => setRequiresRecorder(!requiresRecorder)}
-                        className={`relative w-12 h-6 rounded-full transition-colors ${
+                        className={`relative shrink-0 w-12 h-6 rounded-full transition-colors ${
                             requiresRecorder ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
                         }`}
                     >

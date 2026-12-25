@@ -24,8 +24,9 @@ A leitura do registrador é esquecida ou pulada: hoje o técnico liga e desliga
 - Relatórios já aprovados.
 
 ## Regras
-- **Editar Setor / Incluir Setor da unidade:** chave "Registrador obrigatório",
-  desligada por padrão, abaixo de "Unidade Operação". Nada muda até alguém marcar.
+- **Editar Setor / Incluir Setor da unidade:** chave "Registrador Operação",
+  desligada por padrão, na mesma linha da "Unidade Operação". Nada muda até alguém marcar.
+  Com a chave ligada, a unidade de operação (km, h, m³) é obrigatória no setor.
 - **Qual posição vale:** a de origem (antes), mesmo com movimentação. Ativo sem
   posição: leitura opcional.
 - **Posição opcional:** o relatório fica exatamente como hoje.

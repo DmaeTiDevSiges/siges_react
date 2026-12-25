@@ -20,6 +20,7 @@ jest.mock('../../components/units/UnitPositionMap', () => ({
 }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 
+import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
 import { UnitAssetTagForm } from './UnitAssetTagForm';
 
@@ -113,13 +114,45 @@ describe('UnitAssetTagForm — localização', () => {
 });
 
 describe('UnitAssetTagForm — registrador obrigatório', () => {
-    const toggle = () => screen.getByRole('switch', { name: 'Registrador obrigatório' });
+    const toggle = () => screen.getByRole('switch', { name: 'Registrador Operação' });
+    const unitField = () => screen.getByRole('textbox', { name: /unidade operação/i });
     const lastUpdate = () => (dataService.updateUnitAssetTag as jest.Mock).mock.calls[0][1];
+
+    it('a unidade de operação fica entre o texto Registrador Operação e a chave', async () => {
+        await open(sector({ operation_unit: 'h' }));
+        const unit = unitField();
+        expect(unit).toHaveValue('h');
+        const follows = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(follows(screen.getByText('Registrador Operação'), unit)).toBe(true);
+        expect(follows(unit, toggle())).toBe(true);
+    });
+
+    it('com a chave ligada, a unidade de operação é obrigatória', async () => {
+        await open(sector({ operation_unit: null }));
+        expect(unitField()).not.toBeRequired();
+        fireEvent.click(toggle());
+        expect(unitField()).toBeRequired();
+        fireEvent.change(unitField(), { target: { value: '  ' } });
+        await submit(/confirmar edição/i);
+        expect(toast.error).toHaveBeenCalledWith('Informe a Unidade de Operação (km, h, m³) do registrador');
+        expect(dataService.updateUnitAssetTag).not.toHaveBeenCalled();
+
+        fireEvent.change(unitField(), { target: { value: ' h ' } });
+        await submit(/confirmar edição/i);
+        expect(lastUpdate()).toMatchObject({ requiresRecorder: true, operationUnit: 'h' });
+    });
+
+    it('com a chave desligada, a unidade de operação continua opcional', async () => {
+        await open(sector({ operation_unit: null }));
+        await submit(/confirmar edição/i);
+        expect(dataService.updateUnitAssetTag).toHaveBeenCalled();
+    });
 
     it('setor novo nasce opcional; ligar a chave inclui como obrigatório', async () => {
         await open();
         expect(toggle()).toHaveAttribute('aria-checked', 'false');
         fireEvent.click(toggle());
+        fireEvent.change(unitField(), { target: { value: 'h' } });
         const pick = async (index: number, option: string) => {
             await act(async () => { fireEvent.click(screen.getAllByRole('combobox')[index]); });
             await act(async () => { fireEvent.click(screen.getByRole('option', { name: option })); });
