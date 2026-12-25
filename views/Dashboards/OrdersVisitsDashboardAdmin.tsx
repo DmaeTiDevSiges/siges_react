@@ -101,8 +101,6 @@ const STAGE_CARD_STYLE: Record<number, { icon: string; color: string }> = {
     6: { icon: 'inventory_2', color: 'text-emerald-600' },
 };
 
-const VISITS_CONTRACT_STORAGE_KEY = 'visits_dashboard_contract_id';
-
 export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProps> = ({ 
     currentUser, 
     onSelectVisit, 
@@ -354,8 +352,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     });
     const [contractsLoaded, setContractsLoaded] = useState(false);
     const noContractsRef = useRef(false);
-    // Contrato único desta aba: estado próprio, sem propagar ao pai nem ao localStorage compartilhado
-    // com as abas de OS (que continuam multicontrato).
+    // Contratos em uso nesta aba: os do filtro compartilhado com as outras telas de Gestão a que
+    // o usuário tem acesso aqui. A troca só volta ao compartilhado ao aplicar (applyDraftFilters).
     const [contractIds, setContractIdsState] = useState<string[]>([]);
     const contractIdRef = useRef<string[]>([]);
     const setContractIds = (ids: string[]) => {
@@ -363,8 +361,9 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         if (ids.length > 0 && ids.join(',') === contractIdRef.current.join(',')) return;
         contractIdRef.current = ids;
         setContractIdsState(ids);
-        try { if (ids.length > 0) localStorage.setItem(VISITS_CONTRACT_STORAGE_KEY, JSON.stringify(ids)); } catch { /* sem storage */ }
     };
+    const sharedContractIdsRef = useRef<string[]>([]);
+    sharedContractIdsRef.current = toIds(appliedFilters.contractId);
     // Estilo Novo: contrato escolhido no painel e ainda não aplicado (null = igual ao que vale na lista).
     const [draftContractIds, setDraftContractIds] = useState<string[] | null>(null);
     const optionsContractIds = draftContractIds ?? contractIds;
@@ -416,14 +415,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
             setAssetTagSubOptions(await dataService.getAssetTagSubs(undefined, 'active'));
 
-            // Um contrato por vez: mantém o último escolhido nesta aba se ainda for válido.
+            // Segue o contrato das outras telas; sem nenhum disponível aqui, o primeiro da lista.
             noContractsRef.current = contracts.length === 0;
-            let saved: string | null = null;
-            try { saved = localStorage.getItem(VISITS_CONTRACT_STORAGE_KEY); } catch { /* sem storage */ }
             const available = contracts.map((c: any) => String(c.id));
-            let savedIds: string[] = [];
-            try { const p = saved ? JSON.parse(saved) : []; savedIds = Array.isArray(p) ? p.map(String) : [String(p)]; } catch { savedIds = saved ? [saved] : []; }
-            const keep = (contractIdRef.current.length > 0 ? contractIdRef.current : savedIds).filter(id => available.includes(id));
+            const keep = (contractIdRef.current.length > 0 ? contractIdRef.current : sharedContractIdsRef.current).filter(id => available.includes(id));
             if (keep.length > 0) setContractIds(keep);
             else {
                 const first = pickSingleContractId(null, contracts);
@@ -1257,7 +1252,16 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
             toast.error('Selecione ao menos um contrato para filtrar');
             return false;
         }
-        setAppliedFilters({ ...advancedFilters });
+        // Só grava o contrato se ele mudou: os sem acesso aqui continuam valendo nas outras telas.
+        const available = new Set(filterOptions.contracts.map((c: any) => String(c.id)));
+        const shared = sharedContractIdsRef.current;
+        const visibleShared = shared.filter(id => available.has(id));
+        const isSame = visibleShared.length === 0
+            ? optionsContractIds.join(',') === pickSingleContractId(null, filterOptions.contracts)
+            : [...visibleShared].sort().join(',') === [...optionsContractIds].sort().join(',');
+        const sharedContractId = isSame ? shared : optionsContractIds;
+        setAdvancedFilters(prev => ({ ...prev, contractId: sharedContractId }));
+        setAppliedFilters({ ...advancedFilters, contractId: sharedContractId });
         setContractIds(optionsContractIds);
         setDraftContractIds(null);
         loadData(true);
