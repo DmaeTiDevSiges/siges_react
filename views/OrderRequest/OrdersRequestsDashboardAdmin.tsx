@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useTransition, useRef } from 'react';
+import { LeadersLine } from '../../components/orderRequests/LeadersLine';
 import { AnimatedValue, formatCount } from '../../components/ui/AnimatedValue';
 import { SearchModeToggle } from '../../components/dashboards/SearchModeToggle';
 import { User, OrderFilters, Order, Company } from '../../types';
@@ -1504,6 +1505,24 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         return true;
     };
 
+    const leadersCount = leadersByCompany.reduce((total, group) => total + group.leaders.length, 0);
+    const trackCompanyLeaders = (group: (typeof leadersByCompany)[number]) => {
+        onTrackUsers?.({
+            id: group.companyId,
+            name: group.companyName,
+            logoUrl: group.companyLogoUrl || '',
+            emailSuffix: '',
+            logoPath: '',
+            logoName: '',
+            status: 'active',
+            category: '',
+            phone: '',
+            location: '',
+            cnpj: '',
+            contractCount: 0,
+            code: ''
+        }, group.leaders.map(l => String(l.id)));
+    };
     // No estilo Novo o botão fica sempre à vista: sem líder disponível, a faixa explica por que está vazia.
     const showLeaders = isV2 || leadersByCompany.length > 0;
     const leadersToggle = showLeaders && (
@@ -1519,6 +1538,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                 : 'bg-primary/10 border-primary/40 text-primary'}`}
         >
             <span className="material-symbols-outlined text-[18px]">groups</span>
+            {isV2 && leadersCount > 0 && <span className="ml-1 text-caption font-bold tabular-nums">{leadersCount}</span>}
             <span className={`material-symbols-outlined text-[18px] transition-transform duration-300 ${leadersCollapsed ? '' : 'rotate-180'}`}>expand_more</span>
             {leadersCollapsed && selectedLeaderTeamsTotal > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center shadow-md border border-white dark:border-slate-800 pointer-events-none">
@@ -1539,7 +1559,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
             >
             <div className="min-h-0 overflow-hidden">
             <div
-                className="flex gap-3 overflow-x-auto no-scrollbar px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
+                className={`flex ${isV2 ? '' : 'gap-3'} overflow-x-auto no-scrollbar px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto`}
                 ref={leadersScroll.ref}
                 onMouseDown={leadersScroll.onMouseDown}
                 onTouchStart={leadersScroll.onTouchStart}
@@ -1551,7 +1571,16 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                         {isLoading && users.length === 0 ? 'Carregando líderes...' : 'Nenhum líder disponível nas empresas dos contratos filtrados'}
                     </p>
                 )}
-                {leadersByCompany.map((group) => {
+                {isV2 ? (
+                    <LeadersLine
+                        groups={leadersByCompany}
+                        selectedTeamCount={companyId => leaderTeamSelections[companyId]?.length || 0}
+                        loadingLeaderId={loadingLeaderId}
+                        onFilterTeams={setTeamsModalCompanyId}
+                        onOpenVisit={handleBusyLeaderClick}
+                        onTrack={canView('dashboard_orders_users_tracker') ? trackCompanyLeaders : undefined}
+                    />
+                ) : leadersByCompany.map((group) => {
                     const selectedTeamCount = leaderTeamSelections[group.companyId]?.length || 0;
                     return (
                     <div key={group.companyId} className="flex items-center gap-3 shrink-0 p-2 px-3 bg-white dark:bg-slate-800/40 rounded-[12px] border border-slate-100 dark:border-white/5 shadow-sm w-max max-w-none">
@@ -1621,21 +1650,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 <button
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        onTrackUsers?.({
-                                            id: group.companyId,
-                                            name: group.companyName,
-                                            logoUrl: group.companyLogoUrl || '',
-                                            emailSuffix: '',
-                                            logoPath: '',
-                                            logoName: '',
-                                            status: 'active',
-                                            category: '',
-                                            phone: '',
-                                            location: '',
-                                            cnpj: '',
-                                            contractCount: 0,
-                                            code: ''
-                                        }, group.leaders.map(l => String(l.id)));
+                                        trackCompanyLeaders(group);
                                     }}
                                     className="p-1 -mr-1 text-slate-400 hover:text-primary transition-colors flex items-center justify-center"
                                     title="Rastrear Usuários"
@@ -1721,7 +1736,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 requireContract
                                 search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
                                 leading={<><LayoutToggle isList={isList} onToggle={toggleLayout} /><SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />{leadersToggle}</>}
-                                below={showLeaders && <div className={leadersCollapsed ? '' : 'px-4 py-2'}>{leadersStrip}</div>}
+                                below={showLeaders && <div className={leadersCollapsed ? '' : 'px-4 pb-1'}>{leadersStrip}</div>}
                             />
                         </div>
                     ) : (

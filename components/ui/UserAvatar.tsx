@@ -10,6 +10,8 @@ interface UserAvatarProps {
     size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
     status?: UserStatus;
     isOvInProgress?: boolean;
+    /** Espessura da borda de status, em px. */
+    ringWidth?: number;
     /** Avatar da equipe de uma visita: borda vermelha se aberta, sem borda se não. Substitui a borda de status. */
     visitOpen?: boolean;
     className?: string;
@@ -34,6 +36,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
     size = 'md',
     status = 'unavailable',
     isOvInProgress = false,
+    ringWidth = 4,
     visitOpen,
     className = '',
     imageClassName = '',
@@ -57,7 +60,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 
     // Determine border color and weight
     const borderColor = statusColors[visualStatus];
-    const borderWeight = '4px';
+    const borderWeight = `${ringWidth}px`;
     const border = visitOpen === false
         ? 'none'
         : `${borderWeight} solid ${visitOpen ? statusColors.busy : borderColor}`;
