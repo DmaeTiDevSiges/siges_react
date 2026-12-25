@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useMemo, useTransition, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { AnimatedValue, formatCount } from '../../components/ui/AnimatedValue';
 import { SearchModeToggle } from '../../components/dashboards/SearchModeToggle';
 import { User, OrderFilters, Order, Company } from '../../types';
@@ -660,15 +659,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         if (shouldInitialLoad) loadCompletedOSCounts();
     }, [loadCompletedOSCounts, shouldInitialLoad]);
 
-    // Líder com o app aberto aparece mesmo fora do turno, quando ainda não está "disponível".
-    const { data: onlineUserIds } = useQuery({
-        queryKey: ['online-users'],
-        queryFn: () => dataService.getOnlineUserIds(),
-        enabled: isV2 && isOsTab && !leadersCollapsed,
-        refetchInterval: 60_000,
-    });
     const leadersByCompany = React.useMemo(() => {
-        const online = new Set(isV2 ? onlineUserIds : []);
         const selectedContractIds = Array.isArray(appliedFilters.contractId)
             ? appliedFilters.contractId
             : appliedFilters.contractId ? [appliedFilters.contractId] : [];
@@ -687,7 +678,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
             .filter(u => relevantCompanyIds.size === 0 || relevantCompanyIds.has(String(u.companyId || '')));
 
         const leaders = activeLeaders
-            .filter(u => u.isAvailable || online.has(String(u.id)) || (u.ovIdInProgress && Number(u.ovIdInProgress) > 0))
+            .filter(u => u.isAvailable || (u.ovIdInProgress && Number(u.ovIdInProgress) > 0))
             .sort((a, b) => (a.nameShort || a.nameFull || "").localeCompare(b.nameShort || b.nameFull || ""));
 
         const allLeadersByCompany: Record<string, User[]> = {};
@@ -723,7 +714,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         });
 
         return Object.values(grouped);
-    }, [users, appliedFilters.contractId, filterOptions.contracts, leaderTeamSelections, onlineUserIds, isV2]);
+    }, [users, appliedFilters.contractId, filterOptions.contracts, leaderTeamSelections]);
 
     // O carregamento de equipes é limitado ao departamento do usuário; se alguma equipe
     // de líder não estiver na lista, busca a lista completa uma única vez (cacheada).
@@ -1557,7 +1548,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                 {leadersByCompany.length === 0 && (
                     <p className="flex min-h-11 items-center gap-2 px-1 text-label text-fg-muted">
                         <span aria-hidden="true" className="material-symbols-outlined text-[20px]">person_off</span>
-                        {isLoading && users.length === 0 ? 'Carregando líderes...' : 'Nenhum líder conectado ou disponível nas empresas dos contratos filtrados'}
+                        {isLoading && users.length === 0 ? 'Carregando líderes...' : 'Nenhum líder disponível nas empresas dos contratos filtrados'}
                     </p>
                 )}
                 {leadersByCompany.map((group) => {
@@ -1597,7 +1588,6 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 return (
                                     <div
                                         key={leader.id}
-                                        title={isBusy ? 'Em visita' : leader.isAvailable ? 'Disponível' : 'Conectado ao app, mas não disponível'}
                                         className={`flex flex-col items-center shrink-0 ${isBusy ? 'cursor-pointer' : 'cursor-default'}`}
                                         onClick={isBusy ? () => handleBusyLeaderClick(leader) : undefined}
                                     >

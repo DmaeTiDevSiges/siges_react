@@ -171,8 +171,6 @@ export const dataService = {
     // Atualização de Heartbeat do usuário
     updateLastOnline: (...args: Parameters<typeof usersService.updateLastOnline>): ReturnType<typeof usersService.updateLastOnline> => usersService.updateLastOnline(...args),
 
-    getOnlineUserIds: (...args: Parameters<typeof usersService.getOnlineUserIds>): ReturnType<typeof usersService.getOnlineUserIds> => usersService.getOnlineUserIds(...args),
-
     // Tokens de rastreamento por aparelho (trackerService)
     issueTrackerToken: (...args: Parameters<typeof trackerService.issueTrackerToken>): ReturnType<typeof trackerService.issueTrackerToken> => trackerService.issueTrackerToken(...args),
 
