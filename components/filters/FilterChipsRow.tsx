@@ -151,7 +151,7 @@ export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, pe
                 {period && (
                     <div className={`${PILL} shrink-0`}>
                         <button type="button" onClick={period.onClick} aria-label={`Período: ${period.label}`} title={`Período: ${period.label}`} className={`flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-semibold cursor-pointer ${FOCUS_RING}`}>
-                            <span className="hidden text-fg-muted md:inline-flex"><Icon name="calendar_month" className="text-[18px]" /></span>
+                            <span className="hidden md:inline-flex"><Icon name="calendar_month" /></span>
                             {period.label}
                         </button>
                     </div>

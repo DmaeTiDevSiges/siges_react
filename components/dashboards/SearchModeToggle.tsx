@@ -1,10 +1,13 @@
 import React from 'react';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { ToolbarButton } from '../ui/ToolbarButton';
 
 /**
  * Botão único que alterna o modo de pesquisa dos painéis de SS/OS:
  *   - 'online' (em aberto, com filtros rápidos) → ícone pending_actions, fundo claro
  *   - 'period' (pesquisa por período)           → ícone calendar_month, fundo sólido
  * Cada modo é uma tela; o toque navega para a outra (onToggle).
+ * No estilo Novo segue o padrão da barra de filtros (ToolbarButton); em período fica no tom da marca.
  * Substitui o par de botões lado a lado (mesma função, metade da largura).
  */
 interface SearchModeToggleProps {
@@ -13,10 +16,15 @@ interface SearchModeToggleProps {
 }
 
 export const SearchModeToggle: React.FC<SearchModeToggleProps> = ({ mode, onToggle }) => {
+    const { isV2 } = useUiVersion();
     const isPeriod = mode === 'period';
     const label = isPeriod
         ? 'Pesquisa por período — toque para ver os serviços em aberto'
         : 'Serviços em aberto — toque para pesquisar por período';
+
+    if (isV2) {
+        return <ToolbarButton label={label} icon={isPeriod ? 'calendar_month' : 'pending_actions'} isActive={isPeriod} aria-pressed={isPeriod} onClick={onToggle} />;
+    }
 
     return (
         <button

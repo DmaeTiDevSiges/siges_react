@@ -1,21 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useBackToClose } from '../../hooks/useBackToClose';
 import { ORDER_SORT_OPTIONS, type OrderSort } from '../../utils/orderAttention';
+import { ToolbarButton } from '../ui/ToolbarButton';
 
 /** Alterna a tela entre cartões e lista (estilo Novo). O ícone mostra a visão para onde o toque leva. */
 export const LayoutToggle: React.FC<{ isList: boolean; onToggle: () => void }> = ({ isList, onToggle }) => {
     const label = isList ? 'Ver em cartões' : 'Ver em lista';
-    return (
-        <button
-            type="button"
-            title={label}
-            aria-label={label}
-            onClick={onToggle}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-2 text-fg transition-[filter] hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{isList ? 'view_carousel' : 'view_list'}</span>
-        </button>
-    );
+    return <ToolbarButton label={label} icon={isList ? 'view_carousel' : 'view_list'} onClick={onToggle} />;
 };
 
 const SORT_ICONS: Record<OrderSort, string> = { urgent: 'priority_high', oldest: 'hourglass_bottom', newest: 'schedule' };
