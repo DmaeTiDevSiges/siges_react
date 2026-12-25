@@ -2799,6 +2799,7 @@ export const visitsService = {
             before_priority_id: asset.priority_id,
             before_unit_asset_tag_id: asset.unit_asset_tag_id,
             before_client_id: asset.client_id, // v_assets mapeia o client_id
+            before_location: asset.location,
 
             is_moved: false,
             moved_comments: null,

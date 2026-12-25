@@ -46,7 +46,7 @@ import { AssetReportProgress, AssetReportSaveStatus, ReportProgressItem } from '
 import { AssetReportActions, AssetReportActionFlags, hasPrimaryReportAction } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportActions';
 import { AssetReportCopyFromModal } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportCopyFromModal';
 import {
-    buildProgressSpecs, checkReport, hasMaintenancePlan as planIsChosen, isSameMovementDestination,
+    buildProgressSpecs, checkReport, getRecorderState, hasMaintenancePlan as planIsChosen, isPhysicalMovement, isSameMovementDestination,
 } from '../../../utils/assetReportRules';
 import { OrderVisitAssetManualsSection } from './OrderVisitAssetManualsSection';
 import { MaterialInvoiceDetailsModal } from '../../Settings/Materials/Invoices/MaterialInvoiceDetailsModal';
@@ -153,6 +153,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const [hasRecorder, setHasRecorder] = useState(initialAsset?.hasRecorder ?? true);
     const [beforeRecorder, setBeforeRecorder] = useState<string>(initialAsset?.beforeRecorder != null ? String(initialAsset.beforeRecorder) : '');
     const [afterRecorder, setAfterRecorder] = useState<string>(initialAsset?.afterRecorder != null ? String(initialAsset.afterRecorder) : '');
+    const [recorderWaiverReason, setRecorderWaiverReason] = useState<string | null>(initialAsset?.recorderWaiverReason ?? null);
 
     // Troca de ativo
 
@@ -289,6 +290,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
             setHasRecorder(data.hasRecorder ?? true);
             setBeforeRecorder(data.beforeRecorder != null ? String(data.beforeRecorder) : '');
             setAfterRecorder(data.afterRecorder != null ? String(data.afterRecorder) : '');
+            setRecorderWaiverReason(data.recorderWaiverReason ?? null);
         } catch (error) {
             console.error('Error loading asset:', error);
             toast.error('Erro ao carregar detalhes do ativo');
@@ -325,10 +327,50 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     const beforeDone = !!initialCondition.trim() && initialImages.length > 0;
     const afterDone = !!finalCondition.trim() && finalImages.length > 0;
 
+    // Registrador: a posição de origem diz se a leitura é obrigatória.
+    const recorderRequired = !!asset?.recorderRequired;
+    const recorderMoved = isPhysicalMovement(asset, isMoved, movementDestination);
+    // Desligado sem motivo (relatório antigo ou criado sem internet) aparece ligado e é cobrado.
+    const recorderOn = hasRecorder || (recorderRequired && !isReadOnly && !recorderWaiverReason?.trim());
+    const recorderState = getRecorderState({
+        required: recorderRequired, hasRecorder: recorderOn, waiverReason: recorderWaiverReason,
+        before: parseRecorder(beforeRecorder), after: parseRecorder(afterRecorder), physicalMovement: recorderMoved,
+    });
+    /** Leitura digitada: na posição obrigatória também liga a chave (o PDF só mostra a leitura com ela ligada). */
+    const recorderFields = (fields: Record<string, unknown>) => {
+        if (!recorderRequired) return fields;
+        setHasRecorder(true);
+        return { ...fields, has_recorder: true };
+    };
+    const handleBeforeRecorderChange = (value: string) => {
+        const before = parseRecorder(value);
+        setBeforeRecorder(value);
+        if (recorderRequired && !recorderMoved) {
+            setAfterRecorder(value);
+            queueSave(recorderFields({ before_recorder: before, after_recorder: before }));
+        } else {
+            queueSave(recorderFields({ before_recorder: before }));
+        }
+    };
+    const handleRecorderToggle = (value: boolean) => {
+        setHasRecorder(value);
+        if (!recorderRequired) {
+            saveNow({ has_recorder: value });
+            return;
+        }
+        setRecorderWaiverReason(null);
+        saveNow({ has_recorder: value, recorder_waiver_reason: null });
+    };
+    const handleRecorderWaive = (reason: string) => {
+        setHasRecorder(false);
+        setRecorderWaiverReason(reason);
+        saveNow({ has_recorder: false, recorder_waiver_reason: reason });
+    };
+
     const progressItems: ReportProgressItem[] = buildProgressSpecs({
         beforeDone, afterDone, hasPlan: hasMaintenancePlan, maintenanceProgress,
         activitiesCount: activities.length, isMoved, movementComplete: isMovementComplete,
-        recorderState: 'optional',
+        recorderState,
     }).map(({ section, ...item }) => ({ ...item, sectionId: REPORT_SECTION_IDS[section] }));
 
     /** Regras para reportar, revisar e aprovar (mesmas nos três caminhos). */
@@ -337,7 +379,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
             uploadingCount, beforeDone, afterDone, activitiesCount: activities.length,
             isMoved, movementComplete: isMovementComplete,
             sameDestination: () => isSameMovementDestination(asset, movementDestination),
-            recorderState: 'optional',
+            recorderState,
             verb,
         });
         if (check.ok) return true;
@@ -742,14 +784,18 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                             <AssetReportRecorderSection
                                 id={REPORT_SECTION_IDS.recorder}
                                 className={`@2xl:order-7 @2xl:self-start ${readOnly ? '@2xl:col-span-2' : ''}`}
-                                hasRecorder={hasRecorder}
+                                hasRecorder={recorderOn}
+                                state={recorderState}
+                                physicalMovement={recorderMoved}
+                                waiverReason={recorderWaiverReason}
                                 before={beforeRecorder}
                                 after={afterRecorder}
                                 isReadOnly={isReadOnly}
-                                onToggle={(val) => { setHasRecorder(val); saveNow({ has_recorder: val }); }}
-                                onBeforeChange={(v) => { setBeforeRecorder(v); queueSave({ before_recorder: parseRecorder(v) }); }}
-                                onAfterChange={(v) => { setAfterRecorder(v); queueSave({ after_recorder: parseRecorder(v) }); }}
-                                onCopyBeforeToAfter={() => { setAfterRecorder(beforeRecorder); saveNow({ after_recorder: parseRecorder(beforeRecorder) }); }}
+                                onToggle={handleRecorderToggle}
+                                onWaive={handleRecorderWaive}
+                                onBeforeChange={handleBeforeRecorderChange}
+                                onAfterChange={(v) => { setAfterRecorder(v); queueSave(recorderFields({ after_recorder: parseRecorder(v) })); }}
+                                onCopyBeforeToAfter={() => { setAfterRecorder(beforeRecorder); saveNow(recorderFields({ after_recorder: parseRecorder(beforeRecorder) })); }}
                                 onBlur={flushQuietly}
                             />
 

@@ -66,6 +66,18 @@ describe('isPhysicalMovement', () => {
     });
 });
 
+describe('isPhysicalMovement — cliente de origem', () => {
+    const { clientId: _unused, ...fromServer } = asset;
+    it('usa o cliente de origem do relatório (a view não traz clientId)', () => {
+        const origin = { ...fromServer, beforeClientId: 'C1' } as OrderVisitAssetView;
+        expect(isPhysicalMovement(origin, true, { ...sameDest, afterStatusId: 'S2' })).toBe(false);
+        expect(isPhysicalMovement(origin, true, { ...sameDest, afterClientId: 'C2' })).toBe(true);
+    });
+    it('origem sem cliente conhecido: decide pelos outros campos', () => {
+        expect(isPhysicalMovement(fromServer as OrderVisitAssetView, true, sameDest)).toBe(false);
+    });
+});
+
 describe('getRecorderState', () => {
     const base: RecorderInput = { required: true, hasRecorder: true, waiverReason: null, before: 10, after: 10, physicalMovement: false };
     it.each<[string, Partial<RecorderInput>, RecorderState]>([

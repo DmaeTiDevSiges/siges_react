@@ -142,6 +142,12 @@ describe('visitsService — registrador obrigatório', () => {
         expect(await visitsService.getOrderVisitAssetById('5')).toMatchObject({ recorderRequired: true, recorderWaiverReason: 'visor quebrado' });
     });
 
+    it('trocar o ativo grava o local de origem do novo', async () => {
+        mockAsset = { location: 'Sala 2' };
+        await visitsService.changeOrderVisitAsset('5', '1', '2');
+        expect(written('orders_visits_assets')).toMatchObject({ before_location: 'Sala 2', after_location: 'Sala 2' });
+    });
+
     it('trocar o ativo não leva o motivo', async () => {
         await visitsService.changeOrderVisitAsset('5', '1', '2');
         expect(written('orders_visits_assets')).toMatchObject({ recorder_waiver_reason: null });

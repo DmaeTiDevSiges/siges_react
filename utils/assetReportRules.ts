@@ -34,14 +34,18 @@ export const isSameMovementDestination = (asset: OrderVisitAssetView | null | un
  * O ativo mudou de lugar (cliente, unidade, setor/posição, localização ou local).
  * Trocar só a situação ou a prioridade não conta.
  */
-export const isPhysicalMovement = (asset: OrderVisitAssetView | null | undefined, isMoved: boolean, d: MovementDestination): boolean =>
-    isMoved && !(
-        d.afterClientId === (asset?.clientId || '') &&
+export const isPhysicalMovement = (asset: OrderVisitAssetView | null | undefined, isMoved: boolean, d: MovementDestination): boolean => {
+    if (!isMoved) return false;
+    // Origem sem cliente gravado: decide pelos outros campos (unidade diferente já indica mudança).
+    const originClientId = asset?.beforeClientId || asset?.clientId;
+    return !(
+        (!originClientId || d.afterClientId === originClientId) &&
         d.afterUnitId === (asset?.beforeUnitId || '') &&
         d.afterUnitAssetTagId === (asset?.beforeUnitAssetTagId || '') &&
         d.afterLocation === (asset?.beforeLocation || '') &&
         d.afterSubLocationId === (asset?.beforeTagSubLocationId || '')
     );
+};
 
 /**
  * Situação da leitura do registrador:
