@@ -37,7 +37,11 @@ jest.mock('../../components/reports/OrdersListPDFButton', () => ({ OrdersListPDF
 jest.mock('../../components/reports/ExcelExportButton', () => ({ ExcelExportButton: () => null }));
 jest.mock('../../components/reports/RequestsListPDFButton', () => ({ RequestsListPDFButton: () => null }));
 jest.mock('../../components/reports/RequestsExcelExportButton', () => ({ RequestsExcelExportButton: () => null }));
-jest.mock('../Dashboards/OrdersVisitsDashboardAdmin', () => ({ OrdersVisitsDashboardAdmin: () => null }));
+jest.mock('../Dashboards/OrdersVisitsDashboardAdmin', () => ({
+    OrdersVisitsDashboardAdmin: (props: { onFiltersChange: (f: object) => void; onAppliedFiltersChange: (f: object) => void }) => (
+        <button onClick={() => { props.onFiltersChange({ contractId: ['2'] }); props.onAppliedFiltersChange({ contractId: ['2'] }); }}>aplicar contrato B</button>
+    ),
+}));
 jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => false, canEdit: () => false, canDelete: () => false }) }));
 const mockScope = { clientIds: ['1'], scopeReady: true };
 jest.mock('../../hooks/useClientScope', () => ({ useClientScope: () => mockScope }));
@@ -116,4 +120,25 @@ it.each([
     await visit(<Screen currentUser={user} activeTab="OS" />);
     await waitFor(() => expect(mockCalls.getOrdersFilters).toHaveBeenCalled());
     expect(mockCalls.getOrdersFilters.mock.calls.at(-1)![0].orderTypeId).toEqual(['11']);
+});
+
+it("trocar o contrato em Visitas e voltar para OS's refaz a busca com o contrato novo", async () => {
+    localStorage.setItem('osdash_cacheCompanyScope', '1');
+    save({ contractId: ['1'] });
+    // No app, OS's e Visitas são o mesmo componente na mesma posição: só a aba muda.
+    const client = createQueryClient();
+    const tab = (activeTab: 'OS' | 'VISITAS') => <QueryClientProvider client={client}><OrdersRequestsDashboardAdmin currentUser={user} activeTab={activeTab} /></QueryClientProvider>;
+    const { rerender } = rtlRender(tab('OS'));
+    await settle();
+    rerender(tab('VISITAS'));
+    fireEvent.click(await screen.findByRole('button', { name: 'aplicar contrato B' }));
+    await settle();
+    mockCalls.getOrdersFilters.mockClear();
+    mockCalls.getOpenOS.mockClear();
+
+    rerender(tab('OS'));
+    await settle();
+    expect(mockCalls.getOrdersFilters.mock.calls.at(-1)?.[0].contractId).toEqual(['2']);
+    expect(mockCalls.getOpenOS.mock.calls.at(-1)?.[0].contractId).toEqual(['2']);
+    expect(applied().contractId).toEqual(['2']);
 });
