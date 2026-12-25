@@ -197,6 +197,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
     });
 
     const [isLoading, setIsLoading] = useState(() => {
+        // Sem carga inicial nesta montagem ninguém desligaria o carregamento.
+        if (!shouldInitialLoad) return false;
         // Only start loading if we have no cache to show
         const saved = localStorage.getItem('cachedRecentRequests_v4');
         return !(saved && JSON.parse(saved).length > 0);

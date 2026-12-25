@@ -133,6 +133,16 @@ it("OS's: alterna entre cartões e lista e guarda a escolha", async () => {
     delete mockDefaults.getOpenOS;
 });
 
+it("OS's: voltar à tela com a lista vazia mostra as seções, não o esqueleto", async () => {
+    const sections = () => screen.findByRole('heading', { name: "SS's Não Programadas" });
+    const { unmount } = render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    expect(await sections()).toBeInTheDocument();
+    unmount();
+    render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    expect(await sections()).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Carregando ordens de serviço' })).toBeNull();
+});
+
 it("OS's: botão de líderes sempre à vista; sem líder disponível, a faixa avisa", async () => {
     localStorage.setItem('os_leaders_collapsed', 'true');
     localStorage.setItem('cachedRecentRequests_v4', JSON.stringify([{ id: '70' }]));
