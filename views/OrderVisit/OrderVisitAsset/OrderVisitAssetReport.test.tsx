@@ -128,7 +128,17 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/Asset
         </div>
     ),
 }));
-jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportRecorderSection', () => ({ AssetReportRecorderSection: () => <div /> }));
+jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportRecorderSection', () => ({
+    AssetReportRecorderSection: (p: Record<string, any>) => (
+        <div data-testid="recorder" data-state={p.state} data-on={String(p.hasRecorder)} data-before={p.before} data-after={p.after} data-reason={p.waiverReason ?? ''}>
+            <button onClick={() => p.onBeforeChange('100')}>ler antes 100</button>
+            <button onClick={() => p.onAfterChange('120')}>ler depois 120</button>
+            <button onClick={() => p.onCopyBeforeToAfter()}>copiar leitura</button>
+            <button onClick={() => p.onToggle(true)}>ligar registrador</button>
+            <button onClick={() => p.onWaive('visor quebrado')}>destravar registrador</button>
+        </div>
+    ),
+}));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportAlertsSection', () => ({
     AssetReportAlertsSection: (p: { alerts: { id: string }[]; completedAlertIds: string[]; onToggle: (id: string) => void; disabled: boolean }) => (
         <div data-testid="alerts" data-disabled={String(p.disabled)}>
@@ -1433,5 +1443,115 @@ describe('OrderVisitAssetReport — materiais por permissão de custos', () => {
         await setup({ initialVisit: { id: '500', ovProcessingId: 5, isFiled: false } });
         await waitFor(() => expect(mockData.getActiveOrderVisit).toHaveBeenCalled());
         await expectMaterials('true', 'false');
+    });
+});
+
+describe('OrderVisitAssetReport — registrador obrigatório', () => {
+    const origin = {
+        beforeClientId: 'C1', beforeUnitId: 'U1', beforeUnitAssetTagId: 'T1', beforeStatusId: 'S1', beforePriorityId: 1,
+        afterClientId: 'C1', afterUnitId: 'U1', afterUnitAssetTagId: 'T1', afterStatusId: 'S1', afterPriorityId: 1,
+    };
+    const open = async (over: Record<string, unknown> = {}) => {
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ recorderRequired: true, ...origin, ...over }));
+        await setup();
+    };
+    const recorder = () => screen.getByTestId('recorder');
+    // Lista (computador) e compacto (celular) mostram os mesmos itens.
+    const progress = () => screen.getAllByTestId('progress')[0].textContent;
+
+    it('sem leitura não reporta e o progresso mostra o que falta', async () => {
+        await open();
+        expect(progress()).toContain('recorder:false');
+        await click('Reportar');
+        expect(mockToast.error).toHaveBeenCalledWith('Informe a leitura do registrador (antes e depois)');
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('desligado sem motivo (relatório antigo) aparece ligado e é cobrado', async () => {
+        await open({ hasRecorder: false });
+        expect(recorder()).toHaveAttribute('data-on', 'true');
+        expect(recorder()).toHaveAttribute('data-state', 'missing');
+    });
+
+    it('sem movimentação, o Antes preenche o Depois', async () => {
+        await open({ hasRecorder: false });
+        await click('ler antes 100');
+        expect(mockAutosave.queueSave).toHaveBeenCalledWith({ before_recorder: 100, after_recorder: 100, has_recorder: true });
+        expect(recorder()).toHaveAttribute('data-state', 'ok');
+        expect(progress()).toContain('recorder:true');
+    });
+
+    it('só a situação mudou: continua igual', async () => {
+        await open({ isMoved: true, afterStatusId: 'S2' });
+        await click('ler antes 100');
+        expect(mockAutosave.queueSave).toHaveBeenCalledWith({ before_recorder: 100, after_recorder: 100, has_recorder: true });
+    });
+
+    it('movido para outra unidade: cada leitura é digitada', async () => {
+        await open({ isMoved: true, afterUnitId: 'U2' });
+        await click('ler antes 100');
+        expect(mockAutosave.queueSave).toHaveBeenCalledWith({ before_recorder: 100, has_recorder: true });
+        await click('ler depois 120');
+        expect(mockAutosave.queueSave).toHaveBeenCalledWith({ after_recorder: 120, has_recorder: true });
+        expect(recorder()).toHaveAttribute('data-state', 'ok');
+    });
+
+    it('mudar de unidade depois da leitura pede valor diferente, sem mexer no que foi lido', async () => {
+        await open({ isMoved: true, beforeRecorder: 100, afterRecorder: 100 });
+        expect(recorder()).toHaveAttribute('data-state', 'ok');
+        await click('trocar unidade');
+        expect(recorder()).toHaveAttribute('data-state', 'must-differ');
+        expect(recorder()).toHaveAttribute('data-after', '100');
+        for (const [fields] of [...mockAutosave.saveNow.mock.calls, ...mockAutosave.queueSave.mock.calls]) {
+            expect(fields).not.toHaveProperty('after_recorder');
+        }
+    });
+
+    it('destravar com motivo grava, tira do progresso e deixa reportar', async () => {
+        await open();
+        await click('destravar registrador');
+        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ has_recorder: false, recorder_waiver_reason: 'visor quebrado' });
+        expect(recorder()).toHaveAttribute('data-reason', 'visor quebrado');
+        expect(progress()).not.toContain('recorder');
+        await click('Reportar');
+        expect(mockToast.error).not.toHaveBeenCalled();
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('motivo já gravado vale ao abrir; ligar de novo apaga o motivo e volta a cobrar', async () => {
+        await open({ hasRecorder: false, recorderWaiverReason: 'visor quebrado' });
+        expect(recorder()).toHaveAttribute('data-state', 'waived');
+        await click('ligar registrador');
+        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ has_recorder: true, recorder_waiver_reason: null });
+        expect(recorder()).toHaveAttribute('data-state', 'missing');
+    });
+
+    it('leitura já gravada com a chave desligada: reportar liga a chave (senão some do PDF)', async () => {
+        await open({ hasRecorder: false, beforeRecorder: 100, afterRecorder: 100 });
+        await click('Reportar');
+        expect(mockAutosave.stage).toHaveBeenCalledWith({ has_recorder: true });
+    });
+
+    it('o mesmo ao confirmar a revisão, antes de gravar', async () => {
+        mockPerms.view = new Set(['orders_visits_processing_review']);
+        await open({ processingId: 2, hasRecorder: false, beforeRecorder: 100, afterRecorder: 100 });
+        await click('Iniciar revisão');
+        await click('Confirmar edição');
+        expect(mockAutosave.stage).toHaveBeenCalledWith({ has_recorder: true });
+        expect(mockAutosave.stage.mock.invocationCallOrder[0]).toBeLessThan(mockAutosave.flushSave.mock.invocationCallOrder[0]);
+    });
+
+    it('relatório somente leitura mostra o que foi gravado', async () => {
+        await open({ processingId: 5, hasRecorder: false });
+        expect(recorder()).toHaveAttribute('data-on', 'false');
+    });
+
+    it('posição opcional grava como antes', async () => {
+        await open({ recorderRequired: false });
+        expect(recorder()).toHaveAttribute('data-state', 'optional');
+        await click('ler antes 100');
+        expect(mockAutosave.queueSave).toHaveBeenCalledWith({ before_recorder: 100 });
+        await click('ligar registrador');
+        expect(mockAutosave.saveNow).toHaveBeenCalledWith({ has_recorder: true });
     });
 });

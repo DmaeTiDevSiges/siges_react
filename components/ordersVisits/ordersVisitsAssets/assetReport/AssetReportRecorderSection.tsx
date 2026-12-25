@@ -1,7 +1,9 @@
 /**
  * Registrador (leitura antes/depois) do ativo.
  */
-import React from 'react';
+import React, { useState } from 'react';
+import { RECORDER_MESSAGES, type RecorderState } from '../../../../utils/assetReportRules';
+import { RecorderWaiverModal } from './RecorderWaiverModal';
 import { parseRecorder, ReportSection, ReportSwitch, reportLabelClass } from './assetReportShared';
 
 interface Props {
@@ -11,7 +13,14 @@ interface Props {
     before: string;
     after: string;
     isReadOnly: boolean;
+    /** Situação da leitura ('optional' = a posição não exige). */
+    state: RecorderState;
+    /** O ativo mudou de lugar: Antes e Depois são digitados e têm de ser diferentes. */
+    physicalMovement: boolean;
+    waiverReason: string | null;
     onToggle: (value: boolean) => void;
+    /** Destravar a leitura obrigatória, com o motivo. */
+    onWaive: (reason: string) => void;
     onBeforeChange: (value: string) => void;
     onAfterChange: (value: string) => void;
     onCopyBeforeToAfter: () => void;
@@ -21,10 +30,22 @@ interface Props {
 const inputClass =
     'w-full h-12 px-3 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-2xl text-base font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all disabled:opacity-70 disabled:cursor-not-allowed text-center';
 
-export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, hasRecorder, before, after, isReadOnly, onToggle, onBeforeChange, onAfterChange, onCopyBeforeToAfter, onBlur }) => {
+export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, hasRecorder, before, after, isReadOnly, state, physicalMovement, waiverReason, onToggle, onWaive, onBeforeChange, onAfterChange, onCopyBeforeToAfter, onBlur }) => {
     const b = parseRecorder(before);
     const a = parseRecorder(after);
     const diff = b !== null && a !== null ? a - b : null;
+
+    const [askReason, setAskReason] = useState(false);
+    const isRequired = state !== 'optional';
+    const isCharged = isRequired && state !== 'waived' && !isReadOnly;
+    // Sem mudança de local o Depois acompanha o Antes.
+    const followsBefore = isRequired && !physicalMovement;
+    const canCopy = b !== null && (a === null ? !(isRequired && physicalMovement) : state === 'must-match');
+
+    const handleToggle = (value: boolean) => {
+        if (!value && isRequired) setAskReason(true);
+        else onToggle(value);
+    };
 
     return (
         <ReportSection
@@ -32,11 +53,16 @@ export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, has
             className={className}
             icon="speed"
             title="Registrador"
+            required={isCharged}
+            status={isCharged ? (state === 'ok' ? 'done' : 'missing') : undefined}
             summary={hasRecorder ? `${before || '—'} → ${after || '—'}` : 'Sem registrador'}
-            action={<ReportSwitch checked={hasRecorder} onChange={onToggle} disabled={isReadOnly} label="Ativo tem registrador" />}
+            action={<ReportSwitch checked={hasRecorder} onChange={handleToggle} disabled={isReadOnly} label="Ativo tem registrador" />}
         >
             {hasRecorder ? (
                 <>
+                    {isCharged && (
+                        <p className="mb-3 text-xs font-bold text-slate-500 dark:text-slate-400">Obrigatório nesta posição</p>
+                    )}
                     <div className="flex items-end gap-3">
                         <div className="flex-1">
                             <label className={reportLabelClass} htmlFor={`${id}-before`}>Antes</label>
@@ -54,7 +80,7 @@ export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, has
                         </div>
 
                         <div className="flex h-12 w-14 flex-col items-center justify-center">
-                            {b !== null && a === null ? (
+                            {canCopy ? (
                                 <button
                                     type="button"
                                     disabled={isReadOnly}
@@ -84,13 +110,16 @@ export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, has
                                 value={after}
                                 onChange={(e) => onAfterChange(e.target.value)}
                                 onBlur={onBlur}
-                                disabled={isReadOnly}
+                                disabled={isReadOnly || followsBefore}
                                 placeholder="0"
                                 className={inputClass}
                             />
                         </div>
                     </div>
-                    {diff !== null && diff < 0 && (
+                    {isCharged && (state === 'must-match' || state === 'must-differ') && (
+                        <p className="mt-3 text-xs font-bold text-red-500">{RECORDER_MESSAGES[state]}</p>
+                    )}
+                    {diff !== null && diff < 0 && state !== 'must-match' && (
                         <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
                             <span className="material-symbols-outlined text-base">warning</span>
                             O valor de Depois está menor que o de Antes. Confira a leitura.
@@ -100,9 +129,12 @@ export const AssetReportRecorderSection: React.FC<Props> = ({ id, className, has
                         <p className="mt-3 text-xs font-bold text-red-500">Use apenas números (ex.: 1234,5).</p>
                     )}
                 </>
+            ) : state === 'waived' ? (
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300 break-words">Motivo: {waiverReason}</p>
             ) : (
                 <p className="text-xs text-slate-400">Ligue a chave se o ativo tem registrador.</p>
             )}
+            <RecorderWaiverModal isOpen={askReason} onClose={() => setAskReason(false)} onConfirm={onWaive} />
         </ReportSection>
     );
 };

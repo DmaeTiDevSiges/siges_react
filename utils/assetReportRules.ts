@@ -30,10 +30,60 @@ export const isSameMovementDestination = (asset: OrderVisitAssetView | null | un
     d.afterLocation === (asset?.beforeLocation || '') &&
     d.afterSubLocationId === (asset?.beforeTagSubLocationId || '');
 
+/**
+ * O ativo mudou de lugar (cliente, unidade, setor/posição, localização ou local).
+ * Trocar só a situação ou a prioridade não conta.
+ */
+export const isPhysicalMovement = (asset: OrderVisitAssetView | null | undefined, isMoved: boolean, d: MovementDestination): boolean => {
+    if (!isMoved) return false;
+    // Origem sem cliente gravado: decide pelos outros campos (unidade diferente já indica mudança).
+    const originClientId = asset?.beforeClientId || asset?.clientId;
+    return !(
+        (!originClientId || d.afterClientId === originClientId) &&
+        d.afterUnitId === (asset?.beforeUnitId || '') &&
+        d.afterUnitAssetTagId === (asset?.beforeUnitAssetTagId || '') &&
+        d.afterLocation === (asset?.beforeLocation || '') &&
+        d.afterSubLocationId === (asset?.beforeTagSubLocationId || '')
+    );
+};
+
+/**
+ * Situação da leitura do registrador:
+ * optional = a posição não exige; waived = destravado com motivo; missing = falta leitura;
+ * must-match = sem mudança de local, Depois tem de repetir o Antes; must-differ = mudou de lugar
+ * e as leituras estão iguais.
+ */
+export type RecorderState = 'optional' | 'waived' | 'missing' | 'must-match' | 'must-differ' | 'ok';
+
+export interface RecorderInput {
+    /** A posição de origem exige a leitura. */
+    required: boolean;
+    hasRecorder: boolean;
+    waiverReason: string | null | undefined;
+    before: number | null;
+    after: number | null;
+    physicalMovement: boolean;
+}
+
+export const getRecorderState = (i: RecorderInput): RecorderState => {
+    if (!i.required) return 'optional';
+    // Desligado sem motivo (relatório antigo ou criado sem internet) continua sendo cobrado.
+    if (!i.hasRecorder && i.waiverReason?.trim()) return 'waived';
+    if (i.before === null || i.after === null) return 'missing';
+    if (i.physicalMovement) return i.before === i.after ? 'must-differ' : 'ok';
+    return i.before === i.after ? 'ok' : 'must-match';
+};
+
+export const RECORDER_MESSAGES: Record<'missing' | 'must-match' | 'must-differ', string> = {
+    missing: 'Informe a leitura do registrador (antes e depois)',
+    'must-match': 'Sem mudança de local, o registrador Depois deve ser igual ao Antes',
+    'must-differ': 'Ativo movimentado: o registrador Depois deve ser diferente do Antes',
+};
+
 /** Plano de manutenção escolhido ('' e '0' significam nenhum). */
 export const hasMaintenancePlan = (planId: string | null | undefined): boolean => !!planId && planId !== '0';
 
-export type ReportProblem = 'uploading' | 'incomplete' | 'no-activity' | 'movement-incomplete' | 'same-destination';
+export type ReportProblem = 'uploading' | 'incomplete' | 'no-activity' | 'movement-incomplete' | 'same-destination' | 'recorder';
 
 /** `ok: true` = pode seguir; senão `problem`, `level` (info/erro) e `message` dizem o que falta. */
 export interface ReportCheck {
@@ -53,6 +103,7 @@ export interface ReportCheckInput {
     movementComplete: boolean;
     /** Só consultado quando `isMoved` e a movimentação está completa. */
     sameDestination: () => boolean;
+    recorderState: RecorderState;
     verb: 'reportar' | 'confirmar';
 }
 
@@ -75,10 +126,13 @@ export const checkReport = (i: ReportCheckInput): ReportCheck => {
             return { ok: false, problem: 'same-destination', level: 'error', message: '' };
         }
     }
+    if (i.recorderState === 'missing' || i.recorderState === 'must-match' || i.recorderState === 'must-differ') {
+        return { ok: false, problem: 'recorder', level: 'error', message: RECORDER_MESSAGES[i.recorderState] };
+    }
     return { ok: true };
 };
 
-export type ProgressSection = 'before' | 'checklist' | 'activities' | 'movement' | 'after';
+export type ProgressSection = 'before' | 'checklist' | 'activities' | 'movement' | 'after' | 'recorder';
 
 export interface ProgressSpec {
     key: string;
@@ -95,6 +149,7 @@ export interface ProgressInput {
     activitiesCount: number;
     isMoved: boolean;
     movementComplete: boolean;
+    recorderState: RecorderState;
 }
 
 /** Itens do indicador de progresso, na ordem do trabalho em campo. */
@@ -104,4 +159,5 @@ export const buildProgressSpecs = (i: ProgressInput): ProgressSpec[] => [
     { key: 'activities', label: 'Atividades', done: i.activitiesCount > 0, section: 'activities' },
     ...(i.isMoved ? [{ key: 'movement', label: 'Movimentação', done: i.movementComplete, section: 'movement' as const }] : []),
     { key: 'after', label: 'Condição depois', done: i.afterDone, section: 'after' },
+    ...(i.recorderState !== 'optional' && i.recorderState !== 'waived' ? [{ key: 'recorder', label: 'Registrador', done: i.recorderState === 'ok', section: 'recorder' as const }] : []),
 ];

@@ -945,6 +945,8 @@ export interface Asset {
   tagName?: string;
   tagSubId?: string;
   tagSubName?: string;
+  /** O Setor / Posição da unidade exige a leitura do registrador (v_assets.unit_asset_tag_requires_recorder). */
+  unitAssetTagRequiresRecorder?: boolean;
   tagSubLocationId?: string;
   tagSubLocationCode?: string;
   tagSubLocationDescription?: string;
@@ -1472,6 +1474,10 @@ export interface OrderVisitAsset {
   hasRecorder?: boolean;
   beforeRecorder?: number | null;
   afterRecorder?: number | null;
+  /** O Setor / Posição de origem, na unidade, exige a leitura do registrador. */
+  recorderRequired?: boolean;
+  /** Motivo de não informar a leitura exigida. */
+  recorderWaiverReason?: string | null;
 }
 
 export interface OrderVisitAssetView extends OrderVisitAsset {
