@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { dataService } from '../../services/dataService';
 import { Company, User } from '../../types';
 import { getInitials } from '../../utils/formatters';
+import { getLeaderStatus, LEADER_STATUS_COLORS, LEADER_STATUS_LABELS } from '../../utils/leaderStatus';
 import { OptimizedImage } from '../ui/OptimizedImage';
 
 const getRelativeTimeShort = (isoString?: string): string => {
@@ -129,23 +130,13 @@ export const UsersTeamsLeadersByCompanyId: React.FC<UsersTeamsLeadersByCompanyId
                         const initials = getInitials(tech.nameShort || tech.nameFull || '');
                         const isPinned = pinnedUserIds.has(tech.id);
 
-                        const statusBorderColors = {
-                            available: '#22C55E',
-                            busy: '#EF4444',
-                            unavailable: '#64748B'
-                        };
-
-                        let userStatus: 'available' | 'busy' | 'unavailable' = 'unavailable';
-                        if (tech.isAvailable) {
-                            userStatus = (tech.ovIdInProgress && Number(tech.ovIdInProgress) > 0) ? 'busy' : 'available';
-                        }
-
-                        const statusColor = statusBorderColors[userStatus];
+                        const userStatus = getLeaderStatus(tech);
+                        const statusColor = LEADER_STATUS_COLORS[userStatus];
 
                         return (
                             <button
                                 key={tech.id}
-                                title={`${tech.nameShort || 'Técnico'} — ${userStatus === 'busy' ? 'Em atividade' : userStatus === 'available' ? 'Disponível' : 'Indisponível'}`}
+                                title={`${tech.nameShort || 'Técnico'} — ${LEADER_STATUS_LABELS[userStatus]}`}
                                 onClick={() => {
                                     if (userStatus === 'busy' && tech.ovIdInProgress && onBusyLeaderClick) {
                                         onBusyLeaderClick(tech.id, String(tech.ovIdInProgress));

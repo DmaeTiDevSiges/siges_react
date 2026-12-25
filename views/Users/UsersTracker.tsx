@@ -6,6 +6,7 @@ import { dataService } from '../../services/dataService';
 import { Map as LeafletMap, Marker, Circle } from 'leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { getLeaderStatus, LEADER_STATUS_COLORS } from '../../utils/leaderStatus';
 import { OptimizedImage } from '../../components/ui/OptimizedImage';
 import { getInitials } from '../../utils/formatters';
 import { haversineDistance, formatDistance } from '../../utils/geo';
@@ -1049,19 +1050,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
                                                     const currentUser = users.find(u => u.id === leaderTeam.userId);
 
-                                                    const statusBorderColors = {
-                                                        available: '#EAB308',
-                                                        busy: '#22C55E',
-                                                        unavailable: '#94A3B8'
-                                                    };
-
-                                                    const userStatus = currentUser
-                                                        ? (currentUser.isAvailable
-                                                            ? (currentUser.ovIdInProgress && Number(currentUser.ovIdInProgress) > 0 ? 'busy' : 'available')
-                                                            : 'unavailable')
-                                                        : 'unavailable';
-
-                                                    const borderColor = statusBorderColors[userStatus as keyof typeof statusBorderColors];
+                                                    const borderColor = LEADER_STATUS_COLORS[getLeaderStatus(currentUser)];
                                                     const trackerLabel = getRelativeTime(currentUser?.trackerHeartbeatAt);
 
                                                     return (
