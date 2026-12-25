@@ -1,12 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 
 let mockNative = true;
+const mockRequestActivity = jest.fn();
 jest.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => mockNative, getPlatform: () => (mockNative ? 'android' : 'web') } }));
 const mockService = { start: jest.fn(), stop: jest.fn(), getStatus: jest.fn() };
 jest.mock('../services/core/locationServicePlugin', () => ({ LocationService: {
     start: (...a: unknown[]) => mockService.start(...a), stop: () => mockService.stop(), getStatus: () => mockService.getStatus(),
 } }));
-jest.mock('../services/core/permissionService', () => ({ permissionService: { requestLocationPermission: () => Promise.resolve({ level: 'foreground', locationServicesDisabled: false }) } }));
+jest.mock('../services/core/permissionService', () => ({ permissionService: { requestLocationPermission: () => Promise.resolve({ level: 'foreground', locationServicesDisabled: false }), requestActivityRecognitionPermission: () => mockRequestActivity() } }));
 jest.mock('../services/dataService', () => ({ dataService: {
     issueTrackerToken: () => Promise.resolve('token'), revokeTrackerToken: () => Promise.resolve(), getAppConfig: () => Promise.resolve({}), updateUserLocation: () => Promise.resolve(),
 } }));
@@ -54,6 +55,25 @@ describe('app Android: serviço nativo', () => {
         await backToApp();
         expect(mockService.start).toHaveBeenCalledTimes(2);
         expect(logged('native_recover')).toHaveLength(1);
+    });
+
+    it('sem "Atividade física": explica e pede pelo toque, uma vez por dia', async () => {
+        mockService.getStatus.mockResolvedValue({ ...OK, activityRecognition: false });
+        (await track()).unmount();
+        await track();
+        expect(mockWarning).toHaveBeenCalledTimes(1);
+        const [text, options] = mockWarning.mock.calls[0];
+        expect(text).toContain('Atividade física');
+        expect(mockRequestActivity).not.toHaveBeenCalled();
+        options.action.onClick();
+        expect(mockRequestActivity).toHaveBeenCalledTimes(1);
+    });
+
+    it('permissão concedida ou APK antigo: não avisa', async () => {
+        await track();
+        mockService.getStatus.mockResolvedValue({ ...OK, activityRecognition: true });
+        await track();
+        expect(mockWarning).not.toHaveBeenCalled();
     });
 
     it('parando repetidamente: não religa mais de uma vez a cada 5 minutos', async () => {

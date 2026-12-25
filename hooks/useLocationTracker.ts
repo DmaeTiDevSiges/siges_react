@@ -19,7 +19,9 @@ const BATTERY_REMINDER_MS = 1000 * 60 * 60 * 24;
 const remindBatteryOptimization = async () => {
     try {
         const status = await LocationService.getStatus();
-        if (status.ignoringBatteryOptimizations && status.backgroundLocation) return;
+        // undefined = APK antigo, que não declara a permissão: não há o que pedir.
+        const activityMissing = status.activityRecognition === false;
+        if (status.ignoringBatteryOptimizations && status.backgroundLocation && !activityMissing) return;
         const last = Number(localStorage.getItem(BATTERY_REMINDER_KEY) || 0);
         if (Date.now() - last < BATTERY_REMINDER_MS) return;
         localStorage.setItem(BATTERY_REMINDER_KEY, String(Date.now()));
@@ -32,6 +34,17 @@ const remindBatteryOptimization = async () => {
                 action: {
                     label: 'Permitir',
                     onClick: () => { void permissionService.requestBackgroundLocationPermission(); },
+                },
+            });
+            return;
+        }
+
+        if (activityMissing) {
+            toast.warning('Permita "Atividade física" para o SIGES saber quando você está em deslocamento e poupar bateria quando estiver parado. Não usamos passos nem dados de saúde.', {
+                duration: 20000,
+                action: {
+                    label: 'Permitir',
+                    onClick: () => { void permissionService.requestActivityRecognitionPermission(); },
                 },
             });
             return;

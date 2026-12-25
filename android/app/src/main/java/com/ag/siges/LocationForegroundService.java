@@ -1,10 +1,12 @@
 package com.ag.siges;
 
+import android.Manifest;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.os.Build;
@@ -14,6 +16,7 @@ import android.os.Looper;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.location.ActivityRecognition;
 import com.google.android.gms.location.ActivityRecognitionClient;
@@ -59,6 +62,9 @@ public class LocationForegroundService extends Service {
     public static final String ACTION_START = "com.ag.siges.START_TRACKING";
     public static final String ACTION_STOP  = "com.ag.siges.STOP_TRACKING";
     public static final String ACTION_ACTIVITY_DETECTED = "com.ag.siges.ACTIVITY_DETECTED";
+
+    /** O usuário acabou de permitir "Atividade física": religa a detecção sem reiniciar o serviço. */
+    public static final String ACTION_ACTIVITY_PERMISSION = "com.ag.siges.ACTIVITY_PERMISSION";
 
     public static final String EXTRA_USER_ID      = "userId";
     public static final String EXTRA_SUPABASE_URL = "supabaseUrl";
@@ -120,7 +126,14 @@ public class LocationForegroundService extends Service {
 
     // Current activity
     private int currentActivityType = DetectedActivity.UNKNOWN;
-    private int currentConfidence   = 0;
+
+    /** false = o Android não informa a atividade (permissão negada ou serviço do Google indisponível). */
+    private boolean activityAvailable = false;
+    /** Reserva sem a permissão: velocidade do GPS, só com visita aberta. */
+    private final SpeedMotionDetector speedDetector = new SpeedMotionDetector();
+    /** Parado por menos que isto depois de andar de veículo ainda é deslocamento (semáforo). */
+    private static final long VEHICLE_STILL_DELAY_MS = 120_000;
+    private Runnable vehicleStillRunnable;
 
     // Intervalos de leitura/envio por atividade (cfg_app.tracker_config; padrões em TrackerConfig).
     private TrackerConfig config = TrackerConfig.defaults();
@@ -171,6 +184,18 @@ public class LocationForegroundService extends Service {
             int activityType = intent.getIntExtra(EXTRA_ACTIVITY_TYPE, DetectedActivity.UNKNOWN);
             int confidence   = intent.getIntExtra(EXTRA_CONFIDENCE, 0);
             onActivityDetected(activityType, confidence);
+            return START_STICKY;
+        }
+
+        if (ACTION_ACTIVITY_PERMISSION.equals(action)) {
+            if (!running) {
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            if (!paused) {
+                startActivityRecognition();
+                adaptGpsForActivity(currentActivityType);
+            }
             return START_STICKY;
         }
 
@@ -245,6 +270,7 @@ public class LocationForegroundService extends Service {
             running = true;
         } else {
             // Já rodando (novo START do JS): reaplica intervalos da config atualizada.
+            if (!activityAvailable) resetSpeedFallback();
             adaptGpsForActivity(currentActivityType);
         }
         evaluateShift();
@@ -300,7 +326,23 @@ public class LocationForegroundService extends Service {
     // Activity Recognition (sensor hub — always running, ~0.1% battery)
     // ─────────────────────────────────────────────────────────────────────────
 
+    private boolean hasActivityPermission() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION)
+                        == PackageManager.PERMISSION_GRANTED;
+    }
+
     private void startActivityRecognition() {
+        if (!hasActivityPermission()) {
+            Log.w(TAG, "No activity recognition permission — using GPS speed while a visit is open");
+            activityAvailable = false;
+            resetSpeedFallback();
+            return;
+        }
+        // Volta da reserva: a atividade suposta não vale mais.
+        if (!activityAvailable) currentActivityType = DetectedActivity.UNKNOWN;
+        activityAvailable = true;
+
         Intent intent = new Intent(this, ActivityRecognitionBroadcastReceiver.class);
         intent.setAction(ActivityRecognitionBroadcastReceiver.ACTION_ACTIVITY_DETECTED);
 
@@ -311,11 +353,59 @@ public class LocationForegroundService extends Service {
         activityPendingIntent = PendingIntent.getBroadcast(this, 0, intent, flags);
 
         try {
-            activityClient.requestActivityUpdates(ACTIVITY_UPDATE_MS, activityPendingIntent);
+            // A recusa chega aqui, e não como exceção: antes passava em silêncio.
+            activityClient.requestActivityUpdates(ACTIVITY_UPDATE_MS, activityPendingIntent)
+                    .addOnFailureListener(e -> onActivityUnavailable(e));
             Log.i(TAG, "Activity Recognition started (interval=" + (ACTIVITY_UPDATE_MS / 1000) + "s)");
         } catch (SecurityException e) {
-            Log.e(TAG, "No activity recognition permission", e);
+            onActivityUnavailable(e);
         }
+    }
+
+    private void onActivityUnavailable(Exception e) {
+        Log.e(TAG, "Activity Recognition unavailable — using GPS speed while a visit is open", e);
+        if (!activityAvailable) return;
+        activityAvailable = false;
+        resetSpeedFallback();
+        adaptGpsForActivity(currentActivityType);
+    }
+
+    /**
+     * Sem a atividade informada pelo Android: com visita aberta lê o GPS no ritmo "a pé" para
+     * perceber o deslocamento pela velocidade; sem visita fica no modo econômico.
+     */
+    private void resetSpeedFallback() {
+        cancelVehicleStill();
+        speedDetector.reset();
+        currentActivityType = ignoreShift ? DetectedActivity.ON_FOOT : DetectedActivity.UNKNOWN;
+    }
+
+    private void updateSpeedFallback(Location previous, Location location) {
+        if (activityAvailable || !ignoreShift) return;
+        boolean inVehicle = speedDetector.update(
+                location.getTime(),
+                location.hasSpeed() ? location.getSpeed() : Float.NaN,
+                previous != null ? previous.distanceTo(location) : Float.NaN,
+                previous != null ? location.getTime() - previous.getTime() : 0,
+                previous != null ? previous.getAccuracy() + location.getAccuracy() : 0f);
+        setActivity(inVehicle ? DetectedActivity.IN_VEHICLE : DetectedActivity.ON_FOOT);
+    }
+
+    private void setActivity(int activityType) {
+        if (activityType == currentActivityType) return;
+        currentActivityType = activityType;
+        adaptGpsForActivity(activityType);
+    }
+
+    private boolean isVehicle() {
+        return currentActivityType == DetectedActivity.IN_VEHICLE
+            || currentActivityType == DetectedActivity.ON_BICYCLE;
+    }
+
+    private void cancelVehicleStill() {
+        if (vehicleStillRunnable == null) return;
+        heartbeatHandler.removeCallbacks(vehicleStillRunnable);
+        vehicleStillRunnable = null;
     }
 
     private void stopActivityRecognition() {
@@ -337,20 +427,27 @@ public class LocationForegroundService extends Service {
      *   IN_VEHICLE/ON_BICYCLE       → MOVING (high accuracy GPS)
      */
     private void onActivityDetected(int activityType, int confidence) {
-        int previousActivity = currentActivityType;
-        currentActivityType = activityType;
-        currentConfidence   = confidence;
-
         if (confidence < CONFIDENCE_THRESHOLD) {
             Log.d(TAG, "Activity=" + activityName(activityType) + " conf=" + confidence + "% (below threshold, keeping previous)");
             return;
         }
 
+        // Celular inclinado/mexido ou indefinido não diz se a pessoa parou ou anda: mantém a anterior.
+        if (activityType == DetectedActivity.TILTING || activityType == DetectedActivity.UNKNOWN) return;
+
         Log.i(TAG, "Activity detected: " + activityName(activityType) + " (" + confidence + "%)");
 
-        if (activityType != previousActivity) {
-            adaptGpsForActivity(activityType);
+        if (activityType == DetectedActivity.STILL && isVehicle()) {
+            if (vehicleStillRunnable != null) return; // já contando
+            vehicleStillRunnable = () -> {
+                vehicleStillRunnable = null;
+                if (!paused) setActivity(DetectedActivity.STILL);
+            };
+            heartbeatHandler.postDelayed(vehicleStillRunnable, VEHICLE_STILL_DELAY_MS);
+            return;
         }
+        cancelVehicleStill();
+        setActivity(activityType);
     }
 
     /**
@@ -482,6 +579,7 @@ public class LocationForegroundService extends Service {
 
     private void onNewLocation(Location location) {
         if (paused) return;
+        updateSpeedFallback(lastGpsLocation, location);
         lastGpsLocation = location;
 
         if (!shouldSend(location)) return;
@@ -527,9 +625,7 @@ public class LocationForegroundService extends Service {
 
     private TrackerConfig.Mode currentMode() {
         if (isStill()) return config.still;
-        if (currentActivityType == DetectedActivity.IN_VEHICLE || currentActivityType == DetectedActivity.ON_BICYCLE) {
-            return config.vehicle;
-        }
+        if (isVehicle()) return config.vehicle;
         return config.foot;
     }
 
@@ -659,6 +755,7 @@ public class LocationForegroundService extends Service {
         if (!track && !paused) {
             paused = true;
             stopHeartbeat();
+            cancelVehicleStill();
             removeLocationUpdates();
             stopActivityRecognition();
             startForegroundWithNotification(); // atualiza o texto: "pausada"
@@ -690,6 +787,7 @@ public class LocationForegroundService extends Service {
         running = false;
         if (shiftCheckRunnable != null) heartbeatHandler.removeCallbacks(shiftCheckRunnable);
         stopHeartbeat();
+        cancelVehicleStill();
         stopActivityRecognition();
         if (fusedClient != null && locationCallback != null) {
             fusedClient.removeLocationUpdates(locationCallback);

@@ -8,6 +8,8 @@ export interface LocationServiceStatus {
     fineLocation: boolean;
     /** "Permitir o tempo todo" (Android 10+). */
     backgroundLocation: boolean;
+    /** "Atividade física" (Android 10+). Ausente em APK que não a declara. */
+    activityRecognition?: boolean;
     ignoringBatteryOptimizations: boolean;
     /** false = o serviço se desligou (token revogado ou usuário indisponível) ou foi parado. */
     trackingEnabled: boolean;
@@ -45,6 +47,8 @@ export interface LocationServicePlugin {
      * "Permissões de localização" do app. `shown=false` = o sistema não exibiu nada.
      */
     requestBackgroundLocation(): Promise<{ granted: boolean; shown: boolean; needsForeground?: boolean }>;
+    /** Pede "Atividade física", para o Android informar parado / a pé / em veículo. */
+    requestActivityRecognition(): Promise<{ granted: boolean; shown: boolean }>;
     openAppSettings(): Promise<void>;
 }
 

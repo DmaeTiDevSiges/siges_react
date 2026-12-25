@@ -145,6 +145,20 @@ export const permissionService = {
         }
     },
 
+    /** Pede "Atividade física". Chamar só a partir de um toque, depois de explicar o motivo. */
+    async requestActivityRecognitionPermission(): Promise<boolean> {
+        if (!isAndroid()) return true;
+        try {
+            const result = await LocationService.requestActivityRecognition();
+            // Já recusada antes: o Android não pergunta de novo, só pelas configurações.
+            if (!result.granted && !result.shown) await LocationService.openAppSettings();
+            return result.granted;
+        } catch (error) {
+            console.error('Error requesting activity recognition permission:', error);
+            return false;
+        }
+    },
+
     /** true quando o app tem "Permitir o tempo todo" (sempre true fora do Android). */
     async hasBackgroundLocationPermission(): Promise<boolean> {
         if (!isAndroid()) return true;

@@ -37,7 +37,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 @CapacitorPlugin(
         name = "LocationService",
         permissions = {
-                @Permission(strings = { Manifest.permission.ACCESS_BACKGROUND_LOCATION }, alias = "backgroundLocation")
+                @Permission(strings = { Manifest.permission.ACCESS_BACKGROUND_LOCATION }, alias = "backgroundLocation"),
+                @Permission(strings = { Manifest.permission.ACTIVITY_RECOGNITION }, alias = "activityRecognition")
         }
 )
 public class LocationServicePlugin extends Plugin {
@@ -46,6 +47,7 @@ public class LocationServicePlugin extends Plugin {
 
     /** Quando o pedido de "Permitir o tempo todo" começou (para saber se o sistema mostrou algo). */
     private long backgroundRequestStartedAt = 0;
+    private long activityRequestStartedAt = 0;
 
     @PluginMethod
     public void start(PluginCall call) {
@@ -123,6 +125,7 @@ public class LocationServicePlugin extends Plugin {
         ret.put("fineLocation", granted(ctx, Manifest.permission.ACCESS_FINE_LOCATION));
         ret.put("backgroundLocation", Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                 || granted(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION));
+        ret.put("activityRecognition", hasActivityRecognition(ctx));
         ret.put("ignoringBatteryOptimizations", isIgnoringBatteryOptimizations(ctx));
         ret.put("trackingEnabled", ctx
                 .getSharedPreferences(LocationForegroundService.PREFS, Context.MODE_PRIVATE)
@@ -211,6 +214,42 @@ public class LocationServicePlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /**
+     * Pede "Atividade física" (Android 10+): sem ela o Android não diz se a pessoa está em veículo.
+     * Retorna { granted, shown } como requestBackgroundLocation.
+     */
+    @PluginMethod
+    public void requestActivityRecognition(PluginCall call) {
+        if (hasActivityRecognition(getContext())) {
+            JSObject ret = new JSObject();
+            ret.put("granted", true);
+            ret.put("shown", false);
+            call.resolve(ret);
+            return;
+        }
+        activityRequestStartedAt = SystemClock.elapsedRealtime();
+        requestPermissionForAlias("activityRecognition", call, "activityRecognitionCallback");
+    }
+
+    @PermissionCallback
+    private void activityRecognitionCallback(PluginCall call) {
+        long elapsed = SystemClock.elapsedRealtime() - activityRequestStartedAt;
+        Context ctx = getContext();
+        boolean ok = hasActivityRecognition(ctx);
+        if (ok && LocationForegroundService.isRunning()) {
+            try {
+                ctx.startService(new Intent(ctx, LocationForegroundService.class)
+                        .setAction(LocationForegroundService.ACTION_ACTIVITY_PERMISSION));
+            } catch (Exception e) {
+                Log.w(TAG, "Could not notify tracking service", e); // vale no próximo início
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("granted", ok);
+        ret.put("shown", elapsed > 600);
+        call.resolve(ret);
+    }
+
     /** Tela de detalhes do app (permissões, bateria, "Permitir o tempo todo"). */
     @PluginMethod
     public void openAppSettings(PluginCall call) {
@@ -228,6 +267,11 @@ public class LocationServicePlugin extends Plugin {
 
     private static boolean granted(Context ctx, String permission) {
         return ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static boolean hasActivityRecognition(Context ctx) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || granted(ctx, Manifest.permission.ACTIVITY_RECOGNITION);
     }
 
     private static boolean isIgnoringBatteryOptimizations(Context ctx) {
