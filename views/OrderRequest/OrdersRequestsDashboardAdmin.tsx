@@ -13,6 +13,7 @@ import { systemsScopeOption } from '../../utils/clientScope';
 import { sortOrders } from '../../utils/orderAttention';
 import { useOrdersView } from '../../hooks/useOrdersView';
 import { LayoutToggle, SortSelect } from '../../components/orderRequests/OrdersViewControls';
+import { ToolbarButton } from '../../components/ui/ToolbarButton';
 import { scheduleIdleTask } from '../../utils/scheduleIdleTask';
 import { Select } from '../../components/ui/Select';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -1534,7 +1535,22 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
     };
     // No estilo Novo o botão fica sempre à vista: sem líder disponível, a faixa explica por que está vazia.
     const showLeaders = isV2 || leadersByCompany.length > 0;
-    const leadersToggle = showLeaders && (
+    const leadersToggle = showLeaders && (isV2 ? (
+        <ToolbarButton
+            label={leadersCollapsed ? 'Mostrar líderes' : 'Recolher líderes'}
+            icon="groups"
+            isActive={!leadersCollapsed}
+            onClick={toggleLeadersCollapsed}
+            aria-expanded={!leadersCollapsed}
+            aria-controls="os-leaders-strip"
+        >
+            {leadersCount > 0 && <span className="tabular-nums">{leadersCount}</span>}
+            <span aria-hidden="true" className={`material-symbols-outlined text-[18px] transition-transform duration-300 ${leadersCollapsed ? '' : 'rotate-180'}`}>expand_more</span>
+            {leadersCollapsed && selectedLeaderTeamsTotal > 0 && (
+                <span className="pointer-events-none absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold text-on-brand">{selectedLeaderTeamsTotal}</span>
+            )}
+        </ToolbarButton>
+    ) : (
         <button
             type="button"
             onClick={toggleLeadersCollapsed}
@@ -1547,7 +1563,6 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                 : 'bg-primary/10 border-primary/40 text-primary'}`}
         >
             <span className="material-symbols-outlined text-[18px]">groups</span>
-            {isV2 && leadersCount > 0 && <span className="ml-1 text-caption font-bold tabular-nums">{leadersCount}</span>}
             <span className={`material-symbols-outlined text-[18px] transition-transform duration-300 ${leadersCollapsed ? '' : 'rotate-180'}`}>expand_more</span>
             {leadersCollapsed && selectedLeaderTeamsTotal > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center shadow-md border border-white dark:border-slate-800 pointer-events-none">
@@ -1555,7 +1570,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                 </span>
             )}
         </button>
-    );
+    ));
 
     const leadersStrip = (
         <>

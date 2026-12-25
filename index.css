@@ -809,9 +809,13 @@
     opacity: 0.35;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .click-pulse-ring { display: none; }
+/* "Reduzir movimento": mesma resposta, sem crescer. */
+@keyframes click-pulse-fade {
+    from { opacity: 0.6; }
+    to   { opacity: 0; }
 }
+
+.click-pulse-ring--still { animation: click-pulse-fade 300ms ease-out forwards; }
 
 /* Valor de card atualizado (components/ui/AnimatedValue): enquanto a contagem
    roda (~1s), o número cresce e volta ao tamanho original no fim. Sem mudar cor. */
