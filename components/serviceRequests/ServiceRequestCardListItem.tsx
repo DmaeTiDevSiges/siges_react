@@ -6,13 +6,14 @@ import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { Avatar } from '../ui/Avatar';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
-import { FollowButton, RecordCardHeader } from '../ui/RecordCardHeader';
+import { FollowButton, orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
+import { SyncStatusButton } from './SyncStatusButton';
+import { situationText } from '../../utils/orderAttention';
 import { OrderAge } from '../orderRequests/OrderAge';
 import { Button } from '../ui/Button';
 import { SuspendedReason } from '../orderRequests/SuspendedReason';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
-import { toast } from 'sonner';
 
 interface ServiceRequestCardListItemProps {
     order: Order;
@@ -29,11 +30,13 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
     const [expanded, setExpanded] = useState(false);
     const { currentUser } = useAuth();
     const isSuperAdmin = currentUser?.isAdminSuper === true;
-    const [isSyncingStatus, setIsSyncingStatus] = useState(false);
     const statusCfg = getStatusConfig(req.statusId);
     const { isV2 } = useUiVersion();
     /** Ainda sem OS: a idade e o atalho ocupam o rodapé, no lugar da situação repetida. */
-    const isUnscheduled = isV2 && Number(req.statusId) === 1;
+    const statusId = Number(req.statusId);
+    const isUnscheduled = isV2 && statusId === 1;
+    const situation = isV2 && !isUnscheduled ? orderSituation(statusId) : null;
+    const syncButton = showSyncStatusButton && isSuperAdmin && <SyncStatusButton orderId={String(req.id)} onSynced={onStatusSynced} />;
     
     // Parse date for Badge (Day.Month.Year - No padding based on image Step 1020)
     const parseDate = (dateStr?: string) => {
@@ -119,22 +122,6 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
         setShowViewer(true);
     };
 
-    const handleSyncStatus = async (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (isSyncingStatus) return;
-        setIsSyncingStatus(true);
-        try {
-            await dataService.updateServiceRequestStatus(String(req.id));
-            toast.success('Situação da SS recalculada pelas OSs');
-            onStatusSynced?.();
-        } catch (err) {
-            console.error('Erro ao recalc. situação da SS:', err);
-            toast.error('Falha ao atualizar situação da SS');
-        } finally {
-            setIsSyncingStatus(false);
-        }
-    };
-
     return (
         <Card
             id={`service-request-${req.id}`}
@@ -155,7 +142,14 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                             )}
                             {onToggleFollow && <FollowButton isFollowed={isFollowed} onToggle={onToggleFollow} />}
                         </>}
-                    />
+                    >
+                        {situation && <SituationChip
+                            subject="SS" isOwnSubject situation={situation}
+                            description={situationText(req)}
+                            detail={statusId === 6 ? req.suspendedReasonDescription?.trim() || undefined : undefined}
+                        />}
+                        {statusId >= 2 && statusId <= 6 && <li><OrderAge date={req.requestedAt} prefix="Aberta" /></li>}
+                    </RecordCardHeader>
                 </div>
             ) : (
             <div className="flex justify-between items-start mb-3">
@@ -244,7 +238,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                 </div>
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400 text-right flex flex-col">
                     <span>{formatGridDate(req.requestedAt)}</span>
-                    {!isUnscheduled && <span className="text-[10px] uppercase text-slate-400 tracking-tight mt-0.5">
+                    {!isV2 && <span className="text-[10px] uppercase text-slate-400 tracking-tight mt-0.5">
                         {getRelativeTime(req.requestedAt)}
                     </span>}
                 </div>
@@ -260,35 +254,22 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
             )}
 
             {/* Status Badge */}
-            {!isUnscheduled && <div className={`flex flex-col p-2.5 rounded-xl mt-auto ${statusCfg.bgColor}`}>
+            {!isUnscheduled && <div className={`flex flex-col p-2.5 rounded-xl mt-auto ${isV2 ? 'bg-surface-2' : statusCfg.bgColor}`}>
                 <div className="flex items-center gap-2">
-                    <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>
+                    {!isV2 && <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>}
                     <div className="flex flex-col min-w-0 flex-1">
-                        <span className={`text-xs font-bold ${statusCfg.color}`}>{req.statusDescription || statusCfg.label}<SuspendedReason order={req} /></span>
+                        {!isV2 && <span className={`text-xs font-bold ${statusCfg.color}`}>{req.statusDescription || statusCfg.label}<SuspendedReason order={req} /></span>}
                         <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                            {formatGridDate(req.statusAt)}
+                            {isV2 && 'Desde '}<span>{formatGridDate(req.statusAt)}</span>
                             {req.statusId === 7 && req.canceledUserNameShort && ` • ${req.canceledUserNameShort}`}
                         </span>
                     </div>
-                    {showSyncStatusButton && isSuperAdmin && (
-                        <button
-                            type="button"
-                            title="Recalcular situação da SS pelas OSs"
-                            aria-label="Recalcular situação da SS pelas OSs"
-                            onClick={handleSyncStatus}
-                            disabled={isSyncingStatus}
-                            className="ml-auto w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-primary hover:bg-white/70 dark:hover:bg-slate-700/60 transition-all active:scale-90 disabled:opacity-50 disabled:cursor-wait shrink-0"
-                        >
-                            <span className={`material-symbols-outlined text-[20px] ${isSyncingStatus ? 'animate-spin' : ''}`}>
-                                {isSyncingStatus ? 'progress_activity' : 'sync'}
-                            </span>
-                        </button>
-                    )}
+                    {syncButton}
                 </div>
 
                 {/* Abaixo da data/hora do cancelamento e user: Motivo e Comentários */}
                 {req.statusId === 7 && (req.cancelReasonDescription || req.cancelComments) && (
-                    <div className="mt-2 pl-[31px] flex flex-col gap-1.5 text-left">
+                    <div className={`mt-2 ${isV2 ? '' : 'pl-[31px]'} flex flex-col gap-1.5 text-left`}>
                         {req.cancelReasonDescription && (
                             <span className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight truncate" title={req.cancelReasonDescription}>
                                 {req.cancelReasonDescription}

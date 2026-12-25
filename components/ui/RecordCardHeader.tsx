@@ -2,7 +2,7 @@ import React from 'react';
 import { getPriorityColor, getStatusConfig } from '../../utils/formatters';
 import { priorityLabel } from '../../utils/orderAttention';
 
-/** Topo dos cartões de visita, OS e SS no visual novo: número e prioridade, ações à direita e, situações por extenso na visita e no cartão da OS (a SS e as telas de detalhe mostram a situação no rodapé). */
+/** Topo dos cartões de visita, OS e SS no visual novo: número e prioridade, ações à direita e, situações por extenso na visita e nos cartões de OS e SS (as telas de detalhe mostram a situação no rodapé). */
 
 export interface Situation { icon: string; label: string; chip: string; iconColor: string }
 
@@ -37,7 +37,7 @@ export const sentenceCase = (text: string) => {
 };
 
 interface SituationChipProps {
-    subject: 'OS' | 'Visita' | 'Custos';
+    subject: 'OS' | 'SS' | 'Visita' | 'Custos';
     /** O cartão já é deste assunto: o nome fica só para o leitor de tela. */
     isOwnSubject?: boolean;
     situation: Situation;
@@ -68,7 +68,7 @@ interface RecordCardHeaderProps {
     priorityColor?: string;
     /** À direita do número: PDF, logo da empresa, seguir... */
     actions?: React.ReactNode;
-    /** SituationChip de cada situação (visita e cartão da OS). */
+    /** SituationChip de cada situação (visita e cartões de OS e SS). */
     children?: React.ReactNode;
 }
 

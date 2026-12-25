@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useTransition, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { AnimatedValue, formatCount } from '../../components/ui/AnimatedValue';
 import { SearchModeToggle } from '../../components/dashboards/SearchModeToggle';
 import { User, OrderFilters, Order, Company } from '../../types';
@@ -8,7 +9,9 @@ import { toast } from 'sonner';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { useClientScope } from '../../hooks/useClientScope';
 import { systemsScopeOption } from '../../utils/clientScope';
-import { ORDER_SORT_OPTIONS, sortOrders, type OrderSort } from '../../utils/orderAttention';
+import { sortOrders } from '../../utils/orderAttention';
+import { useOrdersView } from '../../hooks/useOrdersView';
+import { LayoutToggle, SortSelect } from '../../components/orderRequests/OrdersViewControls';
 import { scheduleIdleTask } from '../../utils/scheduleIdleTask';
 import { Select } from '../../components/ui/Select';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -18,6 +21,7 @@ import { Card } from '../../components/ui/Card';
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 import { OrderCardDetail } from '../../components/orderRequests/OrderRequestCardDetail';
 import { OrderRequestCardListItem } from '../../components/orderRequests/OrderRequestCardListItem';
+import { OrdersList } from '../../components/orderRequests/OrdersList';
 import { ServiceRequestCardListItem } from '../../components/serviceRequests/ServiceRequestCardListItem';
 import { Avatar } from '../../components/ui/Avatar';
 import { UserAvatar } from '../../components/ui/UserAvatar';
@@ -64,23 +68,6 @@ const clearProviderHiddenFilters = (filters: OrderFilters): OrderFilters => ({
 // Referência estável para "nenhuma equipe selecionada" — evita criar um array
 // novo a cada render e disparar resets/renders desnecessários no TreeFilterModal.
 const NO_TEAM_SELECTION: string[] = [];
-
-const readSort = (key: string): OrderSort => {
-    const saved = localStorage.getItem(key);
-    return ORDER_SORT_OPTIONS.find(o => o.id === saved)?.id ?? 'urgent';
-};
-
-/** Ordem dos cartões de uma seção (estilo Novo). */
-const SortSelect: React.FC<{ label: string; value: OrderSort; onChange: (sort: OrderSort) => void }> = ({ label, value, onChange }) => (
-    <select
-        aria-label={label}
-        value={value}
-        onChange={e => onChange(e.target.value as OrderSort)}
-        className="h-11 min-w-0 cursor-pointer rounded-full border-0 bg-surface-2 pl-4 pr-9 text-caption font-semibold text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
-        {ORDER_SORT_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-    </select>
-);
 
 const OrdersDashboardSkeleton: React.FC = () => (
     <div className="space-y-5 px-4 py-4" aria-hidden="true">
@@ -427,13 +414,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         } catch { return []; }
     });
     const [ssAssetTagId, setSsAssetTagId] = useState<string[]>([]);
-    const [ssSort, setSsSort] = useState<OrderSort>(() => readSort('osdash_ssSort'));
-    const [osSort, setOsSort] = useState<OrderSort>(() => readSort('osdash_osSort'));
-    const changeSort = (key: string, sort: OrderSort, setSort: (sort: OrderSort) => void, carousel: HTMLDivElement | null) => {
-        setSort(sort);
-        localStorage.setItem(key, sort);
-        if (carousel) carousel.scrollLeft = 0; // a nova ordem começa do primeiro cartão
-    };
+    const { isList, toggleLayout, ssSort, osSort, changeSort } = useOrdersView('osdash', isV2);
+    const generateOS = onEdit && canCreate('orders_requests_create') ? onEdit : undefined;
 
     const [stats, setStats] = useState(() => {
         try {
@@ -676,7 +658,15 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         if (shouldInitialLoad) loadCompletedOSCounts();
     }, [loadCompletedOSCounts, shouldInitialLoad]);
 
+    // Líder com o app aberto aparece mesmo fora do turno, quando ainda não está "disponível".
+    const { data: onlineUserIds } = useQuery({
+        queryKey: ['online-users'],
+        queryFn: () => dataService.getOnlineUserIds(),
+        enabled: isV2 && isOsTab && !leadersCollapsed,
+        refetchInterval: 60_000,
+    });
     const leadersByCompany = React.useMemo(() => {
+        const online = new Set(isV2 ? onlineUserIds : []);
         const selectedContractIds = Array.isArray(appliedFilters.contractId)
             ? appliedFilters.contractId
             : appliedFilters.contractId ? [appliedFilters.contractId] : [];
@@ -695,7 +685,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
             .filter(u => relevantCompanyIds.size === 0 || relevantCompanyIds.has(String(u.companyId || '')));
 
         const leaders = activeLeaders
-            .filter(u => u.isAvailable || (u.ovIdInProgress && Number(u.ovIdInProgress) > 0))
+            .filter(u => u.isAvailable || online.has(String(u.id)) || (u.ovIdInProgress && Number(u.ovIdInProgress) > 0))
             .sort((a, b) => (a.nameShort || a.nameFull || "").localeCompare(b.nameShort || b.nameFull || ""));
 
         const allLeadersByCompany: Record<string, User[]> = {};
@@ -731,7 +721,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         });
 
         return Object.values(grouped);
-    }, [users, appliedFilters.contractId, filterOptions.contracts, leaderTeamSelections]);
+    }, [users, appliedFilters.contractId, filterOptions.contracts, leaderTeamSelections, onlineUserIds, isV2]);
 
     // O carregamento de equipes é limitado ao departamento do usuário; se alguma equipe
     // de líder não estiver na lista, busca a lista completa uma única vez (cacheada).
@@ -1521,13 +1511,16 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
         return true;
     };
 
-    const leadersToggle = leadersByCompany.length > 0 && (
+    // No estilo Novo o botão fica sempre à vista: sem líder disponível, a faixa explica por que está vazia.
+    const showLeaders = isV2 || leadersByCompany.length > 0;
+    const leadersToggle = showLeaders && (
         <button
             type="button"
             onClick={toggleLeadersCollapsed}
             aria-expanded={!leadersCollapsed}
             aria-controls="os-leaders-strip"
             title={leadersCollapsed ? 'Mostrar líderes' : 'Recolher líderes'}
+            aria-label={leadersCollapsed ? 'Mostrar líderes' : 'Recolher líderes'}
             className={`relative flex items-center justify-center gap-0.5 h-[42px] px-2.5 rounded-xl border shadow-sm shrink-0 transition-colors cursor-pointer ${leadersCollapsed
                 ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-primary'
                 : 'bg-primary/10 border-primary/40 text-primary'}`}
@@ -1559,6 +1552,12 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                 onTouchStart={leadersScroll.onTouchStart}
                 onClickCapture={leadersScroll.onClickCapture}>
 
+                {leadersByCompany.length === 0 && (
+                    <p className="flex min-h-11 items-center gap-2 px-1 text-label text-fg-muted">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">person_off</span>
+                        {isLoading && users.length === 0 ? 'Carregando líderes...' : 'Nenhum líder conectado ou disponível nas empresas dos contratos filtrados'}
+                    </p>
+                )}
                 {leadersByCompany.map((group) => {
                     const selectedTeamCount = leaderTeamSelections[group.companyId]?.length || 0;
                     return (
@@ -1596,6 +1595,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 return (
                                     <div
                                         key={leader.id}
+                                        title={isBusy ? 'Em visita' : leader.isAvailable ? 'Disponível' : 'Conectado ao app, mas não disponível'}
                                         className={`flex flex-col items-center shrink-0 ${isBusy ? 'cursor-pointer' : 'cursor-default'}`}
                                         onClick={isBusy ? () => handleBusyLeaderClick(leader) : undefined}
                                     >
@@ -1728,8 +1728,8 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 hiddenFilters={isProviderMode ? PROVIDER_HIDDEN_FILTERS : []}
                                 requireContract
                                 search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
-                                leading={<><SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />{leadersToggle}</>}
-                                below={leadersByCompany.length > 0 && <div className={leadersCollapsed ? '' : 'px-4 py-2'}>{leadersStrip}</div>}
+                                leading={<><LayoutToggle isList={isList} onToggle={toggleLayout} /><SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />{leadersToggle}</>}
+                                below={showLeaders && <div className={leadersCollapsed ? '' : 'px-4 py-2'}>{leadersStrip}</div>}
                             />
                         </div>
                     ) : (
@@ -1853,7 +1853,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                             <section className="pt-1 pb-0">
                                 <div className="flex items-center gap-2 mb-2 px-1">
                                     <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">SS's Não Programadas</h2>
-                                    {isV2 && isNaoProgramadasOpen && <div className="ml-auto min-w-0"><SortSelect label="Ordem das SS's" value={ssSort} onChange={sort => changeSort('osdash_ssSort', sort, setSsSort, unscheduledSSScroll.ref.current)} /></div>}
+                                    {isV2 && isNaoProgramadasOpen && <SortSelect label="Ordem das SS's" value={ssSort} onChange={sort => changeSort('ss', sort, unscheduledSSScroll.ref.current)} />}
                                     <ChevronButton
                                         isOpen={isNaoProgramadasOpen}
                                         onToggle={() => setIsNaoProgramadasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(next)); return next; })}
@@ -1945,7 +1945,19 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 )}
                             </section>
 
-                            {isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
+                            {isList && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
+                                <OrdersList
+                                    label="SS's não programadas"
+                                    record="SS"
+                                    phase="unscheduled"
+                                    orders={displayedUnscheduledSS}
+                                    onSelect={onSelectOrder}
+                                    followedIds={followedOrderIds}
+                                    onToggleFollow={toggleFollow}
+                                    onGenerateOS={generateOS}
+                                />
+                            )}
+                            {!isList && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
                                 <section className="py-0">
 
                                     <div className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
@@ -1960,7 +1972,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                                     onClick={() => onSelectOrder?.(ss)}
                                                     isFollowed={followedOrderIds.includes(ss.id)}
                                                     onToggleFollow={() => toggleFollow(ss.id)}
-                                                    onGenerateOS={onEdit && canCreate('orders_requests_create') ? () => onEdit(ss) : undefined}
+                                                    onGenerateOS={generateOS && (() => generateOS(ss))}
                                                 />
                                             </div>
                                         ))}
@@ -1988,7 +2000,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                         <>
                                             <div className="flex items-center gap-2 mb-2 px-1">
                                                 <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">OS's Abertas</h2>
-                                                {isV2 && isOsAbertasOpen && <div className="ml-auto min-w-0"><SortSelect label="Ordem das OS's" value={osSort} onChange={sort => changeSort('osdash_osSort', sort, setOsSort, openOSCarouselScroll.ref.current)} /></div>}
+                                                {isV2 && isOsAbertasOpen && <SortSelect label="Ordem das OS's" value={osSort} onChange={sort => changeSort('os', sort, openOSCarouselScroll.ref.current)} />}
                                                 <ChevronButton
                                                     isOpen={isOsAbertasOpen}
                                                     onToggle={() => setIsOsAbertasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(next)); return next; })}
@@ -2090,7 +2102,19 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 )}
                             </section>
 
-                            {isOsAbertasOpen && displayedOpenOS.length > 0 && (
+                            {isList && isOsAbertasOpen && displayedOpenOS.length > 0 && (
+                                <OrdersList
+                                    label="OS's abertas"
+                                    record="OS"
+                                    phase="open"
+                                    orders={displayedOpenOS}
+                                    currentUser={currentUser}
+                                    onSelect={onSelectOrder}
+                                    onSuccess={() => fetchData(false, true)}
+                                    onEdit={onEdit}
+                                />
+                            )}
+                            {!isList && isOsAbertasOpen && displayedOpenOS.length > 0 && (
                                 <section className="py-0">
                                     <div
                                         className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
@@ -2202,7 +2226,18 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 </div>
 
                                 {isOsConcluidasOpen && (
-                                    completedOS.data.length > 0 ? (
+                                    isList && completedOS.data.length > 0 ? (
+                                        <OrdersList
+                                            label="OS's concluídas"
+                                            record="OS"
+                                            phase="done"
+                                            orders={completedOS.data}
+                                            currentUser={currentUser}
+                                            onSelect={onSelectOrder}
+                                            onSuccess={() => loadCompletedOS()}
+                                            onEdit={onEdit}
+                                        />
+                                    ) : completedOS.data.length > 0 ? (
                                         <div
                                             className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
                                             ref={completedOSCardsScroll.ref}

@@ -10,7 +10,7 @@ import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
 import { OrderAge } from './OrderAge';
-import { ageLabel, daysSince } from '../../utils/orderAttention';
+import { situationText } from '../../utils/orderAttention';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 
 interface OrderRequestCardListItemProps {
@@ -30,9 +30,7 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
     const { isV2 } = useUiVersion();
     const statusId = Number(req.statusId);
     const situation = orderSituation(statusId);
-    const statusText = req.statusDescription || (req as any).status_description || situation?.label;
     const isSuspended = statusId === 6;
-    const suspendedDays = isSuspended ? daysSince(req.statusAt || (req as any).status_at) : null;
     /** Avaliação, autorizada, agendada, execução e suspensa: a idade só importa enquanto a OS está aberta. */
     const isOpen = statusId >= 2 && statusId <= 6;
 
@@ -101,7 +99,7 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                     >
                         {situation && <SituationChip
                             subject="OS" isOwnSubject situation={situation}
-                            description={suspendedDays === null ? statusText : `${statusText} ${ageLabel(suspendedDays)}`}
+                            description={situationText({ statusId, statusDescription: req.statusDescription || (req as any).status_description, statusAt: req.statusAt || (req as any).status_at })}
                             detail={isSuspended ? req.suspendedReasonDescription?.trim() || undefined : undefined}
                         />}
                         {isOpen && <li><OrderAge date={req.requestedAt || (req as any).requested_at} prefix="Aberta" /></li>}

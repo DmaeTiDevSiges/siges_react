@@ -113,6 +113,53 @@ describe.each(screens.slice(0, 2))('%s, estilo Novo', (_name, ui) => {
     });
 });
 
+it("OS's: alterna entre cartões e lista e guarda a escolha", async () => {
+    // Primeira entrada da sessão busca no serviço; as seguintes usam o cache.
+    const open = [{ id: '70', orderMask: '70.1.2026', parentId: 7, statusId: 5, statusDescription: 'EXECUÇÃO', requestedAt: '2026-01-01T08:00:00' }];
+    mockDefaults.getOpenOS = () => Promise.resolve(open);
+    const seedCache = () => ['osdash_cachedOpenOS_v2', 'cachedRecentRequests_v4'].forEach(key => localStorage.setItem(key, JSON.stringify(open)));
+    seedCache();
+    const { unmount } = render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    expect(await screen.findByText('70.1.2026')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: "OS's abertas" })).toBeNull();
+    fireEvent.click(button('Ver em lista')!);
+    expect(within(screen.getByRole('list', { name: "OS's abertas" })).getByText('70.1.2026')).toBeInTheDocument();
+    unmount();
+    seedCache();
+    render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    expect(await screen.findByRole('list', { name: "OS's abertas" })).toBeInTheDocument();
+    fireEvent.click(button('Ver em cartões')!);
+    expect(screen.queryByRole('list', { name: "OS's abertas" })).toBeNull();
+    delete mockDefaults.getOpenOS;
+});
+
+it("OS's: botão de líderes sempre à vista; sem líder disponível, a faixa avisa", async () => {
+    localStorage.setItem('os_leaders_collapsed', 'true');
+    localStorage.setItem('cachedRecentRequests_v4', JSON.stringify([{ id: '70' }]));
+    render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    const toggle = await screen.findByRole('button', { name: 'Mostrar líderes' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(button('Recolher líderes')).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByText(/^Nenhum líder conectado ou disponível/)).toBeInTheDocument();
+});
+
+it("OS's: líder com o app aberto aparece mesmo sem estar disponível; desconectado não", async () => {
+    const leader = (id: string, nameShort: string) => ({ id, nameShort, isTeamLeader: true, statusId: 2, isAvailable: false, companyId: '9', companyName: 'Empresa' });
+    const users = [leader('11', 'Conectada'), leader('12', 'Ausente')];
+    mockDefaults.getUsers = () => Promise.resolve(users);
+    mockDefaults.getOnlineUserIds = () => Promise.resolve(['11']);
+    localStorage.setItem('cachedUsers', JSON.stringify(users));
+    localStorage.setItem('cachedRecentRequests_v4', JSON.stringify([{ id: '70' }]));
+    localStorage.setItem('os_leaders_collapsed', 'false');
+    render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    expect(await screen.findByText('Conectada')).toBeInTheDocument();
+    expect(screen.getByTitle('Conectado ao app, mas não disponível')).toBeInTheDocument();
+    expect(screen.queryByText('Ausente')).toBeNull();
+    delete mockDefaults.getUsers;
+    delete mockDefaults.getOnlineUserIds;
+});
+
 it("OS's: sem contrato, avisa e o painel continua aberto", async () => {
     saveFilters('', { contractId: [], orderTypeId: ['10'] });
     mockDefaults.getManagedContracts = () => Promise.resolve([]);

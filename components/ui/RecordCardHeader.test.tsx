@@ -62,7 +62,7 @@ it.each([['novo', true], ['atual', false]])('SS (estilo %s): data do pedido junt
 
 it.each([
     ['detalhe da OS', OrderCardDetail],
-    ['cartão da SS', ServiceRequestCardListItem], ['detalhe da SS', ServiceRequestCardDetail],
+    ['detalhe da SS', ServiceRequestCardDetail],
 ])('%s: motivo ao lado da situação, só quando suspensa', (_name, Component) => {
     const suspended = { ...order, statusId: 6, statusDescription: 'SUSPENSA', suspendedReasonDescription: 'AGUARDANDO MATERIAL' };
     const { rerender } = render(<Component order={suspended} />);
@@ -71,13 +71,13 @@ it.each([
     expect(screen.queryByText(/Aguardando material/)).toBeNull();
 });
 
-it('OS suspensa: há quantos dias parou, motivo e idade no topo; concluída não mostra idade', () => {
+it.each([['OS', OrderRequestCardListItem], ['SS', ServiceRequestCardListItem]])('%s suspensa: há quantos dias parou, motivo e idade no topo; concluída não mostra idade', (_name, Item) => {
     const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
     const suspended = { ...order, statusId: 6, statusDescription: 'SUSPENSA', statusAt: ago(12), requestedAt: ago(20), suspendedReasonDescription: 'AGUARDANDO MATERIAL' };
-    const { rerender } = render(<OrderRequestCardListItem order={suspended} />);
+    const { rerender } = render(<Item order={suspended} />);
     expect(topSituations()).toHaveTextContent('Suspensa há 12 dias · Aguardando material');
     expect(screen.getByText('Aberta há 20 dias')).toBeInTheDocument();
-    rerender(<OrderRequestCardListItem order={{ ...suspended, statusId: 8, statusDescription: 'CONCLUIDA' }} />);
+    rerender(<Item order={{ ...suspended, statusId: 8, statusDescription: 'CONCLUIDA' }} />);
     expect(topSituations()).toHaveTextContent('Concluida');
     expect(screen.queryByText(/Aberta há|Aguardando/)).toBeNull();
 });
