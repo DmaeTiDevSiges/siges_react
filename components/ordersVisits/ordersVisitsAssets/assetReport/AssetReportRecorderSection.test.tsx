@@ -83,7 +83,7 @@ describe('AssetReportRecorderSection', () => {
     });
 
     it('mostra a última marcação do setor, com unidade e data', () => {
-        show({ state: 'optional', lastReading: { value: 1234.5, at: '2026-12-20T10:00:00', unit: 'h' } });
+        show({ state: 'optional', unit: 'h', lastReading: { value: 1234.5, at: '2026-12-20T10:00:00' } });
         expect(screen.getByText('Última marcação: 1.234,5 h em 20/12/2026')).toBeInTheDocument();
     });
 
@@ -93,5 +93,17 @@ describe('AssetReportRecorderSection', () => {
         unmount();
         show();
         expect(screen.queryByText(/Última marcação/)).not.toBeInTheDocument();
+    });
+
+    it('mostra a unidade do setor dentro dos campos Antes e Depois', () => {
+        show({ unit: 'h' });
+        expect(screen.getAllByText('h')).toHaveLength(2);
+        expect(screen.getByLabelText('Antes')).toHaveAccessibleDescription('h');
+        expect(screen.getByLabelText('Depois')).toHaveAccessibleDescription('h');
+    });
+
+    it('setor sem unidade: campos sem sufixo', () => {
+        show({ unit: null });
+        expect(screen.getByLabelText('Antes')).not.toHaveAttribute('aria-describedby');
     });
 });

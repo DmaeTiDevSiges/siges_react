@@ -796,6 +796,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                 physicalMovement={recorderMoved}
                                 waiverReason={recorderWaiverReason}
                                 lastReading={asset.lastRecorderReading}
+                                unit={asset.recorderUnit}
                                 before={beforeRecorder}
                                 after={afterRecorder}
                                 isReadOnly={isReadOnly}

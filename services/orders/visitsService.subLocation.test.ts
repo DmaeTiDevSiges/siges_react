@@ -29,8 +29,8 @@ jest.mock('../core/supabase', () => ({
     },
 }));
 const mockInsert = jest.fn();
-const mockLastReading = jest.fn();
-jest.mock('./lastRecorderReading', () => ({ getLastRecorderReading: (...a: unknown[]) => mockLastReading(...a) }));
+const mockSectorRecorder = jest.fn();
+jest.mock('./lastRecorderReading', () => ({ getSectorRecorder: (...a: unknown[]) => mockSectorRecorder(...a) }));
 jest.mock('../core/offlineUuidInsert', () => ({ insertWithOfflineUuid: (...a: unknown[]) => mockInsert(...a) }));
 jest.mock('../media/r2Service', () => ({ r2Service: {} }));
 jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: jest.fn() }));
@@ -48,6 +48,7 @@ const moved = {
 beforeEach(() => {
     mockWrites.length = 0; mockInsert.mockReset(); mockOva = {}; mockAsset = {}; mockViewRows = []; mockCopy = { target: null, source: null };
     jest.restoreAllMocks();
+    mockSectorRecorder.mockReset().mockResolvedValue({ unit: null, last: undefined });
     jest.spyOn(visitsService, 'getOrderVisitIdByAssetId').mockResolvedValue(null);
     jest.spyOn(visitsService, 'updateVisitAssetsAmount').mockResolvedValue(undefined);
 });
@@ -144,17 +145,17 @@ describe('visitsService — registrador obrigatório', () => {
         expect(await visitsService.getOrderVisitAssetById('5')).toMatchObject({ recorderRequired: true, recorderWaiverReason: 'visor quebrado' });
     });
 
-    it('detalhe traz a última marcação do setor de origem', async () => {
+    it('detalhe traz a última marcação e a unidade do setor de origem', async () => {
         mockViewRows = { ...row, before_unit_asset_tag_id: 8, processing_id: 2, reported_at: '2026-12-22T10:00:00' } as any;
-        mockLastReading.mockResolvedValue({ value: 100, at: null, unit: 'h' });
-        expect(await visitsService.getOrderVisitAssetById('5')).toMatchObject({ lastRecorderReading: { value: 100, unit: 'h' } });
-        expect(mockLastReading).toHaveBeenCalledWith({ ovaId: '5', unitAssetTagId: '8', reportedAt: '2026-12-22T10:00:00' });
+        mockSectorRecorder.mockResolvedValue({ unit: 'h', last: { value: 100, at: null } });
+        expect(await visitsService.getOrderVisitAssetById('5')).toMatchObject({ lastRecorderReading: { value: 100 }, recorderUnit: 'h' });
+        expect(mockSectorRecorder).toHaveBeenCalledWith({ ovaId: '5', unitAssetTagId: '8', reportedAt: '2026-12-22T10:00:00' });
     });
 
     it('rascunho: última marcação sem limite de data', async () => {
         mockViewRows = { ...row, before_unit_asset_tag_id: 8, processing_id: 1, reported_at: '2026-12-22T10:00:00' } as any;
         await visitsService.getOrderVisitAssetById('5');
-        expect(mockLastReading).toHaveBeenLastCalledWith({ ovaId: '5', unitAssetTagId: '8', reportedAt: undefined });
+        expect(mockSectorRecorder).toHaveBeenLastCalledWith({ ovaId: '5', unitAssetTagId: '8', reportedAt: undefined });
     });
 
     it('trocar o ativo grava o local de origem do novo', async () => {

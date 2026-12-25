@@ -8,7 +8,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { formatRelativeTime, getBrazilDateInputValue, toBrazilNaiveDateTime } from '../../utils/formatters';
 import type { Order, User, OrderVisit, OrderVisitTeam, OrderVisitVehicle, OrderVisitService, OrderVisitAssetView, OrderVisitAssetActivity, OrderVisitAssetMaterial, ServiceHistoryItem, Activity, Material, OrderVisitChatMessage, OrderVisitChatParticipant, MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetLockResult, OrderVisitAssetUnlockResult, OrderVisitAssetsLocks, VisitCostsRevert } from '../../types';
 import { ordersService } from './ordersService';
-import { getLastRecorderReading } from './lastRecorderReading';
+import { getSectorRecorder } from './lastRecorderReading';
 import { isVisitEligibleForBatchFiling, normalizePaymentDoc } from './visitsBatchFiling';
 import { vehicleRentalService } from './vehicleRentalService';
 
@@ -1859,7 +1859,7 @@ export const visitsService = {
         // Fetch image arrays and paths directly from the table to avoid view sync lag/issues
         // Rascunho e rejeitado mostram a marcação mais nova; os demais, a anterior a eles.
         const alreadyReported = [2, 3, 5].includes(Number(viewData.processing_id));
-        const lastReadingRequest = getLastRecorderReading({
+        const sectorRecorderRequest = getSectorRecorder({
             ovaId: id,
             unitAssetTagId: viewData.before_unit_asset_tag_id?.toString(),
             reportedAt: alreadyReported ? viewData.reported_at || undefined : undefined,
@@ -1876,7 +1876,7 @@ export const visitsService = {
         }
 
         const data = { ...viewData, ...tableData };
-        const lastRecorderReading = await lastReadingRequest;
+        const sectorRecorder = await sectorRecorderRequest;
 
         let orderTypeId = data.o_type_id?.toString();
         let contractId = data.o_contract_id?.toString();
@@ -2016,7 +2016,8 @@ export const visitsService = {
             afterRecorder: data.after_recorder ?? null,
             recorderRequired: !!data.before_unit_asset_tag_requires_recorder,
             recorderWaiverReason: data.recorder_waiver_reason ?? null,
-            lastRecorderReading,
+            lastRecorderReading: sectorRecorder.last,
+            recorderUnit: sectorRecorder.unit,
             servicesValue: Number(data.services_value) || 0,
             materialsValue: Number(data.materials_value) || 0,
             vehiclesValue: Number(data.vehicles_value) || 0,
