@@ -7,6 +7,7 @@ import { SearchInput } from '../../../components/ui/SearchInput';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { IconButton } from '../../../components/ui/IconButton';
 import { CompanyJobFormModal, CompanyJobFormInput } from './CompanyJobFormModal';
+import { Select } from '../../../components/ui/Select';
 
 const errorMessage = (error: unknown): string =>
     error instanceof Error ? error.message : 'Erro ao salvar o cargo';
@@ -79,17 +80,16 @@ export const CompanyJobsList: React.FC<CompanyJobsListProps> = ({ companyId: fix
         <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
                 {!fixedCompanyId && (
-                    <select
+                    <Select pill
                         aria-label="Empresa"
                         value={companyId}
                         onChange={(e) => setSelectedCompanyId(e.target.value)}
-                        className="w-full h-12 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"
                     >
                         <option value="">Selecione uma empresa...</option>
                         {companies.map(company => (
                             <option key={company.id} value={company.id}>{company.name}</option>
                         ))}
-                    </select>
+                    </Select>
                 )}
                 {companyId && (
                     <div className="flex gap-3">

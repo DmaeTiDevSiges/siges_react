@@ -20,6 +20,8 @@ import { OrderFilters } from '../../types';
 import { contractFilterOptions, type FilterOption } from '../../utils/contractFilterOption';
 import { FilterGroupHeader } from '../../components/ui/FilterSelectionContent';
 import { SearchInput } from '../../components/ui/SearchInput';
+import { FilterOptionRow } from '../../components/ui/FilterOptionRow';
+import { Button } from '../../components/ui/Button';
 
 interface DashboardOrdersAdminCalendarScreenProps {
     currentUser: User;
@@ -1585,25 +1587,12 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                                 return (
                                     <React.Fragment key={opt.value}>
                                     <FilterGroupHeader options={visible} index={index} />
-                                    <label
-                                        className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800/50 ${isSelected ? 'bg-primary/5' : ''} ${opt.group ? 'ml-4' : ''}`}
-                                    >
-                                        <div className={`shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${isSelected ? 'bg-primary border-primary' : 'border-slate-300 dark:border-slate-600'}`}>
-                                            {isSelected && <span className="material-symbols-outlined text-white text-[16px] font-bold">check</span>}
-                                        </div>
-                                        <input
-                                            type="checkbox"
-                                            className="hidden"
-                                            checked={isSelected}
-                                            onChange={() => {
+                                    <FilterOptionRow label={opt.label} level={opt.group ? 1 : 0} checked={isSelected} onChange={() => {
                                                 const newVal = isSelected
                                                     ? selectionModal.currentValue.filter((v: any) => v !== opt.value)
                                                     : [...selectionModal.currentValue, opt.value];
                                                 setSelectionModal((prev: any) => ({ ...prev, currentValue: newVal }));
-                                            }}
-                                        />
-                                        <span className={`text-sm font-medium ${isSelected ? 'text-primary' : 'text-slate-700 dark:text-slate-300'}`}>{opt.label}</span>
-                                    </label>
+                                            }} />
                                     </React.Fragment>
                                 );
                             })}
@@ -1616,13 +1605,8 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                     </div>
 
                     <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                        <button
-                            onClick={() => setSelectionModal((prev: any) => ({ ...prev, isOpen: false }))}
-                            className="flex-1 py-3 items-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold transition-all text-sm cursor-pointer"
-                        >
-                            Cancelar
-                        </button>
-                        <button
+                        <Button variant="secondary" className="flex-1" onClick={() => setSelectionModal((prev: any) => ({ ...prev, isOpen: false }))}>Cancelar</Button>
+                        <Button
                             onClick={() => {
                                 const allOptionsSelected = selectionModal.options.length > 0
                                     && selectionModal.options.every((option: any) => selectionModal.currentValue.includes(option.value));
@@ -1630,10 +1614,10 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                                 const keepFull = selectionModal.filterKey === 'contractId';
                                 handleModalConfirm(allOptionsSelected && !keepFull ? [] : selectionModal.currentValue);
                             }}
-                            className="flex-1 py-3 bg-primary text-white rounded-xl font-bold font-['Inter'] shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-95 text-sm cursor-pointer"
+                            className="flex-1"
                         >
-                            CONFIRMAR
-                        </button>
+                            Confirmar
+                        </Button>
                     </div>
                 </div>
             </Modal>

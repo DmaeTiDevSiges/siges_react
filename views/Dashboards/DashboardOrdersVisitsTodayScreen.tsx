@@ -566,7 +566,7 @@ export const DashboardOrdersVisitsTodayScreen: React.FC<DashboardOrdersVisitsTod
 
                 {/* Filters Row */}
                 <div className="flex flex-wrap items-center gap-2">
-                    <Select
+                    <Select pill
                         multiple
                         label="Sistema"
                         leftIcon={<span className="material-symbols-outlined">settings</span>}
@@ -576,7 +576,7 @@ export const DashboardOrdersVisitsTodayScreen: React.FC<DashboardOrdersVisitsTod
                         placeholder="Todos os sistemas"
                         className="w-[180px]"
                     />
-                    <Select
+                    <Select pill
                         multiple
                         label="Tipo Unidade"
                         leftIcon={<span className="material-symbols-outlined">home</span>}
@@ -586,7 +586,7 @@ export const DashboardOrdersVisitsTodayScreen: React.FC<DashboardOrdersVisitsTod
                         placeholder="Todos os tipos"
                         className="w-[180px]"
                     />
-                    <Select
+                    <Select pill
                         multiple
                         label="Tipo OS"
                         leftIcon={<span className="material-symbols-outlined">task</span>}

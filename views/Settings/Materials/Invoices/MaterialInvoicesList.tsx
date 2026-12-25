@@ -18,9 +18,10 @@ import { MaterialInvoiceDetailsModal } from './MaterialInvoiceDetailsModal';
 import { InvoiceAttachmentButton } from './InvoiceAttachmentButton';
 import { clearInvoiceReturn, invoiceToReopen, rememberInvoice } from '../../../../utils/invoiceReturn';
 import { invoiceUsage } from '../../../../utils/invoiceUsage';
-import { entryTotal, filterByMonth, invoiceValue, monthLabel, shiftMonth } from '../../../../utils/invoiceReport';
+import { entryTotal, filterByMonth, invoiceValue, monthLabel } from '../../../../utils/invoiceReport';
 import { MaterialInvoicesPDFButton } from '../../../../components/reports/MaterialInvoicesPDFButton';
 import { brl, STATUS_LABEL, STATUS_STYLE } from './format';
+import { MonthStepper } from '../../../../components/ui/MonthStepper';
 
 const NO_INVOICES: MaterialInvoice[] = [];
 const MONTH_KEY = 'siges.nfs.month';
@@ -51,8 +52,7 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
         setSelected(allInvoices.find(n => n.id === id) ?? null);
     }, [allInvoices]);
 
-    const stepMonth = (step: number) => {
-        const next = shiftMonth(month, step);
+    const changeMonth = (next: string) => {
         localStorage.setItem(MONTH_KEY, next);
         setMonth(next);
     };
@@ -149,15 +149,7 @@ export const MaterialInvoicesList: React.FC<{ onBack?(): void; embedded?: boolea
                     {!embedded && <Button size="sm" variant="secondary" onClick={onBack}>Voltar</Button>}
                     <div>
                         <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Mês de emissão</p>
-                        <div className="mt-1 flex items-center h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-                            <button type="button" aria-label="Mês anterior" onClick={() => stepMonth(-1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
-                                <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
-                            </button>
-                            <span data-testid="invoices-month" className="min-w-[8.5rem] text-center text-sm font-bold text-slate-900 dark:text-white">{monthLabel(month)}</span>
-                            <button type="button" aria-label="Próximo mês" onClick={() => stepMonth(1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
-                                <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-                            </button>
-                        </div>
+                        <MonthStepper month={month} onChange={changeMonth} className="mt-1" data-testid="invoices-month">{monthLabel(month)}</MonthStepper>
                     </div>
                 </div>
                 {!embedded && <h2 className="text-lg font-black text-slate-900 dark:text-white">NFs de entrada</h2>}

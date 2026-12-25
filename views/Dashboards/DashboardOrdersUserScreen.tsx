@@ -22,6 +22,7 @@ import type { VehicleMonthlyExpense } from '../../services/orders/vehicleRentalS
 import type { MyDayScheduleItem } from '../../services/orders/dailyScheduleService';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { SearchInput } from '../../components/ui/SearchInput';
+import { MonthStepper } from '../../components/ui/MonthStepper';
 
 type DashboardTab = 'services' | 'visits' | 'fuel';
 
@@ -349,12 +350,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
         () => fuelVisible.reduce((sum, f) => sum + (Number(f.value) || 0), 0),
         [fuelVisible],
     );
-    const shiftFuelMonth = (delta: number) => {
-        const [y, m] = fuelMonth.split('-').map(Number);
-        const d = new Date(y, m - 1 + delta, 1);
-        const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        if (next <= currentFuelMonth) setFuelMonth(next);
-    };
     const fuelMonthLabel = formatDateInBrazil(`${fuelMonth}-15T12:00:00`, 'date', 'pt-BR', { month: 'long', year: 'numeric' });
 
     return (
@@ -549,38 +544,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
                             <>
                                 <div className="flex-1 px-4 pt-4 overflow-y-auto no-scrollbar pb-20">
                             {/* Filtro mensal */}
-                            <div className="flex items-center justify-between gap-2 mb-3 h-[44px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl px-1 shadow-sm">
-                                <button
-                                    type="button"
-                                    onClick={() => shiftFuelMonth(-1)}
-                                    disabled={isOffline}
-                                    className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none"
-                                    title={isOffline ? 'Sem internet: só o mês atual' : 'Mês anterior'}
-                                    aria-label="Mês anterior"
-                                >
-                                    <span className="material-symbols-outlined text-slate-400 text-lg">chevron_left</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setFuelMonth(currentFuelMonth)}
-                                    disabled={fuelMonth === currentFuelMonth}
-                                    className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white capitalize disabled:cursor-default"
-                                    title={fuelMonth === currentFuelMonth ? 'Mês atual' : 'Voltar ao mês atual'}
-                                >
-                                    <span className="material-symbols-outlined text-primary text-lg">calendar_month</span>
-                                    {fuelMonthLabel}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => shiftFuelMonth(1)}
-                                    disabled={fuelMonth >= currentFuelMonth}
-                                    className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none"
-                                    title="Próximo mês"
-                                    aria-label="Próximo mês"
-                                >
-                                    <span className="material-symbols-outlined text-slate-400 text-lg">chevron_right</span>
-                                </button>
-                            </div>
+                            <MonthStepper
+                                className="mb-3"
+                                month={fuelMonth}
+                                onChange={setFuelMonth}
+                                max={currentFuelMonth}
+                                disabled={isOffline}
+                                disabledHint="Sem internet: só o mês atual"
+                            >
+                                <span className="material-symbols-outlined text-primary text-lg" aria-hidden="true">calendar_month</span>
+                                <span className="capitalize">{fuelMonthLabel}</span>
+                            </MonthStepper>
 
                             {/* Busca por placa ou descrição */}
                             <SearchInput

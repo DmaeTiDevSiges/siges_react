@@ -83,7 +83,7 @@ export const UnitDocumentsSection: React.FC<{ unitId: string }> = ({ unitId }) =
                     onClear={() => setSearch('')}
                 />
                 <div className="w-48">
-                    <Select aria-label="Filtrar por tipo" placeholder="Todos os tipos" options={typeOptions}
+                    <Select pill aria-label="Filtrar por tipo" placeholder="Todos os tipos" options={typeOptions}
                         value={typeId} onChange={e => setTypeId(e.target.value)} />
                 </div>
                 {canCreate(ROUTE) && (

@@ -259,7 +259,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
 
                 {/* Filters */}
                 <div className="flex gap-2 overflow-x-auto pb-2">
-                    <Select
+                    <Select pill
                         value={filterStatus}
                         onChange={(e) => setFilterStatus(e.target.value as 'all' | 'active' | 'inactive' | 'expired')}
                         options={[
@@ -270,7 +270,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                         ]}
                         placeholder="Todos status"
                     />
-                    <Select
+                    <Select pill
                         value={filterCategory?.toString() || ''}
                         onChange={(e) => setFilterCategory(e.target.value ? Number(e.target.value) : undefined)}
                         options={[
@@ -279,7 +279,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                         ]}
                         placeholder="Todas categorias"
                     />
-                    <Select
+                    <Select pill
                         value={filterSeverity?.toString() || ''}
                         onChange={(e) => setFilterSeverity(e.target.value ? Number(e.target.value) : undefined)}
                         options={[

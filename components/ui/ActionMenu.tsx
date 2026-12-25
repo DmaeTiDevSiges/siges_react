@@ -52,10 +52,10 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({ actions, onAction, class
 
             {isOpen && (
                 <div
-                    className="absolute right-0 bottom-full mb-3 min-w-[200px] bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200"
+                    className="absolute right-0 bottom-full mb-3 min-w-[200px] bg-white dark:bg-surface-2 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200"
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <div className="py-1.5 backdrop-blur-xl bg-white/80 dark:bg-[#1e293b]/80">
+                    <div className="py-1.5 backdrop-blur-xl bg-white/80 dark:bg-surface-2/80">
                         {actions.map((action) => (
                             <button
                                 key={action.id}

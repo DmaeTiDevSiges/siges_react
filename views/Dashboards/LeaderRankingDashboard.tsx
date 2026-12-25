@@ -4,6 +4,8 @@ import { LeaderRankingEntry, TeamRankingEntry, LeaderMonthlyScore, LeaderScoreHi
 import { Loading } from '../../components/ui/Loading';
 import { Avatar } from '../../components/ui/Avatar';
 import { toast } from 'sonner';
+import { MonthStepper } from '../../components/ui/MonthStepper';
+import { Select } from '../../components/ui/Select';
 
 interface LeaderRankingDashboardProps {
     currentUser: any;
@@ -142,13 +144,9 @@ export const LeaderRankingDashboard: React.FC<LeaderRankingDashboardProps> = ({ 
         }
     };
 
-    const navigateMonth = (delta: number) => {
-        let newMonth = currentMonth + delta;
-        let newYear = currentYear;
-        if (newMonth > 12) { newMonth = 1; newYear++; }
-        if (newMonth < 1) { newMonth = 12; newYear--; }
-        setCurrentMonth(newMonth);
-        setCurrentYear(newYear);
+    const changeMonth = (value: string) => {
+        setCurrentYear(Number(value.slice(0, 4)));
+        setCurrentMonth(Number(value.slice(5, 7)));
     };
 
     const getComplianceColor = (score: number) => {
@@ -215,17 +213,13 @@ export const LeaderRankingDashboard: React.FC<LeaderRankingDashboardProps> = ({ 
                 {/* Department Selector */}
                 <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-400 uppercase">Departamento:</span>
-                    <select aria-label="Departamento"
-                        value={selectedDept}
-                        onChange={(e) => setSelectedDept(e.target.value)}
-                        className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent"
-                    >
-                        {departments.map(dept => (
-                            <option key={dept.departmentId} value={dept.departmentId}>
-                                {dept.departmentName} ({dept.leaderCount} lideres)
-                            </option>
-                        ))}
-                    </select>
+                    <div className="w-72">
+                        <Select pill aria-label="Departamento"
+                            value={selectedDept}
+                            onChange={(e) => setSelectedDept(e.target.value)}
+                            options={departments.map(dept => ({ value: String(dept.departmentId), label: `${dept.departmentName} (${dept.leaderCount} lideres)` }))}
+                        />
+                    </div>
                 </div>
 
                 {/* Ranking Mode Toggle */}
@@ -254,23 +248,7 @@ export const LeaderRankingDashboard: React.FC<LeaderRankingDashboardProps> = ({ 
 
                 {/* Month Navigator + Recalculate Button */}
                 <div className="flex items-center gap-4 flex-1">
-                    <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2">
-                        <button aria-label="Mês anterior"
-                            onClick={() => navigateMonth(-1)}
-                            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-                        >
-                            <span className="material-symbols-outlined text-slate-400 text-lg">chevron_left</span>
-                        </button>
-                        <span className="text-sm font-bold text-slate-900 dark:text-white min-w-[140px] text-center">
-                            {MONTH_NAMES[currentMonth - 1]} {currentYear}
-                        </span>
-                        <button aria-label="Próximo mês"
-                            onClick={() => navigateMonth(1)}
-                            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-                        >
-                            <span className="material-symbols-outlined text-slate-400 text-lg">chevron_right</span>
-                        </button>
-                    </div>
+                    <MonthStepper month={`${currentYear}-${String(currentMonth).padStart(2, '0')}`} onChange={changeMonth}>{MONTH_NAMES[currentMonth - 1]} {currentYear}</MonthStepper>
 
                     <div className="flex-1" />
 

@@ -4,6 +4,9 @@ import type { FilterOption } from '../../utils/contractFilterOption';
 import { CompanyAvatar } from './CompanyAvatar';
 import { ArrowScrollArea } from './ArrowScrollArea';
 import { SearchInput } from './SearchInput';
+import { Button } from './Button';
+import { FilterOptionRow } from './FilterOptionRow';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 export const getFilterSelectionValue = (
     options: { value: string; label: string }[],
@@ -21,6 +24,8 @@ const FilterOptionItem = React.memo(({
     onToggle: (value: string) => void;
     single?: boolean;
 }) => {
+    const { isV2 } = useUiVersion();
+    if (isV2) return <FilterOptionRow label={opt.label} level={opt.group ? 1 : 0} single={single} checked={isSelected} onChange={() => onToggle(opt.value)} />;
     return (
         <label
             className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800/50 ${isSelected ? 'bg-primary/5' : ''} ${opt.group ? 'ml-4' : ''}`}
@@ -79,6 +84,7 @@ export const FilterSelectionContent: React.FC<{
      */
     keepFullSelection?: boolean;
 }> = ({ label, options, initialValue, onConfirm, single = false, explicit = false, keepFullSelection = false }) => {
+    const { isV2 } = useUiVersion();
     const [selectionSearch, setSelectionSearch] = useState('');
     const [currentValue, setCurrentValue] = useState<string[]>(() =>
         single ? initialValue.slice(0, 1) : explicit ? initialValue : getFilterSelectionValue(options, initialValue));
@@ -109,6 +115,8 @@ export const FilterSelectionContent: React.FC<{
         setCurrentValue(allOptionsSelected ? [] : options.map(option => option.value));
     }, [allOptionsSelected, options]);
 
+    const confirm = () => onConfirm(explicit || keepFullSelection ? currentValue : allOptionsSelected ? [] : currentValue);
+
     return (
         <div className="flex flex-col gap-4 text-slate-800 dark:text-gray-100">
             <SearchInput
@@ -138,6 +146,7 @@ export const FilterSelectionContent: React.FC<{
                         ariaLabel={`Selecionar ou desmarcar todas as opções de ${label.toLowerCase()}`}
                         checked={allOptionsSelected}
                         disabled={options.length === 0}
+                        count={`${options.filter(o => selectedSet.has(o.value)).length} de ${options.length}`}
                         onChange={handleToggleAll}
                     />
                 )}
@@ -162,11 +171,10 @@ export const FilterSelectionContent: React.FC<{
                 )}
             </ArrowScrollArea>
 
-            {!single && <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+            {!single && isV2 && <Button fullWidth onClick={confirm}>Confirmar</Button>}
+            {!single && !isV2 && <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button
-                    onClick={() => {
-                        onConfirm(explicit || keepFullSelection ? currentValue : allOptionsSelected ? [] : currentValue);
-                    }}
+                    onClick={confirm}
                     className="flex-1 py-3 bg-primary text-white rounded-xl font-bold text-sm uppercase hover:brightness-110 transition-all active:scale-95"
                 >
                     CONFIRMAR

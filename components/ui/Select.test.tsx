@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { computeAccessibleName } from 'dom-accessibility-api';
 
 jest.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
+jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: false }) }));
 jest.mock('@capacitor/haptics', () => ({ Haptics: { impact: jest.fn() }, ImpactStyle: { Light: 'LIGHT', Medium: 'MEDIUM' } }));
 
 import { Select } from './Select';

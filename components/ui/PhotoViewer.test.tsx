@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 jest.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
+jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: false }) }));
 jest.mock('@capacitor/haptics', () => ({ Haptics: { impact: jest.fn() }, ImpactStyle: { Light: 'LIGHT' } }));
 jest.mock('./OptimizedImage', () => ({ OptimizedImage: ({ alt }: { alt?: string }) => <img alt={alt ?? ''} /> }));
 

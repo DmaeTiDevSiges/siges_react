@@ -85,7 +85,7 @@ export const OrdersList: React.FC<OrdersListProps> = ({ label, record, phase, or
                             {/* Sem empresa definida, o espaço fica vazio para as colunas não desalinharem. */}
                             {!isSS && (company ? (
                                 <span role="img" aria-label={`Empresa responsável: ${company}`} title={company} className="shrink-0">
-                                    <CompanyAvatar src={order.providerLogo || undefined} name={company} size="xs" className="h-8! w-8! rounded-lg!" imageClassName="p-0.5!" />
+                                    <CompanyAvatar src={order.providerLogo || undefined} name={company} size="xs" className="h-8! w-8! rounded-lg!" />
                                 </span>
                             ) : <span aria-hidden="true" className="w-8 shrink-0" />)}
                             <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted ${COLUMNS}`}>

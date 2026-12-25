@@ -218,7 +218,7 @@ export const MaterialsSearch: React.FC<MaterialsSearchProps> = ({ currentUser, o
             ) : (
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-4">
                 {companies.length > 0 && (
-                    <Select
+                    <Select pill
                         label="Empresa"
                         value={companyFilter}
                         onChange={(e) => handleCompanyChange(e.target.value)}

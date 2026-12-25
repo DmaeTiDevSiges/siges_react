@@ -9,6 +9,7 @@ import { FilterSelectionContent } from '../../components/ui/FilterSelectionConte
 import { OptimizedImage } from '../../components/ui/OptimizedImage';
 import { toast } from 'sonner';
 import { useDraggableScroll } from '../../hooks/useDraggableScroll';
+import { MonthStepper } from '../../components/ui/MonthStepper';
 
 interface DashboardAdminContractsEvaluationsRequirementsProps {
     currentUser: any;
@@ -182,13 +183,9 @@ export const DashboardAdminContractsEvaluationsRequirements: React.FC<DashboardA
             .slice(0, 10);
     }, [filteredContracts]);
 
-    const navigateRankingMonth = (delta: number) => {
-        let newMonth = rankingMonth + delta;
-        let newYear = rankingYear;
-        if (newMonth > 12) { newMonth = 1; newYear++; }
-        if (newMonth < 1) { newMonth = 12; newYear--; }
-        setRankingMonth(newMonth);
-        setRankingYear(newYear);
+    const changeRankingMonth = (value: string) => {
+        setRankingYear(Number(value.slice(0, 4)));
+        setRankingMonth(Number(value.slice(5, 7)));
     };
 
     const handleRecalculateScores = async () => {
@@ -592,23 +589,7 @@ export const DashboardAdminContractsEvaluationsRequirements: React.FC<DashboardA
                 {/* Right: Month/Year Navigator */}
                 <div className="flex items-center gap-3 ml-auto">
                     {/* Month Navigator */}
-                    <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1 shadow-sm">
-                        <button aria-label="Mês anterior"
-                            onClick={() => navigateRankingMonth(-1)}
-                            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                        >
-                            <span className="material-symbols-outlined text-lg leading-none">chevron_left</span>
-                        </button>
-                        <span className="text-sm font-bold text-slate-900 dark:text-white min-w-[130px] text-center">
-                            {MONTH_NAMES[rankingMonth - 1]} {rankingYear}
-                        </span>
-                        <button aria-label="Próximo mês"
-                            onClick={() => navigateRankingMonth(1)}
-                            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                        >
-                            <span className="material-symbols-outlined text-lg leading-none">chevron_right</span>
-                        </button>
-                    </div>
+                    <MonthStepper month={`${rankingYear}-${String(rankingMonth).padStart(2, '0')}`} onChange={changeRankingMonth}>{MONTH_NAMES[rankingMonth - 1]} {rankingYear}</MonthStepper>
 
                 </div>
             </div>

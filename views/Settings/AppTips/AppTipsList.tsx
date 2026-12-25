@@ -126,7 +126,7 @@ export const AppTipsList: React.FC<AppTipsListProps> = ({ onBack }) => {
                             placeholder="Buscar dicas..."
                         />
                     </div>
-                    <Select
+                    <Select pill
                         value={filterScreen}
                         onChange={(e) => { setFilterScreen(e.target.value); setPage(0); }}
                         options={[
@@ -135,7 +135,7 @@ export const AppTipsList: React.FC<AppTipsListProps> = ({ onBack }) => {
                         ]}
                         placeholder="Todas as telas"
                     />
-                    <Select
+                    <Select pill
                         value={filterTargetMode}
                         onChange={(e) => { setFilterTargetMode(e.target.value); setPage(0); }}
                         options={[
@@ -144,7 +144,7 @@ export const AppTipsList: React.FC<AppTipsListProps> = ({ onBack }) => {
                         ]}
                         placeholder="Todos os públicos"
                     />
-                    <Select
+                    <Select pill
                         value={filterStatus}
                         onChange={(e) => { setFilterStatus(e.target.value as any); setPage(0); }}
                         options={[

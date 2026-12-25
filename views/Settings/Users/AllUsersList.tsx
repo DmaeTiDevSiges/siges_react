@@ -13,6 +13,7 @@ import { IconButton } from '../../../components/ui/IconButton';
 import { Modal } from '../../../components/ui/Modal';
 import { UserAvatar, UserStatus as AvatarStatus } from '../../../components/ui/UserAvatar';
 import { ProfilePhotoReviewModal } from '../../../components/users/ProfilePhotoReviewModal';
+import { Select } from '../../../components/ui/Select';
 
 interface AllUsersListProps {
     onAddUser?: () => void;
@@ -173,26 +174,24 @@ export const AllUsersList: React.FC<AllUsersListProps> = ({ onAddUser, onSelectU
                 </div>
 
                 <div className="flex gap-2">
-                    <select aria-label="Filtrar por equipe"
+                    <Select pill aria-label="Filtrar por equipe"
                         value={selectedTeam}
                         onChange={(e) => setSelectedTeam(e.target.value)}
-                        className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/50 text-slate-700 dark:text-slate-300 transition-colors"
                     >
                         <option value="">Equipe (Todas)</option>
                         {uniqueTeams.map(t => (
                             <option key={t} value={t}>{t}</option>
                         ))}
-                    </select>
-                    <select aria-label="Filtrar por perfil"
+                    </Select>
+                    <Select pill aria-label="Filtrar por perfil"
                         value={selectedProfile}
                         onChange={(e) => setSelectedProfile(e.target.value)}
-                        className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/50 text-slate-700 dark:text-slate-300 transition-colors"
                     >
                         <option value="">Perfil (Todos)</option>
                         {uniqueProfiles.map(p => (
                             <option key={p} value={p}>{p}</option>
                         ))}
-                    </select>
+                    </Select>
                     {(isAdmin || isSuperAdmin) && (
                         <IconButton
                             icon="face"

@@ -10,6 +10,7 @@ import {
 import { appNoticesService } from '../../services/core/appNoticesService';
 import { dataService } from '../../services/dataService';
 import { resolveNoticeSystemParentIds } from '../../utils/appNoticeSystemScope';
+import { Select } from '../ui/Select';
 
 interface AppNoticeFormProps {
   isOpen: boolean;
@@ -170,8 +171,6 @@ export const AppNoticeForm: React.FC<AppNoticeFormProps> = ({
     }
   };
 
-  const selectedCategory = categories.find(c => c.id === categoryId);
-  const selectedSeverity = severities.find(s => s.id === severityId);
 
   return (
     <Modal
@@ -220,50 +219,30 @@ export const AppNoticeForm: React.FC<AppNoticeFormProps> = ({
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Categoria *
             </label>
-            <div className="relative">
-              <select aria-label="Categoria *"
-                value={categoryId}
-                onChange={(e) => setCategoryId(Number(e.target.value))}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent transition-all appearance-none"
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-              {selectedCategory && (
-                <div
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full pointer-events-none"
-                  style={{ backgroundColor: selectedCategory.color }}
-                />
-              )}
-            </div>
+            <Select aria-label="Categoria *"
+              value={String(categoryId)}
+              onChange={(e) => setCategoryId(Number(e.target.value))}
+              options={categories.map((cat) => ({
+                value: String(cat.id),
+                label: cat.label,
+                icon: <span className="h-3 w-3 rounded-full" style={{ backgroundColor: cat.color }} />,
+              }))}
+            />
           </div>
 
           <div>
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Severidade *
             </label>
-            <div className="relative">
-              <select aria-label="Severidade *"
-                value={severityId}
-                onChange={(e) => setSeverityId(Number(e.target.value))}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent transition-all appearance-none"
-              >
-                {severities.map((sev) => (
-                  <option key={sev.id} value={sev.id}>
-                    {sev.label}
-                  </option>
-                ))}
-              </select>
-              {selectedSeverity && (
-                <div
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full pointer-events-none"
-                  style={{ backgroundColor: selectedSeverity.color }}
-                />
-              )}
-            </div>
+            <Select aria-label="Severidade *"
+              value={String(severityId)}
+              onChange={(e) => setSeverityId(Number(e.target.value))}
+              options={severities.map((sev) => ({
+                value: String(sev.id),
+                label: sev.label,
+                icon: <span className="h-3 w-3 rounded-full" style={{ backgroundColor: sev.color }} />,
+              }))}
+            />
           </div>
         </div>
 

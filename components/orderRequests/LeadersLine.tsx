@@ -40,7 +40,7 @@ export const LeadersLine = <G extends LeadersGroup>({ groups, selectedTeamCount,
                         className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-transform active:scale-95 ${focusRing}`}
                     >
                         <span className="relative">
-                            <CompanyAvatar src={group.companyLogoUrl} name={group.companyName} size="xs" className="rounded-lg! border text-[11px]!" />
+                            <CompanyAvatar src={group.companyLogoUrl} name={group.companyName} size="xs" className={`rounded-lg! text-[11px]! ${group.companyLogoUrl ? '' : 'border'}`} />
                             {teamCount > 0 && (
                                 <span className="pointer-events-none absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
                                     {teamCount}

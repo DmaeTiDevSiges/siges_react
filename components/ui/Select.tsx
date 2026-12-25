@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { TOOLBAR_PILL } from './toolbarStyles';
 import { getVisibleBottom, watchKeyboard } from '../../utils/visibleViewport';
 
 interface Option {
@@ -22,10 +24,14 @@ interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>
     createAction?: { label: string; onCreate(term: string): void };
     multiple?: boolean;
     clearable?: boolean;
+    /** Barra de filtros: no estilo Novo vira pílula, igual ao botão "Filtros". Em formulário, não usar. */
+    pill?: boolean;
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-    ({ label, error, className = '', leftIcon, children, options: optionsProp, value, onChange, onSearchChange, createAction, placeholder, disabled, multiple, id, clearable, ...props }, ref) => {
+    ({ label, error, className = '', leftIcon, children, options: optionsProp, value, onChange, onSearchChange, createAction, placeholder, disabled, multiple, id, clearable, pill, 'aria-label': ariaLabel, ...props }, ref) => {
+        const { isV2 } = useUiVersion();
+        const isPill = !!pill && isV2;
         const generatedId = React.useId();
         const selectId = id || generatedId;
         const [isOpen, setIsOpen] = useState(false);
@@ -321,16 +327,17 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                             if (isOpen) closeList(false); else openList();
                         }}
                         className={`
-                            flex items-center w-full h-12 px-4 
-                            bg-white dark:bg-[#1e293b] 
-                            text-slate-900 dark:text-slate-100
-                            border ${isOpen ? 'border-primary ring-2 ring-primary/20 shadow-lg shadow-primary/10' : 'border-slate-200 dark:border-slate-800'}
+                            flex items-center w-full px-4
+                            ${isPill
+                                ? `${TOOLBAR_PILL} focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand/40`
+                                : `h-12 bg-white dark:bg-surface-2 text-slate-900 dark:text-slate-100 border
+                            ${isOpen ? 'border-primary ring-2 ring-primary/20 shadow-lg shadow-primary/10' : 'border-slate-200 dark:border-slate-800'}
                             focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20
-                            rounded-xl shadow-sm
+                            rounded-xl shadow-sm`}
                             transition-all duration-200
                             ${disabled
                                 ? 'opacity-30 cursor-not-allowed bg-slate-100 dark:bg-slate-900/60 grayscale pointer-events-none select-none'
-                                : 'cursor-pointer hover:border-slate-300 dark:hover:border-slate-700'
+                                : `cursor-pointer ${isPill ? '' : 'hover:border-slate-300 dark:hover:border-slate-700'}`
                             }
                             ${leftIcon ? 'pl-11' : ''} 
                             ${className}
@@ -344,7 +351,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                             aria-expanded={isOpen}
                             aria-controls={isOpen ? listId : undefined}
                             aria-labelledby={label ? labelId : undefined}
-                            aria-label={label ? undefined : (typeof displayText === 'string' ? displayText : placeholder || 'Selecione')}
+                            aria-label={label ? undefined : ariaLabel ?? (typeof displayText === 'string' ? displayText : placeholder || 'Selecione')}
                             aria-required={props.required || undefined}
                             aria-invalid={!!error || undefined}
                             aria-describedby={errorId}
@@ -355,7 +362,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                             {!multiple && hasSelection && selectedOption?.icon && (
                                 <span className="shrink-0 mr-3 flex items-center" aria-hidden="true">{selectedOption.icon}</span>
                             )}
-                            <span className={`block flex-1 text-sm ${selectedOptions.length === 0 || (selectedOptions.length === 1 && selectedOptions[0].value === "") ? 'text-slate-400 dark:text-slate-500 truncate' : 'font-medium whitespace-pre-line'}`}>
+                            <span className={`block flex-1 text-sm ${selectedOptions.length === 0 || (selectedOptions.length === 1 && selectedOptions[0].value === "") ? 'text-slate-400 dark:text-slate-500 truncate' : `font-medium ${isPill ? 'truncate' : 'whitespace-pre-line'}`}`}>
                                 {displayText}
                             </span>
                         </div>
@@ -399,7 +406,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                             <div
                                 ref={dropdownRef}
                                 style={{ maxHeight: `${coords.maxHeight}px`, pointerEvents: 'auto' }}
-                                className={`bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden animate-in fade-in flex flex-col duration-200 ${coords.placement === 'top' ? 'mb-2' : 'mt-2'}`}
+                                className={`bg-white dark:bg-surface-2 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden animate-in fade-in flex flex-col duration-200 ${coords.placement === 'top' ? 'mb-2' : 'mt-2'}`}
                             >
                                 {/* Search Field */}
                                 <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30">
@@ -449,7 +456,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                                     role="listbox"
                                     aria-multiselectable={multiple || undefined}
                                     aria-labelledby={label ? labelId : undefined}
-                                    aria-label={label ? undefined : (placeholder || 'Opções')}
+                                    aria-label={label ? undefined : ariaLabel ?? (placeholder || 'Opções')}
                                     className="flex-1 overflow-y-auto no-scrollbar py-1"
                                 >
                                     {filteredOptions.length > 0 ? (

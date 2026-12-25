@@ -6,6 +6,7 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Loading } from './Loading';
 import { useBackToClose } from '../../hooks/useBackToClose';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 
 // Safe haptic trigger (no-op on web)
@@ -65,6 +66,7 @@ export const Modal: React.FC<ModalProps> = ({
     closeOnBackdrop = true,
     className,
 }) => {
+    const { isV2 } = useUiVersion();
     // Botão voltar do Android fecha o modal (em vez de trocar de tela por baixo dele)
     useBackToClose(isOpen, onClose);
 
@@ -283,7 +285,7 @@ export const Modal: React.FC<ModalProps> = ({
                                 <div className={`px-[24px] ${compact ? 'py-3' : 'py-[24px]'} flex items-center justify-between gap-2`}>
                                     <h3 className="flex-1 flex items-center gap-2">
                                         {typeof title === 'string' ? (
-                                            <span className="text-lg font-black text-slate-900 dark:text-white uppercase leading-none">{title}</span>
+                                            <span className={`text-lg text-slate-900 dark:text-white ${compact && isV2 ? 'font-semibold leading-tight' : 'font-black uppercase leading-none'}`}>{title}</span>
                                         ) : (
                                             title
                                         )}

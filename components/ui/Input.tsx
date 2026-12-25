@@ -74,7 +74,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
                         }}
                         className={`
                             block w-full h-12 px-4 
-                            bg-white dark:bg-[#1e293b] 
+                            bg-white dark:bg-surface-2 
                             text-slate-900 dark:text-slate-100
                             placeholder-slate-400 dark:placeholder-slate-600
                             border border-slate-200 dark:border-slate-800

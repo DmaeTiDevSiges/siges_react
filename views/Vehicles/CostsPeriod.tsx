@@ -29,6 +29,7 @@ import type { VehicleCostRow } from '../../components/reports/VehiclesCostsDocum
 import { VehicleRentalSectionPDFButton } from '../../components/reports/VehicleRentalSectionPDFButton';
 import { UtilizationMismatchAlert } from '../../components/vehicles/UtilizationMismatchAlert';
 import { getUtilizationMismatch } from '../../components/vehicles/utilizationMismatch';
+import { MonthStepper } from '../../components/ui/MonthStepper';
 
 interface CostsPeriodProps {
     onNavigate?: (screen: string) => void;
@@ -49,12 +50,6 @@ const STATUS_STYLE: Record<string, string> = {
     CALCULATED: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300',
     ALLOCATED: 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300',
     CLOSED: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-300'
-};
-
-const addMonths = (month: string, delta: number): string => {
-    const [y, m] = month.split('-').map(Number);
-    const date = new Date(Date.UTC(y, m - 1 + delta, 1));
-    return date.toISOString().slice(0, 7);
 };
 
 const monthLabel = (month: string): string => {
@@ -727,38 +722,12 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                     </div>
                 )}
 
-                <div className="flex items-center gap-2">
-                    <button
-                        onClick={() => setMonth(addMonths(month, -1))}
-                        disabled={isRefreshing}
-                        className="flex items-center justify-center h-11 w-11 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-primary transition-colors disabled:opacity-50"
-                        title="Mês anterior"
-                    >
-                        <span className="material-symbols-outlined">chevron_left</span>
-                    </button>
-                    <div className="flex-1 text-center">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                            Competência
-                        </p>
-                        <div className="flex items-center justify-center gap-1.5">
-                            <p className="font-black text-slate-900 dark:text-white">
-                                {monthLabel(month)}
-                            </p>
-                            {isRefreshing && (
-                                <span className="material-symbols-outlined text-[15px] text-primary animate-spin">
-                                    progress_activity
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                    <button
-                        onClick={() => setMonth(addMonths(month, 1))}
-                        disabled={isRefreshing}
-                        className="flex items-center justify-center h-11 w-11 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-primary transition-colors disabled:opacity-50"
-                        title="Próximo mês"
-                    >
-                        <span className="material-symbols-outlined">chevron_right</span>
-                    </button>
+                <div>
+                    <p className="mb-1 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Competência</p>
+                    <MonthStepper month={month} onChange={setMonth} disabled={isRefreshing}>
+                        {monthLabel(month)}
+                        {isRefreshing && <span aria-hidden="true" className="material-symbols-outlined text-[15px] text-primary animate-spin">progress_activity</span>}
+                    </MonthStepper>
                 </div>
 
                 <div className="flex items-center gap-2">
