@@ -38,6 +38,13 @@ export const ageLabel = (days: number): string =>
 export const ageLevel = (days: number): AgeLevel =>
     days > 30 ? 'late' : days > 15 ? 'warning' : 'normal';
 
+/** Situação como veio do banco; na suspensa, com o tempo parada: "SUSPENSA há 12 dias". */
+export const situationText = (order: Pick<Order, 'statusId' | 'statusDescription' | 'statusAt'>): string => {
+    const text = order.statusDescription ?? '';
+    const days = Number(order.statusId) === 6 ? daysSince(order.statusAt) : null;
+    return text && days !== null ? `${text} ${ageLabel(days)}` : text;
+};
+
 /** Cópia ordenada. Sem data vai para o fim. */
 export const sortOrders = <T extends Pick<Order, 'requestedAt' | 'priorityCode'>>(orders: T[], sort: OrderSort): T[] =>
     orders

@@ -113,6 +113,26 @@ describe.each(screens.slice(0, 2))('%s, estilo Novo', (_name, ui) => {
     });
 });
 
+it("OS's: alterna entre cartões e lista e guarda a escolha", async () => {
+    // Primeira entrada da sessão busca no serviço; as seguintes usam o cache.
+    const open = [{ id: '70', orderMask: '70.1.2026', parentId: 7, statusId: 5, statusDescription: 'EXECUÇÃO', requestedAt: '2026-01-01T08:00:00' }];
+    mockDefaults.getOpenOS = () => Promise.resolve(open);
+    const seedCache = () => ['osdash_cachedOpenOS_v2', 'cachedRecentRequests_v4'].forEach(key => localStorage.setItem(key, JSON.stringify(open)));
+    seedCache();
+    const { unmount } = render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    expect(await screen.findByText('70.1.2026')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: "OS's abertas" })).toBeNull();
+    fireEvent.click(button('Ver em lista')!);
+    expect(within(screen.getByRole('list', { name: "OS's abertas" })).getByText('70.1.2026')).toBeInTheDocument();
+    unmount();
+    seedCache();
+    render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    expect(await screen.findByRole('list', { name: "OS's abertas" })).toBeInTheDocument();
+    fireEvent.click(button('Ver em cartões')!);
+    expect(screen.queryByRole('list', { name: "OS's abertas" })).toBeNull();
+    delete mockDefaults.getOpenOS;
+});
+
 it("OS's: sem contrato, avisa e o painel continua aberto", async () => {
     saveFilters('', { contractId: [], orderTypeId: ['10'] });
     mockDefaults.getManagedContracts = () => Promise.resolve([]);

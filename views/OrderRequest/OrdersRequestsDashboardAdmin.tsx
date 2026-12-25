@@ -18,6 +18,7 @@ import { Card } from '../../components/ui/Card';
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 import { OrderCardDetail } from '../../components/orderRequests/OrderRequestCardDetail';
 import { OrderRequestCardListItem } from '../../components/orderRequests/OrderRequestCardListItem';
+import { OrdersList } from '../../components/orderRequests/OrdersList';
 import { ServiceRequestCardListItem } from '../../components/serviceRequests/ServiceRequestCardListItem';
 import { Avatar } from '../../components/ui/Avatar';
 import { UserAvatar } from '../../components/ui/UserAvatar';
@@ -68,6 +69,22 @@ const NO_TEAM_SELECTION: string[] = [];
 const readSort = (key: string): OrderSort => {
     const saved = localStorage.getItem(key);
     return ORDER_SORT_OPTIONS.find(o => o.id === saved)?.id ?? 'urgent';
+};
+
+/** Alterna a tela entre cartões e lista (estilo Novo). O ícone mostra a visão para onde o toque leva. */
+const LayoutToggle: React.FC<{ isList: boolean; onToggle: () => void }> = ({ isList, onToggle }) => {
+    const label = isList ? 'Ver em cartões' : 'Ver em lista';
+    return (
+        <button
+            type="button"
+            title={label}
+            aria-label={label}
+            onClick={onToggle}
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{isList ? 'view_carousel' : 'view_list'}</span>
+        </button>
+    );
 };
 
 /** Ordem dos cartões de uma seção (estilo Novo). */
@@ -429,6 +446,14 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
     const [ssAssetTagId, setSsAssetTagId] = useState<string[]>([]);
     const [ssSort, setSsSort] = useState<OrderSort>(() => readSort('osdash_ssSort'));
     const [osSort, setOsSort] = useState<OrderSort>(() => readSort('osdash_osSort'));
+    const [layout, setLayout] = useState<'cards' | 'list'>(() => localStorage.getItem('osdash_layout') === 'list' ? 'list' : 'cards');
+    const isList = isV2 && layout === 'list';
+    const toggleLayout = () => {
+        const next = isList ? 'cards' : 'list';
+        setLayout(next);
+        localStorage.setItem('osdash_layout', next);
+    };
+    const generateOS = onEdit && canCreate('orders_requests_create') ? onEdit : undefined;
     const changeSort = (key: string, sort: OrderSort, setSort: (sort: OrderSort) => void, carousel: HTMLDivElement | null) => {
         setSort(sort);
         localStorage.setItem(key, sort);
@@ -1729,6 +1754,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 requireContract
                                 search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
                                 leading={<><SearchModeToggle mode="online" onToggle={() => onNavigate?.('orders-dashboard-period')} />{leadersToggle}</>}
+                                trailing={<LayoutToggle isList={isList} onToggle={toggleLayout} />}
                                 below={leadersByCompany.length > 0 && <div className={leadersCollapsed ? '' : 'px-4 py-2'}>{leadersStrip}</div>}
                             />
                         </div>
@@ -1945,7 +1971,18 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 )}
                             </section>
 
-                            {isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
+                            {isList && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
+                                <OrdersList
+                                    label="SS's não programadas"
+                                    kind="SS"
+                                    orders={displayedUnscheduledSS}
+                                    onSelect={onSelectOrder}
+                                    followedIds={followedOrderIds}
+                                    onToggleFollow={toggleFollow}
+                                    onGenerateOS={generateOS}
+                                />
+                            )}
+                            {!isList && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
                                 <section className="py-0">
 
                                     <div className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
@@ -1960,7 +1997,7 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                                     onClick={() => onSelectOrder?.(ss)}
                                                     isFollowed={followedOrderIds.includes(ss.id)}
                                                     onToggleFollow={() => toggleFollow(ss.id)}
-                                                    onGenerateOS={onEdit && canCreate('orders_requests_create') ? () => onEdit(ss) : undefined}
+                                                    onGenerateOS={generateOS && (() => generateOS(ss))}
                                                 />
                                             </div>
                                         ))}
@@ -2090,7 +2127,18 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 )}
                             </section>
 
-                            {isOsAbertasOpen && displayedOpenOS.length > 0 && (
+                            {isList && isOsAbertasOpen && displayedOpenOS.length > 0 && (
+                                <OrdersList
+                                    label="OS's abertas"
+                                    kind="OS"
+                                    orders={displayedOpenOS}
+                                    currentUser={currentUser}
+                                    onSelect={onSelectOrder}
+                                    onSuccess={() => fetchData(false, true)}
+                                    onEdit={onEdit}
+                                />
+                            )}
+                            {!isList && isOsAbertasOpen && displayedOpenOS.length > 0 && (
                                 <section className="py-0">
                                     <div
                                         className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
@@ -2202,7 +2250,17 @@ export const OrdersRequestsDashboardAdmin: React.FC<OrdersRequestsDashboardAdmin
                                 </div>
 
                                 {isOsConcluidasOpen && (
-                                    completedOS.data.length > 0 ? (
+                                    isList && completedOS.data.length > 0 ? (
+                                        <OrdersList
+                                            label="OS's concluídas"
+                                            kind="closedOS"
+                                            orders={completedOS.data}
+                                            currentUser={currentUser}
+                                            onSelect={onSelectOrder}
+                                            onSuccess={() => loadCompletedOS()}
+                                            onEdit={onEdit}
+                                        />
+                                    ) : completedOS.data.length > 0 ? (
                                         <div
                                             className="flex gap-4 overflow-x-auto no-scrollbar pt-2 pb-[15px] px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
                                             ref={completedOSCardsScroll.ref}
