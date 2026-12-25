@@ -12,6 +12,9 @@ import { getInitials } from '../../utils/formatters';
 import { haversineDistance, formatDistance } from '../../utils/geo';
 import { UsersTeamsLeadersByCompanyId } from '../../components/users/UsersTeamsLeadersByCompanyId';
 import { Capacitor } from '@capacitor/core';
+import { VisitsMapPanel } from '../../components/visitsMap/VisitsMapPanel';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { visitMapTarget, type VisitMapTarget } from '../../utils/visitMapTarget';
 
 /**
@@ -104,6 +107,16 @@ const getRelativeTimeShort = (isoString?: string): string => {
     return `${hours}h`;
 };
 
+const VISIT_COLORS = [
+    '#6366F1', '#F59E0B', '#10B981', '#EF4444',
+    '#8B5CF6', '#06B6D4', '#F97316', '#EC4899',
+];
+/** Estilo Novo: sem verde, laranja e vermelho, que ficam para situação e alerta. */
+const VISIT_COLORS_V2 = [
+    '#6366F1', '#0891B2', '#C026D3', '#2563EB',
+    '#0D9488', '#DB2777', '#7C3AED', '#0369A1',
+];
+
 interface UsersTrackerProps {
     company: Company;
     onBack?: () => void;
@@ -112,6 +125,8 @@ interface UsersTrackerProps {
 }
 
 export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, leaderIds }) => {
+    const { isV2 } = useUiVersion();
+    const isDesktop = useMediaQuery('(min-width: 1024px)');
     // Chave estável (o array chega novo a cada render do App).
     const allowedLeadersKey = leaderIds ? leaderIds.map(String).join(',') : null;
     const allowedLeaderIds = React.useMemo(
@@ -146,6 +161,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
     const markerRafRef = useRef<Map<string, { current: number | null }>>(new Map());
     const isFirstLoadRef = useRef(true);
     const preselectDoneRef = useRef(false);
+    /** Visitas cujo local já entrou no enquadramento do mapa. */
+    const framedVisitIdsRef = useRef<Set<string>>(new Set());
     const prevSelectedVisitIdsRef = useRef<Set<string>>(new Set());
     const prevSelectedLeaderIdRef = useRef<string | null>(null);
     const prevPinnedTechIdsRef = useRef<Set<string>>(new Set());
@@ -157,10 +174,16 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
     const [isFooterCollapsed, setIsFooterCollapsed] = useState(false);
     const [pinnedTechIds, setPinnedTechIds] = useState<Set<string>>(new Set());
 
-    const VISIT_COLORS = [
-        '#6366F1', '#F59E0B', '#10B981', '#EF4444',
-        '#8B5CF6', '#06B6D4', '#F97316', '#EC4899',
-    ];
+    /** Enquadra sem deixar nada atrás dos painéis; um ponto só não aproxima até o limite do mapa. */
+    const fitMap = (map: LeafletMap, bounds: L.LatLngBounds, { bottom = 220, animate = true } = {}) => {
+        if (!bounds.isValid()) return;
+        const padding: L.FitBoundsOptions = isV2 && isDesktop
+            ? { paddingTopLeft: [440, 90], paddingBottomRight: [80, 60] }
+            : { paddingTopLeft: [50, 220], paddingBottomRight: [50, bottom] };
+        map.fitBounds(bounds, { ...padding, maxZoom: 16, animate });
+    };
+
+    const visitPalette = isV2 ? VISIT_COLORS_V2 : VISIT_COLORS;
 
     const visitColorMapRef = useRef<Map<string, string>>(new Map());
 
@@ -170,7 +193,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 if (!allSelected.has(id)) visitColorMapRef.current.delete(id);
             });
             const usedColors = new Set(visitColorMapRef.current.values());
-            const nextColor = VISIT_COLORS.find(c => !usedColors.has(c)) || VISIT_COLORS[visitColorMapRef.current.size % VISIT_COLORS.length];
+            const nextColor = visitPalette.find(c => !usedColors.has(c)) || visitPalette[visitColorMapRef.current.size % visitPalette.length];
             visitColorMapRef.current.set(visitId, nextColor);
         }
         return visitColorMapRef.current.get(visitId)!;
@@ -429,9 +452,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 if (unitCoords) {
                     bounds.extend([unitCoords.lat, unitCoords.lng]);
                 }
-                if (bounds.isValid()) {
-                    map.fitBounds(bounds, { paddingTopLeft: [50, 220], paddingBottomRight: [50, 220], maxZoom: 16 });
-                }
+                fitMap(map, bounds);
             }
         }
     };
@@ -622,14 +643,16 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             selectedVisitIds.size !== prevSelectedVisitIdsRef.current.size ||
             [...selectedVisitIds].some(id => !prevSelectedVisitIdsRef.current.has(id));
 
-        if ((hasHelpers || selectedVisitIds.size > 0) && (isFirstLoadRef.current || selectionChanged)) {
-            map.fitBounds(bounds, {
-                paddingTopLeft: [50, 220],
-                paddingBottomRight: [50, 220]
-            });
+        // Os locais chegam depois dos líderes: sem isto o mapa abria só no líder, com o destino fora da tela.
+        const targetArrived = [...unitMarkersRef.current.keys()].some(id => !framedVisitIdsRef.current.has(id));
+
+        if ((hasHelpers || selectedVisitIds.size > 0) && (isFirstLoadRef.current || selectionChanged || targetArrived)) {
+            // O Leaflet ignora um ajuste pedido durante a animação de outro: os da abertura vão sem animação.
+            fitMap(map, bounds, { animate: selectionChanged && !isFirstLoadRef.current });
             isFirstLoadRef.current = false;
             prevSelectedLeaderIdRef.current = selectedLeaderId;
             prevSelectedVisitIdsRef.current = new Set(selectedVisitIds);
+            unitMarkersRef.current.forEach((_, id) => framedVisitIdsRef.current.add(id));
         }
     }, [filteredUsers, selectedLeaderId, selectedVisitIds, routeDistances, visitTargets]);
 
@@ -716,14 +739,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                         bounds.extend([tech.latitude, tech.longitude]);
                     }
                 });
-                if (bounds.isValid()) {
-                    map2.fitBounds(bounds, {
-                        paddingTopLeft: [60, 220],
-                        paddingBottomRight: [60, 180],
-                        maxZoom: 16,
-                        animate: true,
-                    });
-                }
+                fitMap(map2, bounds, { bottom: 180 });
             } else {
                 // Nenhum marcado — volta a mostrar todos os usuários visíveis no mapa
                 const bounds = L.latLngBounds([]);
@@ -733,13 +749,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                         bounds.extend([user.latitude, user.longitude]);
                     }
                 });
-                if (bounds.isValid()) {
-                    map2.fitBounds(bounds, {
-                        paddingTopLeft: [50, 220],
-                        paddingBottomRight: [50, 100],
-                        animate: true,
-                    });
-                }
+                fitMap(map2, bounds, { bottom: isV2 ? 220 : 100 });
             }
         }
     }, [pinnedTechIds, users]);
@@ -772,9 +782,10 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 const unitCoords = visitTargets[visit.id];
                 if (!unitCoords) continue;
 
-                const hasUserCoords = user?.latitude && user?.longitude;
-                const startLat = hasUserCoords ? user!.latitude! : unitCoords.lat + 0.005;
-                const startLng = hasUserCoords ? user!.longitude! : unitCoords.lng + 0.005;
+                // Sem posição do líder não há rota: antes saía uma de um ponto inventado perto da unidade.
+                if (!user?.latitude || !user?.longitude) continue;
+                const startLat = user.latitude;
+                const startLng = user.longitude;
 
                 const currentPos: [number, number] = [startLat, startLng];
                 const posKey = `${startLat.toFixed(5)},${startLng.toFixed(5)}`;
@@ -840,6 +851,57 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         };
     }, [selectedVisitIds, users, visitTargets, todayVisits]);
 
+    const togglePinnedTech = (userId: string) => {
+        setPinnedTechIds(prev => {
+            const next = new Set(prev);
+            if (next.has(userId)) next.delete(userId);
+            else next.add(userId);
+            return next;
+        });
+    };
+
+    const openLeaderVisit = (userId: string): boolean => {
+        const openVisit = todayVisits.find(v => v.ovTeamLeadId === userId && !v.ovEndedAt);
+        if (openVisit) toggleVisitSelection(openVisit.id);
+        return !!openVisit;
+    };
+
+    if (isV2) {
+        const visitColors: Record<string, string> = {};
+        const leaderColors: Record<string, string> = {};
+        todayVisits.forEach(visit => {
+            if (!selectedVisitIds.has(visit.id)) return;
+            visitColors[visit.id] = getVisitColor(visit.id, selectedVisitIds);
+            if (visit.ovTeamLeadId) leaderColors[visit.ovTeamLeadId] = visitColors[visit.id];
+        });
+
+        return (
+            <div className="absolute inset-0 h-full w-full">
+                <div ref={mapRef} className="absolute inset-0 z-0" />
+                <VisitsMapPanel
+                    company={company}
+                    leaders={leaders}
+                    users={users}
+                    visits={filteredVisits}
+                    counts={filterCounts}
+                    filter={visitStatusFilter}
+                    onFilterChange={setVisitStatusFilter}
+                    targets={visitTargets}
+                    routeDistances={routeDistances}
+                    visitColors={visitColors}
+                    leaderColors={leaderColors}
+                    pinnedLeaderIds={new Set([...pinnedTechIds, ...Object.keys(leaderColors)])}
+                    onLeaderClick={leader => { if (!openLeaderVisit(leader.id)) togglePinnedTech(leader.id); }}
+                    onVisitClick={toggleVisitSelection}
+                    collapsed={isFooterCollapsed}
+                    onToggleCollapsed={() => setIsFooterCollapsed(prev => !prev)}
+                    isDesktop={isDesktop}
+                    onBack={Capacitor.getPlatform() === 'android' ? onBack : undefined}
+                />
+            </div>
+        );
+    }
+
     return (
         <div className="absolute inset-0 w-full h-full">
             {/* Map Area */}
@@ -885,24 +947,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                                     )}
                                 </>
                             }
-                            onUserClick={(userId) => {
-                                // Sem visita aberta → pin/unpin manual
-                                setPinnedTechIds(prev => {
-                                    const next = new Set(prev);
-                                    if (next.has(userId)) {
-                                        next.delete(userId);
-                                    } else {
-                                        next.add(userId);
-                                    }
-                                    return next;
-                                });
-                            }}
-                            onBusyLeaderClick={(userId, _visitId) => {
-                                const openVisit = todayVisits.find(v => v.ovTeamLeadId === userId && !v.ovEndedAt);
-                                if (openVisit) {
-                                    toggleVisitSelection(openVisit.id);
-                                }
-                            }}
+                            onUserClick={togglePinnedTech}
+                            onBusyLeaderClick={openLeaderVisit}
                         />
                     </div>
                 );
