@@ -7,7 +7,6 @@ import { r2Service } from '../media/r2Service';
 import { compressPng } from '../media/imageCompressionService';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { applyTrackerPositions, reportSessionLocation } from './userTrackerService';
-import { getBrazilDateTimeInputValue } from '../../utils/formatters';
 
 let currentUserPromise: Promise<User | null> | null = null;
 
@@ -1561,18 +1560,6 @@ export const usersService = {
                 console.warn("Could not delete old signature from R2:", delError);
             }
         }
-    },
-
-    /** Quem está com o app aberto: o app avisa a cada 3 min (updateLastOnline), então 7 min toleram um aviso perdido. */
-    async getOnlineUserIds(): Promise<string[]> {
-        // last_online_at é hora local de São Paulo, sem fuso.
-        const since = getBrazilDateTimeInputValue(new Date(Date.now() - 7 * 60_000));
-        const { data, error } = await supabase
-            .from('users_tracker')
-            .select('user_id')
-            .gte('last_online_at', since);
-        if (error) throw error;
-        return (data || []).map((row: { user_id: number }) => String(row.user_id));
     },
 
     async updateLastOnline(userId: string): Promise<void> {
