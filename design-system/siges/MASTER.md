@@ -13,7 +13,7 @@ Plano do redesign: [`docs/PLANO_DESIGN_ESTILO_NUBANK.md`](../../docs/PLANO_DESIG
 
 | | Visual atual (v1) | Visual novo (v2) |
 |---|---|---|
-| Ativação | padrão | `VITE_FEATURE_UI_V2=true` + chave "Visual novo (beta)" no Perfil |
+| Ativação | padrão | `VITE_FEATURE_UI_V2=true` + escolha "Estilo do app: Novo" no Perfil (todos os perfis) |
 | Classe na raiz | — | `ui-v2` em `<html>` |
 | Em código | `useUiVersion().isV2 === false` | `useUiVersion().isV2 === true` (`contexts/UiVersionContext.tsx`) |
 

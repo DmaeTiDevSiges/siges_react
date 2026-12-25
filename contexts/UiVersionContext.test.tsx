@@ -26,7 +26,7 @@ beforeEach(() => {
     document.documentElement.classList.remove('ui-v2');
 });
 
-describe('UiVersionContext — visual novo só para o super admin', () => {
+describe('UiVersionContext — visual novo para todos os perfis, atual como padrão', () => {
     it('super admin com a chave ligada antes: usa o visual novo e a classe ui-v2 fica no <html>', () => {
         localStorage.setItem('app_ui_version', 'v2');
         mockAuth.user = { isAdminSuper: true };
@@ -35,20 +35,19 @@ describe('UiVersionContext — visual novo só para o super admin', () => {
         expect(document.documentElement.classList.contains('ui-v2')).toBe(true);
     });
 
-    it('usuário comum que já tinha ligado a chave volta ao visual atual, sem opção, e a preferência guardada não é apagada', () => {
-        localStorage.setItem('app_ui_version', 'v2');
-        mockAuth.user = { isAdminSuper: false };
+    it.each([[{ isAdminSuper: true }], [{ isAdminSuper: false }], [{}]])('sem escolha guardada abre no visual atual, com a opção disponível (%j)', user => {
+        mockAuth.user = user;
         mount();
-        expect(state()).toBe('false|false|v1');
+        expect(state()).toBe('true|false|v1');
         expect(document.documentElement.classList.contains('ui-v2')).toBe(false);
-        expect(localStorage.getItem('app_ui_version')).toBe('v2');
     });
 
-    it('usuário sem a propriedade isAdminSuper também fica no visual atual', () => {
+    it.each([[{ isAdminSuper: false }], [{}]])('usuário comum que já tinha ligado a chave usa o visual novo (%j)', user => {
         localStorage.setItem('app_ui_version', 'v2');
-        mockAuth.user = {};
+        mockAuth.user = user;
         mount();
-        expect(state()).toBe('false|false|v1');
+        expect(state()).toBe('true|true|v2');
+        expect(document.documentElement.classList.contains('ui-v2')).toBe(true);
     });
 
     it('sem usuário logado (ou fora do provider de autenticação): visual atual', () => {
@@ -60,7 +59,7 @@ describe('UiVersionContext — visual novo só para o super admin', () => {
         expect(screen.getAllByTestId('probe')[1].textContent).toBe('false|false|v1');
     });
 
-    it('com a flag de build desligada nem o super admin vê a chave ou o visual novo', () => {
+    it('com a flag de build desligada ninguém (nem o super admin) vê a chave ou o visual novo', () => {
         mockFlag.on = false;
         localStorage.setItem('app_ui_version', 'v2');
         mockAuth.user = { isAdminSuper: true };
@@ -68,8 +67,8 @@ describe('UiVersionContext — visual novo só para o super admin', () => {
         expect(state()).toBe('false|false|v1');
     });
 
-    it('super admin liga e desliga pela chave e a escolha é guardada', () => {
-        mockAuth.user = { isAdminSuper: true };
+    it.each([[true], [false]])('liga e desliga pela chave e a escolha é guardada (super admin: %s)', isAdminSuper => {
+        mockAuth.user = { isAdminSuper };
         mount();
         expect(state()).toBe('true|false|v1');
         act(() => api.setUiVersion('v2'));
@@ -80,25 +79,29 @@ describe('UiVersionContext — visual novo só para o super admin', () => {
         expect(localStorage.getItem('app_ui_version')).toBe('v1');
     });
 
-    it('usuário comum não consegue ligar nem por código: setUiVersion não faz nada', () => {
-        mockAuth.user = { isAdminSuper: false };
+    it('sem usuário logado não liga nem por código: setUiVersion não faz nada', () => {
+        mockAuth.user = null;
         mount();
         act(() => api.setUiVersion('v2'));
         expect(state()).toBe('false|false|v1');
         expect(localStorage.getItem('app_ui_version')).toBeNull();
     });
 
-    it('a escolha do super admin volta quando ele entra de novo; outro usuário no mesmo aparelho não herda o visual novo', () => {
+    it('a escolha é do aparelho: volta no próximo login e vale para outro usuário; no logout fica o visual atual', () => {
         localStorage.setItem('app_ui_version', 'v2');
         mockAuth.user = null;
         const { rerender } = mount();
+        const loginAs = (user: typeof mockAuth.user) => {
+            mockAuth.user = user;
+            rerender(<UiVersionProvider><Probe /></UiVersionProvider>);
+        };
         expect(state()).toBe('false|false|v1');
-        mockAuth.user = { isAdminSuper: true };
-        rerender(<UiVersionProvider><Probe /></UiVersionProvider>);
+        loginAs({ isAdminSuper: true });
         expect(state()).toBe('true|true|v2');
-        mockAuth.user = { isAdminSuper: false };
-        rerender(<UiVersionProvider><Probe /></UiVersionProvider>);
+        loginAs(null);
         expect(state()).toBe('false|false|v1');
         expect(document.documentElement.classList.contains('ui-v2')).toBe(false);
+        loginAs({ isAdminSuper: false });
+        expect(state()).toBe('true|true|v2');
     });
 });

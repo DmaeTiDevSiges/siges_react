@@ -18,6 +18,7 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import UpdateNotifier from './components/shell/UpdateNotifier';
 import { LegacyAppMigrationScreen } from './components/shell/LegacyAppMigrationScreen';
 import { LocationDisclosureModal } from './components/permissions/LocationDisclosureModal';
+import { NewStyleModal } from './components/shell/NewStyleModal';
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
@@ -3943,6 +3944,9 @@ const AppContent: React.FC = () => {
 
           {/* Aviso em destaque antes do pedido de localização (Play Store) */}
           <LocationDisclosureModal />
+
+          {/* Aviso do estilo novo: uma vez por aparelho, depois do splash e do alerta de turno */}
+          <NewStyleModal blocked={showSplash || showShiftAlert.show} />
 
           <Modal
             isOpen={showShiftAlert.show}

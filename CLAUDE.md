@@ -55,6 +55,6 @@ Verificação padrão antes de commitar: `npx tsc --noEmit && npm test && npm ru
 - Seletores: `components/ui/Select` (nunca `<select>` do navegador), com `pill` em barra de filtros e sem `pill` em formulário. Mês: `components/ui/MonthStepper`. Opção de modal de filtro: `components/ui/FilterOptionRow`.
 - Todo componente clicável responde ao toque: o efeito é global (`utils/clickPulse.ts`) e já pega `button`/`a`/`role`. Área clicável que não é botão (`div`, `li`, cartão) precisa de `cursor-pointer`; `data-no-pulse` só em exceção.
 - Testes: `*.test.ts` rodam em node; `*.test.tsx` em jsdom com Testing Library (`tests/setupUi.ts`).
-- Visual novo (redesign estilo Nubank) só para `isAdminSuper`; planos em `docs/PLANO_DESIGN_ESTILO_NUBANK.md` e `design-system/MASTER.md`.
+- Visual novo (redesign estilo Nubank) disponível a todos os perfis em Perfil → "Estilo do app", com o Atual como padrão (toda tela precisa funcionar nos dois); planos em `docs/PLANO_DESIGN_ESTILO_NUBANK.md` e `design-system/MASTER.md`.
 - Planos de trabalho em andamento ficam em `docs/PLANO_*.md` (melhorias do frontend, programação diária, etc.) — consulte o plano do tema antes de continuar uma frente.
 - Workflows n8n (`*.workflow.ts`): leia `docs/agents/n8n-workflows.md` antes de qualquer comando `n8nac`.
