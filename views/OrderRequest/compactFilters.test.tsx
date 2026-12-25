@@ -165,6 +165,7 @@ it("OS's: a faixa mostra líder disponível ou em visita; indisponível fica for
     expect(await screen.findByText('Disponível')).toBeInTheDocument();
     expect(screen.getByText('Em visita')).toBeInTheDocument();
     expect(screen.queryByText('Deslogado')).toBeNull();
+    expect(within(button('Recolher líderes')!).getByText('2')).toBeInTheDocument();
     delete mockDefaults.getUsers;
 });
 
