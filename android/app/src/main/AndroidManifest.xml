@@ -95,6 +95,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Atividade física: o Android informa parado / a pé / em veículo, e o rastreamento ajusta o GPS.
+         A versão gms vale até o Android 9 (concedida na instalação). -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" android:maxSdkVersion="28" />
+
     <!-- Restart watcher on device boot (used by Autostart plugin) -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
