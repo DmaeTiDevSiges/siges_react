@@ -10,6 +10,8 @@
 
 **Spec:** [docs/superpowers/specs/2026-12-25-registrador-obrigatorio-design.md](../specs/2026-12-25-registrador-obrigatorio-design.md)
 
+> **Mudança depois da execução:** a marcação passou de `cfg_assets_tags_subs` para `cfg_units_assets_tags` (Editar Setor da unidade), na migration `20261285`. Os nomes de coluna e o formulário de Posições citados abaixo são os da primeira versão.
+
 ## Global Constraints
 
 - Trabalhar em branch nova a partir da `main` (`feat/registrador-obrigatorio`), não na `build/apk-2.0.8`.

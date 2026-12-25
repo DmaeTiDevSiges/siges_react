@@ -756,8 +756,6 @@ export interface AssetTagSub {
   code: string;
   description: string;
   isAvailable: boolean;
-  /** A leitura do registrador é obrigatória no relatório dos ativos desta posição. */
-  requiresRecorder?: boolean;
 }
 
 /** Onde o ativo está dentro de uma posição (ex.: SUC, REC). */
@@ -947,8 +945,8 @@ export interface Asset {
   tagName?: string;
   tagSubId?: string;
   tagSubName?: string;
-  /** A posição exige a leitura do registrador (v_assets.tag_sub_requires_recorder). */
-  tagSubRequiresRecorder?: boolean;
+  /** O Setor / Posição da unidade exige a leitura do registrador (v_assets.unit_asset_tag_requires_recorder). */
+  unitAssetTagRequiresRecorder?: boolean;
   tagSubLocationId?: string;
   tagSubLocationCode?: string;
   tagSubLocationDescription?: string;
@@ -1476,7 +1474,7 @@ export interface OrderVisitAsset {
   hasRecorder?: boolean;
   beforeRecorder?: number | null;
   afterRecorder?: number | null;
-  /** A posição de origem exige a leitura do registrador. */
+  /** O Setor / Posição de origem, na unidade, exige a leitura do registrador. */
   recorderRequired?: boolean;
   /** Motivo de não informar a leitura exigida. */
   recorderWaiverReason?: string | null;

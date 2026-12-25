@@ -485,7 +485,7 @@ export const OFFLINE_FLOW_OPS: Record<string, OfflineOpSpec> = {
                 hasRecorder: false,
                 beforeRecorder: null,
                 afterRecorder: null,
-                recorderRequired: !!asset?.tagSubRequiresRecorder,
+                recorderRequired: !!asset?.unitAssetTagRequiresRecorder,
                 recorderWaiverReason: null,
                 beforeImgFilesNames: [],
                 afterImgFilesNames: [],

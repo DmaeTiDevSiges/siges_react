@@ -94,8 +94,7 @@ export const assetTagsService = {
             parentId: String(item.parent_id ?? ''),
             code: item.code || '',
             description: item.description || '',
-            isAvailable: !!item.is_available,
-            requiresRecorder: !!item.requires_recorder
+            isAvailable: !!item.is_available
         }));
     },
 
@@ -106,8 +105,7 @@ export const assetTagsService = {
                 parent_id: tagSub.parentId,
                 code: tagSub.code,
                 description: tagSub.description,
-                is_available: tagSub.isAvailable,
-                requires_recorder: !!tagSub.requiresRecorder
+                is_available: tagSub.isAvailable
             })
             .select()
             .single();
@@ -125,7 +123,6 @@ export const assetTagsService = {
         if (tagSub.description !== undefined) dbData.description = tagSub.description;
         if (tagSub.isAvailable !== undefined) dbData.is_available = tagSub.isAvailable;
         if (tagSub.parentId !== undefined) dbData.parent_id = tagSub.parentId;
-        if (tagSub.requiresRecorder !== undefined) dbData.requires_recorder = tagSub.requiresRecorder;
 
         const { data, error } = await supabase
             .from('cfg_assets_tags_subs')
@@ -561,6 +558,8 @@ export const assetTagsService = {
         assetTagSubId?: number | null;
         assetTagTagSubDescription?: string;
         operationUnit?: string;
+        /** Leitura do registrador obrigatória no relatório dos ativos deste setor. */
+        requiresRecorder?: boolean;
         assetAvailableRate?: number;
         flowRateIsVisible?: boolean;
         flowRateUnit?: string;
@@ -595,6 +594,7 @@ export const assetTagsService = {
                 asset_tag_sub_id: payload.assetTagSubId || null,
                 asset_tag_tag_sub_description: payload.assetTagTagSubDescription || null,
                 operation_unit: payload.operationUnit || null,
+                requires_recorder: payload.requiresRecorder ?? false,
                 asset_available_rate: payload.assetAvailableRate ?? 0,
                 flow_rate_is_visible: payload.flowRateIsVisible ?? false,
                 flow_rate_unit: payload.flowRateUnit || null,
@@ -639,6 +639,8 @@ export const assetTagsService = {
         parentId?: number | null;
         assetTagTagSubDescription?: string;
         operationUnit?: string;
+        /** Leitura do registrador obrigatória no relatório dos ativos deste setor. */
+        requiresRecorder?: boolean;
         assetAvailableRate?: number;
         flowRateIsVisible?: boolean;
         flowRateUnit?: string;
@@ -666,6 +668,7 @@ export const assetTagsService = {
         if (payload.parentId !== undefined) updateData.parent_id = payload.parentId;
         if (payload.assetTagTagSubDescription !== undefined) updateData.asset_tag_tag_sub_description = payload.assetTagTagSubDescription;
         if (payload.operationUnit !== undefined) updateData.operation_unit = payload.operationUnit;
+        if (payload.requiresRecorder !== undefined) updateData.requires_recorder = payload.requiresRecorder;
         if (payload.assetAvailableRate !== undefined) updateData.asset_available_rate = payload.assetAvailableRate;
         if (payload.flowRateIsVisible !== undefined) updateData.flow_rate_is_visible = payload.flowRateIsVisible;
         if (payload.flowRateUnit !== undefined) updateData.flow_rate_unit = payload.flowRateUnit;

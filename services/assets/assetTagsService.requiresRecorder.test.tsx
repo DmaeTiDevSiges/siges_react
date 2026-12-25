@@ -1,14 +1,12 @@
 const mockWrites: any[] = [];
-let mockRows: any = [];
 
 jest.mock('../core/supabase', () => ({
     supabase: {
         from: () => {
             const write = (payload: any) => { mockWrites.push(payload); return q; };
             const q: any = {
-                select: () => q, eq: () => q, ilike: () => q, order: () => q, single: () => q,
-                insert: write, update: write,
-                then: (ok: any, fail: any) => Promise.resolve({ data: mockRows, error: null }).then(ok, fail),
+                select: () => q, eq: () => q, single: () => q, insert: write, update: write,
+                then: (ok: any, fail: any) => Promise.resolve({ data: { id: 1 }, error: null }).then(ok, fail),
             };
             return q;
         },
@@ -20,24 +18,19 @@ jest.mock('../companies/companiesService', () => ({ companiesService: {} }));
 
 import { assetTagsService } from './assetTagsService';
 
-const position = { parentId: '3', code: 'POS01', description: 'Bomba', isAvailable: true };
+beforeEach(() => { mockWrites.length = 0; });
 
-beforeEach(() => { mockWrites.length = 0; mockRows = { id: 1 }; });
-
-describe('posição — leitura do registrador', () => {
-    it('lê a marcação; sem a coluna vale opcional', async () => {
-        mockRows = [{ id: 1, requires_recorder: true }, { id: 2 }];
-        expect((await assetTagsService.getAssetTagSubs()).map(s => s.requiresRecorder)).toEqual([true, false]);
-    });
-
-    it('inclui e altera a marcação', async () => {
-        await assetTagsService.createAssetTagSub({ ...position, requiresRecorder: true });
-        await assetTagsService.updateAssetTagSub('1', { requiresRecorder: false });
+describe('setor da unidade — registrador obrigatório', () => {
+    it('inclui com a marcação; sem informar nasce opcional', async () => {
+        await assetTagsService.createUnitAssetTag({ unitId: 1, assetTagId: 3, requiresRecorder: true });
+        await assetTagsService.createUnitAssetTag({ unitId: 1, assetTagId: 3 });
         expect(mockWrites.map(w => w.requires_recorder)).toEqual([true, false]);
     });
 
-    it('ligar/desligar a situação pela lista não mexe na marcação', async () => {
-        await assetTagsService.updateAssetTagSub('1', { isAvailable: false });
-        expect(mockWrites[0]).not.toHaveProperty('requires_recorder');
+    it('altera a marcação; outras alterações não mexem nela', async () => {
+        await assetTagsService.updateUnitAssetTag(8, { requiresRecorder: false });
+        await assetTagsService.updateUnitAssetTag(8, { isActive: true });
+        expect(mockWrites[0]).toMatchObject({ requires_recorder: false });
+        expect(mockWrites[1]).not.toHaveProperty('requires_recorder');
     });
 });

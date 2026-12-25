@@ -133,7 +133,7 @@ describe('visitsService — localização', () => {
 });
 
 describe('visitsService — registrador obrigatório', () => {
-    const row = { id: 5, ov_id: 70, asset_id: 1, before_tag_sub_requires_recorder: true, recorder_waiver_reason: 'visor quebrado' };
+    const row = { id: 5, ov_id: 70, asset_id: 1, before_unit_asset_tag_requires_recorder: true, recorder_waiver_reason: 'visor quebrado' };
 
     it('lista e detalhe trazem a exigência da posição e o motivo', async () => {
         mockViewRows = [row];

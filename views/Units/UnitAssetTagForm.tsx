@@ -15,6 +15,7 @@ interface SectorData {
     asset_tag_sub_id: number | null;
     asset_tag_tag_sub_description: string | null;
     operation_unit: string | null;
+    requires_recorder?: boolean | null;
     asset_available_rate: number | null;
     flow_rate_is_visible: boolean;
     flow_rate_unit: string | null;
@@ -132,6 +133,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
     const [selectedTagId, setSelectedTagId] = useState('');
     const [selectedSubId, setSelectedSubId] = useState('');
     const [operationUnit, setOperationUnit] = useState('');
+    const [requiresRecorder, setRequiresRecorder] = useState(false);
     const [availabilityRate, setAvailabilityRate] = useState('0,00000');
     const [isActive, setIsActive] = useState(true);
     const [location, setLocation] = useState<Coords | null>(null);
@@ -173,6 +175,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
         setSelectedTagId(String(data.asset_tag_id || ''));
         setSelectedSubId(String(data.asset_tag_sub_id || ''));
         setOperationUnit(data.operation_unit || '');
+        setRequiresRecorder(!!data.requires_recorder);
         setAvailabilityRate(data.asset_available_rate != null ? Number(data.asset_available_rate).toFixed(5).replace('.', ',') : '0,00000');
         setIsActive(data.is_active);
         setLocation(toCoords(data.latitude, data.longitude));
@@ -201,6 +204,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
         setSelectedTagId('');
         setSelectedSubId('');
         setOperationUnit('');
+        setRequiresRecorder(false);
         setAvailabilityRate('0,00000');
         setIsActive(true);
         setLocation(null);
@@ -303,7 +307,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
             const trimmedAddress = address.trim() || null;
 
             if (isEditMode && sectorData) {
-                // Só grava a localização se mudou: a linha em tela pode ser uma cópia antiga
+                // Só grava a localização e o registrador obrigatório se mudaram: a linha em tela pode ser uma cópia antiga
                 // do aparelho, e regravá-la apagaria a que está no servidor.
                 const saved = toCoords(sectorData.latitude, sectorData.longitude);
                 const moved = coords.latitude !== (saved?.latitude ?? null) || coords.longitude !== (saved?.longitude ?? null);
@@ -311,6 +315,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     ...payload,
                     ...(moved ? coords : {}),
                     ...(trimmedAddress !== (sectorData.address?.trim() || null) ? { address: trimmedAddress } : {}),
+                    ...(requiresRecorder !== !!sectorData.requires_recorder ? { requiresRecorder } : {}),
                     isActive,
                     updatedUserId: currentUserId,
                 });
@@ -320,6 +325,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     ...payload,
                     ...coords,
                     address: trimmedAddress,
+                    requiresRecorder,
                     createdUserId: currentUserId,
                 });
                 toast.success('Setor incluído com sucesso!');
@@ -408,6 +414,28 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     onChange={(e) => setOperationUnit(e.target.value)}
                     placeholder="Ex: km, h, m³"
                 />
+
+                <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                        Registrador obrigatório
+                    </span>
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={requiresRecorder}
+                        aria-label="Registrador obrigatório"
+                        onClick={() => setRequiresRecorder(!requiresRecorder)}
+                        className={`relative w-12 h-6 rounded-full transition-colors ${
+                            requiresRecorder ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+                        }`}
+                    >
+                        <span
+                            className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                                requiresRecorder ? 'translate-x-6' : ''
+                            }`}
+                        />
+                    </button>
+                </div>
 
                 {isEditMode && (
                     <div className="flex items-center justify-between">

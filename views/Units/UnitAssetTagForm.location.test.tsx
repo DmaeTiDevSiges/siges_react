@@ -111,3 +111,43 @@ describe('UnitAssetTagForm — localização', () => {
         expect(screen.getByTestId('loc')).toHaveTextContent('vazio');
     });
 });
+
+describe('UnitAssetTagForm — registrador obrigatório', () => {
+    const toggle = () => screen.getByRole('switch', { name: 'Registrador obrigatório' });
+    const lastUpdate = () => (dataService.updateUnitAssetTag as jest.Mock).mock.calls[0][1];
+
+    it('setor novo nasce opcional; ligar a chave inclui como obrigatório', async () => {
+        await open();
+        expect(toggle()).toHaveAttribute('aria-checked', 'false');
+        fireEvent.click(toggle());
+        const pick = async (index: number, option: string) => {
+            await act(async () => { fireEvent.click(screen.getAllByRole('combobox')[index]); });
+            await act(async () => { fireEvent.click(screen.getByRole('option', { name: option })); });
+        };
+        await pick(0, 'Bombas');
+        await pick(1, 'Bombas - B01');
+        await submit(/incluir/i);
+        expect(dataService.createUnitAssetTag).toHaveBeenCalledWith(expect.objectContaining({ requiresRecorder: true }));
+    });
+
+    it('editar abre com o que está salvo e desligar grava', async () => {
+        await open(sector({ requires_recorder: true }));
+        expect(toggle()).toHaveAttribute('aria-checked', 'true');
+        fireEvent.click(toggle());
+        await submit(/confirmar edição/i);
+        expect(lastUpdate()).toMatchObject({ requiresRecorder: false });
+    });
+
+    it('sem tocar na chave não regrava (cópia antiga do aparelho não desfaz a marcação)', async () => {
+        await open(sector());
+        await submit(/confirmar edição/i);
+        expect(lastUpdate()).not.toHaveProperty('requiresRecorder');
+    });
+
+    it('abrir outro setor não herda a chave', async () => {
+        const view = await open(sector({ requires_recorder: true }));
+        view.rerender(form(sector({ id: 9 })));
+        await act(async () => { });
+        expect(toggle()).toHaveAttribute('aria-checked', 'false');
+    });
+});

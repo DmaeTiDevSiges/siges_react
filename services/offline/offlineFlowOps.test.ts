@@ -495,7 +495,7 @@ describe('localização do ativo sem internet', () => {
 describe('registrador obrigatório sem internet', () => {
     it('incluir ativo leva a exigência da posição, do catálogo', async () => {
         const store = createMemoryStore();
-        await store.put(OFFLINE_COLLECTIONS.catalog, 'assets:unit:13', [{ id: '501', code: 'MTR-01', tagSubRequiresRecorder: true }]);
+        await store.put(OFFLINE_COLLECTIONS.catalog, 'assets:unit:13', [{ id: '501', code: 'MTR-01', unitAssetTagRequiresRecorder: true }]);
         const args = await OFFLINE_FLOW_OPS.addAssetToOrderVisit.prepareArgs!(['70', '501', '3']);
         await OFFLINE_FLOW_OPS.addAssetToOrderVisit.applyLocal(ctxOf(store), args);
         const [item] = await read(store, 'getOrderVisitAssets', ['70']);
