@@ -4,6 +4,7 @@ import { formatDateInBrazil } from '../../../utils/formatters';
 import { aiService } from '../../../services/ai/aiService';
 import { Button } from '../../../components/ui/Button';
 import { toast } from 'sonner';
+import { Select } from '../../../components/ui/Select';
 
 export const AIKnowledgeAdmin: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [content, setContent] = useState('');
@@ -76,16 +77,15 @@ export const AIKnowledgeAdmin: React.FC<{ onBack: () => void }> = ({ onBack }) =
           <label className="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">
             Tipo de Documento
           </label>
-          <select aria-label="Tipo de Documento" 
+          <Select aria-label="Tipo de Documento" 
             value={sourceType}
             onChange={(e) => setSourceType(e.target.value)}
-            className="w-full p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm"
           >
             <option value="manual">Manual Técnico</option>
             <option value="business_rule">Regra de Negócio</option>
             <option value="faq">FAQ / Perguntas</option>
             <option value="safety">Segurança</option>
-          </select>
+          </Select>
         </div>
 
         <div>

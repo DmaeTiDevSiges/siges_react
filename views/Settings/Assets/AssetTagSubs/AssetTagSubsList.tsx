@@ -151,7 +151,7 @@ export const AssetTagSubsList: React.FC<AssetTagSubsListProps> = ({ onSelect, on
                 </div>
 
                 <div className="space-y-3">
-                    <Select
+                    <Select pill
                         label="Filtrar por Setor"
                         value={parentId}
                         onChange={(e) => setParentId(e.target.value)}

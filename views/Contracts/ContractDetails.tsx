@@ -14,6 +14,7 @@ import { Loading } from '../../components/ui/Loading';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { TabsBar } from '../../components/ui/TabsBar';
 import { AIContextualBar } from '../../components/ai/AIContextualBar';
+import { Select } from '../../components/ui/Select';
 
 
 interface ContractDetailsProps {
@@ -41,20 +42,10 @@ const UserSearchRow: React.FC<{
                 </div>
             </div>
             <div className="flex items-center gap-2">
-                <select aria-label="Papel do gestor" 
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    className="appearance-none px-3 py-1.5 text-[10px] font-black uppercase tracking-wider bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-lg border border-slate-200 dark:border-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-primary/20 transition-all pr-8 relative"
-                    style={{
-                        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='currentColor'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='C19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
-                        backgroundRepeat: 'no-repeat',
-                        backgroundPosition: 'right 8px center',
-                        backgroundSize: '12px'
-                    }}
-                >
-                    <option value="viewer">VIEWER</option>
-                    <option value="manager">MANAGER</option>
-                </select>
+                <div className="w-36">
+                    <Select pill aria-label="Papel do gestor" value={role} onChange={(e) => setRole(e.target.value)}
+                        options={[{ value: 'viewer', label: 'VIEWER' }, { value: 'manager', label: 'MANAGER' }]} />
+                </div>
                 <button
                     onClick={() => onAdd(user.id, role)}
                     className="w-9 h-9 flex items-center justify-center rounded-lg bg-blue-500/10 text-blue-500 hover:bg-blue-500 hover:text-white transition-all active:scale-95 group"

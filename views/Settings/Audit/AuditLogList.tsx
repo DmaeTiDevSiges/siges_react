@@ -145,7 +145,7 @@ export const AuditLogList: React.FC<AuditLogListProps> = () => {
                             placeholder="Buscar por tabela ou registro..."
                         />
                     </div>
-                    <Select
+                    <Select pill
                         value={filterTable}
                         onChange={(e) => { setFilterTable(e.target.value); setPage(0); }}
                         options={[
@@ -154,7 +154,7 @@ export const AuditLogList: React.FC<AuditLogListProps> = () => {
                         ]}
                         placeholder="Todas as tabelas"
                     />
-                    <Select
+                    <Select pill
                         value={filterOperation}
                         onChange={(e) => { setFilterOperation(e.target.value as '' | AuditOperation); setPage(0); }}
                         options={[

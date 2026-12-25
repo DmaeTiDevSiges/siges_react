@@ -69,6 +69,7 @@ import { useJobDirectory } from '../../hooks/useJobDirectory';
 import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
 import { contractFilterOptions } from '../../utils/contractFilterOption';
 import { SearchInput } from '../../components/ui/SearchInput';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 const PRIORITY = 'priority';
 const OPEN = 'open';
@@ -298,6 +299,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
     const teamsScroll = useHorizontalScroll(false);
     const today = getBrazilDateInputValue();
 
+    const { isV2 } = useUiVersion();
     const [contracts, setContracts] = useState<Contract[]>([]);
     const [contractsLoading, setContractsLoading] = useState(true);
     const [contractId, setContractId] = useState<string>(() => readStorage(CONTRACT_STORAGE_KEY));
@@ -1239,7 +1241,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
 
                 {/* Dia: estica e ocupa o espaço entre os filtros e as ações (celular: linha própria, largura total) */}
                 <div className="flex items-center gap-2 w-full md:w-auto md:flex-1 md:min-w-[260px]">
-                    <div className="relative flex flex-1 items-center gap-1 h-[52px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-1 shadow-sm">
+                    <div className={`relative flex flex-1 items-center gap-1 h-[52px] px-1 ${isV2 ? 'bg-surface-2 rounded-2xl' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm'}`}>
                         <button type="button" onClick={() => changeDate(shiftDate(date, -1))} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" title="Dia anterior">
                             <span className="material-symbols-outlined text-slate-400 text-lg">chevron_left</span>
                         </button>

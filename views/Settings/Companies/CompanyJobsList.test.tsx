@@ -23,8 +23,9 @@ const renderList = (companyId?: string) => {
 };
 
 const chooseCompany = async (id: string) => {
-    await screen.findByRole('option', { name: 'Empresa A' }, { timeout: 5000 });
-    fireEvent.change(screen.getByLabelText('Empresa'), { target: { value: id } });
+    await waitFor(() => expect(document.querySelector(`select option[value="${id}"]`)).not.toBeNull(), { timeout: 5000 });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Empresa' }));
+    fireEvent.click(await screen.findByRole('option', { name: id === '1' ? 'Empresa A' : 'Empresa B' }));
 };
 
 beforeEach(() => {

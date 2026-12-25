@@ -1,4 +1,6 @@
 import React from 'react';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { TOOLBAR_FOCUS, TOOLBAR_PILL } from './toolbarStyles';
 import { useFilterSelectionTooltip, type FilterTooltipOption } from '../../hooks/useFilterSelectionTooltip';
 
 export const FilterSelect: React.FC<{
@@ -23,12 +25,14 @@ export const FilterSelect: React.FC<{
 
     const { tooltipProps, tooltip } = useFilterSelectionTooltip(value, options);
 
+    const { isV2 } = useUiVersion();
+
     if (hidden) return null;
 
     if (variant === 'vertical') {
         return (
             <div {...tooltipProps} className={`relative flex items-center w-full transition-opacity ${disabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
-                <div className={`flex items-stretch w-full h-[52px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden transition-all ${
+                <div className={`flex items-stretch w-full h-[52px] ${isV2 ? 'bg-surface-2 border border-transparent rounded-2xl' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm'} overflow-hidden transition-all ${
                     showRequiredError
                         ? '!border-red-400'
                         : count > 0
@@ -64,6 +68,33 @@ export const FilterSelect: React.FC<{
                             className="px-4 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors border-l border-slate-100 dark:border-slate-700/50"
                         >
                             <span className="material-symbols-outlined text-[18px]">close</span>
+                        </button>
+                    )}
+                </div>
+                {tooltip}
+            </div>
+        );
+    }
+
+    if (isV2) {
+        const shownValue = count > 0
+            ? (typeof value === 'string' ? value : `${count} ${count === 1 ? 'item' : 'itens'}`)
+            : (required ? 'Obrigatório' : 'Todos');
+        return (
+            <div {...tooltipProps} className={`relative flex items-center transition-opacity ${autoWidth ? 'max-w-full' : 'shrink-0'} ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
+                <div className={`flex min-w-0 items-center ${TOOLBAR_PILL}`}>
+                    <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={onClick}
+                        className={`flex h-full min-w-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full pl-3.5 ${count > 0 && !isAllSelected && onClear ? 'pr-1' : 'pr-3.5'} ${TOOLBAR_FOCUS}`}
+                    >
+                        <span className="shrink-0 text-fg-muted">{label}{required && <span className="text-danger">*</span>}:</span>
+                        <span className={`min-w-0 truncate font-semibold ${autoWidth ? '' : 'max-w-[160px]'} ${showRequiredError ? 'text-danger' : ''}`}>{shownValue}</span>
+                    </button>
+                    {count > 0 && !isAllSelected && onClear && (
+                        <button type="button" aria-label={`Limpar filtro ${label}`} onClick={onClear} className={`flex h-full w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:text-fg ${TOOLBAR_FOCUS}`}>
+                            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">close</span>
                         </button>
                     )}
                 </div>

@@ -10,6 +10,7 @@ jest.mock('../../services/dataService', () => ({
 const mockToast = { success: jest.fn(), error: jest.fn() };
 jest.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => mockToast.success(...a), error: (...a: unknown[]) => mockToast.error(...a) } }));
 jest.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
+jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: false }) }));
 jest.mock('@capacitor/camera', () => ({ Camera: {}, CameraResultType: {}, CameraSource: {} }));
 jest.mock('@capacitor/haptics', () => ({ Haptics: {}, ImpactStyle: {} }));
 jest.mock('../../components/ui/ImageEditorModal', () => ({ ImageEditorModal: () => null }));

@@ -14,6 +14,7 @@ import { TeamShiftsCalendarModal } from '../../components/dashboards/TeamShiftsC
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { DialogShell } from '../../components/ui/DialogShell';
 import { useShiftHours } from '../../hooks/useShiftHours';
+import { MonthStepper } from '../../components/ui/MonthStepper';
 
 /**
  * ABA OCIOSIDADE (Gestão) — visível apenas para isAdminSuper.
@@ -51,11 +52,6 @@ const monthToRef = (year: number, month: number) => `${year}-${pad(month)}-01`;
 const monthLabelOf = (ref: string) => {
     const { year, month } = refToYM(ref);
     return `${MONTH_NAMES[month - 1]}/${year}`;
-};
-const shiftRef = (ref: string, delta: number) => {
-    const { year, month } = refToYM(ref);
-    const d = new Date(Date.UTC(year, month - 1 + delta, 1));
-    return monthToRef(d.getUTCFullYear(), d.getUTCMonth() + 1);
 };
 const fmtNum = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const fmtHours = (minutes: number) => fmtNum(minutes / 60);
@@ -429,37 +425,7 @@ export const DashboardTeamShiftsScreen: React.FC<DashboardTeamShiftsScreenProps>
             {/* Competência e ações */}
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2">
-                        <button
-                            onClick={() => setMonthRef(shiftRef(monthRef, -1))}
-                            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
-                            title="Mês anterior"
-                        >
-                            <span className="material-symbols-outlined text-slate-400 text-lg">chevron_left</span>
-                        </button>
-                        <div className="relative min-w-[140px] text-center">
-                            <input
-                                type="month"
-                                value={monthRef.substring(0, 7)}
-                                onChange={e => {
-                                    const val = e.target.value;
-                                    if (val) setMonthRef(`${val}-01`);
-                                }}
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                title="Selecionar competência"
-                            />
-                            <span className="text-sm font-bold text-slate-900 dark:text-white block pointer-events-none">
-                                {monthLabelOf(monthRef)}
-                            </span>
-                        </div>
-                        <button
-                            onClick={() => setMonthRef(shiftRef(monthRef, 1))}
-                            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
-                            title="Próximo mês"
-                        >
-                            <span className="material-symbols-outlined text-slate-400 text-lg">chevron_right</span>
-                        </button>
-                    </div>
+                    <MonthStepper month={monthRef.substring(0, 7)} onChange={value => setMonthRef(`${value}-01`)}>{monthLabelOf(monthRef)}</MonthStepper>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                     {lock ? (
@@ -549,7 +515,7 @@ export const DashboardTeamShiftsScreen: React.FC<DashboardTeamShiftsScreenProps>
                             <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                                 Ordenar
                                 <div className="w-40">
-                                    <Select
+                                    <Select pill
                                         value={sortMode}
                                         onChange={event => {
                                             const value = event.target.value;

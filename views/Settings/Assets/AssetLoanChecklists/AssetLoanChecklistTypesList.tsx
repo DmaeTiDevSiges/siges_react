@@ -247,7 +247,7 @@ export const AssetLoanChecklistTypesList: React.FC<AssetLoanChecklistTypesListPr
                     </button>
                 </div>
 
-                <Select
+                <Select pill
                     label="Tipo de Ativo"
                     value={selectedAssetType}
                     onChange={(e) => setSelectedAssetType(e.target.value)}

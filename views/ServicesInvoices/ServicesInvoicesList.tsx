@@ -10,13 +10,15 @@ import { Loading } from '../../components/ui/Loading';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
-import { filterByMonth, monthLabel, shiftMonth } from '../../utils/invoiceReport';
+import { filterByMonth, monthLabel } from '../../utils/invoiceReport';
 import { InvoiceAttachmentButton } from '../Settings/Materials/Invoices/InvoiceAttachmentButton';
 import { brl } from '../Settings/Materials/Invoices/format';
 import { SERVICE_INVOICE_STATUS_LABEL, SERVICE_INVOICE_STATUS_STYLE } from './format';
 import { ServiceInvoiceForm } from './ServiceInvoiceForm';
 import { ServiceInvoiceDetailsModal } from './ServiceInvoiceDetailsModal';
 import type { ServiceInvoice } from '../../types';
+import { MonthStepper } from '../../components/ui/MonthStepper';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 const MONTH_KEY = 'siges.nfs-servico.month';
 const NO_INVOICES: ServiceInvoice[] = [];
@@ -25,6 +27,7 @@ const NO_COMPANIES: { id: string; name: string }[] = [];
 export const ServicesInvoicesList: React.FC<{ onOpenVisit?: (visitId: string) => void }> = ({ onOpenVisit }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
     const queryClient = useQueryClient();
+    const { isV2 } = useUiVersion();
     const [editing, setEditing] = useState<ServiceInvoice | 'new' | null>(null);
     const [selected, setSelected] = useState<ServiceInvoice | null>(null);
     const [deleting, setDeleting] = useState<ServiceInvoice | null>(null);
@@ -48,8 +51,7 @@ export const ServicesInvoicesList: React.FC<{ onOpenVisit?: (visitId: string) =>
         return <ServiceInvoiceForm initial={initial} onSaved={() => setEditing(null)} onCancel={() => setEditing(null)} />;
     }
 
-    const stepMonth = (step: number) => {
-        const next = shiftMonth(month, step);
+    const changeMonth = (next: string) => {
         localStorage.setItem(MONTH_KEY, next);
         setMonth(next);
     };
@@ -75,23 +77,15 @@ export const ServicesInvoicesList: React.FC<{ onOpenVisit?: (visitId: string) =>
         <div className="p-4 space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2">
                 <div className="w-full sm:w-[28rem]">
-                    <Select label="Empresa" value={companyId} onChange={(e) => setCompanyId(String(e.target.value || '') || null)}
+                    <Select pill label="Empresa" value={companyId} onChange={(e) => setCompanyId(String(e.target.value || '') || null)}
                         options={companyOptions} placeholder="Selecione a empresa..." />
                 </div>
                 <div className="flex flex-wrap items-end gap-2 ml-auto">
                     <div>
                         <p className="ml-1 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Mês de emissão</p>
-                        <div className="mt-1.5 flex items-center h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-                            <button type="button" aria-label="Mês anterior" onClick={() => stepMonth(-1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
-                                <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
-                            </button>
-                            <span className="min-w-[8.5rem] text-center text-sm font-bold text-slate-900 dark:text-white">{monthLabel(month)}</span>
-                            <button type="button" aria-label="Próximo mês" onClick={() => stepMonth(1)} className="flex h-full w-10 items-center justify-center text-slate-500 hover:text-primary">
-                                <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-                            </button>
-                        </div>
+                        <MonthStepper month={month} onChange={changeMonth} className="mt-1.5">{monthLabel(month)}</MonthStepper>
                     </div>
-                    {canWrite && canCreate('services_invoices') && <Button size="sm" className="h-10" onClick={() => setEditing('new')}>Nova NF</Button>}
+                    {canWrite && canCreate('services_invoices') && <Button size="sm" className={isV2 ? 'my-1' : 'h-10'} onClick={() => setEditing('new')}>Nova NF</Button>}
                 </div>
             </div>
             {filtered.length > 0 && (
