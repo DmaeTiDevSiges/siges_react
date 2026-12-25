@@ -83,6 +83,7 @@ const OVA_FIELD_MAP: Record<string, string> = {
     has_recorder: 'hasRecorder',
     before_recorder: 'beforeRecorder',
     after_recorder: 'afterRecorder',
+    recorder_waiver_reason: 'recorderWaiverReason',
     is_moved: 'isMoved',
     after_status_id: 'afterStatusId',
     after_unit_id: 'afterUnitId',

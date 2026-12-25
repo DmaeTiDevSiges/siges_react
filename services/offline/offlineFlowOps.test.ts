@@ -492,6 +492,24 @@ describe('localização do ativo sem internet', () => {
     });
 });
 
+describe('registrador obrigatório sem internet', () => {
+    it('incluir ativo leva a exigência da posição, do catálogo', async () => {
+        const store = createMemoryStore();
+        await store.put(OFFLINE_COLLECTIONS.catalog, 'assets:unit:13', [{ id: '501', code: 'MTR-01', tagSubRequiresRecorder: true }]);
+        const args = await OFFLINE_FLOW_OPS.addAssetToOrderVisit.prepareArgs!(['70', '501', '3']);
+        await OFFLINE_FLOW_OPS.addAssetToOrderVisit.applyLocal(ctxOf(store), args);
+        const [item] = await read(store, 'getOrderVisitAssets', ['70']);
+        expect(item).toMatchObject({ recorderRequired: true, recorderWaiverReason: null });
+    });
+
+    it('o motivo informado aparece no relatório em cache', async () => {
+        const store = createMemoryStore();
+        await put(store, 'getOrderVisitAssetById', ['7'], { id: '7', ovId: '70' });
+        await OFFLINE_OPS.updateOrderVisitAsset.applyLocal(ctxOf(store), ['7', { recorder_waiver_reason: 'visor quebrado' }]);
+        expect(await read(store, 'getOrderVisitAssetById', ['7'])).toMatchObject({ recorderWaiverReason: 'visor quebrado' });
+    });
+});
+
 describe('A/D informado no lançamento', () => {
     it('prepareArgs dos três preserva o discount e acrescenta o offlineUuid', async () => {
         const m = await OFFLINE_FLOW_OPS.addMaterialToAsset.prepareArgs!(['7', '88', 1, 1, '1', { discount: 0.9 }]);

@@ -63,6 +63,13 @@ describe('assetsService — localização', () => {
         expect(await create({ tagSubLocationId: '2' })).toMatchObject({ tag_sub_location_id: null });
     });
 
+    it('detalhe diz se a posição exige o registrador', async () => {
+        mockRow = { id: 1, tag_sub_requires_recorder: true };
+        expect(await assetsService.getAssetById('1')).toMatchObject({ tagSubRequiresRecorder: true });
+        mockRow = { id: 1 };
+        expect(await assetsService.getAssetById('1')).toMatchObject({ tagSubRequiresRecorder: false });
+    });
+
     it('lê id, código e descrição no detalhe', async () => {
         mockRow = { id: 1, tag_sub_location_id: 2, tag_sub_location_code: 'SUC', tag_sub_location_description: 'Sucção' };
         const asset = await assetsService.getAssetById('1');

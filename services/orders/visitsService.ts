@@ -1770,6 +1770,8 @@ export const visitsService = {
                 hasRecorder: item.has_recorder ?? false,
                 beforeRecorder: item.before_recorder ?? null,
                 afterRecorder: item.after_recorder ?? null,
+                recorderRequired: !!item.before_tag_sub_requires_recorder,
+                recorderWaiverReason: item.recorder_waiver_reason ?? null,
                 servicesValue: Number(item.services_value) || 0,
                 materialsValue: Number(item.materials_value) || 0,
                 vehiclesValue: Number(item.vehicles_value) || 0,
@@ -2002,6 +2004,8 @@ export const visitsService = {
             hasRecorder: data.has_recorder ?? false,
             beforeRecorder: data.before_recorder ?? null,
             afterRecorder: data.after_recorder ?? null,
+            recorderRequired: !!data.before_tag_sub_requires_recorder,
+            recorderWaiverReason: data.recorder_waiver_reason ?? null,
             servicesValue: Number(data.services_value) || 0,
             materialsValue: Number(data.materials_value) || 0,
             vehiclesValue: Number(data.vehicles_value) || 0,
@@ -2019,6 +2023,7 @@ export const visitsService = {
         has_recorder: boolean;
         before_recorder: number | null;
         after_recorder: number | null;
+        recorder_waiver_reason: string | null;
         is_moved: boolean;
         after_status_id: string;
         after_unit_id: string;
@@ -2080,6 +2085,8 @@ export const visitsService = {
         const reportUpdate: Record<string, any> = { updated_at: now, updated_user_id: uid };
         REPORT_FIELDS.forEach(field => { reportUpdate[field] = (source as any)[field]; });
         reportUpdate.after_tag_sub_location_id = copiedSubLocation(source as any, target);
+        // O motivo de não ler o registrador vale só para o ativo em que foi informado.
+        reportUpdate.recorder_waiver_reason = null;
         const { error: updateError } = await supabase.from('orders_visits_assets').update(reportUpdate).eq('id', targetId);
         if (updateError) throw updateError;
 
@@ -2795,6 +2802,7 @@ export const visitsService = {
 
             is_moved: false,
             moved_comments: null,
+            recorder_waiver_reason: null, // motivo era do ativo anterior
 
             // Novos dados cadastrais (Destino inicializado igual à origem)
             after_unit_id: asset.unit_id,

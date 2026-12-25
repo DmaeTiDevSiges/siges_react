@@ -17,6 +17,7 @@ export const AssetTagSubForm: React.FC<AssetTagSubFormProps> = ({ initialTagSub,
     const [description, setDescription] = useState(initialTagSub?.description || '');
     const [parentId, setParentId] = useState(initialTagSub?.parentId || '');
     const [isAvailable, setIsAvailable] = useState(initialTagSub?.isAvailable ?? true);
+    const [requiresRecorder, setRequiresRecorder] = useState(initialTagSub?.requiresRecorder ?? false);
     const [parents, setParents] = useState<AssetTag[]>([]);
     const [loading, setLoading] = useState(false);
     const [fetchingParents, setFetchingParents] = useState(true);
@@ -43,7 +44,7 @@ export const AssetTagSubForm: React.FC<AssetTagSubFormProps> = ({ initialTagSub,
         if (!parentId) return;
         setLoading(true);
         try {
-            await onSave({ code, description, isAvailable, parentId });
+            await onSave({ code, description, isAvailable, parentId, requiresRecorder });
         } catch (error) {
             console.error('Failed to save asset tag sub', error);
         } finally {
@@ -75,6 +76,15 @@ export const AssetTagSubForm: React.FC<AssetTagSubFormProps> = ({ initialTagSub,
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Ex: Prateleira A"
                     required
+                />
+                <Select
+                    label="Leitura do registrador"
+                    value={requiresRecorder ? 'required' : 'optional'}
+                    onChange={(e) => setRequiresRecorder(e.target.value === 'required')}
+                    options={[
+                        { value: 'optional', label: 'Opcional' },
+                        { value: 'required', label: 'Obrigatória' }
+                    ]}
                 />
                 <Select
                     label="Situação"

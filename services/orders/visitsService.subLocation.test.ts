@@ -131,3 +131,28 @@ describe('visitsService — localização', () => {
         expect(update).not.toHaveProperty('before_unit_asset_tag_id');
     });
 });
+
+describe('visitsService — registrador obrigatório', () => {
+    const row = { id: 5, ov_id: 70, asset_id: 1, before_tag_sub_requires_recorder: true, recorder_waiver_reason: 'visor quebrado' };
+
+    it('lista e detalhe trazem a exigência da posição e o motivo', async () => {
+        mockViewRows = [row];
+        expect((await visitsService.getOrderVisitAssets('70'))[0]).toMatchObject({ recorderRequired: true, recorderWaiverReason: 'visor quebrado' });
+        mockViewRows = row as any;
+        expect(await visitsService.getOrderVisitAssetById('5')).toMatchObject({ recorderRequired: true, recorderWaiverReason: 'visor quebrado' });
+    });
+
+    it('trocar o ativo não leva o motivo', async () => {
+        await visitsService.changeOrderVisitAsset('5', '1', '2');
+        expect(written('orders_visits_assets')).toMatchObject({ recorder_waiver_reason: null });
+    });
+
+    it('copiar relatório não leva o motivo da origem', async () => {
+        mockCopy = {
+            target: { id: 1, processing_id: 1 },
+            source: { id: 9, processing_id: 3, has_recorder: false, recorder_waiver_reason: 'visor quebrado' },
+        };
+        await visitsService.copyOrderVisitAssetReport('1', '9', '3');
+        expect(written('orders_visits_assets')).toMatchObject({ has_recorder: false, recorder_waiver_reason: null });
+    });
+});

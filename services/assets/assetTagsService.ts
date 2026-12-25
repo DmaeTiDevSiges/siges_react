@@ -94,7 +94,8 @@ export const assetTagsService = {
             parentId: String(item.parent_id ?? ''),
             code: item.code || '',
             description: item.description || '',
-            isAvailable: !!item.is_available
+            isAvailable: !!item.is_available,
+            requiresRecorder: !!item.requires_recorder
         }));
     },
 
@@ -105,7 +106,8 @@ export const assetTagsService = {
                 parent_id: tagSub.parentId,
                 code: tagSub.code,
                 description: tagSub.description,
-                is_available: tagSub.isAvailable
+                is_available: tagSub.isAvailable,
+                requires_recorder: !!tagSub.requiresRecorder
             })
             .select()
             .single();
@@ -123,6 +125,7 @@ export const assetTagsService = {
         if (tagSub.description !== undefined) dbData.description = tagSub.description;
         if (tagSub.isAvailable !== undefined) dbData.is_available = tagSub.isAvailable;
         if (tagSub.parentId !== undefined) dbData.parent_id = tagSub.parentId;
+        if (tagSub.requiresRecorder !== undefined) dbData.requires_recorder = tagSub.requiresRecorder;
 
         const { data, error } = await supabase
             .from('cfg_assets_tags_subs')
