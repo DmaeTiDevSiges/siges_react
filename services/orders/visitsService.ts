@@ -8,6 +8,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { formatRelativeTime, getBrazilDateInputValue, toBrazilNaiveDateTime } from '../../utils/formatters';
 import type { Order, User, OrderVisit, OrderVisitTeam, OrderVisitVehicle, OrderVisitService, OrderVisitAssetView, OrderVisitAssetActivity, OrderVisitAssetMaterial, ServiceHistoryItem, Activity, Material, OrderVisitChatMessage, OrderVisitChatParticipant, MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetLockResult, OrderVisitAssetUnlockResult, OrderVisitAssetsLocks, VisitCostsRevert } from '../../types';
 import { ordersService } from './ordersService';
+import { getLastRecorderReading } from './lastRecorderReading';
 import { isVisitEligibleForBatchFiling, normalizePaymentDoc } from './visitsBatchFiling';
 import { vehicleRentalService } from './vehicleRentalService';
 
@@ -1856,6 +1857,14 @@ export const visitsService = {
         }
 
         // Fetch image arrays and paths directly from the table to avoid view sync lag/issues
+        // Rascunho e rejeitado mostram a marcação mais nova; os demais, a anterior a eles.
+        const alreadyReported = [2, 3, 5].includes(Number(viewData.processing_id));
+        const lastReadingRequest = getLastRecorderReading({
+            ovaId: id,
+            unitAssetTagId: viewData.before_unit_asset_tag_id?.toString(),
+            reportedAt: alreadyReported ? viewData.reported_at || undefined : undefined,
+        });
+
         const { data: tableData, error: tableError } = await supabase
             .from('orders_visits_assets')
             .select('processing_id, disapproved_notes, disapproved_user_id, disapproved_at, before_img_files_names, after_img_files_names, before_img_file_path, after_img_file_path, has_recorder, before_recorder, after_recorder')
@@ -1867,6 +1876,7 @@ export const visitsService = {
         }
 
         const data = { ...viewData, ...tableData };
+        const lastRecorderReading = await lastReadingRequest;
 
         let orderTypeId = data.o_type_id?.toString();
         let contractId = data.o_contract_id?.toString();
@@ -2006,6 +2016,7 @@ export const visitsService = {
             afterRecorder: data.after_recorder ?? null,
             recorderRequired: !!data.before_unit_asset_tag_requires_recorder,
             recorderWaiverReason: data.recorder_waiver_reason ?? null,
+            lastRecorderReading,
             servicesValue: Number(data.services_value) || 0,
             materialsValue: Number(data.materials_value) || 0,
             vehiclesValue: Number(data.vehicles_value) || 0,

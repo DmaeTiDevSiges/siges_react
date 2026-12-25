@@ -1480,7 +1480,17 @@ export interface OrderVisitAsset {
   recorderWaiverReason?: string | null;
 }
 
+/** Última marcação do registrador de um Setor / Posição da unidade. */
+export interface LastRecorderReading {
+  value: number;
+  at: string | null;
+  /** Unidade de operação do setor (h, km, m³). */
+  unit: string | null;
+}
+
 export interface OrderVisitAssetView extends OrderVisitAsset {
+  /** Só no detalhe do relatório. null = nenhuma; undefined = não foi possível saber. */
+  lastRecorderReading?: LastRecorderReading | null;
   code?: string;
   description?: string;
   brand?: string;
