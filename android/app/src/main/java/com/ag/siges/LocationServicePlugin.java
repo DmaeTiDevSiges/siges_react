@@ -127,6 +127,7 @@ public class LocationServicePlugin extends Plugin {
         ret.put("trackingEnabled", ctx
                 .getSharedPreferences(LocationForegroundService.PREFS, Context.MODE_PRIVATE)
                 .getBoolean(LocationForegroundService.PREF_ENABLED, false));
+        ret.put("running", LocationForegroundService.isRunning());
         ret.put("manufacturer", Build.MANUFACTURER);
         ret.put("sdkInt", Build.VERSION.SDK_INT);
         call.resolve(ret);

@@ -61,6 +61,7 @@ flowchart TD
 - OS em status **Autorizada (3)** ou **Agendada (4)**
 - Usuário é **líder da equipe** designada
 - Localização (GPS) habilitada no app
+- No navegador do celular, a visita só inicia se a localização for obtida (exceto em contratos com início por data manual)
 
 ### Passos
 1. Acesse **Detalhe da OS** → Botão **"Iniciar Visita"**

@@ -30,6 +30,7 @@ import { prefetchVisitOffline, runOfflineAutoSync, setOfflineAutoSyncActive, set
 import { refreshOfflineGate, subscribeOfflineGate } from './services/offline/offlineGate';
 import { usePermissions } from './contexts/PermissionsContext';
 import { permissionService } from './services/core/permissionService';
+import { ensureLocationToStartVisit, requiresLocationToStartVisit } from './services/core/visitStartLocationService';
 import { Sidebar } from './components/shell/Sidebar';
 import { DashboardTabs } from './components/dashboards/DashboardTabs';
 import { SettingsRouter, SETTINGS_SCREENS } from './views/Settings/SettingsRouter';
@@ -2995,6 +2996,20 @@ const AppContent: React.FC = () => {
                   toast.error('Sem internet. Para iniciar a visita é preciso estar conectado. Conecte-se e tente de novo.', { id: 'start-visit-offline', duration: 6000 });
                   reject(new Error('offline'));
                   return;
+                }
+                // Navegador do celular: só inicia com a localização do líder disponível.
+                if (requiresLocationToStartVisit(startedAt)) {
+                  const locationToast = toast.loading('Obtendo sua localização...');
+                  try {
+                    await ensureLocationToStartVisit();
+                  } catch (e) {
+                    const reason = e instanceof Error ? e.message : 'Localização indisponível no momento.';
+                    toast.error(`Visita não iniciada. ${reason}`, { id: 'start-visit-location', duration: 10000 });
+                    reject(e);
+                    return;
+                  } finally {
+                    toast.dismiss(locationToast);
+                  }
                 }
                 const startingOffline = !isOnline();
                 if (selectedOrder && currentUser) {

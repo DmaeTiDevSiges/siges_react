@@ -9,7 +9,10 @@ export interface LocationServiceStatus {
     /** "Permitir o tempo todo" (Android 10+). */
     backgroundLocation: boolean;
     ignoringBatteryOptimizations: boolean;
+    /** false = o serviço se desligou (token revogado ou usuário indisponível) ou foi parado. */
     trackingEnabled: boolean;
+    /** Serviço ativo agora (inclusive pausado fora do expediente). Ausente em APK antigo. */
+    running?: boolean;
     manufacturer: string;
     sdkInt: number;
 }
