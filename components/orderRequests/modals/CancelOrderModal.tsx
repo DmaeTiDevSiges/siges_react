@@ -70,22 +70,15 @@ export const CancelOrderModal: React.FC<CancelOrderModalProps> = ({
                     setCanCancel(true);
                 }
             } else {
-                // Business Rule: Can only cancel OS (Status 3 or 4) if it has no active visits
-                if (order.statusId === 3 || order.statusId === 4) {
-                    const hasVisits = await dataService.hasActiveVisits(order.id);
-                    if (hasVisits) {
-                        setCanCancel(false);
-                        setBlockMessage('Não é possível cancelar uma ordem que possui visitas ativas (is_deleted = false).');
-                    } else {
-                        setCanCancel(true);
-                    }
-                } else {
-                    setCanCancel(true);
-                }
+                // Regra: OS com visita registrada não pode ser cancelada, em nenhuma situação.
+                const hasVisits = await dataService.hasActiveVisits(order.id);
+                setCanCancel(!hasVisits);
+                if (hasVisits) setBlockMessage('Não é possível cancelar uma OS que já tem visita registrada.');
             }
         } catch (error) {
             console.error('Error checking cancellation eligibility:', error);
-            setCanCancel(true);
+            setCanCancel(false);
+            setBlockMessage('Não foi possível conferir se o cancelamento é permitido. Feche e tente de novo.');
         } finally {
             setIsCheckingVisits(false);
         }

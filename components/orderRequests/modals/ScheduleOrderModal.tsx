@@ -4,6 +4,7 @@ import { Input } from '../../ui/Input';
 import { dataService } from '../../../services/dataService';
 import { Order } from '../../../types';
 import { toast } from 'sonner';
+import { getBrazilDateTimeInputValue } from '../../../utils/formatters';
 
 interface ScheduleOrderModalProps {
     isOpen: boolean;
@@ -23,23 +24,8 @@ export const ScheduleOrderModal: React.FC<ScheduleOrderModalProps> = ({
 
     useEffect(() => {
         if (isOpen) {
-            // If already has a date, pre-fill it (need to format for datetime-local)
-            if (order.requestedAt) {
-                try {
-                    const date = new Date(order.requestedAt);
-                    // Adjust to local time before formatting
-                    const year = date.getFullYear();
-                    const month = String(date.getMonth() + 1).padStart(2, '0');
-                    const day = String(date.getDate()).padStart(2, '0');
-                    const hours = String(date.getHours()).padStart(2, '0');
-                    const minutes = String(date.getMinutes()).padStart(2, '0');
-                    setScheduledAt(`${year}-${month}-${day}T${hours}:${minutes}`);
-                } catch (e) {
-                    setScheduledAt('');
-                }
-            } else {
-                setScheduledAt('');
-            }
+            // Reagendar parte da data marcada (status_at da OS agendada); agendar começa vazio.
+            setScheduledAt(order.statusId === 4 && order.statusAt ? getBrazilDateTimeInputValue(order.statusAt) : '');
         }
     }, [isOpen, order]);
 

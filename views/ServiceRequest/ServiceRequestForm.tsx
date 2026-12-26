@@ -561,6 +561,7 @@ export const ServiceRequestForm: React.FC<ServiceRequestFormProps> = ({ onBack, 
                                         return (
                                             <Select
                                                 label="Setor > Posição"
+                                                required
                                                 value={formData.unitAssetTagId}
                                                 disabled={isSectorDisabled}
                                                 onChange={(e) => setFormData(prev => ({ ...prev, unitAssetTagId: e.target.value }))}
