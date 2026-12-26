@@ -3,6 +3,16 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 const mockData = { getDailyAvailability: jest.fn() };
 jest.mock('../../../services/dataService', () => ({ dataService: mockData }));
+const mockExcel = jest.fn();
+const mockDownload = jest.fn();
+const mockPdf = jest.fn();
+const mockToastError = jest.fn();
+jest.mock('../../../utils/ExcelExportUtils', () => ({ ExcelExportUtils: { exportToExcel: (...a: unknown[]) => mockExcel(...a) } }));
+jest.mock('../../../utils/FileUtils', () => ({ FileUtils: { downloadFile: (...a: unknown[]) => mockDownload(...a) } }));
+jest.mock('../../../utils/PdfImageUtils', () => ({ getLogoBase64: async () => 'logo' }));
+jest.mock('@react-pdf/renderer', () => ({ pdf: (doc: unknown) => mockPdf(doc) }));
+jest.mock('../../../components/reports/DailyAvailabilityDocument', () => ({ DailyAvailabilityDocument: () => null }));
+jest.mock('sonner', () => ({ toast: { error: (m: string) => mockToastError(m) } }));
 jest.mock('../../../utils/formatters', () => ({
     ...jest.requireActual('../../../utils/formatters'),
     getBrazilDateInputValue: () => '2026-12-03',
@@ -133,4 +143,36 @@ it('o botão voltar fecha a tela', async () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Voltar ao painel' }));
     expect(onClose).toHaveBeenCalled();
+});
+
+it('exporta PDF e Excel só com o recorte filtrado', async () => {
+    mockPdf.mockReturnValue({ toBlob: async () => 'blob' });
+    open({ unitTypeIds: ['2'] });
+    await table();
+    fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
+    await waitFor(() => expect(mockExcel).toHaveBeenCalled());
+    const [rows, filename] = mockExcel.mock.calls[0];
+    expect(rows.map((r: Record<string, unknown>) => r.Unidade)).toEqual(['EBAT Sul', 'Setor']);
+    expect(filename).toBe('Disponibilidade_Diaria_Bombeamento_2026-12');
+
+    fireEvent.click(screen.getByRole('button', { name: /PDF/ }));
+    await waitFor(() => expect(mockDownload).toHaveBeenCalledWith('blob', 'Disponibilidade_Diaria_Bombeamento_2026-12.pdf'));
+    expect(mockPdf.mock.calls[0][0].props).toMatchObject({ sectorName: 'Bombeamento', monthLabel: '12/2026', logoBase64: 'logo' });
+    expect(mockPdf.mock.calls[0][0].props.summary.units).toHaveLength(1);
+});
+
+it('avisa quando o PDF falha', async () => {
+    mockPdf.mockReturnValue({ toBlob: async () => { throw new Error('x'); } });
+    open();
+    await table();
+    fireEvent.click(screen.getByRole('button', { name: /PDF/ }));
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Não foi possível gerar o arquivo.'));
+});
+
+it('sem dados, não deixa exportar', async () => {
+    mockData.getDailyAvailability.mockResolvedValue([]);
+    open();
+    await screen.findByText('Sem dados neste mês');
+    expect(screen.getByRole('button', { name: /PDF/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Excel/ })).toBeDisabled();
 });

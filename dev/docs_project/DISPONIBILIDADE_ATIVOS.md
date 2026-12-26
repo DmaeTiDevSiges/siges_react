@@ -503,6 +503,20 @@ Disponibilidade Efetiva = 0.80 × MAX(0.00, 0.50) = 0.80 × 0.50 = 40%
 
 ---
 
+### 3. Histórico Diário
+
+Botão **Histórico** no painel de Disponibilidade (mesma permissão: `dashboard_units_assets_tags`). Mostra, por mês e
+setor, o percentual de cada dia, a média, o pior dia e a tabela unidade × dia, com exportação em PDF e Excel.
+
+- **Valor do dia:** situação às 23:59:59 de São Paulo; hoje é parcial. Dia sem informe repete a última situação.
+- **% da unidade:** soma dos pesos dos ativos disponíveis (0 a 100), proporcional aos ativos que já tinham informe.
+- **% do setor:** média simples das unidades com dados. Pode diferir do cartão do painel, que usa vazão, potência ou pressão.
+- **Pesos:** cada mudança fica em `logs_units_assets_tags_rates` (gravada por trigger). Dias anteriores à instalação usam
+  o primeiro peso registrado e aparecem como estimados.
+- **Limites:** parada resolvida no mesmo dia não reduz o percentual; informe offline antigo não refaz a cascata nos filhos;
+  unidades seguem a situação e o sistema do cadastro atual.
+- **Banco:** `fn_units_assets_tags_daily_availability` (migration `20261286`).
+
 ## Funcionalidades Previstas
 
 ### 1. Dashboard de Disponibilidade

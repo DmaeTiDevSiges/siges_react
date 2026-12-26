@@ -1,15 +1,24 @@
 import React, { useMemo, useState } from 'react';
+import { pdf } from '@react-pdf/renderer';
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { DailyAvailabilityDocument } from '../../../components/reports/DailyAvailabilityDocument';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { ExcelButton } from '../../../components/ui/ExcelButton';
 import { IconButton } from '../../../components/ui/IconButton';
 import { Loading } from '../../../components/ui/Loading';
 import { MonthStepper } from '../../../components/ui/MonthStepper';
+import { PDFButton } from '../../../components/ui/PDFButton';
 import { Select } from '../../../components/ui/Select';
 import { useBackToClose } from '../../../hooks/useBackToClose';
 import { dataService } from '../../../services/dataService';
 import { buildDailySummary, type DailyCell } from '../../../utils/dailyAvailability';
+import { buildDailyExcelRows } from '../../../utils/dailyAvailabilityExport';
+import { ExcelExportUtils } from '../../../utils/ExcelExportUtils';
+import { FileUtils } from '../../../utils/FileUtils';
 import { getBrazilDateInputValue } from '../../../utils/formatters';
+import { getLogoBase64 } from '../../../utils/PdfImageUtils';
 import { DailyAvailabilityChart } from './DailyAvailabilityChart';
 import { DailyAvailabilityDayModal } from './DailyAvailabilityDayModal';
 import { dayLabel, describeCell } from './dailyAvailabilityLabels';
@@ -57,6 +66,7 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
     const [sectorId, setSectorId] = useState(initialSectorId || sectors[0]?.id || '');
     const [unitId, setUnitId] = useState(ALL_UNITS);
     const [selected, setSelected] = useState<{ day: string; unitId?: string } | null>(null);
+    const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
     useBackToClose(true, onClose);
 
     const { data, isError, refetch } = useQuery({
@@ -80,6 +90,28 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
         [typeAssets, activeUnitId],
     );
     const summary = useMemo(() => buildDailySummary(assets, today), [assets, today]);
+
+    const monthLabel = `${month.slice(5, 7)}/${month.slice(0, 4)}`;
+    const sectorName = sectors.find(s => s.id === sectorId)?.name ?? '';
+    const canExport = summary.average !== null && !exporting;
+    const handleExport = async (format: 'pdf' | 'excel') => {
+        const filename = `Disponibilidade_Diaria_${sectorName.replace(/[^\p{L}\p{N}]+/gu, '_')}_${month}`;
+        setExporting(format);
+        try {
+            if (format === 'excel') {
+                await ExcelExportUtils.exportToExcel(buildDailyExcelRows(summary), filename, 'Disponibilidade');
+            } else {
+                const logoBase64 = await getLogoBase64();
+                const blob = await pdf(<DailyAvailabilityDocument summary={summary} sectorName={sectorName} monthLabel={monthLabel} logoBase64={logoBase64} />).toBlob();
+                await FileUtils.downloadFile(blob, `${filename}.pdf`);
+            }
+        } catch (error) {
+            console.error('Erro ao exportar o histórico de disponibilidade:', error);
+            toast.error('Não foi possível gerar o arquivo.');
+        } finally {
+            setExporting(null);
+        }
+    };
 
     const content = () => {
         if (!sectorId) return <p className="py-10 text-center text-sm text-fg-muted">Nenhum setor para mostrar neste sistema</p>;
@@ -152,12 +184,16 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                     <h2 className="text-lg font-bold text-fg">Histórico de disponibilidade</h2>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                    <MonthStepper month={month} onChange={setMonth} max={currentMonth}>{`${month.slice(5, 7)}/${month.slice(0, 4)}`}</MonthStepper>
+                    <MonthStepper month={month} onChange={setMonth} max={currentMonth}>{monthLabel}</MonthStepper>
                     <div className="w-full sm:w-56">
                         <Select pill aria-label="Setor" value={sectorId} onChange={e => setSectorId(e.target.value)} options={sectors.map(s => ({ value: s.id, label: s.name }))} />
                     </div>
                     <div className="w-full sm:w-72">
                         <Select pill aria-label="Unidade" value={activeUnitId} onChange={e => setUnitId(e.target.value || ALL_UNITS)} options={unitOptions} />
+                    </div>
+                    <div className="flex gap-2 sm:ml-auto">
+                        <PDFButton onClick={() => handleExport('pdf')} loading={exporting === 'pdf'} disabled={!canExport} />
+                        <ExcelButton onClick={() => handleExport('excel')} loading={exporting === 'excel'} disabled={!canExport} />
                     </div>
                 </div>
                 {content()}
