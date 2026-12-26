@@ -4,6 +4,7 @@ import { dataService } from '../../../../services/dataService';
 import { Select } from '../../../../components/ui/Select';
 import { IconButton } from '../../../../components/ui/IconButton';
 import { Loading } from '../../../../components/ui/Loading';
+import { ConfirmDeleteModal } from '../../../../components/ui/ConfirmDeleteModal';
 import { Modal } from '../../../../components/ui/Modal';
 import { SearchInput } from '../../../../components/ui/SearchInput';
 import { toast } from 'sonner';
@@ -34,7 +35,7 @@ interface AssetLoanChecklistTypesListProps {
 interface SortableItemProps {
     item: AssetLoanChecklistType;
     onSelect: (item: AssetLoanChecklistType) => void;
-    onDelete: (id: string) => void;
+    onDelete: (item: AssetLoanChecklistType) => void;
 }
 
 const SortableItem: React.FC<SortableItemProps> = ({ item, onSelect, onDelete }) => {
@@ -89,7 +90,7 @@ const SortableItem: React.FC<SortableItemProps> = ({ item, onSelect, onDelete })
                 />
                 <IconButton ariaLabel="Excluir tipo de checklist"
                     icon="delete"
-                    onClick={() => onDelete(item.id)}
+                    onClick={() => onDelete(item)}
                     size="sm"
                     variant="danger"
                 />
@@ -103,6 +104,8 @@ export const AssetLoanChecklistTypesList: React.FC<AssetLoanChecklistTypesListPr
     const [selectedAssetType, setSelectedAssetType] = useState<string>('');
     const [items, setItems] = useState<AssetLoanChecklistType[]>([]);
     const [loading, setLoading] = useState(true);
+    const [itemToRemove, setItemToRemove] = useState<AssetLoanChecklistType | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [showAddModal, setShowAddModal] = useState(false);
     const [availableChecklists, setAvailableChecklists] = useState<{ id: string; description: string }[]>([]);
     const [selectedChecklistIds, setSelectedChecklistIds] = useState<string[]>([]);
@@ -204,16 +207,19 @@ export const AssetLoanChecklistTypesList: React.FC<AssetLoanChecklistTypesListPr
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (!window.confirm('Tem certeza que deseja remover este vínculo?')) return;
-
+    const confirmRemove = async () => {
+        if (!itemToRemove || isDeleting) return;
+        setIsDeleting(true);
         try {
-            await dataService.deleteChecklistType(id);
-            setItems(items.filter(item => item.id !== id));
+            await dataService.deleteChecklistType(itemToRemove.id);
+            setItems(prev => prev.filter(item => item.id !== itemToRemove.id));
+            setItemToRemove(null);
             toast.success('Vínculo removido com sucesso');
         } catch (error) {
             console.error('Error deleting checklist type:', error);
             toast.error('Erro ao remover vínculo');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -286,7 +292,7 @@ export const AssetLoanChecklistTypesList: React.FC<AssetLoanChecklistTypesListPr
                                         key={item.id}
                                         item={item}
                                         onSelect={onSelect}
-                                        onDelete={handleDelete}
+                                        onDelete={setItemToRemove}
                                     />
                                 ))}
                             </div>
@@ -352,6 +358,17 @@ export const AssetLoanChecklistTypesList: React.FC<AssetLoanChecklistTypesListPr
                     )}
                 </div>
             </Modal>
+
+            <ConfirmDeleteModal
+                isOpen={!!itemToRemove}
+                onClose={() => setItemToRemove(null)}
+                onConfirm={confirmRemove}
+                isLoading={isDeleting}
+                title="Remover item do tipo de ativo"
+                description={<>O item <strong>{itemToRemove?.itemDescription}</strong> deixará de fazer parte do checklist deste tipo de ativo.</>}
+                confirmText="Remover"
+                cancelText="Cancelar"
+            />
         </div>
     );
 };
