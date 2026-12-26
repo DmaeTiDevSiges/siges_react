@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const mockData = { getOrderBudgetsOverview: jest.fn(), getContractsForVisitsDashboard: jest.fn() };
 let mockAllowed = true;
 let mockCanDecide = true;
+let mockV2 = false;
+jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: mockV2, hideValues: false }) }));
 jest.mock('../../services/dataService', () => ({ dataService: mockData }));
 jest.mock('../../services/core/supabase', () => ({ supabase: {} }));
 jest.mock('../../components/reports/BatchVisitReportPDFButton', () => ({ BatchVisitReportPDFButton: () => null }));
@@ -36,6 +38,7 @@ beforeEach(() => {
     jest.clearAllMocks();
     mockAllowed = true;
     mockCanDecide = true;
+    mockV2 = false;
     mockData.getContractsForVisitsDashboard.mockResolvedValue([{ id: '7', description: 'Contrato A', providerCompanyName: 'Empresa X' }]);
     mockData.getOrderBudgetsOverview.mockResolvedValue([
         item({ id: '1', description: 'Mais novo', submittedAt: '2026-12-20T08:00:00' }),
@@ -80,6 +83,14 @@ it('período padrão é o ano; o calendário abre no período atual', async () =
     await screen.findAllByRole('listitem');
     expect(text(screen.getByRole('button', { name: 'Período das decisões' }))).toContain('01/01/2026 - 22/12/2026');
     fireEvent.click(screen.getByRole('button', { name: 'Período das decisões' }));
+    expect(screen.getByText('Aplicar Período')).toBeInTheDocument();
+});
+
+it('estilo Novo: período em pílula, como no painel de Visitas', async () => {
+    mockV2 = true;
+    open();
+    await screen.findAllByRole('listitem');
+    fireEvent.click(screen.getByRole('button', { name: 'Período das decisões: 01/01 a 22/12' }));
     expect(screen.getByText('Aplicar Período')).toBeInTheDocument();
 });
 

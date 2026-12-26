@@ -3,6 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { OrderBudgetOverview, OrderBudgetStatus, User } from '../../types';
 import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { formatPeriodLabel } from '../../components/filters/periodLabel';
+import { TOOLBAR_FOCUS, TOOLBAR_PILL } from '../../components/ui/toolbarStyles';
 import { Loading } from '../../components/ui/Loading';
 import { DateRangeModal } from '../../components/ui/DateRangeModal';
 import type { DateRange } from '../../components/ui/DateRangePicker';
@@ -131,6 +134,7 @@ export const OrderBudgetsDashboard: React.FC<OrderBudgetsDashboardProps> = ({ cu
 
 const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, onOpenOrder }) => {
     const { canView } = usePermissions();
+    const { isV2 } = useUiVersion();
     /** Mesma permissão da aba Orçamentos da OS; o banco confere de novo. */
     const canDecide = canView('orders_budgets_approve_disapprove');
     const queryClient = useQueryClient();
@@ -202,25 +206,42 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
     const { drafts, waiting, approved, rejected } = summary;
     return (
         <div className="p-4 space-y-4 pb-32 w-full">
-            <div className="flex flex-wrap items-center gap-3">
-                <button
-                    type="button"
-                    onClick={() => setEditingPeriod({ start: filters.start, end: filters.end })}
-                    aria-label="Período das decisões"
-                    className="group flex items-center gap-3 bg-white dark:bg-slate-800 p-1.5 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary/50 transition-all shadow-sm hover:shadow-md active:scale-[0.98]"
-                >
-                    <span className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-700/50 shrink-0 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors text-slate-400">
+            {/* Estilo Novo: mesma faixa de filtros do painel de Visitas. */}
+            <div className={isV2
+                ? '-mx-4 -mt-4 flex min-h-[52px] flex-wrap items-center gap-x-2 border-b border-fg/10 bg-surface px-3 py-1 md:px-4'
+                : 'flex flex-wrap items-center gap-3'}>
+                {isV2 ? (
+                    <button
+                        type="button"
+                        onClick={() => setEditingPeriod({ start: filters.start, end: filters.end })}
+                        aria-label={`Período das decisões: ${formatPeriodLabel(filters.start, filters.end)}`}
+                        title="Período das decisões"
+                        className={`flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-3.5 ${TOOLBAR_PILL} ${TOOLBAR_FOCUS}`}
+                    >
                         <span aria-hidden="true" className="material-symbols-outlined text-[20px]">calendar_month</span>
-                    </span>
-                    <span className="flex flex-col items-start">
-                        <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider leading-none">Período das decisões</span>
-                        <span className="text-[12px] font-black text-slate-700 dark:text-slate-200 tracking-tight tabular-nums">
-                            {`${formatDateInBrazil(filters.start, 'date')} - ${formatDateInBrazil(filters.end, 'date')}`}
+                        <span className="text-fg-muted">Decisões:</span>
+                        <span className="font-semibold tabular-nums">{formatPeriodLabel(filters.start, filters.end)}</span>
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => setEditingPeriod({ start: filters.start, end: filters.end })}
+                        aria-label="Período das decisões"
+                        className="group flex items-center h-[42px] gap-3 bg-white dark:bg-slate-800 pl-1 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary/50 transition-all shadow-sm hover:shadow-md active:scale-[0.98]"
+                    >
+                        <span className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-700/50 shrink-0 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors text-slate-400">
+                            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">calendar_month</span>
                         </span>
-                    </span>
-                </button>
+                        <span className="flex flex-col items-start">
+                            <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider leading-none">Período das decisões</span>
+                            <span className="text-[12px] font-black text-slate-700 dark:text-slate-200 tracking-tight tabular-nums">
+                                {`${formatDateInBrazil(filters.start, 'date')} - ${formatDateInBrazil(filters.end, 'date')}`}
+                            </span>
+                        </span>
+                    </button>
+                )}
                 <FilterSelect
-                    label="CONTRATO"
+                    label="Contrato"
                     value={filters.contractIds}
                     options={() => contractOptions}
                     onClick={() => setChoosingContract(true)}
@@ -235,9 +256,9 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                 onChange={setEditingPeriod}
                 onApply={applyPeriod}
             />
-            <Modal isOpen={choosingContract} onClose={() => setChoosingContract(false)} title="Filtrar por CONTRATO" maxWidth="md" compact>
+            <Modal isOpen={choosingContract} onClose={() => setChoosingContract(false)} title="Filtrar por Contrato" maxWidth="md" compact>
                 <FilterSelectionContent
-                    label="CONTRATO"
+                    label="Contrato"
                     options={contractOptions}
                     initialValue={filters.contractIds}
                     explicit
