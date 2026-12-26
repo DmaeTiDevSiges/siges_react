@@ -70,6 +70,8 @@ import { jobOfUser, nameWithCode } from '../../utils/companyJobs';
 import { contractFilterOptions } from '../../utils/contractFilterOption';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { useUiVersion } from '../../contexts/UiVersionContext';
+import { ToolbarButton } from '../../components/ui/ToolbarButton';
+import { TOOLBAR_FOCUS, TOOLBAR_PILL } from '../../components/ui/toolbarStyles';
 
 const PRIORITY = 'priority';
 const OPEN = 'open';
@@ -1174,6 +1176,21 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
         );
     };
 
+    const refreshBoard = () => {
+        if (refreshing || loading) return;
+        const startedAt = Date.now();
+        setRefreshing(true);
+        flushSave();
+        refetchAvailability();
+        void loadBoard(true).finally(() => {
+            setTimeout(() => setRefreshing(false), Math.max(0, 700 - (Date.now() - startedAt)));
+        });
+    };
+
+    const dayArrow = isV2
+        ? `flex h-full w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:text-brand ${TOOLBAR_FOCUS}`
+        : 'p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700';
+
     return (
         <div className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
             {/* Título + resumo do dia */}
@@ -1200,63 +1217,66 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
             </div>
 
             {/* Filtros (esquerda) + dia (centro, ocupa o que sobra) + ações (direita) */}
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full md:w-auto">
+            <div className={`flex flex-col md:flex-row md:items-center md:justify-between ${isV2 ? '-mx-4 gap-x-2 gap-y-1 border-y border-fg/10 bg-surface px-4 py-1 md:flex-wrap' : 'gap-3'}`}>
+                <div className={isV2 ? 'flex min-w-0 max-w-full flex-wrap items-center gap-x-2' : 'flex flex-col sm:flex-row sm:items-center gap-3 w-full md:w-auto'}>
                     <FilterSelect
                         autoWidth
-                        label="CONTRATO"
+                        label="Contrato"
                         value={contract ? (contract.description || contractLabel(contract)) : ''}
                         onClick={() => setContractModalOpen(true)}
                         disabled={contractsLoading}
                         required
                     />
                     <TreeFilterSelect
-                        label="EQ.RESPONSAVEL"
+                        label="Equipe responsável"
                         value={activeTeamFilter}
                         options={teamFilterOptions}
                         onChange={setTeamFilter}
                         onClear={() => setTeamFilter([])}
                         disabled={!board || board.teams.length === 0}
                     />
-                    <button
-                        type="button"
-                        onClick={() => {
-                            if (refreshing || loading) return;
-                            const startedAt = Date.now();
-                            setRefreshing(true);
-                            flushSave();
-                            refetchAvailability();
-                            void loadBoard(true).finally(() => {
-                                setTimeout(() => setRefreshing(false), Math.max(0, 700 - (Date.now() - startedAt)));
-                            });
-                        }}
-                        disabled={!contract}
-                        className="self-start sm:self-auto shrink-0 flex items-center justify-center w-[42px] h-[42px] rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm text-slate-500 hover:text-primary hover:border-primary disabled:opacity-50 disabled:pointer-events-none transition-colors"
-                        title="Atualizar a programação"
-                        aria-label="Atualizar a programação"
-                    >
-                        <span className={`material-symbols-outlined text-[20px] ${refreshing || loading ? 'animate-spin' : ''}`}>refresh</span>
-                    </button>
+                    {isV2 ? (
+                        <ToolbarButton
+                            label="Atualizar a programação"
+                            icon="refresh"
+                            onClick={refreshBoard}
+                            disabled={!contract}
+                            className={`disabled:pointer-events-none disabled:opacity-50 ${refreshing || loading ? '[&_.material-symbols-outlined]:animate-spin' : ''}`}
+                        />
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={refreshBoard}
+                            disabled={!contract}
+                            className="self-start sm:self-auto shrink-0 flex items-center justify-center w-[42px] h-[42px] rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm text-slate-500 hover:text-primary hover:border-primary disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                            title="Atualizar a programação"
+                            aria-label="Atualizar a programação"
+                        >
+                            <span className={`material-symbols-outlined text-[20px] ${refreshing || loading ? 'animate-spin' : ''}`}>refresh</span>
+                        </button>
+                    )}
                 </div>
 
-                {/* Dia: estica e ocupa o espaço entre os filtros e as ações (celular: linha própria, largura total) */}
-                <div className="flex items-center gap-2 w-full md:w-auto md:flex-1 md:min-w-[260px]">
-                    <div className={`relative flex flex-1 items-center gap-1 h-[52px] px-1 ${isV2 ? 'bg-surface-2 rounded-2xl' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm'}`}>
-                        <button type="button" onClick={() => changeDate(shiftDate(date, -1))} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" title="Dia anterior">
-                            <span className="material-symbols-outlined text-slate-400 text-lg">chevron_left</span>
+                {/* Dia: no Atual, estica entre os filtros e as ações; no Novo, pílula do tamanho do texto (celular: linha própria, largura total) */}
+                <div className={`flex items-center gap-2 w-full md:w-auto ${isV2 ? 'md:mr-auto' : 'md:flex-1 md:min-w-[260px]'}`}>
+                    <div className={`relative flex flex-1 items-center ${isV2 ? TOOLBAR_PILL : 'gap-1 h-[52px] px-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm'}`}>
+                        <button type="button" onClick={() => changeDate(shiftDate(date, -1))} className={dayArrow} title="Dia anterior" aria-label="Dia anterior">
+                            <span aria-hidden="true" className={`material-symbols-outlined text-lg ${isV2 ? '' : 'text-slate-400'}`}>chevron_left</span>
                         </button>
                         <button
                             type="button"
                             onClick={() => setCalendarOpen(open => !open)}
-                            className="flex flex-1 items-center gap-2 px-2 py-1.5 justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
+                            className={isV2
+                                ? `flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 hover:text-brand ${TOOLBAR_FOCUS}`
+                                : 'flex flex-1 items-center gap-2 px-2 py-1.5 justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700'}
                             title="Escolher dia"
                             aria-expanded={calendarOpen}
                         >
-                            <span className="material-symbols-outlined text-primary text-lg">calendar_month</span>
-                            <span className="text-sm font-bold text-slate-900 dark:text-white capitalize">{dateLabel}</span>
+                            <span aria-hidden="true" className={`material-symbols-outlined text-lg ${isV2 ? '' : 'text-primary'}`}>calendar_month</span>
+                            <span className={isV2 ? 'font-semibold tabular-nums capitalize' : 'text-sm font-bold text-slate-900 dark:text-white capitalize'}>{dateLabel}</span>
                         </button>
-                        <button type="button" onClick={() => changeDate(shiftDate(date, 1))} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" title="Próximo dia">
-                            <span className="material-symbols-outlined text-slate-400 text-lg">chevron_right</span>
+                        <button type="button" onClick={() => changeDate(shiftDate(date, 1))} className={dayArrow} title="Próximo dia" aria-label="Próximo dia">
+                            <span aria-hidden="true" className={`material-symbols-outlined text-lg ${isV2 ? '' : 'text-slate-400'}`}>chevron_right</span>
                         </button>
                         {calendarOpen && (
                             <>
@@ -1271,7 +1291,9 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                         <button
                             type="button"
                             onClick={() => changeDate(today)}
-                            className="h-[52px] shrink-0 px-4 rounded-xl text-xs font-black uppercase tracking-wider text-primary bg-primary/10 hover:bg-primary/15"
+                            className={isV2
+                                ? `h-11 shrink-0 cursor-pointer rounded-full border-y-4 border-transparent bg-brand-soft bg-clip-padding px-3.5 text-label font-semibold text-brand ${TOOLBAR_FOCUS}`
+                                : 'h-[52px] shrink-0 px-4 rounded-xl text-xs font-black uppercase tracking-wider text-primary bg-primary/10 hover:bg-primary/15'}
                         >
                             Hoje
                         </button>
@@ -1419,10 +1441,10 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                 </DndContext>
             ) : null}
 
-            <Modal isOpen={contractModalOpen} onClose={() => setContractModalOpen(false)} title="Filtrar por CONTRATO" maxWidth="md" compact>
+            <Modal isOpen={contractModalOpen} onClose={() => setContractModalOpen(false)} title="Filtrar por Contrato" maxWidth="md" compact>
                 <FilterSelectionContent
                     single
-                    label="CONTRATO"
+                    label="Contrato"
                     options={contractOptions}
                     initialValue={contractId ? [contractId] : []}
                     onConfirm={(values) => {
