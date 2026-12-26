@@ -55,8 +55,8 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 
 const WAITING_LEVELS: { level: WaitingLevel; label: string; text: string; bar: string }[] = [
     { level: 'recent', label: 'Até 3 dias', text: 'text-fg', bar: 'bg-fg-subtle' },
-    { level: 'attention', label: '4 a 7 dias', text: 'text-amber-700 dark:text-amber-400', bar: 'bg-warning' },
-    { level: 'late', label: 'Mais de 7 dias', text: 'text-rose-600 dark:text-rose-400', bar: 'bg-danger' },
+    { level: 'attention', label: '4 a 7 dias', text: 'text-warning-strong', bar: 'bg-warning' },
+    { level: 'late', label: 'Mais de 7 dias', text: 'text-danger-strong', bar: 'bg-danger' },
 ];
 const levelText = (days: number) => WAITING_LEVELS.find(l => l.level === waitingLevel(days))!.text;
 
@@ -64,8 +64,8 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 const percent = (value: number | null) => (value === null ? '' : ` (${value.toFixed(1).replace('.', ',')}%)`);
 
-const savingsText = (value: number) => (value > 0 ? 'text-emerald-600 dark:text-emerald-400'
-    : value < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-fg');
+const savingsText = (value: number) => (value > 0 ? 'text-success-strong'
+    : value < 0 ? 'text-warning-strong' : 'text-fg');
 
 /** Número principal com o que ajuda a lê-lo embaixo. */
 const Indicator: React.FC<{
@@ -182,7 +182,7 @@ const BudgetRow: React.FC<{
                             {plural(days, 'dia em análise', 'dias em análise')}
                         </span>
                     ) : difference ? (
-                        <span className={`font-bold ${difference.value < 0 ? 'text-emerald-600 dark:text-emerald-400' : difference.value > 0 ? 'text-amber-600 dark:text-amber-400' : ''}`}>
+                        <span className={`font-bold ${difference.value < 0 ? 'text-success-strong' : difference.value > 0 ? 'text-warning-strong' : ''}`}>
                             {formatDifference(difference)}
                         </span>
                     ) : item.decidedAt ? (

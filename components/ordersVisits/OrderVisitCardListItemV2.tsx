@@ -61,7 +61,7 @@ export const OrderVisitCardListItemV2: React.FC<Props> = ({ visit, onClick }) =>
                         <span className="rounded-full bg-surface-2 px-2.5 py-1 text-caption font-medium text-fg-muted">{processing}</span>
                     )}
                     {visit.ovOStatusId !== OS_HIDDEN && osLabel && (
-                        <span className={`rounded-full px-2.5 py-1 text-caption font-medium ${suspended ? 'bg-warning-soft text-warning' : 'bg-info-soft text-info'}`}>
+                        <span className={`rounded-full px-2.5 py-1 text-caption font-medium ${suspended ? 'bg-warning-soft text-warning-strong' : 'bg-info-soft text-info-strong'}`}>
                             {osLabel}
                         </span>
                     )}
@@ -91,7 +91,7 @@ export const OrderVisitCardListItemV2: React.FC<Props> = ({ visit, onClick }) =>
                 )}
                 {visit.progress === undefined && <div className="flex-1" />}
                 {visit.totalValue !== undefined && visit.totalValue > 0 && (
-                    <span className="rounded-full bg-success-soft px-2.5 py-1 text-caption font-semibold text-success">
+                    <span className="rounded-full bg-success-soft px-2.5 py-1 text-caption font-semibold text-success-strong">
                         {formatCurrency(visit.totalValue)}
                     </span>
                 )}

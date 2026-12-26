@@ -185,10 +185,10 @@ describe('OrderVisitCardListItem — visual novo (v2)', () => {
     it('status da visita em chip neutro; status da OS em chip de informação, ou de alerta se suspensa; escondido no 8', () => {
         const a = renderCard();
         expect(screen.getByText('Reportada')).toHaveClass('bg-surface-2');
-        expect(screen.getByText('Execução')).toHaveClass('bg-info-soft', 'text-info');
+        expect(screen.getByText('Execução')).toHaveClass('bg-info-soft', 'text-info-strong');
         a.unmount();
         const b = renderCard(visit({ ovOStatusId: 6, ovOStatusDescription: 'Suspensa', ovOSuspendedReasonDescription: 'Falta de peça' }));
-        expect(screen.getByText('Suspensa')).toHaveClass('bg-warning-soft', 'text-warning');
+        expect(screen.getByText('Suspensa')).toHaveClass('bg-warning-soft', 'text-warning-strong');
         expect(screen.getByText('Falta de peça')).toBeInTheDocument();
         b.unmount();
         renderCard(visit({ ovOStatusId: 8 }));
@@ -197,7 +197,7 @@ describe('OrderVisitCardListItem — visual novo (v2)', () => {
 
     it('valor em chip de sucesso, só quando maior que zero', () => {
         const a = renderCard();
-        expect(screen.getByText(money(1234.5))).toHaveClass('bg-success-soft', 'text-success');
+        expect(screen.getByText(money(1234.5))).toHaveClass('bg-success-soft', 'text-success-strong');
         a.unmount();
         renderCard(visit({ totalValue: 0 }));
         expect(screen.queryByText(money(0))).not.toBeInTheDocument();

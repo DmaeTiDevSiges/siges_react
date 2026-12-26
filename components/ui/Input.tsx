@@ -24,7 +24,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 <div className="flex flex-col gap-2 w-full">
                     {label && (
                         <label htmlFor={inputId} className="text-label font-normal text-fg-muted cursor-pointer">
-                            {label} {props.required && <span className="text-danger">*</span>}
+                            {label} {props.required && <span className="text-danger-strong">*</span>}
                         </label>
                     )}
                     <div className="relative flex items-center gap-2 border-b-2 border-line focus-within:border-brand transition-colors">
@@ -39,7 +39,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
                         />
                         {rightIcon && <span className="text-fg-muted">{rightIcon}</span>}
                     </div>
-                    {error && <span id={errorId} role="alert" className="text-danger text-caption">{error}</span>}
+                    {error && <span id={errorId} role="alert" className="text-danger-strong text-caption">{error}</span>}
                 </div>
             );
         }

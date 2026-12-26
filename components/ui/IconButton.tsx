@@ -33,7 +33,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
         ghost: "text-slate-500 hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800",
         soft: "bg-primary/10 text-primary hover:bg-primary/20",
         primary: "bg-primary text-white hover:bg-blue-600 shadow-md",
-        danger: "bg-white dark:bg-slate-800 border-2 border-[#ff2d55] text-[#ff2d55] hover:bg-red-50 dark:hover:bg-red-900/10 shadow-sm",
+        danger: "bg-danger text-on-danger hover:brightness-90 shadow-sm",
         outline: `bg-white dark:bg-slate-800 border-2 shadow-sm ${color ? '' : 'border-primary text-primary hover:bg-blue-50'}`
     };
 

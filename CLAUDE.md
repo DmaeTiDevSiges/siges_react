@@ -52,7 +52,7 @@ Verificação padrão antes de commitar: `npm run lint && npm test && npm run li
 - Componente novo em `components/<domínio>/`, tela em `views/<Domínio>/`, serviço em `services/<domínio>/<nome>Service.ts`. Nada solto na raiz.
 - Datas: formatar com `formatDateInBrazil` (`utils/formatters.ts`), nunca `toLocale*String`. Timestamp sem offset do banco = horário de São Paulo; em SQL use `timezone('America/Sao_Paulo', now())`.
 - Todo botão de PDF usa `components/ui/PDFButton` (vermelho).
-- Todo botão de exclusão tem fundo vermelho e texto branco (`Button variant="danger"`; `IconButton variant="danger"` ainda é branco e não serve), e a exclusão sempre confirma em `components/ui/ConfirmDeleteModal`.
+- Todo botão de exclusão tem fundo vermelho e texto branco (`Button` ou `IconButton` com `variant="danger"`), e a exclusão sempre confirma em `components/ui/ConfirmDeleteModal`.
 - Seletores: `components/ui/Select` (nunca `<select>` do navegador), com `pill` em barra de filtros e sem `pill` em formulário. Mês: `components/ui/MonthStepper`. Opção de modal de filtro: `components/ui/FilterOptionRow`.
 - Todo componente clicável responde ao toque: o efeito é global (`utils/clickPulse.ts`) e já pega `button`/`a`/`role`. Área clicável que não é botão (`div`, `li`, cartão) precisa de `cursor-pointer`; `data-no-pulse` só em exceção.
 - Testes: `*.test.ts` rodam em node; `*.test.tsx` em jsdom com Testing Library (`tests/setupUi.ts`).
