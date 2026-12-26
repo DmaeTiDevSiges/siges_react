@@ -240,6 +240,14 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
         return isNaN(parsed) ? 0 : parsed;
     };
 
+    // Só as posições do setor; a já gravada fica visível mesmo se for de outro (cadastro antigo).
+    const positionOptions = assetTagSubs
+        .filter(s => s.parentId === selectedTagId || s.id === selectedSubId)
+        .map(s => {
+            const otherSector = s.parentId !== selectedTagId && assetTags.find(t => t.id === s.parentId);
+            return { value: s.id, label: otherSector ? `${otherSector.description} > ${s.description}` : s.description };
+        });
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!selectedTagId) {
@@ -284,13 +292,29 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
         try {
             const tag = assetTags.find(t => t.id === selectedTagId);
             const sub = assetTagSubs.find(s => s.id === selectedSubId);
-            const combinedDescription = [tag?.description, sub?.description].filter(Boolean).join(' - ');
+            // Mesmo formato que o banco usa ao renomear o setor ou a posição.
+            const combinedDescription = [tag?.description, sub?.description].filter(Boolean).join(' > ');
+            const pairChanged = !sectorData
+                || selectedTagId !== String(sectorData.asset_tag_id || '')
+                || selectedSubId !== String(sectorData.asset_tag_sub_id || '');
+
+            if (pairChanged) {
+                const existing = await dataService.findUnitAssetTag(
+                    parseInt(unitId), parseInt(selectedTagId), parseInt(selectedSubId), sectorData?.id
+                );
+                if (existing) {
+                    toast.error(existing.isActive
+                        ? `Esta unidade já tem ${combinedDescription}.`
+                        : `Esta unidade já tem ${combinedDescription}, mas está inativo. Edite o cartão e ligue a chave Ativo.`);
+                    return;
+                }
+            }
 
             const payload = {
                 unitId: parseInt(unitId),
                 assetTagId: parseInt(selectedTagId),
                 assetTagSubId: selectedSubId ? parseInt(selectedSubId) : null,
-                assetTagTagSubDescription: combinedDescription,
+                assetTagTagSubDescription: pairChanged ? combinedDescription : undefined,
                 operationUnit: operationUnit.trim() || null,
                 assetAvailableRate: parseNumericValue(availabilityRate),
                 flowRateIsVisible: flowRate.visible,
@@ -390,7 +414,11 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     <Select
                         label="Setor"
                         value={selectedTagId}
-                        onChange={(e) => setSelectedTagId(e.target.value)}
+                        onChange={(e) => {
+                            if (e.target.value === selectedTagId) return;
+                            setSelectedTagId(e.target.value);
+                            setSelectedSubId('');
+                        }}
                         options={[
                             { value: '', label: 'Selecione o setor...' },
                             ...assetTags.map(t => ({ value: t.id, label: t.description }))
@@ -403,13 +431,11 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                         value={selectedSubId}
                         onChange={(e) => setSelectedSubId(e.target.value)}
                         options={[
-                            { value: '', label: 'Selecione a posição...' },
-                            ...assetTagSubs.map(s => {
-                                const parentTag = assetTags.find(t => t.id === s.parentId);
-                                return { value: s.id, label: parentTag ? `${parentTag.description} - ${s.description}` : s.description };
-                            })
+                            { value: '', label: selectedTagId ? 'Selecione a posição...' : 'Escolha o setor primeiro' },
+                            ...positionOptions
                         ]}
                         placeholder="Selecione..."
+                        disabled={!selectedTagId}
                     />
                 </div>
 

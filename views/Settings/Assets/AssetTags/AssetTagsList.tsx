@@ -7,6 +7,8 @@ import { StatusBadge } from '../../../../components/ui/StatusBadge';
 import { IconButton } from '../../../../components/ui/IconButton';
 import { Loading } from '../../../../components/ui/Loading';
 import { LoadMore } from '../../../../components/ui/LoadMore';
+import { ConfirmDeactivateModal } from '../../../../components/settings/ConfirmDeactivateModal';
+import { toast } from 'sonner';
 
 interface AssetTagsListProps {
     onSelect: (item: AssetTag) => void;
@@ -31,6 +33,7 @@ export const AssetTagsList: React.FC<AssetTagsListProps> = ({ onSelect, onAdd })
     const [loading, setLoading] = useState(!listCache);
     const [error, setError] = useState<string | null>(null);
     const [visibleCount, setVisibleCount] = useState(listCache?.visibleCount || 10);
+    const [deactivating, setDeactivating] = useState<AssetTag | null>(null);
     const PAGE_SIZE = 10;
 
     const isFirstRun = useRef(true);
@@ -100,6 +103,18 @@ export const AssetTagsList: React.FC<AssetTagsListProps> = ({ onSelect, onAdd })
     }, [debouncedSearch, statusFilter]);
 
     const visibleItems = items.slice(0, visibleCount);
+
+    const changeStatus = async (item: AssetTag, isAvailable: boolean) => {
+        const apply = (value: boolean) => setItems(prev => prev.map(p => (p.id === item.id ? { ...p, isAvailable: value } : p)));
+        apply(isAvailable);
+        try {
+            await dataService.updateAssetTag(item.id, { isAvailable });
+        } catch (error) {
+            console.error('Error updating status:', error);
+            apply(!isAvailable);
+            toast.error('Erro ao alterar a situação');
+        }
+    };
 
     const handleLoadMore = () => {
         setVisibleCount(prev => Math.min(prev + PAGE_SIZE, items.length));
@@ -173,23 +188,10 @@ export const AssetTagsList: React.FC<AssetTagsListProps> = ({ onSelect, onAdd })
                                         {item.description}
                                     </h3>
                                     <div
-                                        onClick={async (e) => {
+                                        onClick={(e) => {
                                             e.stopPropagation();
-                                            const newStatus = !item.isAvailable;
-
-                                            // Optimistic update
-                                            setItems(prev => prev.map(p =>
-                                                p.id === item.id ? { ...p, isAvailable: newStatus } : p
-                                            ));
-
-                                            try {
-                                                await dataService.updateAssetTag(item.id, { isAvailable: newStatus });
-                                            } catch (error) {
-                                                console.error('Error updating status:', error);
-                                                setItems(prev => prev.map(p =>
-                                                    p.id === item.id ? { ...p, isAvailable: !newStatus } : p
-                                                ));
-                                            }
+                                            if (item.isAvailable) setDeactivating(item);
+                                            else changeStatus(item, true);
                                         }}
                                         className="cursor-pointer"
                                     >
@@ -223,6 +225,16 @@ export const AssetTagsList: React.FC<AssetTagsListProps> = ({ onSelect, onAdd })
                     )
                 }
             </div >
+
+            <ConfirmDeactivateModal
+                name={deactivating?.description ?? null}
+                kind="o setor"
+                onClose={() => setDeactivating(null)}
+                onConfirm={() => {
+                    if (deactivating) changeStatus(deactivating, false);
+                    setDeactivating(null);
+                }}
+            />
         </div >
     );
 };
