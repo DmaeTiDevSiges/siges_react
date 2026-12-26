@@ -6,6 +6,7 @@ import { getInitials } from '../../utils/formatters';
 import { UserNotification } from '../../types';
 import { toast } from 'sonner';
 import { UserAvatar, UserStatus as AvatarStatus } from '../../components/ui/UserAvatar';
+import { IconButton } from '../../components/ui/IconButton';
 import { Loading } from '../../components/ui/Loading';
 
 
@@ -326,22 +327,17 @@ export const NotificationsList: React.FC<NotificationsListProps> = ({
                                                     <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 whitespace-nowrap uppercase tracking-wider bg-slate-100 dark:bg-slate-700/50 px-2 py-1 rounded-lg">
                                                         {formatDate(notification.createdAt)}
                                                     </span>
-                                                    <button
+                                                    <IconButton
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             handleRead(notification.id);
                                                         }}
                                                         disabled={loadingId === notification.id}
-                                                        aria-label="Excluir notificação"
-                                                        className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${loadingId === notification.id
-                                                            ? 'bg-slate-100 dark:bg-slate-800 animate-spin'
-                                                            : 'text-slate-300 hover:text-red-500 hover:bg-red-500/10 dark:text-slate-600 dark:hover:text-red-400 dark:hover:bg-red-400/10'
-                                                            }`}
-                                                    >
-                                                        <span className="material-symbols-outlined text-lg">
-                                                            {loadingId === notification.id ? 'sync' : 'delete'}
-                                                        </span>
-                                                    </button>
+                                                        icon={loadingId === notification.id ? 'sync' : 'done'}
+                                                        size="sm"
+                                                        title="Marcar como lida"
+                                                        className={loadingId === notification.id ? 'animate-spin' : ''}
+                                                    />
                                                 </div>
                                             </div>
                                         </div>
