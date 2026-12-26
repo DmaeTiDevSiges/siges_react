@@ -13,7 +13,7 @@ import { PDFButton } from '../../../components/ui/PDFButton';
 import { Select } from '../../../components/ui/Select';
 import { useBackToClose } from '../../../hooks/useBackToClose';
 import { dataService } from '../../../services/dataService';
-import { buildDailySummary, type DailyCell } from '../../../utils/dailyAvailability';
+import { buildDailySummary, type DailyCell, type DailySummary } from '../../../utils/dailyAvailability';
 import { buildDailyExcelRows } from '../../../utils/dailyAvailabilityExport';
 import { ExcelExportUtils } from '../../../utils/ExcelExportUtils';
 import { FileUtils } from '../../../utils/FileUtils';
@@ -45,6 +45,22 @@ const toneOf = (percentage: number | null) => {
 };
 
 const formatPercentage = (percentage: number | null) => (percentage === null ? '–' : `${percentage}%`);
+
+const formatDay = (value: DailySummary['best']) => (value ? `${dayLabel(value.day)} (${value.percentage}%)` : '–');
+
+/** Número do mês em cartão. O contorno é próprio: no estilo Novo o `Card` é plano e some no fundo claro. */
+const SummaryCard: React.FC<{ label: string; value: string; icon: string; tone: string; className?: string }> = ({ label, value, icon, tone, className = '' }) => (
+    <div role="group" aria-label={label} className={`flex items-center gap-3 rounded-card border border-fg-subtle/40 bg-surface p-3 shadow-sm sm:p-4 ${className}`}>
+        {/* No celular o ícone sai, para a data e o % caberem em uma linha. */}
+        <div className={`hidden h-11 w-11 shrink-0 items-center justify-center rounded-full sm:flex ${tone}`} aria-hidden="true">
+            <span className="material-symbols-outlined text-[22px]">{icon}</span>
+        </div>
+        <div className="min-w-0">
+            <p className="text-xs text-fg-muted">{label}</p>
+            <p className="whitespace-nowrap text-lg font-bold tabular-nums text-fg sm:text-2xl">{value}</p>
+        </div>
+    </div>
+);
 
 /** Um dia na tabela: o toque abre os ativos parados. */
 const DayCell: React.FC<{ row: string; cell: DailyCell; onClick: () => void }> = ({ row, cell, onClick }) => (
@@ -137,16 +153,9 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
         return (
             <>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <Card className="col-span-2 p-4 sm:col-span-1">
-                        <p className="text-xs text-fg-muted">Média do mês</p>
-                        <p className="text-2xl font-bold tabular-nums text-fg">{formatPercentage(summary.average)}</p>
-                    </Card>
-                    {[{ label: 'Melhor dia', value: summary.best }, { label: 'Pior dia', value: summary.worst }].map(({ label, value }) => (
-                        <Card key={label} className="p-4">
-                            <p className="text-xs text-fg-muted">{label}</p>
-                            <p className="text-xl font-bold tabular-nums text-fg sm:text-2xl">{value && `${dayLabel(value.day)} (${value.percentage}%)`}</p>
-                        </Card>
-                    ))}
+                    <SummaryCard label="Média do mês" value={formatPercentage(summary.average)} icon="calendar_month" tone="bg-brand-soft text-brand" className="col-span-2 sm:col-span-1" />
+                    <SummaryCard label="Melhor dia" value={formatDay(summary.best)} icon="trending_up" tone="bg-success-soft text-success-strong dark:text-fg" />
+                    <SummaryCard label="Pior dia" value={formatDay(summary.worst)} icon="trending_down" tone="bg-danger-soft text-danger-strong dark:text-fg" />
                 </div>
 
                 <Card className="p-1!">

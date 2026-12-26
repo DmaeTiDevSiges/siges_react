@@ -200,3 +200,11 @@ it('o gráfico usa as colunas da tabela, com um só eixo de dias', async () => {
     fireEvent.click(within(grid).getByRole('button', { name: /^Gráfico, 02\/12/ }));
     expect(await screen.findByTestId('daily-availability-day')).toHaveTextContent('GMB 1');
 });
+
+it.each(['Média do mês', 'Melhor dia', 'Pior dia'])('%s fica em um cartão próprio com contorno', async label => {
+    open();
+    await table();
+    const card = screen.getByRole('group', { name: label });
+    expect(card).toHaveTextContent('%');
+    expect(card).toHaveClass('border');
+});
