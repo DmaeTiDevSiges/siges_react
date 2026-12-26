@@ -40,7 +40,9 @@ BEGIN
     END IF;
     PERFORM pg_temp.entra(v_super);
 
-    INSERT INTO public.cfg_assets_tags (description) VALUES ('Setor teste histórico') RETURNING id INTO v_tag;
+    -- cfg_assets_tags não gera o id sozinha no banco real.
+    INSERT INTO public.cfg_assets_tags (id, description)
+    SELECT COALESCE(max(id), 0) + 1, 'Setor teste histórico' FROM public.cfg_assets_tags RETURNING id INTO v_tag;
     INSERT INTO public.cfg_units_assets_tags (unit_id, asset_tag_id, asset_tag_sub_id, last_created_at, asset_available_rate)
     VALUES (v_unit, v_tag, v_sub1, now(), 0.5) RETURNING id INTO v_a;
     INSERT INTO public.cfg_units_assets_tags (unit_id, asset_tag_id, asset_tag_sub_id, last_created_at, asset_available_rate)
