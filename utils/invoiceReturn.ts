@@ -10,3 +10,9 @@ export const rememberInvoice = (invoiceId: string | null): void => { remembered 
 export const armInvoiceReturn = (): void => { armed = remembered; remembered = null; };
 export const invoiceToReopen = (): string | null => armed;
 export const clearInvoiceReturn = (): void => { armed = null; };
+
+/** Volta da visita aberta em Pendentes de NFs: o painel reabre nessa aba, uma vez. */
+let pendingsArmed = false;
+export const armPendingsReturn = (): void => { pendingsArmed = true; };
+export const pendingsToReopen = (): boolean => pendingsArmed;
+export const clearPendingsReturn = (): void => { pendingsArmed = false; };

@@ -22,7 +22,7 @@ import { NewStyleModal } from './components/shell/NewStyleModal';
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
-import { armInvoiceReturn, rememberInvoice } from './utils/invoiceReturn';
+import { armInvoiceReturn, armPendingsReturn, rememberInvoice } from './utils/invoiceReturn';
 import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
 import { fromLocation, showIdsInUrl, toPath, toUrl, type Selection } from './app/screenRoutes';
 import { useRouteEntity } from './hooks/useRouteEntity';
@@ -594,6 +594,7 @@ const AppContent: React.FC = () => {
   // visita (só o ativo): descobre pelo ativo antes de voltar, senão a tela da visita ficaria em branco.
   const leaveAssetReport = async () => {
     const target = assetReportBackScreen;
+    if (target === 'materials-dashboard') armPendingsReturn();
     if (target === 'order-visit-execute' && !(selectedVisit?.id || currentUser?.ovIdInProgress)) {
       let ovId: string | undefined = selectedVisitForAssetReport?.id || selectedOrderVisitAsset?.ovId;
       if (!ovId && selectedOrderVisitAssetId) {
@@ -2389,7 +2390,7 @@ const AppContent: React.FC = () => {
             handleUnitSelect, handleSaveUnit,
             selectedActivity, handleActivitySelect, handleSaveActivity,
             selectedService, handleServiceSelect, handleSaveService,
-            selectedMaterial, setSelectedMaterial, materialDefaultTab, materialFlowCompanyId, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset, handleOpenInvoiceVisit,
+            selectedMaterial, setSelectedMaterial, materialDefaultTab, materialFlowCompanyId, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset, handleOpenVisitAssetFromDashboard, handleOpenInvoiceVisit,
             selectedPriority, handlePrioritySelect, handleSavePriority,
             selectedOrderType, handleOrderTypeSelect, handleSaveOrderType,
             selectedOrderSubType, handleOrderSubTypeSelect, handleSaveOrderSubType,

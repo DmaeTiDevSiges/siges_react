@@ -6,6 +6,7 @@ import { createQueryClient } from '../../../../services/core/queryClient';
 import { UiVersionProvider } from '../../../../contexts/UiVersionContext';
 import { MaterialInvoiceForm } from './MaterialInvoiceForm';
 import { MaterialsDashboard } from '../MaterialsDashboard';
+import { armPendingsReturn } from '../../../../utils/invoiceReturn';
 import { SuppliersList } from './SuppliersList';
 import { dataService } from '../../../../services/dataService';
 import { toast } from 'sonner';
@@ -177,6 +178,23 @@ describe('MaterialsDashboard — processo de compra', () => {
         expect(screen.getByText('Compras')).toBeInTheDocument();
         expect(screen.queryByText('Pendentes')).not.toBeInTheDocument();
         expect(screen.queryByText('Alertas')).not.toBeInTheDocument();
+    });
+
+    it('voltando da visita aberta pelos pendentes, reabre a aba Pendentes de NFs só uma vez', async () => {
+        svc.getMyPurchaseFlow.mockResolvedValue('direct');
+        svc.getStockPendings.mockResolvedValue([{ ovamId: '4', materialId: '8', materialDescription: 'Rolamento', quantity: 3, visitId: '77', ovaId: '900', visitMask: '2345.1.2026.03', createdAt: '' }]);
+        const open = jest.fn();
+        const first = wrap(<MaterialsDashboard onBack={jest.fn()} onOpenVisitAsset={open} />);
+        await userEvent.click(await screen.findByRole('tab', { name: 'Pendentes de NFs' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Visita 2345.1.2026.03' }));
+        expect(open).toHaveBeenCalledWith('900');
+        first.unmount();
+        armPendingsReturn();
+        const second = wrap(<MaterialsDashboard onBack={jest.fn()} onOpenVisitAsset={open} />);
+        expect(await screen.findByRole('button', { name: 'Visita 2345.1.2026.03' })).toBeInTheDocument();
+        second.unmount();
+        wrap(<MaterialsDashboard onBack={jest.fn()} onOpenVisitAsset={open} />);
+        expect(await screen.findByRole('tab', { name: 'Fornecedores', selected: true })).toBeInTheDocument();
     });
 
     it('compra direta: a aba troca o conteúdo mantendo as abas, sem Voltar', async () => {

@@ -61,6 +61,14 @@ const toInvoice = (row: any, item: (row: any) => MaterialInvoiceItem): MaterialI
 
 const isSuperAdmin = (user: any): boolean => !!(user?.isAdminSuper ?? user?.is_admin_super);
 
+/** Máscara da visita e dados do ativo, por id do ativo na visita. Complemento: se falhar, vem vazio. */
+const getVisitAssetsById = async (ids: (number | string | null | undefined)[]): Promise<Map<string, any>> => {
+    const ovaIds = Array.from(new Set(ids.filter(Boolean)));
+    if (ovaIds.length === 0) return new Map();
+    const { data } = await supabase.from('v_orders_visits_assets').select('id, ov_mask, code, description').in('id', ovaIds);
+    return new Map((data || []).map((a: any) => [String(a.id), a]));
+};
+
 export const invoicesService = {
     /** Processo de compra da empresa do usuário. Na dúvida, o processo antigo. */
     async getMyPurchaseFlow(): Promise<'approval' | 'direct'> {
@@ -235,11 +243,7 @@ export const invoicesService = {
         if (uses.error) throw uses.error;
 
         // Máscara da visita e ativo: vêm da view de ativos da visita.
-        const ovaIds = Array.from(new Set((uses.data || []).map((u: any) => u.launch?.ova_id).filter(Boolean)));
-        const visitAssets = ovaIds.length
-            ? await supabase.from('v_orders_visits_assets').select('id, ov_mask, code, description').in('id', ovaIds)
-            : { data: [] as any[] };
-        const byOva = new Map<string, any>((visitAssets.data || []).map((a: any) => [String(a.id), a]));
+        const byOva = await getVisitAssetsById((uses.data || []).map((u: any) => u.launch?.ova_id));
 
         const list: StockStatementEntry[] = [
             ...(entries.data || []).map((e: any) => ({
@@ -274,19 +278,24 @@ export const invoicesService = {
         const user = await usersService.getCurrentUser();
         let query = supabase
             .from('orders_visits_assets_materials')
-            .select('id, material_id, ov_id, created_at, stock_pending_qty, material:materials!inner(description, provider_company_id)')
+            .select('id, material_id, ov_id, ova_id, created_at, stock_pending_qty, material:materials!inner(description, provider_company_id)')
             .gt('stock_pending_qty', 0)
             .eq('is_deleted', false)
             .order('id');
         if (!isSuperAdmin(user) && user?.companyId) query = query.eq('material.provider_company_id', parseInt(user.companyId));
         const { data, error } = await query;
         if (error) throw error;
+        const byOva = await getVisitAssetsById((data || []).map((row: any) => row.ova_id));
         return (data || []).map((row: any) => ({
             ovamId: String(row.id),
             materialId: String(row.material_id),
             materialDescription: row.material?.description || '',
             quantity: Number(row.stock_pending_qty),
             visitId: String(row.ov_id),
+            ovaId: row.ova_id != null ? String(row.ova_id) : undefined,
+            visitMask: byOva.get(String(row.ova_id))?.ov_mask || undefined,
+            assetCode: byOva.get(String(row.ova_id))?.code || undefined,
+            assetDescription: byOva.get(String(row.ova_id))?.description || undefined,
             createdAt: row.created_at || '',
         }));
     },

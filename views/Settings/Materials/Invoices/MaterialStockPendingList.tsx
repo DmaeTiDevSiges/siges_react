@@ -7,7 +7,7 @@ import { Loading } from '../../../../components/ui/Loading';
 import { qty } from './format';
 
 /** Lançamentos de material que aguardam nota fiscal, na ordem em que serão atendidos. */
-export const MaterialStockPendingList: React.FC<{ onBack?(): void; embedded?: boolean }> = ({ onBack, embedded = false }) => {
+export const MaterialStockPendingList: React.FC<{ onBack?(): void; embedded?: boolean; onOpenVisitAsset?(ovaId: string): void }> = ({ onBack, embedded = false, onOpenVisitAsset }) => {
     useBackToClose(!embedded, () => onBack?.());
     const { data: pendings = [], isLoading, isError } = useQuery({ queryKey: ['materialStockPendings'], queryFn: () => dataService.getStockPendings() });
     return (
@@ -24,7 +24,12 @@ export const MaterialStockPendingList: React.FC<{ onBack?(): void; embedded?: bo
             {pendings.map(p => (
                 <div key={p.ovamId} className="rounded-xl p-3 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark">
                     <p className="text-sm font-bold text-slate-900 dark:text-white">{p.materialDescription}</p>
-                    <p className="text-xs text-slate-500">Visita {p.visitId} · pendente {qty(p.quantity)}</p>
+                    <p className="text-xs text-slate-500">
+                        {p.ovaId && onOpenVisitAsset
+                            ? <button type="button" onClick={() => onOpenVisitAsset(p.ovaId!)} className="font-bold text-primary underline">Visita {p.visitMask || p.visitId}</button>
+                            : <>Visita {p.visitMask || p.visitId}</>} · pendente {qty(p.quantity)}
+                    </p>
+                    {(p.assetCode || p.assetDescription) && <p className="text-xs text-fg-muted">{[p.assetCode, p.assetDescription].filter(Boolean).join(' - ')}</p>}
                 </div>
             ))}
         </div>

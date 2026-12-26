@@ -187,6 +187,16 @@ describe('pendências e origem nos custos', () => {
         expect(screen.getByText(/Visita 77.*3/)).toBeInTheDocument();
     });
 
+    it('mostra a máscara e o ativo, e o toque abre a visita', async () => {
+        const open = jest.fn();
+        svc.getStockPendings.mockResolvedValue([{ ovamId: '4', materialId: '8', materialDescription: 'Rolamento', quantity: 3, visitId: '77', ovaId: '900', visitMask: '2345.1.2026.03', assetCode: 'BB-01', assetDescription: 'Bomba', createdAt: '' }]);
+        wrap(<MaterialStockPendingList embedded onOpenVisitAsset={open} />);
+        await userEvent.click(await screen.findByRole('button', { name: 'Visita 2345.1.2026.03' }));
+        expect(open).toHaveBeenCalledWith('900');
+        expect(screen.getByText('BB-01 - Bomba')).toBeInTheDocument();
+        expect(screen.queryByText(/77/)).not.toBeInTheDocument();
+    });
+
     it('mostra a NF de origem do material nos custos da visita', async () => {
         svc.getOrderVisitAssetsMaterialsByVisit.mockResolvedValue([{ id: '4', materialDescription: 'Rolamento' }]);
         svc.getLaunchOrigins.mockResolvedValue([{ ovamId: '4', invoiceNumber: '100', supplierName: 'Sul', quantity: 2, unitPrice: 50 }]);

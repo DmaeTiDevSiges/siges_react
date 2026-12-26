@@ -11,13 +11,15 @@ import { usePermissions } from '../../../contexts/PermissionsContext';
 import { TabsBar } from '../../../components/ui/TabsBar';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { SuppliersList } from './Invoices/SuppliersList';
-import { invoiceToReopen } from '../../../utils/invoiceReturn';
+import { clearPendingsReturn, invoiceToReopen, pendingsToReopen } from '../../../utils/invoiceReturn';
 import { MaterialInvoicesList } from './Invoices/MaterialInvoicesList';
 import { MaterialStockPendingList } from './Invoices/MaterialStockPendingList';
 
 interface MaterialsDashboardProps {
     onBack?: () => void;
     onSelectMaterial?: (material: any) => void;
+    /** Abre o relatório do ativo de uma visita (a partir dos pendentes de NF). */
+    onOpenVisitAsset?: (ovaId: string) => void;
 }
 
 interface StockSummary {
@@ -111,7 +113,7 @@ const TypeGroup: React.FC<TypeGroupProps> = ({ type, purchases, total, onAuthori
     );
 };
 
-export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, onSelectMaterial }) => {
+export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, onSelectMaterial, onOpenVisitAsset }) => {
     const [loading, setLoading] = useState(true);
     const [stockSummary, setStockSummary] = useState<StockSummary>({ materials_without_stock: 0, materials_below_min: 0 });
     const [belowMinStock, setBelowMinStock] = useState<MaterialBelowMin[]>([]);
@@ -136,7 +138,8 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
     // Processo de compra da empresa: com autorização (como antes) ou compra direta por nota.
     const { canView } = usePermissions();
     const [purchaseFlow, setPurchaseFlow] = useState<'approval' | 'direct'>('approval');
-    const [directTab, setDirectTab] = useState<'suppliers' | 'invoices' | 'pendings'>(() => (invoiceToReopen() ? 'invoices' : 'suppliers'));
+    const [directTab, setDirectTab] = useState<'suppliers' | 'invoices' | 'pendings'>(() => (invoiceToReopen() ? 'invoices' : pendingsToReopen() ? 'pendings' : 'suppliers'));
+    useEffect(clearPendingsReturn, []);
     const isDirect = purchaseFlow === 'direct';
 
     useEffect(() => {
@@ -460,7 +463,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                     <div className="-mx-4">
                         {directTab === 'suppliers' && <SuppliersList embedded />}
                         {directTab === 'invoices' && <MaterialInvoicesList embedded onSelectMaterial={onSelectMaterial} />}
-                        {directTab === 'pendings' && <MaterialStockPendingList embedded />}
+                        {directTab === 'pendings' && <MaterialStockPendingList embedded onOpenVisitAsset={onOpenVisitAsset} />}
                     </div>
                 )}
             </div>

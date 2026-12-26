@@ -46,6 +46,8 @@ export const MaterialAdjustModal: React.FC<Props> = ({ material, warehouse, onCl
     // A mesma chave em todas as tentativas desta janela: se a resposta se perder, repetir não duplica.
     const [requestKey] = useState(newOfflineUuid);
 
+    /** O que vale quando nenhuma nota é escolhida. */
+    const noLotLabel = type === 'out' ? 'A mais antiga (PEPS)' : type === 'in' ? 'Sem nota (sobra)' : 'Selecione...';
     const lot = warehouseLots.find(l => l.id === itemId);
     const after = type === 'out' ? warehouse.quantity - quantity : type === 'in' ? warehouse.quantity + quantity : warehouse.quantity;
     const available = lot ? lot.balance || 0 : warehouse.quantity;
@@ -122,8 +124,8 @@ export const MaterialAdjustModal: React.FC<Props> = ({ material, warehouse, onCl
                             ))}
                         </div>
 
-                        <Select label={type === 'price' ? 'Nota *' : 'Nota (opcional)'} value={itemId} onChange={(e) => chooseLot(e.target.value)}>
-                            <option value="">{type === 'out' ? 'A mais antiga (PEPS)' : type === 'in' ? 'Sem nota (sobra)' : 'Selecione...'}</option>
+                        <Select label={type === 'price' ? 'Nota *' : 'Nota (opcional)'} placeholder={noLotLabel} value={itemId} onChange={(e) => chooseLot(e.target.value)}>
+                            <option value="">{noLotLabel}</option>
                             {warehouseLots.map(l => <option key={l.id} value={l.id!}>{`${invoiceTitle(l.invoiceNumber || '')} · saldo ${qty(l.balance || 0)} · ${brl(l.unitPrice)}`}</option>)}
                         </Select>
 
