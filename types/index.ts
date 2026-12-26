@@ -766,6 +766,36 @@ export interface AssetTagSubLocation {
   isAvailable: boolean;
 }
 
+/** Situação de um ativo no fim de um dia (hoje: até agora). */
+export interface DailyAvailabilityDay {
+  /** "2026-12-26" */
+  day: string;
+  /** null = ainda não havia informe. */
+  isAvailable: boolean | null;
+  /** Peso do ativo no setor naquele dia (0 a 1). */
+  rate: number;
+  /** false = ativo já excluído naquele dia. */
+  isCountable: boolean;
+  /** Informe que definiu a situação; anterior ao dia quando ela se repete. */
+  reportedAt: string | null;
+  /** Peso presumido: dia anterior ao registro das mudanças de peso. */
+  isEstimated: boolean;
+  /** Início da parada, quando indisponível. */
+  since: string | null;
+  reason: string | null;
+  comments: string | null;
+}
+
+/** Um ativo com a situação de cada dia do mês. */
+export interface DailyAvailabilityAsset {
+  id: string;
+  unitId: string;
+  unitDescription: string;
+  unitTypeParentId: string | null;
+  subDescription: string;
+  days: DailyAvailabilityDay[];
+}
+
 /** Informe de disponibilidade de um setor, montado no toque em "Salvar". */
 export interface AvailabilityReport {
   /** Identifica o informe: reenviar não duplica. */
