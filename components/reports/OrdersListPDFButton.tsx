@@ -4,7 +4,7 @@ import { OrdersListDocument } from './OrdersListDocument';
 import { PDFButton } from '../ui/PDFButton';
 import { HiOutlineDotsCircleHorizontal } from 'react-icons/hi';
 import { dataService } from '../../services/dataService';
-import { OrderFilters } from '../../types';
+import { Order, OrderFilters } from '../../types';
 import { toast } from 'sonner';
 import { FileUtils } from '../../utils/FileUtils';
 import { getLogoBase64 } from '../../utils/PdfImageUtils';
@@ -18,6 +18,8 @@ interface OrdersListPDFButtonProps {
     filename?: string;
     className?: string;
     totalCount?: number;
+    /** Linhas da tela: exporta exatamente estas e conta por elas, sem nova busca. */
+    rows?: Order[];
     fetchData?: (opts: any) => Promise<{ data: any[]; total: number }>;
 }
 
@@ -31,6 +33,7 @@ export const OrdersListPDFButton = ({
     filename = 'relatorio-os',
     className = "",
     totalCount,
+    rows,
     fetchData
 }: OrdersListPDFButtonProps) => {
     const [isGenerating, setIsGenerating] = useState(false);
@@ -41,7 +44,7 @@ export const OrdersListPDFButton = ({
             const toastId = toast.loading('Buscando dados para o relatório...');
 
             const fetchFn = fetchData || ((opts: any) => dataService.getOrdersFilters(opts));
-            const result = await fetchFn({
+            const result = rows ? { data: rows } : await fetchFn({
                 ...filters,
                 search: searchQuery,
                 page: 0,
@@ -79,7 +82,7 @@ export const OrdersListPDFButton = ({
             onClick={handleDownload}
             loading={isGenerating}
             title={"Exportar lista de OSs em PDF"}
-            count={totalCount}
+            count={rows ? rows.length : totalCount}
             className={className}
         />
     );

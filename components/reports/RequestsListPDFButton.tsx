@@ -4,7 +4,7 @@ import { RequestsListDocument } from './RequestsListDocument';
 import { PDFButton } from '../ui/PDFButton';
 import { HiOutlineDotsCircleHorizontal } from 'react-icons/hi';
 import { dataService } from '../../services/dataService';
-import { OrderFilters } from '../../types';
+import { Order, OrderFilters } from '../../types';
 import { toast } from 'sonner';
 import { FileUtils } from '../../utils/FileUtils';
 import { getLogoBase64 } from '../../utils/PdfImageUtils';
@@ -18,6 +18,8 @@ interface RequestsListPDFButtonProps {
     filename?: string;
     className?: string;
     totalCount?: number;
+    /** Linhas da tela: exporta exatamente estas e conta por elas, sem nova busca. */
+    rows?: Order[];
 }
 
 /**
@@ -28,7 +30,8 @@ export const RequestsListPDFButton = ({
     searchQuery = '',
     filename = 'relatorio-ss',
     className = "",
-    totalCount
+    totalCount,
+    rows
 }: RequestsListPDFButtonProps) => {
     const [isGenerating, setIsGenerating] = useState(false);
 
@@ -38,7 +41,7 @@ export const RequestsListPDFButton = ({
             const toastId = toast.loading('Buscando dados das solicitações...');
 
             // Buscar todos os registros usando o método especializado para SS
-            const data = await dataService.getUnscheduledSS({
+            const data = rows ?? await dataService.getUnscheduledSS({
                 ...filters,
                 search: searchQuery,
             });
@@ -74,7 +77,7 @@ export const RequestsListPDFButton = ({
             onClick={handleDownload}
             loading={isGenerating}
             title={"Exportar lista de SSs em PDF"}
-            count={totalCount}
+            count={rows ? rows.length : totalCount}
             className={className}
         />
     );

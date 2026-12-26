@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ExcelExportUtils } from '../../utils/ExcelExportUtils';
 import { dataService } from '../../services/dataService';
-import { OrderFilters } from '../../types';
+import { Order, OrderFilters } from '../../types';
 import { toast } from 'sonner';
 import { ExcelButton } from '../ui/ExcelButton';
 import { formatDateTimeCompact } from '../../utils/formatters';
@@ -14,6 +14,8 @@ interface ExcelExportButtonProps {
     title?: string;
     className?: string;
     totalCount?: number;
+    /** Linhas da tela: exporta exatamente estas e conta por elas, sem nova busca. */
+    rows?: Order[];
     fetchData?: (opts: any) => Promise<{ data: any[]; total: number }>;
 }
 
@@ -27,6 +29,7 @@ export const ExcelExportButton = ({
     title = "Exportar lista de OSs em Excel",
     className = "",
     totalCount,
+    rows,
     fetchData
 }: ExcelExportButtonProps) => {
     const [isExporting, setIsExporting] = useState(false);
@@ -37,7 +40,7 @@ export const ExcelExportButton = ({
             const toastId = toast.loading('Buscando dados para o Excel...');
 
             const fetchFn = fetchData || ((opts: any) => dataService.getOrdersFilters(opts));
-            const result = await fetchFn({
+            const result = rows ? { data: rows } : await fetchFn({
                 ...filters,
                 search: searchQuery,
                 page: 0,
@@ -52,7 +55,7 @@ export const ExcelExportButton = ({
 
             toast.loading(`Gerando Excel com ${result.data.length} registros...`, { id: toastId });
 
-            const rows = result.data.map((o: any) => ({
+            const reportRows = result.data.map((o: any) => ({
                 ...o,
                 requesterInfo: o.requesterName || o.requesterNameShort || '-',
                 requestedAtFormatted: formatDateTimeCompact(o.requestedAt || o.date || o.createdAt)
@@ -79,7 +82,7 @@ export const ExcelExportButton = ({
                 statusAt: 'Data Situação'
             };
 
-            const formattedData = ExcelExportUtils.formatDataForExport(rows, mapping);
+            const formattedData = ExcelExportUtils.formatDataForExport(reportRows, mapping);
             await ExcelExportUtils.exportToExcel(formattedData, filename, 'Listagem');
 
             toast.success('Excel exportado com sucesso!', { id: toastId });
@@ -95,7 +98,7 @@ export const ExcelExportButton = ({
         <ExcelButton
             onClick={handleExport}
             loading={isExporting}
-            count={totalCount}
+            count={rows ? rows.length : totalCount}
             title={title}
             className={className}
         />
