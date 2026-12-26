@@ -2178,7 +2178,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                     onClickCapture={completedOSScroll.onClickCapture}
                                 >
                                     {/* Temporal filter buttons */}
-                                    <div className="flex gap-2 shrink-0">
+                                    <div className="flex gap-3 shrink-0">
                                         {([
                                             { value: 'today' as CompletedTemporalFilter, label: 'Hoje', icon: 'today', color: 'text-primary' },
                                             { value: 'yesterday' as CompletedTemporalFilter, label: 'Ontem', icon: 'history', color: 'text-primary' },
@@ -2187,33 +2187,22 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                             { value: 'thisMonth' as CompletedTemporalFilter, label: 'Este Mês', icon: 'calendar_month', color: 'text-primary' },
                                             { value: 'lastMonth' as CompletedTemporalFilter, label: 'Mês Passado', icon: 'calendar_month', color: 'text-primary' },
                                         ]).map((opt) => (
-                                            <div
+                                            <CountFilterChip
                                                 key={opt.value}
+                                                label={opt.label}
+                                                count={Number(completedOSCounts[opt.value]) || 0}
+                                                isSelected={completedTemporalFilter === opt.value}
+                                                icon={opt.icon}
+                                                iconClassName={opt.color}
+                                                highlight={opt.value === 'today' ? 'success' : undefined}
+                                                memoryKey={`os-painel:4:${opt.value}`}
                                                 onClick={() => {
                                                     setCompletedTemporalFilter(opt.value);
                                                     setIsOsConcluidasOpen(true);
                                                     localStorage.setItem('ordersSection_osConcluidasOpen', JSON.stringify(true));
                                                     fetchData(false, true, { ...appliedFilters });
                                                 }}
-                                                className={`backdrop-blur-sm p-2 px-3 rounded-[12px] border shadow-sm hover:shadow-md transition-all group shrink-0 w-max cursor-pointer flex items-center gap-2 relative
-                                                ${completedTemporalFilter === opt.value
-                                                        ? 'bg-primary/5 border-primary ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900'
-                                                        : (opt.label === 'Hoje' && completedOSCounts[opt.value] > 0
-                                                            ? 'bg-white dark:bg-slate-800/40 border-green-500'
-                                                            : 'bg-white dark:bg-slate-800/40 border-slate-100 dark:border-white/5')
-                                                    }
-                                            `}
-                                            >
-                                                <span className={`material-symbols-outlined text-[16px] ${completedTemporalFilter === opt.value ? 'text-primary' : 'text-slate-400'} ${opt.color}`}>{opt.icon}</span>
-                                                <p className={`text-[10px] font-bold ${completedTemporalFilter === opt.value ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}>{opt.label}</p>
-                                                <span className={`text-[14px] leading-none font-black ${completedTemporalFilter !== opt.value && opt.label === 'Hoje' && completedOSCounts[opt.value] > 0 ? 'text-green-500' : 'text-slate-900 dark:text-white'}`}>{completedOSCounts[opt.value]}</span>
-                                                {opt.label === 'Hoje' && completedOSCounts[opt.value] > 0 && (
-                                                    <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                                                        <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                                                    </span>
-                                                )}
-                                            </div>
+                                            />
                                         ))}
                                     </div>
 
