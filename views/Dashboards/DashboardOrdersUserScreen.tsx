@@ -553,7 +553,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
                                 disabledHint="Sem internet: só o mês atual"
                             >
                                 <span className="material-symbols-outlined text-primary text-lg" aria-hidden="true">calendar_month</span>
-                                <span className="capitalize">{fuelMonthLabel}</span>
+                                <span>{fuelMonthLabel.charAt(0).toUpperCase() + fuelMonthLabel.slice(1)}</span>
                             </MonthStepper>
 
                             {/* Busca por placa ou descrição */}
