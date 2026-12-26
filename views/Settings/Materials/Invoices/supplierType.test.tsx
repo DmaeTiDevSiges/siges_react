@@ -129,3 +129,19 @@ describe('MaterialInvoiceForm — tipo', () => {
         expect(screen.queryByRole('option', { name: 'Mecânica Norte' })).not.toBeInTheDocument();
     });
 });
+
+describe('SuppliersList — textos conforme a tela', () => {
+    it('em serviços de terceiros fala em prestador', async () => {
+        wrap(<SuppliersList embedded context="service" />);
+        const search = await screen.findByRole('textbox', { name: 'Pesquisar prestador' });
+        await userEvent.type(search, 'xyz');
+        expect(await screen.findByText('Nenhum prestador encontrado para "xyz".')).toBeInTheDocument();
+        expect(screen.queryByText(/fornecedor encontrado/)).not.toBeInTheDocument();
+    });
+
+    it('sem cadastros, também fala em prestador', async () => {
+        svc.getSuppliers.mockResolvedValue([]);
+        wrap(<SuppliersList embedded context="service" />);
+        expect(await screen.findByText('Nenhum prestador cadastrado.')).toBeInTheDocument();
+    });
+});

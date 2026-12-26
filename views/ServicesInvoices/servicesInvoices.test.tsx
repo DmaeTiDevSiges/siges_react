@@ -66,8 +66,8 @@ describe('menus', () => {
         await userEvent.click(screen.getByText('Serviços Terceiros'));
         expect(onNavigate).toHaveBeenCalledWith('services-invoices');
         const setActiveTab = jest.fn();
-        wrap(<BottomNav activeTab="dashboard" setActiveTab={setActiveTab} />);
-        await userEvent.click(screen.getByText('NFs serviço'));
+        const mobile = wrap(<BottomNav activeTab="dashboard" setActiveTab={setActiveTab} />);
+        await userEvent.click(within(mobile.container).getByText('Serviços Terceiros'));
         expect(setActiveTab).toHaveBeenCalledWith('services-invoices');
     });
     it('sem permissão: fora dos menus, e a tela não consulta dados', () => {
