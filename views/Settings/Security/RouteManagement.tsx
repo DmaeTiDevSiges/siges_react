@@ -4,6 +4,7 @@ import { Route } from '../../../types';
 import { dataService } from '../../../services/dataService';
 import { Button } from '../../../components/ui/Button';
 import { SearchInput } from '../../../components/ui/SearchInput';
+import { IconButton } from '../../../components/ui/IconButton';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { toast } from 'sonner';
 
@@ -195,14 +196,13 @@ export const RouteManagementScreen: React.FC<RouteManagementScreenProps> = ({ on
                                                 >
                                                     <span className="material-symbols-outlined text-base">edit</span>
                                                 </button>
-                                                <button
+                                                <IconButton
+                                                    icon="delete"
+                                                    variant="danger"
                                                     onClick={() => setRouteToDelete(route)}
                                                     disabled={saving === route.id}
-                                                    className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                                                     title="Excluir"
-                                                >
-                                                    <span className="material-symbols-outlined text-base">delete</span>
-                                                </button>
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -260,14 +260,13 @@ export const RouteManagementScreen: React.FC<RouteManagementScreenProps> = ({ on
                                                         >
                                                             <span className="material-symbols-outlined text-base">edit</span>
                                                         </button>
-                                                        <button
+                                                        <IconButton
+                                                            icon="delete"
+                                                            variant="danger"
                                                             onClick={() => setRouteToDelete(child)}
                                                             disabled={saving === child.id}
-                                                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                                                             title="Excluir"
-                                                        >
-                                                            <span className="material-symbols-outlined text-base">delete</span>
-                                                        </button>
+                                                        />
                                                     </div>
                                                 </td>
                                             </tr>

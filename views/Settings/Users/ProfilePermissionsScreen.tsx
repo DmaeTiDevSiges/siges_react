@@ -328,8 +328,7 @@ export const ProfilePermissionsScreen: React.FC<ProfilePermissionsScreenProps> =
                         <Button
                             onClick={() => setConfirmingDelete(true)}
                             disabled={deletingProfile}
-                            variant="ghost"
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            variant="danger"
                         >
                             <span className="material-symbols-outlined text-base mr-1">delete</span>
                             {deletingProfile ? 'Excluindo...' : 'Excluir Perfil'}

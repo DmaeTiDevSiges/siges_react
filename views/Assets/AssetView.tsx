@@ -1533,8 +1533,7 @@ const AssetDetailsContent: React.FC<AssetDetailsProps> = ({ asset, onBack, onEdi
                                                      {canDelete('assets_materials_create_edit_delete') && (
                                                          <IconButton ariaLabel="Remover componente"
                                                              icon="delete"
-                                                             variant="ghost"
-                                                             className="text-slate-400! hover:text-red-500!"
+                                                             variant="danger"
                                                              onClick={() => setComponentToRemove(comp)}
                                                          />
                                                      )}

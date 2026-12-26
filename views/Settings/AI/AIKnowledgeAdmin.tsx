@@ -3,6 +3,7 @@ import { formatDateInBrazil } from '../../../utils/formatters';
 
 import { aiService } from '../../../services/ai/aiService';
 import { Button } from '../../../components/ui/Button';
+import { IconButton } from '../../../components/ui/IconButton';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { toast } from 'sonner';
 import { Select } from '../../../components/ui/Select';
@@ -126,17 +127,16 @@ export const AIKnowledgeAdmin: React.FC<{ onBack: () => void }> = ({ onBack }) =
         ) : (
           <div className="space-y-3">
             {knowledgeList.map((item) => (
-              <div key={item.id} className="bg-white dark:bg-surface-dark p-3 rounded-xl border border-slate-200 dark:border-slate-800 group relative">
+              <div key={item.id} className="bg-white dark:bg-surface-dark p-3 rounded-xl border border-slate-200 dark:border-slate-800">
                 <div className="flex justify-between items-start mb-2">
                   <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-[10px] uppercase font-bold rounded">
                     {item.source_type}
                   </span>
-                  <button aria-label="Excluir item" 
+                  <IconButton ariaLabel="Excluir conhecimento"
+                    icon="delete"
+                    variant="danger"
                     onClick={() => setItemToDelete(item)}
-                    className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    <span className="material-symbols-outlined text-sm">delete</span>
-                  </button>
+                  />
                 </div>
                 <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-3">
                   {item.content}
