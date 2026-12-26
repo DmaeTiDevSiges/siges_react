@@ -8,6 +8,7 @@ const render = (ui: React.ReactElement) => rtlRender(<QueryClientProvider client
 
 let mockV2 = true;
 jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: mockV2, hideValues: false }) }));
+jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true }) }));
 const mockCalls: Record<string, jest.Mock> = {};
 const mockContracts = [{ id: '1', description: 'Contrato A', clientId: 'c1' }, { id: '2', description: 'Contrato B', clientId: 'c2' }];
 const mockDefaults: Record<string, () => unknown> = {

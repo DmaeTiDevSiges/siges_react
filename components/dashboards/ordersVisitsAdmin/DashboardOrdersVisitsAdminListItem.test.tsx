@@ -14,6 +14,9 @@ jest.mock('../../ordersVisits/FinancialDecisionMenu', () => ({
 jest.mock('../../ordersVisits/RevertFinancialApprovalButton', () => ({
     RevertFinancialApprovalButton: () => <button>Estornar aprovação</button>,
 }));
+jest.mock('../../ordersVisits/SubmitCostsButton', () => ({
+    SubmitCostsButton: () => <button>Enviar para análise</button>,
+}));
 jest.mock('../../../hooks/useJobDirectory', () => ({
     useJobDirectory: () => ({
         jobs: [{ id: '3', code: 'ELT', description: 'Eletricista' }],
@@ -127,6 +130,23 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
         ])('não aparece: %s', (_label, visit, can) => {
             render(<DashboardOrdersVisitsAdminListItem visit={visit} canRevertFinancial={can} />);
             expect(revertButton()).toBeNull();
+        });
+    });
+
+    describe('envio dos custos para análise', () => {
+        const pending = { id: '1', ovMask: '1.1', ovProcessingId: 5, ovCostsStatus: 'pending' } as any;
+
+        it.each([
+            ['a enviar', pending, true, true],
+            ['a enviar, sem situação gravada', { ...pending, ovCostsStatus: null }, true, true],
+            ['sem permissão', pending, false, false],
+            ['fora da etapa financeira', { ...pending, ovProcessingId: 3 }, true, false],
+            ['já em análise', { ...pending, ovCostsStatus: 'waiting' }, true, false],
+            ['custos rejeitados', { ...pending, ovCostsStatus: 'rejected' }, true, false],
+            ['visita arquivada', { ...pending, isFiled: true }, true, false],
+        ])('%s', (_label, visit, can, shown) => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} canSubmitCosts={can} currentUserId="3" />);
+            expect(!!screen.queryByRole('button', { name: 'Enviar para análise' })).toBe(shown);
         });
     });
 

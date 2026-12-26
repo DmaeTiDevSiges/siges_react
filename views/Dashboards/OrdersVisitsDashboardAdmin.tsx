@@ -36,6 +36,8 @@ import { OrderVisitExtended } from '../../components/dashboards/ordersVisitsAdmi
 import { CompactFilterBar } from '../../components/filters/CompactFilterBar';
 import { toIds } from '../../components/filters/filterFields';
 import { useUiVersion } from '../../contexts/UiVersionContext';
+import { usePermissions } from '../../contexts/PermissionsContext';
+import { isFinancialApprovalEnabled } from '../../features';
 import { formatPeriodLabel } from '../../components/filters/periodLabel';
 import { VisitsDashboardSkeleton } from '../../components/dashboards/ordersVisitsAdmin/VisitsDashboardSkeleton';
 import { mapVisitRow } from '../../components/dashboards/ordersVisitsAdmin/mapVisitRow';
@@ -719,6 +721,10 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
 
     // ── Tempo parado na etapa: mesmos filtros e etapas da lista, só as colunas de data ──
     const queryClient = useQueryClient();
+
+    // Envio dos custos para análise no card: mesma permissão da aba Financeiro.
+    const { canView } = usePermissions();
+    const canSubmitCosts = isFinancialApprovalEnabled() && canView('orders_visits_costs');
 
     // Estorno da aprovação financeira no card: mesma regra da aba Financeiro
     // (gestor do contrato da visita ou admin super).
@@ -1775,6 +1781,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 canRevertFinancial={canRevertFinancialFor(visitCards[index])}
                                 onFinancialReverted={() => loadData(false)}
                                 canDecideFinancial={canRevertFinancialFor(visitCards[index])}
+                                canSubmitCosts={canSubmitCosts}
+                                onCostsSubmitted={() => loadData(false)}
                                 currentUserId={String(currentUser.id)}
                                 onFinancialDecided={() => loadData(false)}
                                 showCostsDetails
