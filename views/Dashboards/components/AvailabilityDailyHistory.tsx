@@ -6,12 +6,10 @@ import { DailyAvailabilityDocument } from '../../../components/reports/DailyAvai
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { ExcelButton } from '../../../components/ui/ExcelButton';
-import { IconButton } from '../../../components/ui/IconButton';
 import { Loading } from '../../../components/ui/Loading';
 import { MonthStepper } from '../../../components/ui/MonthStepper';
 import { PDFButton } from '../../../components/ui/PDFButton';
 import { Select } from '../../../components/ui/Select';
-import { useBackToClose } from '../../../hooks/useBackToClose';
 import { dataService } from '../../../services/dataService';
 import { buildDailySummary, type DailyCell, type DailySummary } from '../../../utils/dailyAvailability';
 import { buildDailyExcelRows } from '../../../utils/dailyAvailabilityExport';
@@ -25,13 +23,15 @@ import { dayLabel, describeCell } from './dailyAvailabilityLabels';
 
 interface AvailabilityDailyHistoryProps {
     systemParentId: string;
-    sectors: { id: string; name: string }[];
-    initialSectorId: string;
+    /** Setor escolhido nos cartões do painel ('' = nenhum). */
+    sectorId: string;
+    sectorName: string;
     /** Filtro TIPO UNIDADE do painel ([] = todos). */
     unitTypeIds: string[];
     /** Nomes dos tipos filtrados ('' = todos). */
     unitTypeLabel: string;
-    onClose: () => void;
+    /** O painel ainda está carregando os setores. */
+    isLoading?: boolean;
 }
 
 /** Até este número, o recorte cita as unidades pelo nome; acima, só a quantidade. */
@@ -82,21 +82,19 @@ const DayCell: React.FC<{ row: string; cell: DailyCell; onClick: () => void }> =
 );
 
 /** Histórico diário: % de disponibilidade por dia do setor e de cada unidade. */
-export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> = ({ systemParentId, sectors, initialSectorId, unitTypeIds, unitTypeLabel, onClose }) => {
+export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> = ({ systemParentId, sectorId, sectorName, unitTypeIds, unitTypeLabel, isLoading = false }) => {
     const today = getBrazilDateInputValue();
     const currentMonth = today.slice(0, 7);
     const [month, setMonth] = useState(currentMonth);
-    const [sectorId, setSectorId] = useState(initialSectorId || sectors[0]?.id || '');
     /** Unidades escolhidas no filtro ([] = todas). */
     const [unitIds, setUnitIds] = useState<string[]>([]);
     const [selected, setSelected] = useState<{ day: string; unitId?: string } | null>(null);
     const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
-    useBackToClose(true, onClose);
 
     const { data, isError, refetch } = useQuery({
         queryKey: ['daily-availability', systemParentId, sectorId, month],
         queryFn: () => dataService.getDailyAvailability(systemParentId, sectorId, month),
-        enabled: !!systemParentId && !!sectorId,
+        enabled: !!systemParentId && !!sectorId && !isLoading,
     });
 
     const typeAssets = useMemo(
@@ -117,7 +115,6 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
     const summary = useMemo(() => buildDailySummary(assets, today), [assets, today]);
 
     const monthLabel = `${month.slice(5, 7)}/${month.slice(0, 4)}`;
-    const sectorName = sectors.find(s => s.id === sectorId)?.name ?? '';
     const unitScope = () => {
         if (activeUnits.length === 0 || activeUnits.length === unitOptions.length) return '';
         if (activeUnits.length > MAX_NAMED_UNITS) return `Só ${activeUnits.length} de ${unitOptions.length} unidades`;
@@ -149,7 +146,8 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
     };
 
     const content = () => {
-        if (!sectorId) return <p className="py-10 text-center text-sm text-fg-muted">Nenhum setor para mostrar neste sistema</p>;
+        if (isLoading) return <Loading overlay={false} />;
+        if (!sectorId) return <p className="py-10 text-center text-sm text-fg-muted">Escolha um setor nos cartões acima</p>;
         if (!data && isError) {
             return (
                 <div className="flex flex-col items-center gap-3 py-10 text-sm text-fg-muted">
@@ -220,28 +218,19 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
     };
 
     return (
-        <div className="flex h-full w-full flex-1 flex-col overflow-y-auto bg-background-light p-3 dark:bg-background-dark sm:p-4">
-            <div className="flex w-full flex-col gap-4">
-                <div className="flex items-center gap-2">
-                    <IconButton icon="arrow_back" ariaLabel="Voltar ao painel" onClick={onClose} />
-                    <h2 className="text-lg font-bold text-fg">Histórico de disponibilidade</h2>
+        <div className="flex w-full flex-col gap-4 pt-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <MonthStepper month={month} onChange={setMonth} max={currentMonth}>{monthLabel}</MonthStepper>
+                <div className="w-full sm:w-72">
+                    <Select pill multiple clearable aria-label="Unidades" placeholder="Todas as unidades" value={activeUnitIds} onChange={e => setUnitIds(e.target.value)} options={unitOptions} />
                 </div>
-                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                    <MonthStepper month={month} onChange={setMonth} max={currentMonth}>{monthLabel}</MonthStepper>
-                    <div className="w-full sm:w-56">
-                        <Select pill aria-label="Setor" value={sectorId} onChange={e => setSectorId(e.target.value)} options={sectors.map(s => ({ value: s.id, label: s.name }))} />
-                    </div>
-                    <div className="w-full sm:w-72">
-                        <Select pill multiple clearable aria-label="Unidades" placeholder="Todas as unidades" value={activeUnitIds} onChange={e => setUnitIds(e.target.value)} options={unitOptions} />
-                    </div>
-                    <div className="flex gap-2 sm:ml-auto">
-                        <PDFButton onClick={() => handleExport('pdf')} loading={exporting === 'pdf'} disabled={!canExport} />
-                        <ExcelButton onClick={() => handleExport('excel')} loading={exporting === 'excel'} disabled={!canExport} />
-                    </div>
+                <div className="flex gap-2 sm:ml-auto">
+                    <PDFButton onClick={() => handleExport('pdf')} loading={exporting === 'pdf'} disabled={!canExport} />
+                    <ExcelButton onClick={() => handleExport('excel')} loading={exporting === 'excel'} disabled={!canExport} />
                 </div>
-                {scopeLabel && <p className="text-sm text-fg-muted">{scopeLabel}</p>}
-                {content()}
             </div>
+            {scopeLabel && <p className="text-sm text-fg-muted">{scopeLabel}</p>}
+            {content()}
             <DailyAvailabilityDayModal day={selected?.day ?? null} unitId={selected?.unitId} assets={assets} onClose={() => setSelected(null)} />
         </div>
     );

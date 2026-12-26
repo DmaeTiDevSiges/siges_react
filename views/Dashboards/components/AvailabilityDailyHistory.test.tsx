@@ -33,17 +33,18 @@ const asset = (id: string, unitId: string, unitDescription: string, unitTypePare
 const north = asset('1', '10', 'EBAB Norte', '1', [true, false, false]);
 const south = asset('2', '20', 'EBAT Sul', '2', [true, true, true]);
 
-const onClose = jest.fn();
-const open = (props: Partial<React.ComponentProps<typeof AvailabilityDailyHistory>> = {}) => render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <AvailabilityDailyHistory systemParentId="9" sectors={[{ id: '3', name: 'Bombeamento' }, { id: '4', name: 'Subestação' }]}
-            initialSectorId="3" unitTypeIds={[]} unitTypeLabel="" onClose={onClose} {...props} />
-    </QueryClientProvider>,
+const history = (props: Partial<React.ComponentProps<typeof AvailabilityDailyHistory>> = {}) => (
+    <AvailabilityDailyHistory systemParentId="9" sectorId="3" sectorName="Bombeamento" unitTypeIds={[]} unitTypeLabel="" {...props} />
 );
+const open = (props: Parameters<typeof history>[0] = {}) => render(history(props), {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+});
+let client: QueryClient;
 const table = () => screen.findByRole('table');
 
 beforeEach(() => {
     jest.clearAllMocks();
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     mockData.getDailyAvailability.mockResolvedValue([north, south]);
 });
 
@@ -66,12 +67,20 @@ it('troca o mês', async () => {
     expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeDisabled();
 });
 
-it('troca o setor', async () => {
-    open();
+it('acompanha o setor do painel sem perder o mês escolhido', async () => {
+    const view = open();
     await table();
-    fireEvent.click(screen.getByText('Bombeamento', { selector: 'span' }));
-    fireEvent.click(await screen.findByText('Subestação', { ignore: 'option' }));
-    await waitFor(() => expect(mockData.getDailyAvailability).toHaveBeenLastCalledWith('9', '4', '2026-12'));
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    view.rerender(history({ sectorId: '4', sectorName: 'Subestação' }));
+    await waitFor(() => expect(mockData.getDailyAvailability).toHaveBeenLastCalledWith('9', '4', '2026-11'));
+});
+
+it('sem setor pede para escolher; com o painel carregando não consulta', () => {
+    const view = open({ sectorId: '', sectorName: '' });
+    expect(screen.getByText('Escolha um setor nos cartões acima')).toBeInTheDocument();
+    view.rerender(history({ isLoading: true }));
+    expect(screen.queryByText('Escolha um setor nos cartões acima')).not.toBeInTheDocument();
+    expect(mockData.getDailyAvailability).not.toHaveBeenCalled();
 });
 
 it('o toque em um dia mostra o ativo parado, desde quando e o motivo', async () => {
@@ -138,12 +147,6 @@ it('a unidade escolhida restringe a tabela e o resumo', async () => {
     fireEvent.click(options[options.length - 1]);
     await waitFor(() => expect(screen.queryByRole('rowheader', { name: 'EBAT Sul' })).not.toBeInTheDocument());
     expect(screen.getByText('Média do mês').parentElement).toHaveTextContent('33%');
-});
-
-it('o botão voltar fecha a tela', async () => {
-    open();
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao painel' }));
-    expect(onClose).toHaveBeenCalled();
 });
 
 it('exporta PDF e Excel só com o recorte filtrado', async () => {
