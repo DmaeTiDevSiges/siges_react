@@ -92,7 +92,7 @@ describe('lista', () => {
     });
     it('aba Prestadores', async () => {
         wrap(<ServicesInvoicesScreen />);
-        await userEvent.click(screen.getByRole('button', { name: 'Prestadores' }));
+        await userEvent.click(screen.getByRole('tab', { name: 'Prestadores' }));
         expect(await screen.findByText('Mecânica Norte')).toBeInTheDocument();
         expect(screen.queryByText('Aço Sul')).not.toBeInTheDocument();
     });

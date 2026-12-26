@@ -12,7 +12,7 @@ export const ServicesInvoicesScreen: React.FC<{ onOpenVisit?: (visitId: string) 
     if (!canView('services_invoices')) return <p className="p-6 text-center text-sm text-slate-500">Sem permissão para ver as NFs de serviço.</p>;
     return (
         <div className="flex flex-col">
-            <TabsBar className="px-4 pt-4 border-b border-slate-200 dark:border-slate-800"
+            <TabsBar className="px-4 pt-4"
                 tabs={[{ id: 'providers', label: 'Prestadores' }, { id: 'invoices', label: 'Notas Fiscais' }]}
                 activeTab={tab} onTabChange={(id) => setTab(id as typeof tab)} />
             {tab === 'invoices' ? <ServicesInvoicesList onOpenVisit={onOpenVisit} /> : <SuppliersList embedded context="service" />}

@@ -8,7 +8,6 @@ let mockV2 = false;
 jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: mockV2, hideValues: false }) }));
 jest.mock('../../services/dataService', () => ({ dataService: mockData }));
 jest.mock('../../services/core/supabase', () => ({ supabase: {} }));
-jest.mock('../../components/reports/BatchVisitReportPDFButton', () => ({ BatchVisitReportPDFButton: () => null }));
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ canView: (route: string) => (route === 'orders_budgets_approve_disapprove' ? mockCanDecide : mockAllowed), loading: false }),
 }));
@@ -55,27 +54,42 @@ it('sem permissão não consulta', () => {
     expect(mockData.getOrderBudgetsOverview).not.toHaveBeenCalled();
 });
 
-const card = (label: RegExp) => screen.getAllByText(label).map(el => el.closest('div.min-h-\\[110px\\]')).find(Boolean) as HTMLElement;
+const region = (name: string) => screen.getByRole('region', { name });
+const filter = (name: RegExp) => within(screen.getByRole('group', { name: 'Situação' })).getByRole('button', { name });
 
-it('abre nos em análise, do mais antigo ao mais novo, com os cards de resumo', async () => {
+it('abre nos em análise, do mais antigo ao mais novo, com os indicadores', async () => {
     open();
     const [first, second] = await screen.findAllByRole('listitem');
     expect(text(first)).toContain('Mais antigo');
     expect(text(first)).toContain('10 dias em análise');
     expect(text(second)).toContain('Mais novo');
-    expect(text(card(/^Em análise$/))).toContain('R$ 3.000,00');
-    expect(text(card(/^Economia/))).toContain('Economia (15,0%)');
-    expect(text(card(/^Economia/))).toContain('R$ 1.500,00');
+    expect(filter(/^Em análise 2$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(text(region('Aguardando decisão'))).toContain('R$ 3.000,00');
+    expect(text(region('Aguardando decisão'))).toContain('Mais antigo há 10 dias');
+    expect(text(region('Aprovado no período'))).toContain('R$ 8.500,00');
+    expect(text(region('Aprovado no período'))).toContain('1 rejeitado');
+    expect(text(region('Economia no período'))).toContain('R$ 1.500,00 (15,0%)');
+    expect(text(region('Economia no período'))).toContain('0 mais caros');
+    expect(text(region('Tempo em análise'))).toBe('Tempo em análiseAté 3 dias14 a 7 dias0Mais de 7 dias1');
 });
 
-it('card filtra a lista; Todos mostra tudo', async () => {
+it('a situação filtra a lista; Todos mostra tudo, com o status em cada linha', async () => {
     open();
     await screen.findAllByRole('listitem');
-    fireEvent.click(card(/^Aprovados$/));
+    fireEvent.click(filter(/^Aprovados/));
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(text(screen.getByRole('listitem'))).toContain('(-15,0%) -R$ 1.500,00');
-    fireEvent.click(card(/^Todos$/));
+    fireEvent.click(filter(/^Todos/));
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(within(region('Orçamentos')).getAllByText('Em análise')).toHaveLength(2);
+});
+
+it('sem orçamentos: uma mensagem por bloco', async () => {
+    mockData.getOrderBudgetsOverview.mockResolvedValue([]);
+    open();
+    expect(await screen.findByText('Nenhum orçamento aguardando decisão.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum orçamento em análise.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum orçamento aprovado no período.')).toBeInTheDocument();
 });
 
 it('período padrão é o ano; o calendário abre no período atual', async () => {
@@ -103,12 +117,14 @@ it('selo da OS abre a OS', async () => {
     expect(onOpenOrder).toHaveBeenCalledWith('12');
 });
 
-it('mostra a economia por empresa e por contrato', async () => {
+it('mostra a economia por empresa e troca para contrato', async () => {
     open();
     await screen.findAllByRole('listitem');
-    expect(text(screen.getByRole('region', { name: 'Economia por empresas' }))).toContain('Empresa X1R$ 1.500,00');
-    expect(text(screen.getByRole('region', { name: 'Economia por contratos' }))).toContain('Contrato A1R$ 1.500,00');
-    expect(screen.getByRole('heading', { name: 'Economia' })).toBeInTheDocument();
+    const panel = region('Economia no período por grupo');
+    expect(text(panel)).toContain('Empresa X1R$ 1.500,00');
+    fireEvent.click(within(panel).getByRole('combobox', { name: 'Agrupar economia por' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Contrato' }));
+    expect(text(panel)).toContain('Contrato A1R$ 1.500,00');
 });
 
 it('lista de contratos vem dos contratos em que o usuário é manager ou viewer; "Todos" fica nesses contratos', async () => {
@@ -151,6 +167,6 @@ it('sem a permissão de aprovar/rejeitar não há botões; decidido também não
 it('aprovado não mostra os botões de decisão', async () => {
     open();
     await screen.findAllByRole('listitem');
-    fireEvent.click(card(/^Aprovados$/));
+    fireEvent.click(filter(/^Aprovados/));
     expect(within(screen.getByRole('listitem')).queryByRole('button', { name: 'Aprovar' })).toBeNull();
 });

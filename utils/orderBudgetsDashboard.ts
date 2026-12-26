@@ -25,6 +25,11 @@ const cents = (value: number) => Math.round(value * 100);
 export const daysWaiting = (submittedAt: string | undefined, today: string): number =>
     submittedAt ? Math.max(0, Math.round((dayOf(today) - dayOf(submittedAt)) / DAY)) : 0;
 
+/** Faixas do tempo em análise: até 3 dias, de 4 a 7 e mais de 7. */
+export type WaitingLevel = 'recent' | 'attention' | 'late';
+
+export const waitingLevel = (days: number): WaitingLevel => (days <= 3 ? 'recent' : days <= 7 ? 'attention' : 'late');
+
 /**
  * O contrato vale para todos. O período vale só para os decididos (pela data
  * da decisão): rascunhos e o que está em análise aparecem sempre.
@@ -54,6 +59,8 @@ export const summarizeOverview = (items: OrderBudgetOverview[], today: string) =
     const waiting = items.filter(item => item.status === 'waiting');
     const approved = items.filter(item => item.status === 'approved' && item.final);
     const rejected = items.filter(item => item.status === 'rejected');
+    const aging: Record<WaitingLevel, number> = { recent: 0, attention: 0, late: 0 };
+    for (const item of waiting) aging[waitingLevel(daysWaiting(item.submittedAt, today))] += 1;
     const sum = (values: number[]) => values.reduce((total, value) => total + cents(value), 0) / 100;
 
     const initialOf = (item: OrderBudgetOverview) => budgetTotal(item.initial);
@@ -83,6 +90,7 @@ export const summarizeOverview = (items: OrderBudgetOverview[], today: string) =
             count: waiting.length,
             total: sum(waiting.map(initialOf)),
             oldestDays: waiting.reduce((max, item) => Math.max(max, daysWaiting(item.submittedAt, today)), 0),
+            aging,
         },
         approved: {
             count: approved.length,

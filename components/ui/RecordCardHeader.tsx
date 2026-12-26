@@ -58,6 +58,12 @@ export const SituationChip: React.FC<SituationChipProps> = ({ subject, isOwnSubj
     </li>
 );
 
+/**
+ * Realce do cartão de SS/OS ao passar o mouse, igual ao da lista. Sem mover o cartão:
+ * `transform` nele deslocaria os modais e fotos que abrem dentro.
+ */
+export const RECORD_CARD_HOVER = 'group/card hover:bg-brand-soft hover:shadow-xl hover:ring-2 hover:ring-inset hover:ring-brand/40';
+
 interface RecordCardHeaderProps {
     mask?: string;
     /** Torna o número um botão (ex.: abrir a OS da visita). */
@@ -81,11 +87,11 @@ export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, onMask
     <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 gap-3">
-                <span aria-hidden="true" className="w-1.5 shrink-0 rounded-full" style={{ backgroundColor: getPriorityColor(priorityColor || priorityCode || 'AT') }} />
+                <span aria-hidden="true" className="w-1.5 shrink-0 origin-left rounded-full transition-transform duration-150 group-hover/card:scale-x-[1.8] motion-reduce:transition-none" style={{ backgroundColor: getPriorityColor(priorityColor || priorityCode || 'AT') }} />
                 <div className="min-w-0">
                     {onMaskClick ? (
                         <button type="button" onClick={onMaskClick} className={`break-words ${maskClassName} cursor-pointer rounded text-left hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{mask}</button>
-                    ) : <p className={`break-words ${maskClassName}`}>{mask}</p>}
+                    ) : <p className={`break-words transition-colors duration-150 group-hover/card:text-brand ${maskClassName}`}>{mask}</p>}
                     <p className="text-caption text-fg-muted">
                         <span>{types}</span>{priorityCode && <> · <span className="whitespace-nowrap">Prioridade {priorityLabel(priorityCode)}</span></>}
                     </p>

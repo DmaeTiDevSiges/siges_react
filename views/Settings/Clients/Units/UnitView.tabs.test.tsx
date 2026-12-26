@@ -54,11 +54,11 @@ describe('UnitView — abas', () => {
 
     it('troca para Documentos, mantém os setores montados e lembra a aba', async () => {
         await open();
-        fireEvent.click(screen.getByRole('button', { name: 'Documentos' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Documentos' }));
         expect(screen.getByTestId('docs')).toHaveTextContent('7');
         expect(sectors()).toHaveClass('hidden');
         expect(localStorage.getItem('unit_tab_7')).toBe('Documentos');
-        fireEvent.click(screen.getByRole('button', { name: 'Setores' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Setores' }));
         expect(sectors()).not.toHaveClass('hidden');
         expect(screen.queryByTestId('docs')).toBeNull();
     });
@@ -93,7 +93,7 @@ describe('UnitView — abas', () => {
         await open();
         act(() => { jest.advanceTimersByTime(400); });
         scroll.mockClear();
-        fireEvent.click(screen.getByRole('button', { name: 'Setores' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Setores' }));
         act(() => { jest.advanceTimersByTime(400); });
         expect(scroll.mock.contexts).toContain(document.getElementById('sector-card-3'));
         jest.useRealTimers();

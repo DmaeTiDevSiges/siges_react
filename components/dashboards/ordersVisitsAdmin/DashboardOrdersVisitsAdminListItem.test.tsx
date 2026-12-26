@@ -236,7 +236,7 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
         it('sem destaque, sem borda', () => {
             const { container } = render(<DashboardOrdersVisitsAdminListItem visit={visit} />);
             expect(card(container)).not.toHaveAttribute('data-highlighted');
-            expect(card(container).className).not.toMatch(/\bring-2\b/);
+            expect(card(container).className).not.toMatch(/(^|\s)ring-2\b/);
         });
     });
 });

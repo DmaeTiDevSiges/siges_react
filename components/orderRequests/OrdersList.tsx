@@ -80,10 +80,10 @@ export const OrdersList: React.FC<OrdersListProps> = ({ label, record, phase, or
                             key={order.id}
                             id={`${isSS ? 'service-request' : 'order'}-${order.id}`}
                             onClick={() => onSelect?.(order)}
-                            className="flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2 xl:py-1.5"
+                            className="group/row flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-brand-soft xl:py-1.5"
                             style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 56px' }}
                         >
-                            <span aria-hidden="true" className="w-1.5 shrink-0 self-stretch rounded-full" style={{ backgroundColor: getPriorityColor(order.priorityColor || order.priorityCode || 'AT') }} />
+                            <span aria-hidden="true" className="w-1.5 shrink-0 origin-left self-stretch rounded-full transition-transform duration-150 group-hover/row:scale-x-[1.8] motion-reduce:transition-none" style={{ backgroundColor: getPriorityColor(order.priorityColor || order.priorityCode || 'AT') }} />
                             {/* Sem empresa definida, o espaço fica vazio para as colunas não desalinharem. */}
                             {!isSS && (company ? (
                                 <span role="img" aria-label={`Empresa responsável: ${company}`} title={company} className="shrink-0">
@@ -95,7 +95,7 @@ export const OrdersList: React.FC<OrdersListProps> = ({ label, record, phase, or
                                     <button
                                         type="button"
                                         onClick={e => { e.stopPropagation(); onSelect?.(order); }}
-                                        className="block max-w-full cursor-pointer truncate rounded text-left text-body font-semibold tabular-nums text-fg hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                        className="block max-w-full cursor-pointer truncate rounded text-left text-body font-semibold tabular-nums text-fg transition-colors duration-150 group-hover/row:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                     >
                                         {order.orderMask}
                                     </button>

@@ -1,5 +1,5 @@
 import type { OrderBudgetOverview } from '../types';
-import { daysWaiting, defaultBudgetFilters, filterBudgets, summarizeOverview } from './orderBudgetsDashboard';
+import { daysWaiting, defaultBudgetFilters, filterBudgets, summarizeOverview, waitingLevel } from './orderBudgetsDashboard';
 
 const values = (services: number, materials = 0) => ({ services, materials, vehicles: 0 });
 const item = (extra: Partial<OrderBudgetOverview>): OrderBudgetOverview => ({
@@ -17,6 +17,10 @@ describe('período', () => {
     it('dias em análise contam do envio', () => {
         expect(daysWaiting('2026-12-20T10:00:00', TODAY)).toBe(2);
         expect(daysWaiting(undefined, TODAY)).toBe(0);
+    });
+
+    it('faixas: até 3 dias, de 4 a 7 e mais de 7', () => {
+        expect([0, 3, 4, 7, 8].map(waitingLevel)).toEqual(['recent', 'recent', 'attention', 'attention', 'late']);
     });
 });
 
@@ -54,7 +58,7 @@ describe('resumo', () => {
             item({ id: '6', status: 'draft', initial: values(250.5) }),
         ], TODAY);
         expect(summary.drafts).toEqual({ count: 1, total: 250.5 });
-        expect(summary.waiting).toEqual({ count: 2, total: 2400.1, oldestDays: 10 });
+        expect(summary.waiting).toEqual({ count: 2, total: 2400.1, oldestDays: 10, aging: { recent: 1, attention: 0, late: 1 } });
         expect(summary.approved).toMatchObject({
             count: 2, initial: 11000, final: 9700, savings: 1300,
             cheaper: { count: 1, value: 1500 }, pricier: { count: 1, value: 200 },

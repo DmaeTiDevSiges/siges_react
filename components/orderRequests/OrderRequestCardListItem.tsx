@@ -8,7 +8,7 @@ import { OrderActionManager } from './OrderActionManager';
 import { SuspendedReason } from './SuspendedReason';
 import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
-import { orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
+import { RECORD_CARD_HOVER, orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
 import { OrderAge } from './OrderAge';
 import { situationText } from '../../utils/orderAttention';
 import { useUiVersion } from '../../contexts/UiVersionContext';
@@ -86,7 +86,7 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
             onClick={onClick}
             noBorder={noBorder}
             noShadow={noShadow}
-            className="rounded-[16px]! hover:shadow-xl active:scale-[0.98] active:bg-slate-50 dark:active:bg-white/5 transition-all cursor-pointer group relative h-full flex flex-col"
+            className={`rounded-[16px]! ${RECORD_CARD_HOVER} active:scale-[0.98] active:bg-slate-50 dark:active:bg-white/5 transition-all cursor-pointer group relative h-full flex flex-col`}
         >
             {isV2 ? (
                 <div className="mb-4">
