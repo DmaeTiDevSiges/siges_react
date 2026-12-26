@@ -221,3 +221,38 @@ it('o cabeçalho não mostra o texto "Unidade" sobre a coluna dos nomes', async 
     expect(headers).not.toContain('Unidade');
     expect(headers).toContain('Média');
 });
+
+describe('mais de uma unidade no filtro', () => {
+    const units = ['EBAB Norte', 'EBAT Sul', 'ETA Leste', 'ETA Oeste', 'EBE Centro'];
+    const pick = (name: string) => fireEvent.click(screen.getByRole('option', { name: new RegExp(name) }));
+    const rows = () => screen.getAllByRole('rowheader').map(h => h.textContent);
+    const openFilter = async () => {
+        mockData.getDailyAvailability.mockResolvedValue(units.map((u, i) => asset(String(i), String(i), u, '1', [i > 0, true, true])));
+        open();
+        await table();
+        fireEvent.click(screen.getByRole('combobox', { name: 'Unidades' }));
+    };
+
+    it('soma as unidades escolhidas e limpar volta para todas', async () => {
+        await openFilter();
+        pick('EBAB Norte');
+        expect(rows()).toEqual(['Unidades', 'EBAB Norte']);
+        expect(screen.getByText('Só a unidade EBAB Norte')).toBeInTheDocument();
+        pick('EBAT Sul');
+        expect(rows()).toEqual(['Unidades', 'EBAB Norte', 'EBAT Sul']);
+        expect(screen.getByText('Só as unidades EBAB Norte, EBAT Sul')).toBeInTheDocument();
+        expect(screen.getByText('Pior dia').parentElement).toHaveTextContent('01/12 (50%)');
+        fireEvent.click(screen.getByRole('button', { name: 'Limpar seleção' }));
+        expect(rows()).toHaveLength(6);
+        expect(screen.queryByText(/^Só /)).not.toBeInTheDocument();
+    });
+
+    it('com muitas unidades o recorte mostra a quantidade; com todas, some', async () => {
+        await openFilter();
+        units.slice(0, 4).forEach(pick);
+        expect(screen.getByText('Só 4 de 5 unidades')).toBeInTheDocument();
+        pick(units[4]);
+        expect(screen.queryByText(/^Só /)).not.toBeInTheDocument();
+        expect(rows()).toHaveLength(6);
+    });
+});
