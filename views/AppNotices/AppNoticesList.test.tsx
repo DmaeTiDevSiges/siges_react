@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppNoticesList } from './AppNoticesList';
+import { dataService } from '../../services/dataService';
 import { AppNoticeTicker } from '../../components/appNotices/AppNoticeTicker';
 
 const mockCan = { create: true };
@@ -257,5 +258,31 @@ describe('AppNoticesList: excluir aviso', () => {
         fireEvent.click(modal.getByRole('button', { name: 'Excluir' }));
         await waitFor(() => expect(modal.getByRole('button', { name: 'Excluir' })).toBeEnabled());
         expect(screen.getByRole('dialog', { name: 'Excluir aviso' })).toBeInTheDocument();
+    });
+});
+
+describe('AppNoticesList: cartão do aviso', () => {
+    it('no celular os botões ficam abaixo do conteúdo, para não cobrir o título', async () => {
+        render(<AppNoticesList />);
+        const title = await screen.findByRole('heading', { name: 'Aviso 1' });
+        const actions = screen.getByTitle('Duplicar').parentElement!;
+        const row = actions.parentElement!;
+        expect(row).toContainElement(title);
+        expect(row).toHaveClass('flex-col', 'sm:flex-row');
+        expect(title).not.toHaveClass('truncate');
+    });
+
+    it('o total de cada escala soma todas as empresas', async () => {
+        const worker = (id: number, companyId: number, unitId: number, amount: number) => ({
+            id, noticeId: 1, companyId, companyName: `Empresa ${companyId}`, unitId, workersExtraAmount: amount,
+            workersPeriodId: 11, unitSystemParentId: 7, createdAt: '', updatedAt: '',
+        });
+        jest.spyOn(dataService, 'getNoticeWorkers').mockResolvedValue([worker(1, 5, 9, 2), worker(2, 6, 10, 3)] as never);
+        jest.spyOn(dataService, 'getNoticeWorkersSummaryByNotices').mockResolvedValue([
+            { noticeId: 1, companyId: 5, companyName: 'Empresa 5', total: 2 },
+        ]);
+        render(<AppNoticesList />);
+        fireEvent.click(await screen.findByTitle(/ver por escala/));
+        expect(await screen.findByRole('button', { name: /Escala 1/ })).toHaveTextContent(/5$/);
     });
 });

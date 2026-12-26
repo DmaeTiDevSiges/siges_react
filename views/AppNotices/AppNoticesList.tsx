@@ -346,10 +346,11 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                                     />
                                     
                                     <div className="p-4">
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <h3 className="font-bold text-slate-900 dark:text-white truncate">
+                                        {/* No celular os botões descem para baixo do conteúdo: ao lado, sobrava pouco espaço e o título sumia. */}
+                                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                            <div className="min-w-0 sm:flex-1">
+                                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1 sm:flex-nowrap">
+                                                    <h3 className="min-w-0 break-words font-bold text-slate-900 dark:text-white sm:truncate">
                                                         {notice.title}
                                                     </h3>
                                                     <span
@@ -467,7 +468,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                                             </div>
 
                                             {/* Actions */}
-                                            <div className="flex items-center gap-1 shrink-0">
+                                            <div className="flex items-center gap-1 shrink-0 self-end sm:self-auto">
                                                 <WhatsAppButton onClick={() => setWhatsAppNotice(notice)} />
                                                 {canEdit('app_notices') && (
                                                     <button
@@ -709,7 +710,7 @@ const MoExtraDetailSection: React.FC<{
             byPeriod.forEach((byUnit, pid) => {
                 let total = 0;
                 byUnit.forEach((v) => (total += v));
-                m.set(pid, total);
+                m.set(pid, (m.get(pid) || 0) + total);
             });
         });
         return m;

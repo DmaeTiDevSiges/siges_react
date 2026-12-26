@@ -1091,9 +1091,10 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
             </span>
           </span>
         </td>
+        {/* isolate: as camadas das barras não passam por cima da coluna Unidades nem do cabeçalho. */}
         <td
           colSpan={totalWeeks}
-          className={`relative p-0 ${positionedBars.some(({ bar }) => bar.id === hoveredBar?.bar.id) ? 'z-50' : ''}`}
+          className="relative isolate p-0"
           style={{ width: cellWidth, minWidth: cellWidth }}
         >
           <div className="relative" style={{ width: cellWidth, height: timelineHeight }}>
@@ -1123,6 +1124,8 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
               const hasMarker = authorizationWeek !== null;
               const barWidth = (bar.endWeek - bar.startWeek + 1) * WEEK_WIDTH;
               const timelineOffset = (bar.startWeek - startWeek) * WEEK_WIDTH;
+              // Espaço para a seta de "começou no ano anterior" não ficar atrás da coluna Unidades.
+              const yearArrowSpace = bar.startsBeforeYear ? 8 : 0;
               const markerCenter = hasMarker ? (authorizationWeek - startWeek) * WEEK_WIDTH + WEEK_WIDTH / 2 : 0;
               // Trecho tracejado liga o selo de autorização à cápsula quando caem em semanas diferentes.
               const capsuleTop = 8;
@@ -1186,7 +1189,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
                   {!stampOnly && <div
                     data-os-capsule=""
                     className="absolute left-0"
-                    style={{ left: timelineOffset, top: capsuleTop, width: barWidth }}
+                    style={{ left: timelineOffset + yearArrowSpace, top: capsuleTop, width: barWidth - yearArrowSpace }}
                     title={`OS ${bar.orderMask}${bar.startsBeforeYear ? ' · começou no ano anterior' : ''}${bar.endsAfterYear ? ' · continua no ano seguinte' : ''}`}
                   >
                     {renderCapsule(bar)}
@@ -1470,7 +1473,8 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
             onMouseDown={handleTableMouseDown}
             onClickCapture={handleTableClickCapture}
           >
-            <table className="w-full border-collapse" style={{ minWidth: 1680 }}>
+            {/* w-max: a grade é desenhada em px por semana; esticar a tabela desalinharia as barras do cabeçalho. */}
+            <table className="w-max border-collapse">
               <thead>
                 {/* Row 1: Months / Quarters */}
                 <tr className="bg-slate-100 dark:bg-[#070c18] border-b border-slate-200 dark:border-[#1e2a44] sticky top-0 z-20">
