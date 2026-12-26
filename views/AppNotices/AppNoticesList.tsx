@@ -6,7 +6,7 @@ import { useAppNoticesAdmin } from '../../hooks/useAppNotices';
 import { AppNoticeForm } from '../../components/appNotices/AppNoticeForm';
 import { NoticeWhatsAppModal } from '../../components/appNotices/NoticeWhatsAppModal';
 import { FaWhatsapp } from 'react-icons/fa';
-import { isNoticeExpired, isNoticeWithinVigencia } from '../../utils/appNoticeWindow';
+import { isNoticeWithinVigencia } from '../../utils/appNoticeWindow';
 import {
     SystemNotice,
     CreateSystemNoticeInput,
@@ -18,6 +18,7 @@ import { appNoticesService } from '../../services/core/appNoticesService';
 import { dataService } from '../../services/dataService';
 import { Select } from '../../components/ui/Select';
 import { SearchInput } from '../../components/ui/SearchInput';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { LoadMore } from '../../components/ui/LoadMore';
 import { Loading } from '../../components/ui/Loading';
 import { toast } from 'sonner';
@@ -32,6 +33,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
     const { canView, canSearch, canCreate, canEdit, canDelete } = usePermissions();
     const { notices, total, loading, fetching, fetchNotices, createNotice, updateNotice, deleteNotice, toggleActive } = useAppNoticesAdmin();
     
+    const { isV2 } = useUiVersion();
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingNotice, setEditingNotice] = useState<SystemNotice | null>(null);
     // Com true, `editingNotice` é só o modelo da cópia: salvar cria outro aviso
@@ -92,6 +94,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
     useEffect(() => {
         fetchNotices({
             search,
+            status: filterStatus === 'all' ? undefined : filterStatus,
             categoryId: filterCategory,
             severityId: filterSeverity,
             pageSize: visibleCount,
@@ -246,51 +249,59 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
 
     return (
         <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
-            {/* Header */}
-            <div className="px-4 py-4 sticky top-0 z-10 bg-background-light dark:bg-background-dark border-b border-slate-100 dark:border-slate-800">
-                {/* Search */}
-                <div className="mb-3">
+            {/* Busca, filtros e contagem: uma faixa só no computador; no celular os filtros vão para a segunda linha. */}
+            <div className={`sticky top-0 z-10 border-b px-4 ${isV2 ? 'border-fg/10 bg-surface py-1' : 'border-slate-100 bg-background-light py-3 dark:border-slate-800 dark:bg-background-dark'}`}>
+                <div className="flex flex-col gap-2 md:flex-row md:items-center">
                     <SearchInput
+                        containerClassName="min-w-0 md:max-w-md md:flex-1"
+                        className={isV2 ? 'h-11! rounded-full! border-x-0! border-y-4! border-transparent! bg-surface-2! bg-clip-padding shadow-none!' : ''}
                         placeholder="Buscar avisos..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
+                        onClear={() => setSearch('')}
                     />
+                    <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                        <div className="min-w-44 flex-1 md:w-56 md:flex-none">
+                            <Select pill
+                                aria-label="Status"
+                                value={filterStatus === 'all' ? '' : filterStatus}
+                                onChange={(e) => setFilterStatus((e.target.value || 'all') as 'all' | 'active' | 'inactive' | 'expired')}
+                                options={[
+                                    { value: '', label: 'Todos os status' },
+                                    { value: 'active', label: 'Ativos' },
+                                    { value: 'inactive', label: 'Inativos' },
+                                    { value: 'expired', label: 'Expirados' },
+                                ]}
+                                placeholder="Todos os status"
+                            />
+                        </div>
+                        <div className="min-w-44 flex-1 md:w-56 md:flex-none">
+                            <Select pill
+                                aria-label="Categoria"
+                                value={filterCategory?.toString() || ''}
+                                onChange={(e) => setFilterCategory(e.target.value ? Number(e.target.value) : undefined)}
+                                options={[
+                                    { value: '', label: 'Todas as categorias' },
+                                    ...categories.map(cat => ({ value: cat.id.toString(), label: cat.label })),
+                                ]}
+                                placeholder="Todas as categorias"
+                            />
+                        </div>
+                        <div className="min-w-44 flex-1 md:w-56 md:flex-none">
+                            <Select pill
+                                aria-label="Severidade"
+                                value={filterSeverity?.toString() || ''}
+                                onChange={(e) => setFilterSeverity(e.target.value ? Number(e.target.value) : undefined)}
+                                options={[
+                                    { value: '', label: 'Todas as severidades' },
+                                    ...severities.map(sev => ({ value: sev.id.toString(), label: sev.label })),
+                                ]}
+                                placeholder="Todas as severidades"
+                            />
+                        </div>
+                    </div>
+                    <p className="shrink-0 pb-1 text-xs tabular-nums text-fg-muted md:ml-auto md:pb-0">{total} {total === 1 ? 'aviso' : 'avisos'}</p>
                 </div>
-
-                {/* Filters */}
-                <div className="flex gap-2 overflow-x-auto pb-2">
-                    <Select pill
-                        value={filterStatus}
-                        onChange={(e) => setFilterStatus(e.target.value as 'all' | 'active' | 'inactive' | 'expired')}
-                        options={[
-                            { value: 'all', label: 'Todos status' },
-                            { value: 'active', label: 'Ativos' },
-                            { value: 'inactive', label: 'Inativos' },
-                            { value: 'expired', label: 'Expirados' }
-                        ]}
-                        placeholder="Todos status"
-                    />
-                    <Select pill
-                        value={filterCategory?.toString() || ''}
-                        onChange={(e) => setFilterCategory(e.target.value ? Number(e.target.value) : undefined)}
-                        options={[
-                            { value: '', label: 'Todas categorias' },
-                            ...categories.map(cat => ({ value: cat.id.toString(), label: cat.label }))
-                        ]}
-                        placeholder="Todas categorias"
-                    />
-                    <Select pill
-                        value={filterSeverity?.toString() || ''}
-                        onChange={(e) => setFilterSeverity(e.target.value ? Number(e.target.value) : undefined)}
-                        options={[
-                            { value: '', label: 'Todas severidades' },
-                            ...severities.map(sev => ({ value: sev.id.toString(), label: sev.label }))
-                        ]}
-                        placeholder="Todas severidades"
-                    />
-                </div>
-
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">{total} aviso(s)</p>
             </div>
 
             {/* List */}
@@ -306,20 +317,12 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                         </div>
                         <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Nenhum aviso</h3>
                         <p className="text-sm text-slate-500 dark:text-slate-400">
-                            {search ? 'Nenhum aviso encontrado para esta busca' : 'Nenhum aviso cadastrado'}
+                            {search || filterStatus !== 'all' || filterCategory || filterSeverity ? 'Nenhum aviso encontrado com estes filtros' : 'Nenhum aviso cadastrado'}
                         </p>
                     </div>
                 ) : (
                     <div className="space-y-3">
-                        {notices
-                            .filter((notice) => {
-                                if (filterStatus === 'all') return true;
-                                if (filterStatus === 'active') return notice.isActive && isWithinDates(notice);
-                                if (filterStatus === 'inactive') return !notice.isActive;
-                                if (filterStatus === 'expired') return isNoticeExpired(notice);
-                                return true;
-                            })
-                            .map((notice) => {
+                        {notices.map((notice) => {
                             // Resposta imediata ao ativar/desativar: enquanto a
                             // gravação não volta, o card já mostra o novo estado.
                             const isActiveNow = togglingId === notice.id ? !notice.isActive : notice.isActive;

@@ -1923,6 +1923,8 @@ export const DASHBOARD_OPTIONS = [
 export type DashboardKey = typeof DASHBOARD_OPTIONS[number]['key'];
 
 export interface NoticeFilters {
+  /** Ativo = ligado e ainda não expirado (inclui os que vão começar). */
+  status?: 'active' | 'inactive' | 'expired';
   categoryId?: number;
   severityId?: number;
   isActive?: boolean;
