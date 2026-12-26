@@ -136,15 +136,17 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
 
         return (
             <>
-                <div className="grid grid-cols-2 gap-3">
-                    <Card className="p-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <Card className="col-span-2 p-4 sm:col-span-1">
                         <p className="text-xs text-fg-muted">Média do mês</p>
                         <p className="text-2xl font-bold tabular-nums text-fg">{formatPercentage(summary.average)}</p>
                     </Card>
-                    <Card className="p-4">
-                        <p className="text-xs text-fg-muted">Pior dia</p>
-                        <p className="text-2xl font-bold tabular-nums text-fg">{summary.worst && `${dayLabel(summary.worst.day)} (${summary.worst.percentage}%)`}</p>
-                    </Card>
+                    {[{ label: 'Melhor dia', value: summary.best }, { label: 'Pior dia', value: summary.worst }].map(({ label, value }) => (
+                        <Card key={label} className="p-4">
+                            <p className="text-xs text-fg-muted">{label}</p>
+                            <p className="text-xl font-bold tabular-nums text-fg sm:text-2xl">{value && `${dayLabel(value.day)} (${value.percentage}%)`}</p>
+                        </Card>
+                    ))}
                 </div>
 
                 <Card className="p-4">

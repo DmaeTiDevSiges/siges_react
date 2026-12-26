@@ -49,12 +49,16 @@ describe('resumo do setor', () => {
         expect(s.average).toBe(67);
         expect(s.units[0].average).toBe(67);
         expect(s.worst).toEqual({ day: '2026-11-02', percentage: 60 });
+        expect(s.best).toEqual({ day: '2026-11-01', percentage: 80 });
     });
-    it('sem dados no mês, média e pior dia ficam vazios', () => {
-        expect(summary(asset('1', 'A', 1, [null, null]))).toMatchObject({ average: null, worst: null });
+    it('no empate, o melhor dia é o primeiro', () => {
+        expect(summary(asset('1', 'A', 1, [null, false, true, true])).best).toEqual({ day: '2026-11-03', percentage: 100 });
+    });
+    it('sem dados no mês, média, melhor e pior dia ficam vazios', () => {
+        expect(summary(asset('1', 'A', 1, [null, null]))).toMatchObject({ average: null, best: null, worst: null });
     });
     it('lista vazia dá resumo vazio', () => {
-        expect(summary()).toEqual({ days: [], units: [], average: null, worst: null });
+        expect(summary()).toEqual({ days: [], units: [], average: null, best: null, worst: null });
     });
     it('ordena as unidades em português', () => {
         const named = (id: string, unitDescription: string) => ({ ...asset(id, id, 1, [true]), unitDescription });

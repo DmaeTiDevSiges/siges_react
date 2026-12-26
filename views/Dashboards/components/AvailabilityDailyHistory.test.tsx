@@ -47,11 +47,12 @@ beforeEach(() => {
     mockData.getDailyAvailability.mockResolvedValue([north, south]);
 });
 
-it('mostra média do mês, pior dia e uma linha por unidade', async () => {
+it('mostra média do mês, melhor e pior dia e uma linha por unidade', async () => {
     open();
     const rows = within(await table()).getAllByRole('row');
     expect(rows.map(r => within(r).getAllByRole(r === rows[0] ? 'columnheader' : 'rowheader')[0].textContent)).toEqual(['Unidade', 'Setor', 'EBAB Norte', 'EBAT Sul']);
     expect(screen.getByText('Média do mês').parentElement).toHaveTextContent('67%');
+    expect(screen.getByText('Melhor dia').parentElement).toHaveTextContent('01/12 (100%)');
     expect(screen.getByText('Pior dia').parentElement).toHaveTextContent('02/12 (50%)');
     expect(mockData.getDailyAvailability).toHaveBeenCalledWith('9', '3', '2026-12');
 });

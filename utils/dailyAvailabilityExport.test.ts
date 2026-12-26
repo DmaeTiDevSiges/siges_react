@@ -5,7 +5,7 @@ const cells = (count: number, percentage: number | null): DailyCell[] => Array.f
     day: `2026-12-${String(i + 1).padStart(2, '0')}`, percentage, isCarried: false, isEstimated: false, isPartial: false,
 }));
 const summary = (count: number): DailySummary => ({
-    days: cells(count, 75), average: 75, worst: { day: '2026-12-01', percentage: 75 },
+    days: cells(count, 75), average: 75, best: { day: '2026-12-01', percentage: 75 }, worst: { day: '2026-12-01', percentage: 75 },
     units: [
         { unitId: '1', description: 'EBAB Norte', cells: cells(count, 50), average: 50 },
         { unitId: '2', description: 'EBAT Sul', cells: cells(count, null), average: null },

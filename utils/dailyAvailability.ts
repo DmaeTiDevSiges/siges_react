@@ -23,6 +23,8 @@ export interface DailySummary {
     days: DailyCell[];
     units: DailyUnitRow[];
     average: number | null;
+    /** Maior e menor % do setor no mês; no empate, o primeiro dia. */
+    best: { day: string; percentage: number } | null;
     worst: { day: string; percentage: number } | null;
 }
 
@@ -81,14 +83,16 @@ export function buildDailySummary(assets: DailyAvailabilityAsset[], today: strin
 
     const roundCells = (cells: DailyCell[]) => cells.map(c => ({ ...c, percentage: round(c.percentage) }));
     const roundedDays = roundCells(sector);
-    const worst = roundedDays.reduce<DailySummary['worst']>((acc, c) =>
-        c.percentage !== null && (!acc || c.percentage < acc.percentage) ? { day: c.day, percentage: c.percentage } : acc, null);
+    const pickDay = (isBetter: (candidate: number, current: number) => boolean) =>
+        roundedDays.reduce<DailySummary['best']>((acc, c) =>
+            c.percentage !== null && (!acc || isBetter(c.percentage, acc.percentage)) ? { day: c.day, percentage: c.percentage } : acc, null);
 
     return {
         days: roundedDays,
         units: exact.map(u => ({ ...u, cells: roundCells(u.cells), average: round(mean(u.cells.map(c => c.percentage))) })),
         average: round(mean(sector.map(c => c.percentage))),
-        worst,
+        best: pickDay((candidate, current) => candidate > current),
+        worst: pickDay((candidate, current) => candidate < current),
     };
 }
 

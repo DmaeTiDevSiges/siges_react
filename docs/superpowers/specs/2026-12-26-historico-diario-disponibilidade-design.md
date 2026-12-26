@@ -8,7 +8,7 @@ unidades e ativos se comportaram dia a dia.
 
 ## Objetivos
 - Botão **Histórico** no painel, abrindo uma tela com mês, setor e filtro de unidade.
-- Média do mês, pior dia, gráfico de linha do % por dia e tabela unidade × dia com média.
+- Média do mês, melhor dia, pior dia, gráfico de linha do % por dia e tabela unidade × dia com média.
 - Toque em um dia: ativos indisponíveis, desde quando e motivo.
 - PDF e Excel do mês.
 - Acesso de quem já vê o painel (`dashboard_units_assets_tags`), respeitando a visibilidade de clientes.
@@ -22,7 +22,7 @@ Cálculo por horas disponíveis; edição do passado; uso sem internet; nova per
 - **% da unidade:** soma dos pesos dos ativos disponíveis, limitada a 0–100 (conta do painel). Se algum ativo
   ainda não tinha informe naquele dia, a conta é proporcional aos que tinham: `disponível × total ÷ conhecido`.
 - **% do setor:** média simples do % das unidades com dados.
-- **Pior dia:** menor % do setor no mês; empate fica com o primeiro.
+- **Melhor e pior dia:** maior e menor % do setor no mês; empate fica com o primeiro.
 - **Média do mês:** média dos dias com dados, incluindo o dia parcial.
 - **Peso:** o vigente naquele dia. Dias anteriores à instalação usam o primeiro peso registrado e aparecem como "estimado".
 - **Informe offline atrasado:** corrige os dias afetados.
