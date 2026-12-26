@@ -45,6 +45,7 @@ import type {
 } from './orders/vehicleRateService';
 import { assetTagsService } from './assets/assetTagsService';
 import { unitAvailabilityService } from './assets/unitAvailabilityService';
+import { dailyAvailabilityService } from './assets/dailyAvailabilityService';
 import { availabilityBaseService } from './assets/availabilityBaseService';
 import { assetsAvailableIntegrationsService } from './assets/assetsAvailableIntegrationsService';
 import type {
@@ -927,6 +928,7 @@ export const dataService = {
 
     getUnitAvailabilityStatus: (...args: Parameters<typeof availabilityBaseService.getUnitAvailabilityStatus>): ReturnType<typeof availabilityBaseService.getUnitAvailabilityStatus> => availabilityBaseService.getUnitAvailabilityStatus(...args),
 
+    getDailyAvailability: (...args: Parameters<typeof dailyAvailabilityService.getDailyAvailability>): ReturnType<typeof dailyAvailabilityService.getDailyAvailability> => dailyAvailabilityService.getDailyAvailability(...args),
     submitUnitAvailability: (...args: Parameters<typeof unitAvailabilityService.submitUnitAvailability>): ReturnType<typeof unitAvailabilityService.submitUnitAvailability> => unitAvailabilityService.submitUnitAvailability(...args),
 
     updateUnitAssetTagImageRefs: (...args: Parameters<typeof assetTagsService.updateUnitAssetTagImageRefs>): ReturnType<typeof assetTagsService.updateUnitAssetTagImageRefs> => assetTagsService.updateUnitAssetTagImageRefs(...args),
