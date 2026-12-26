@@ -20,8 +20,8 @@ interface TabsBarProps {
 }
 
 const COUNT_TONE = {
-    neutral: 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200',
-    warning: 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300',
+    neutral: 'bg-fg/10 text-fg',
+    warning: 'bg-warning-soft text-fg',
 };
 
 /** Abas de seção: sublinhado sobre uma linha de base. Setas, Home e End trocam de aba. */
@@ -54,7 +54,7 @@ export const TabsBar: React.FC<TabsBarProps> = ({ tabs, activeTab, onTabChange, 
     };
 
     return (
-        <div ref={scrollRef} className={`flex items-center min-w-0 no-scrollbar overflow-x-auto border-b border-slate-200 dark:border-slate-800 ${className}`}>
+        <div ref={scrollRef} className={`flex items-center min-w-0 no-scrollbar overflow-x-auto border-b border-line ${className}`}>
             {leftContent && <div className="flex-shrink-0 mr-4">{leftContent}</div>}
             <div role="tablist" className="flex items-center gap-2 sm:gap-4">
                 {normalizedTabs.map((tab, index) => {
@@ -71,7 +71,7 @@ export const TabsBar: React.FC<TabsBarProps> = ({ tabs, activeTab, onTabChange, 
                             onKeyDown={event => handleKeyDown(event, index)}
                             className={`relative flex min-h-[44px] flex-shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-t-lg px-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 ${active
                                 ? 'font-bold text-primary'
-                                : 'font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                                : 'font-semibold text-fg/75 hover:text-fg'
                                 }`}
                         >
                             {tab.label}

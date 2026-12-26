@@ -40,9 +40,9 @@ const STATUS: Record<OrderBudgetStatus, { label: string; badge: StatusType }> = 
     rejected: { label: 'Rejeitado', badge: 'error' },
 };
 
-const CARD = 'bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm';
+const CARD = 'bg-surface rounded-xl border border-line shadow-sm';
 
-const TITLE = 'text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400';
+const TITLE = 'text-xs font-black uppercase tracking-wider text-fg-muted';
 
 /** Situações na ordem do filtro. */
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
@@ -54,9 +54,9 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 ];
 
 const WAITING_LEVELS: { level: WaitingLevel; label: string; text: string; bar: string }[] = [
-    { level: 'recent', label: 'Até 3 dias', text: 'text-slate-600 dark:text-slate-300', bar: 'bg-slate-400' },
-    { level: 'attention', label: '4 a 7 dias', text: 'text-amber-700 dark:text-amber-400', bar: 'bg-amber-500' },
-    { level: 'late', label: 'Mais de 7 dias', text: 'text-rose-600 dark:text-rose-400', bar: 'bg-rose-500' },
+    { level: 'recent', label: 'Até 3 dias', text: 'text-fg', bar: 'bg-fg-subtle' },
+    { level: 'attention', label: '4 a 7 dias', text: 'text-amber-700 dark:text-amber-400', bar: 'bg-warning' },
+    { level: 'late', label: 'Mais de 7 dias', text: 'text-rose-600 dark:text-rose-400', bar: 'bg-danger' },
 ];
 const levelText = (days: number) => WAITING_LEVELS.find(l => l.level === waitingLevel(days))!.text;
 
@@ -65,19 +65,19 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const percent = (value: number | null) => (value === null ? '' : ` (${value.toFixed(1).replace('.', ',')}%)`);
 
 const savingsText = (value: number) => (value > 0 ? 'text-emerald-600 dark:text-emerald-400'
-    : value < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-white');
+    : value < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-fg');
 
 /** Número principal com o que ajuda a lê-lo embaixo. */
 const Indicator: React.FC<{
     title: string; value: number; memoryKey: string; suffix?: string; className?: string; valueClass?: string; children: React.ReactNode;
-}> = ({ title, value, memoryKey, suffix = '', className = '', valueClass = 'text-slate-900 dark:text-white', children }) => (
+}> = ({ title, value, memoryKey, suffix = '', className = '', valueClass = 'text-fg', children }) => (
     <section className={`${CARD} p-4 min-w-0 ${className}`} aria-label={title}>
         <h2 className={TITLE}>{title}</h2>
         <p className={`mt-1 text-lg sm:text-2xl font-black tabular-nums break-words ${valueClass}`}>
             <AnimatedValue memoryKey={`orcamentos:${memoryKey}`} value={value} format={formatCurrency} />
             {suffix && <span className="text-sm font-bold">{suffix}</span>}
         </p>
-        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">{children}</div>
+        <div className="mt-1 text-xs text-fg-muted tabular-nums">{children}</div>
     </section>
 );
 
@@ -86,13 +86,13 @@ const WaitingAging: React.FC<{ aging: Record<WaitingLevel, number>; total: numbe
     <section className={`${CARD} p-4 space-y-3`} aria-label="Tempo em análise">
         <h2 className={TITLE}>Tempo em análise</h2>
         {total === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">Nenhum orçamento em análise.</p>
+            <p className="text-xs text-fg-muted">Nenhum orçamento em análise.</p>
         ) : (
             <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-xs tabular-nums">
                 {WAITING_LEVELS.map(({ level, label, text, bar }) => (
                     <div key={level} className="contents">
-                        <dt className="text-slate-600 dark:text-slate-300">{label}</dt>
-                        <dd aria-hidden="true" className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <dt className="text-fg">{label}</dt>
+                        <dd aria-hidden="true" className="h-2 rounded-full bg-surface-2 overflow-hidden">
                             <div className={`h-full rounded-full ${bar}`} style={{ width: `${(aging[level] / total) * 100}%` }} />
                         </dd>
                         <dd className={`text-right font-bold ${text}`}>{aging[level]}</dd>
@@ -112,8 +112,8 @@ const GROUP_OPTIONS: { value: GroupBy; label: string }[] = [
 const SavingsPanel: React.FC<{ byCompany: SavingsGroup[]; byContract: SavingsGroup[] }> = ({ byCompany, byContract }) => {
     const [groupBy, setGroupBy] = useState<GroupBy>('company');
     const groups = groupBy === 'company' ? byCompany : byContract;
-    const head = 'pb-1 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400';
-    const cell = 'py-1.5 border-t border-slate-100 dark:border-slate-800';
+    const head = 'pb-1 text-[10px] font-black uppercase tracking-wider text-fg-muted';
+    const cell = 'py-1.5 border-t border-line';
     return (
         <section className={`${CARD} p-4 space-y-3`} aria-label="Economia no período por grupo">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -126,7 +126,7 @@ const SavingsPanel: React.FC<{ byCompany: SavingsGroup[]; byContract: SavingsGro
                 )}
             </div>
             {groups.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400">Nenhum orçamento aprovado no período.</p>
+                <p className="text-xs text-fg-muted">Nenhum orçamento aprovado no período.</p>
             ) : (
                 // Uma grade só para cabeçalho e linhas: as colunas ficam alinhadas.
                 <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 text-xs tabular-nums">
@@ -135,8 +135,8 @@ const SavingsPanel: React.FC<{ byCompany: SavingsGroup[]; byContract: SavingsGro
                     <span className={`${head} text-right`}>Economia</span>
                     {groups.map(group => (
                         <React.Fragment key={group.id}>
-                            <span className={`${cell} min-w-0 break-words text-slate-600 dark:text-slate-300`}>{group.name}</span>
-                            <span className={`${cell} text-right text-slate-600 dark:text-slate-300`}>{group.count}</span>
+                            <span className={`${cell} min-w-0 break-words text-fg`}>{group.name}</span>
+                            <span className={`${cell} text-right text-fg`}>{group.count}</span>
                             <span className={`${cell} text-right font-bold ${savingsText(group.savings)}`}>{formatCurrency(group.savings)}</span>
                         </React.Fragment>
                     ))}
@@ -165,14 +165,14 @@ const BudgetRow: React.FC<{
             <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-slate-800 dark:text-white break-words">{item.description}</p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 break-words">
+                        <p className="text-sm font-bold text-fg break-words">{item.description}</p>
+                        <p className="text-[11px] text-fg-muted break-words">
                             {[item.companyDescription, item.contractDescription].filter(Boolean).join(' · ')}
                         </p>
                     </div>
                     {showStatus && status && <StatusBadge status={status.badge} label={status.label} size="sm" />}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs tabular-nums text-fg">
                     <span>
                         {`Inicial ${formatCurrency(initial)}`}
                         {final !== null && ` · Final ${formatCurrency(final)}`}
@@ -209,7 +209,7 @@ export const OrderBudgetsDashboard: React.FC<OrderBudgetsDashboardProps> = ({ cu
     const { canView, loading } = usePermissions();
     if (loading) return <div className="py-16 flex justify-center"><Loading size="md" /></div>;
     if (!canView('dashboard_orders_budgets')) {
-        return <p className="p-6 text-center text-sm text-slate-500">Seu perfil não tem permissão para ver a aba Orçamentos.</p>;
+        return <p className="p-6 text-center text-sm text-fg-muted">Seu perfil não tem permissão para ver a aba Orçamentos.</p>;
     }
     return <BudgetsOverview currentUser={currentUser} onOpenOrder={onOpenOrder} />;
 };
@@ -277,7 +277,7 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
     if (isPending || (contractsPending && !!currentUser)) return <div className="py-16 flex justify-center"><Loading size="md" /></div>;
     if (isError) {
         return (
-            <div className="py-12 text-center text-sm text-slate-500 space-y-2">
+            <div className="py-12 text-center text-sm text-fg-muted space-y-2">
                 <p>Não foi possível carregar os orçamentos.</p>
                 <button type="button" className="text-primary font-bold" onClick={() => refetch()}>Tentar de novo</button>
             </div>
@@ -311,14 +311,14 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                         type="button"
                         onClick={() => setEditingPeriod({ start: filters.start, end: filters.end })}
                         aria-label="Período das decisões"
-                        className="group flex items-center h-[42px] gap-3 bg-white dark:bg-slate-800 pl-1 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary/50 transition-all shadow-sm hover:shadow-md active:scale-[0.98]"
+                        className="group flex items-center h-[42px] gap-3 bg-surface pl-1 pr-3 rounded-xl border border-line hover:border-primary/50 transition-all shadow-sm hover:shadow-md active:scale-[0.98]"
                     >
-                        <span className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-700/50 shrink-0 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors text-slate-400">
+                        <span className="w-8 h-8 rounded-lg bg-surface-2 shrink-0 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors text-fg-muted">
                             <span aria-hidden="true" className="material-symbols-outlined text-[20px]">calendar_month</span>
                         </span>
                         <span className="flex flex-col items-start">
-                            <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider leading-none">Período das decisões</span>
-                            <span className="text-[12px] font-black text-slate-700 dark:text-slate-200 tracking-tight tabular-nums">
+                            <span className="text-[9px] font-bold text-fg-muted uppercase tracking-wider leading-none">Período das decisões</span>
+                            <span className="text-[12px] font-black text-fg tracking-tight tabular-nums">
                                 {`${formatDateInBrazil(filters.start, 'date')} - ${formatDateInBrazil(filters.end, 'date')}`}
                             </span>
                         </span>
@@ -375,7 +375,7 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                     const active = status === value;
                     const shape = isV2
                         ? `px-3.5 ${TOOLBAR_PILL} ${TOOLBAR_FOCUS}`
-                        : 'h-11 px-3 rounded-xl border text-xs font-bold bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
+                        : 'h-11 px-3 rounded-xl border text-xs font-bold bg-surface border-line text-fg';
                     return (
                         <button key={value} type="button" aria-pressed={active} onClick={() => setStatus(value)}
                             className={`cursor-pointer whitespace-nowrap ${shape} ${active ? '!bg-primary !text-white' : ''}`}>
@@ -388,7 +388,7 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
                 <section className="lg:col-span-2 min-w-0" aria-label="Orçamentos">
                     {list.length === 0 ? (
-                        <p className={`${CARD} py-8 text-center text-sm text-slate-500 dark:text-slate-400`}>
+                        <p className={`${CARD} py-8 text-center text-sm text-fg-muted`}>
                             {status === 'waiting' ? 'Nenhum orçamento aguardando decisão.' : 'Nenhum orçamento no filtro.'}
                         </p>
                     ) : (
