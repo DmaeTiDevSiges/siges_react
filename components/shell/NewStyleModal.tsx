@@ -21,7 +21,9 @@ export const NewStyleModal: React.FC<{ blocked?: boolean }> = ({ blocked = false
             closeOnBackdrop={false}
         >
             <div className="flex flex-col items-center text-center">
-                <span aria-hidden="true" className="material-symbols-outlined mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-soft text-3xl text-brand">palette</span>
+                <div aria-hidden="true" className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-soft text-brand">
+                    <span className="material-symbols-outlined text-3xl">palette</span>
+                </div>
                 <h2 className="text-title text-fg">O SIGES tem um novo estilo</h2>
                 <p className="mt-2 text-sm text-fg-muted">
                     Topo na cor da marca, filtros mais compactos e cartões mais fáceis de ler. Suas telas e permissões continuam as mesmas.
