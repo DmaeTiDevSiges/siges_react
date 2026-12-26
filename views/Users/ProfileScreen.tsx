@@ -804,7 +804,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             currentUser={user}
             rightAction={viewingOtherUser ? undefined : (
                 <div className="flex items-center gap-2">
-                    {uiV2Available && import.meta.env.DEV && (
+                    {/* Kit de componentes: ferramenta de desenvolvimento, só para o super admin */}
+                    {import.meta.env.DEV && uiV2Available && currentUser?.isAdminSuper === true && (
                         <button
                             onClick={() => setShowDesignKit(true)}
                             className="w-[34px] h-[34px] flex items-center justify-center rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"

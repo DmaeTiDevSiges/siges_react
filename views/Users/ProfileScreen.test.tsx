@@ -63,7 +63,7 @@ describe('ProfileScreen — outra pessoa', () => {
     });
 });
 
-describe('ProfileScreen — estilo do app (só admin super)', () => {
+describe('ProfileScreen — estilo do app', () => {
     beforeEach(() => { Object.assign(mockUi, { available: true, isV2: false }); mockUi.setUiVersion.mockClear(); });
     afterAll(() => { Object.assign(mockUi, { available: true, isV2: false }); });
 
@@ -87,7 +87,7 @@ describe('ProfileScreen — estilo do app (só admin super)', () => {
         expect(screen.getByTestId('app-version')).toHaveTextContent('SIGES vteste');
     });
 
-    it('quem não é admin super não vê a escolha', () => {
+    it('com o estilo novo indisponível, a escolha não aparece', () => {
         mockUi.available = false;
         renderScreen();
         expect(screen.queryByRole('radiogroup', { name: 'Estilo do app' })).toBeNull();
@@ -102,5 +102,29 @@ describe('ProfileScreen — estilo do app (só admin super)', () => {
         mockLogged = null;
         expect(follows(screen.getByRole('radiogroup', { name: 'Estilo do app' }), deletion)).toBe(true);
         expect(follows(deletion, screen.getByTestId('app-version'))).toBe(true);
+    });
+});
+
+describe('ProfileScreen — kit de componentes', () => {
+    const env = process.env as Record<string, string | undefined>;
+    beforeEach(() => { env.DEV = 'true'; });
+    afterEach(() => { delete env.DEV; mockLogged = null; });
+
+    const open = async (isAdminSuper: boolean) => {
+        mockLogged = { id: '2', uuid: 'b', isAdminSuper };
+        renderScreen({ onUserUpdate: () => {} });
+        // "Excluir conta" só aparece depois que o usuário logado carrega.
+        await screen.findByText('Excluir conta');
+    };
+
+    it('super admin vê o ícone', async () => {
+        await open(true);
+        expect(screen.getByTitle('Ver kit de componentes')).toBeInTheDocument();
+    });
+
+    it('os demais perfis não veem o ícone, mas continuam com a escolha de estilo', async () => {
+        await open(false);
+        expect(screen.queryByTitle('Ver kit de componentes')).toBeNull();
+        expect(screen.getByRole('radiogroup', { name: 'Estilo do app' })).toBeInTheDocument();
     });
 });
