@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 
+import { clearLocalStorageKeepingDevicePrefs } from '../../utils/devicePreferences';
 import React, { useEffect, useState } from 'react';
 
 declare const __BUILD_ID__: string;
@@ -48,21 +49,11 @@ const UpdateNotifier: React.FC = () => {
         resetUpdateAttempts();
         markReload('update', __BUILD_ID__);
 
-        // 1. Limpar completamente o localStorage (preserva o tema — é preferência
-        //    do dispositivo, não dado de sessão/cache)
+        // 1. Limpar completamente o localStorage (preserva tema e estilo — são
+        //    preferências do dispositivo, não dado de sessão/cache)
         try {
-            const savedTheme = localStorage.getItem('app_theme');
             // Chaves de diagnóstico (motivo da recarga/sessão) também sobrevivem.
-            const savedDiagnostics = Object.keys(localStorage)
-                .filter(key => key.startsWith('siges-diag-'))
-                .map(key => [key, localStorage.getItem(key)] as const);
-            localStorage.clear();
-            if (savedTheme) {
-                localStorage.setItem('app_theme', savedTheme);
-            }
-            savedDiagnostics.forEach(([key, value]) => {
-                if (value != null) localStorage.setItem(key, value);
-            });
+            clearLocalStorageKeepingDevicePrefs(key => key.startsWith('siges-diag-'));
         } catch (e) {
             console.error('Failed to clear localStorage:', e);
         }
