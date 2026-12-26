@@ -9,6 +9,7 @@ import { useAssetModal } from '../../hooks/useAssetModal';
 import { buildPositionMarkers, hasLocatedPositions } from '../../utils/positionMarkers';
 import { computeMoExtraByUnit, computeMoExtraSummary, computeSectorsStats, computeUnitsRows, computeSectorPercentage, filterByUnitTypes } from '../../utils/unitsAssetsTagsDashboard';
 import { toast } from 'sonner';
+import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { IconButton } from '../../components/ui/IconButton';
@@ -19,6 +20,7 @@ import { OptimizedImage } from '../../components/ui/OptimizedImage';
 import { useDragToScroll } from '../../hooks/useDragToScroll';
 import { useRecentlyChanged } from '../../hooks/useRecentlyChanged';
 import { AvailabilityExportModal } from './components/AvailabilityExportModal';
+import { AvailabilityDailyHistory } from './components/AvailabilityDailyHistory';
 import { AssetDetailModal } from './components/AssetDetailModal';
 import { UnitsAvailabilityMap } from './components/UnitsAvailabilityMap';
 import { Capacitor } from '@capacitor/core';
@@ -183,6 +185,8 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
     useEffect(() => {
         localStorage.setItem('dashboard_units_view_mode', viewMode);
     }, [viewMode]);
+
+    const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
     // Export Modal State
     const [unitForExport, setUnitForExport] = useState<any | null>(null);
@@ -506,6 +510,23 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
         setSelectedUnitTypeIds([]);
     };
 
+    const historySectors = useMemo(() =>
+        Array.from(new Map<string, string>(allData.map(r => [String(r.asset_tag_id), r.tag_description || 'Geral'])))
+            .map(([id, name]) => ({ id, name }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+        [allData]);
+
+    if (isHistoryOpen && !isFullscreenMapMode) {
+        return (
+            <AvailabilityDailyHistory
+                systemParentId={selectedSystemId}
+                sectors={historySectors}
+                initialSectorId={activeAssetTagId?.toString() || ''}
+                unitTypeIds={selectedUnitTypeIds}
+                onClose={() => setIsHistoryOpen(false)}
+            />
+        );
+    }
 
     return (
         <div className="flex flex-col flex-1 h-full w-full overflow-y-auto no-scrollbar bg-background-light dark:bg-background-dark">
@@ -682,6 +703,10 @@ highlightedIds={recentlyChangedIds}
                                     Alfabética
                                 </button>
                             </div>
+                            <Button size="sm" variant="secondary" className="w-full sm:w-auto" disabled={historySectors.length === 0} onClick={() => setIsHistoryOpen(true)}>
+                                <span className="material-symbols-outlined mr-1 text-[18px]" aria-hidden="true">history</span>
+                                Histórico
+                            </Button>
                         </div>
                     </header>
 

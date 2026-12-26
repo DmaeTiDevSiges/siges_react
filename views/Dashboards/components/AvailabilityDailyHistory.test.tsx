@@ -1,0 +1,136 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+const mockData = { getDailyAvailability: jest.fn() };
+jest.mock('../../../services/dataService', () => ({ dataService: mockData }));
+jest.mock('../../../utils/formatters', () => ({
+    ...jest.requireActual('../../../utils/formatters'),
+    getBrazilDateInputValue: () => '2026-12-03',
+}));
+
+import type { DailyAvailabilityAsset } from '../../../types';
+import { AvailabilityDailyHistory } from './AvailabilityDailyHistory';
+
+const asset = (id: string, unitId: string, unitDescription: string, unitTypeParentId: string, states: (boolean | null)[]): DailyAvailabilityAsset => ({
+    id, unitId, unitDescription, unitTypeParentId, subDescription: `GMB ${id}`,
+    days: states.map((isAvailable, i) => ({
+        day: `2026-12-0${i + 1}`, isAvailable, rate: 1, isCountable: true, isEstimated: i === 0, comments: null,
+        // informe só no dia 1: os demais repetem a situação
+        reportedAt: isAvailable === null ? null : '2026-12-01T08:00:00',
+        since: isAvailable === false ? '2026-11-30T09:15:00' : null, reason: isAvailable === false ? 'Motor queimado' : null,
+    })),
+});
+const north = asset('1', '10', 'EBAB Norte', '1', [true, false, false]);
+const south = asset('2', '20', 'EBAT Sul', '2', [true, true, true]);
+
+const onClose = jest.fn();
+const open = (props: Partial<React.ComponentProps<typeof AvailabilityDailyHistory>> = {}) => render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AvailabilityDailyHistory systemParentId="9" sectors={[{ id: '3', name: 'Bombeamento' }, { id: '4', name: 'Subestação' }]}
+            initialSectorId="3" unitTypeIds={[]} onClose={onClose} {...props} />
+    </QueryClientProvider>,
+);
+const table = () => screen.findByRole('table');
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    mockData.getDailyAvailability.mockResolvedValue([north, south]);
+});
+
+it('mostra média do mês, pior dia e uma linha por unidade', async () => {
+    open();
+    const rows = within(await table()).getAllByRole('row');
+    expect(rows.map(r => within(r).getAllByRole(r === rows[0] ? 'columnheader' : 'rowheader')[0].textContent)).toEqual(['Unidade', 'Setor', 'EBAB Norte', 'EBAT Sul']);
+    expect(screen.getByText('Média do mês').parentElement).toHaveTextContent('67%');
+    expect(screen.getByText('Pior dia').parentElement).toHaveTextContent('02/12 (50%)');
+    expect(mockData.getDailyAvailability).toHaveBeenCalledWith('9', '3', '2026-12');
+});
+
+it('troca o mês', async () => {
+    open();
+    await table();
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await waitFor(() => expect(mockData.getDailyAvailability).toHaveBeenLastCalledWith('9', '3', '2026-11'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Próximo mês' }));
+    expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeDisabled();
+});
+
+it('troca o setor', async () => {
+    open();
+    await table();
+    fireEvent.click(screen.getByText('Bombeamento', { selector: 'span' }));
+    fireEvent.click(await screen.findByText('Subestação', { ignore: 'option' }));
+    await waitFor(() => expect(mockData.getDailyAvailability).toHaveBeenLastCalledWith('9', '4', '2026-12'));
+});
+
+it('o toque em um dia mostra o ativo parado, desde quando e o motivo', async () => {
+    open();
+    await table();
+    fireEvent.click(screen.getByRole('button', { name: /^EBAB Norte, 02\/12/ }));
+    const dialog = await screen.findByTestId('daily-availability-day');
+    expect(dialog).toHaveTextContent('GMB 1');
+    expect(dialog).toHaveTextContent('30/11/2026');
+    expect(dialog).toHaveTextContent('Motor queimado');
+});
+
+it('dia sem ativo parado diz isso', async () => {
+    open();
+    await table();
+    fireEvent.click(screen.getByRole('button', { name: /^Setor, 01\/12/ }));
+    expect(await screen.findByText('Nenhum ativo indisponível neste dia')).toBeInTheDocument();
+});
+
+it('dia sem dados não diz que estava tudo disponível', async () => {
+    mockData.getDailyAvailability.mockResolvedValue([asset('1', '10', 'EBAB Norte', '1', [null, true, true])]);
+    open();
+    await table();
+    const cell = screen.getByRole('button', { name: 'EBAB Norte, 01/12: sem dados' });
+    expect(cell).toHaveTextContent('–');
+    fireEvent.click(cell);
+    expect(await screen.findByText('Sem informes até este dia')).toBeInTheDocument();
+});
+
+it('marca dia estimado, repetido e parcial', async () => {
+    open();
+    await table();
+    expect(screen.getByRole('button', { name: 'EBAT Sul, 01/12: 100%, estimado' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'EBAT Sul, 02/12: 100%, sem informe novo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'EBAT Sul, 03/12: 100%, sem informe novo, parcial' })).toBeInTheDocument();
+});
+
+it.each([['sem ativos', []], ['sem informes', [asset('1', '10', 'EBAB Norte', '1', [null, null])]]])('mês %s avisa que não há dados', async (_name, assets) => {
+    mockData.getDailyAvailability.mockResolvedValue(assets);
+    open();
+    expect(await screen.findByText('Sem dados neste mês')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+});
+
+it('no erro, permite tentar novamente', async () => {
+    mockData.getDailyAvailability.mockRejectedValueOnce(new Error('rede'));
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Tentar novamente' }));
+    expect(await table()).toBeInTheDocument();
+});
+
+it('respeita o tipo de unidade do painel', async () => {
+    open({ unitTypeIds: ['2'] });
+    await table();
+    expect(screen.queryByRole('rowheader', { name: 'EBAB Norte' })).not.toBeInTheDocument();
+    expect(screen.getByText('Média do mês').parentElement).toHaveTextContent('100%');
+});
+
+it('a unidade escolhida restringe a tabela e o resumo', async () => {
+    open();
+    await table();
+    fireEvent.click(screen.getByText('Todas as unidades', { selector: 'span' }));
+    const options = await screen.findAllByText('EBAB Norte', { ignore: 'option' });
+    fireEvent.click(options[options.length - 1]);
+    await waitFor(() => expect(screen.queryByRole('rowheader', { name: 'EBAT Sul' })).not.toBeInTheDocument());
+    expect(screen.getByText('Média do mês').parentElement).toHaveTextContent('33%');
+});
+
+it('o botão voltar fecha a tela', async () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao painel' }));
+    expect(onClose).toHaveBeenCalled();
+});
