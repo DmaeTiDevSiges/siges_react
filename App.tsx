@@ -3097,8 +3097,8 @@ const AppContent: React.FC = () => {
                 // encerrar sem internet travava o "Iniciar" da próxima OS).
                 setCurrentUser({ ...currentUser, isOvInProgress: false, ovIdInProgress: undefined, isAvailable: true });
               }
+              // O aviso de sucesso já sai da tela da visita.
               setCurrentScreen('dashboard');
-              toast.success('Visita encerrada com sucesso');
             }}
             onAssetSelect={handleOrderVisitAssetSelect}
             onApproveVisitRequest={(visit, order) => {

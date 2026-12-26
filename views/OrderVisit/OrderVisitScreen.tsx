@@ -39,6 +39,7 @@ import { ConfirmDisapproveVisitModal } from '../../components/ordersVisits/Confi
 import { DeleteVisitModal } from '../../components/ordersVisits/DeleteVisitModal';
 import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import { VisitSetupWizard } from '../../components/ordersVisits/VisitSetupWizard';
+import { canCloseVisit } from '../../utils/visitAccess';
 import { useVisitSetupGuard, prefetchVisitSetup, markVisitSetupConfirmed } from '../../hooks/useVisitSetupGuard';
 import { OrderVisitVehiclesList } from './OrderVisitVehicle/OrderVisitVehiclesList';
 import { VisitReportPDFButton } from '../../components/reports/VisitReportPDFButton';
@@ -722,7 +723,7 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                             team={team}
                             onRemoveTeamMember={!visit.isFiled ? handleRemoveMember : undefined}
                             onAddTeamMember={!visit.isFiled ? handleAddMember : undefined}
-                            onEndVisit={visit.ovStatusId === 1 ? handleEndVisit : undefined}
+                            onEndVisit={canCloseVisit(visit, currentUser) ? handleEndVisit : undefined}
                             onDeleteVisit={(
                                 currentUser?.isAdminSuper === true &&
                                 canDelete('orders_visits') &&
