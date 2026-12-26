@@ -90,3 +90,14 @@ it('OS mostra a empresa responsável (logo ou iniciais); SS e OS sem empresa nã
     rerender(<OrdersList label="SS's" record="SS" phase="open" orders={[make(6, company)]} />);
     expect(screen.queryByRole('img', { name: /Empresa/ })).toBeNull();
 });
+
+it('período: todas as linhas carregadas, data do pedido e motivo só da cancelada', () => {
+    const orders = Array.from({ length: 20 }, (_, i) => make(i, { requestedAt: '2026-12-01T08:16:00', cancelReasonDescription: 'DUPLICADA', ...(i === 0 && { statusId: 7, statusDescription: 'CANCELADA' }) }));
+    render(<OrdersList label="OS's do período" record="OS" phase="period" orders={orders} />);
+    expect(rows()).toHaveLength(20);
+    expect(screen.queryByRole('button', { name: /Mostrar todas/ })).toBeNull();
+    expect(rows()[0]).toHaveTextContent('Cancelada · Duplicada');
+    expect(rows()[1]).not.toHaveTextContent('Duplicada');
+    expect(rows()[1]).toHaveTextContent('01/12/2026 08:16 h');
+    expect(screen.queryByText(/Aberta há/)).toBeNull();
+});

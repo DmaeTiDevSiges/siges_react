@@ -62,6 +62,8 @@ interface RecordCardHeaderProps {
     mask?: string;
     /** Torna o número um botão (ex.: abrir a OS da visita). */
     onMaskClick?: () => void;
+    /** Fonte do número; o padrão é o dos cartões de OS e SS. */
+    maskClassName?: string;
     /** Tipo/subtipo/finalidade. */
     types: string;
     priorityCode?: string;
@@ -72,17 +74,18 @@ interface RecordCardHeaderProps {
     children?: React.ReactNode;
 }
 
-const MASK_TEXT = 'break-words text-title max-[429px]:text-headline font-semibold tabular-nums leading-tight text-fg';
+/** Número da OS/SS: mesma fonte, peso e cor da identificação da unidade, em tamanho maior. */
+const MASK_TEXT = 'text-2xl max-[429px]:text-xl font-black leading-tight text-slate-900 dark:text-white';
 
-export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, onMaskClick, types, priorityCode, priorityColor, actions, children }) => (
+export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, onMaskClick, maskClassName = MASK_TEXT, types, priorityCode, priorityColor, actions, children }) => (
     <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 gap-3">
                 <span aria-hidden="true" className="w-1.5 shrink-0 rounded-full" style={{ backgroundColor: getPriorityColor(priorityColor || priorityCode || 'AT') }} />
                 <div className="min-w-0">
                     {onMaskClick ? (
-                        <button type="button" onClick={onMaskClick} className={`${MASK_TEXT} cursor-pointer rounded text-left hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{mask}</button>
-                    ) : <p className={MASK_TEXT}>{mask}</p>}
+                        <button type="button" onClick={onMaskClick} className={`break-words ${maskClassName} cursor-pointer rounded text-left hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{mask}</button>
+                    ) : <p className={`break-words ${maskClassName}`}>{mask}</p>}
                     <p className="text-caption text-fg-muted">
                         <span>{types}</span>{priorityCode && <> · <span className="whitespace-nowrap">Prioridade {priorityLabel(priorityCode)}</span></>}
                     </p>
