@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { getBrazilTimestamp } from '../../utils/dateUtils';
+import { getBrazilNaiveTimestamp, getBrazilTimestamp } from '../../utils/dateUtils';
 import { resolveNoticeSystemParentIds } from '../../utils/appNoticeSystemScope';
 
 import { appNoticesWorkersService } from './appNoticesWorkersService';
@@ -73,7 +73,7 @@ export const appNoticesService = {
   },
 
   async listNotices(filters: NoticeFilters = {}): Promise<{ notices: SystemNotice[]; total: number }> {
-    const { categoryId, severityId, isActive, startDate, endDate, search, page = 0, pageSize = 20 } = filters;
+    const { status, categoryId, severityId, isActive, startDate, endDate, search, page = 0, pageSize = 20 } = filters;
 
     let query = supabase
       .from('v_app_notices')
@@ -84,6 +84,13 @@ export const appNoticesService = {
     }
     if (severityId) {
       query = query.eq('severity_id', severityId);
+    }
+    if (status === 'active') {
+      query = query.eq('is_active', true).gte('end_date', getBrazilNaiveTimestamp());
+    } else if (status === 'inactive') {
+      query = query.eq('is_active', false);
+    } else if (status === 'expired') {
+      query = query.lt('end_date', getBrazilNaiveTimestamp());
     }
     if (isActive !== undefined) {
       query = query.eq('is_active', isActive);

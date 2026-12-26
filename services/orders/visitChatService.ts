@@ -313,7 +313,7 @@ export const visitChatService = {
     // CHAT STATUS (open / closed)
     // -------------------------------------------------------------------------
 
-    async getVisitChatStatus(visitId: string): Promise<{ chatStatus: string; chatCreatedUserId: string | null; chatClosedAt: string | null; chatClosedUserId: string | null }> {
+    async getVisitChatStatus(visitId: string): Promise<{ chatStatus: string; chatCreatedUserId: string | null; chatClosedAt: string | null; chatClosedUserId: string | null; chatOwnerName: string | null; chatReopened: boolean }> {
         const { data, error } = await supabase
             .from('orders_visits')
             .select('chat_status, chat_created_user_id, chat_closed_at, chat_closed_user_id')
@@ -321,36 +321,48 @@ export const visitChatService = {
             .single();
 
         if (error || !data) {
-            return { chatStatus: 'open', chatCreatedUserId: null, chatClosedAt: null, chatClosedUserId: null };
+            return { chatStatus: 'open', chatCreatedUserId: null, chatClosedAt: null, chatClosedUserId: null, chatOwnerName: null, chatReopened: false };
         }
 
         let creatorId = data.chat_created_user_id?.toString() || null;
 
-        // Fallback: if no creator set yet, find the first message sender and set it
-        if (!creatorId) {
-            const { data: firstMsg } = await supabase
-                .from('orders_visits_chat')
-                .select('user_id')
-                .eq('ov_id', parseInt(visitId))
-                .order('created_at', { ascending: true })
-                .limit(1)
-                .maybeSingle();
+        const { data: firstMsg } = await supabase
+            .from('orders_visits_chat')
+            .select('user_id')
+            .eq('ov_id', parseInt(visitId))
+            .order('created_at', { ascending: true })
+            .limit(1)
+            .maybeSingle();
+        const firstSenderId = firstMsg?.user_id?.toString() || null;
 
-            if (firstMsg?.user_id) {
-                creatorId = firstMsg.user_id.toString();
-                // Auto-set the creator in the background
-                await supabase
-                    .from('orders_visits')
-                    .update({ chat_created_user_id: firstMsg.user_id })
-                    .eq('id', parseInt(visitId));
-            }
+        // Fallback: if no creator set yet, the first message sender is the creator
+        if (!creatorId && firstSenderId) {
+            creatorId = firstSenderId;
+            await supabase
+                .from('orders_visits')
+                .update({ chat_created_user_id: firstMsg!.user_id })
+                .eq('id', parseInt(visitId));
+        }
+
+        let ownerName: string | null = null;
+        if (creatorId) {
+            const { data: owner } = await supabase
+                .from('users')
+                .select('name_short, name_full')
+                .eq('id', parseInt(creatorId))
+                .maybeSingle();
+            ownerName = owner?.name_short || owner?.name_full || null;
         }
 
         return {
             chatStatus: data.chat_status || 'open',
             chatCreatedUserId: creatorId,
             chatClosedAt: data.chat_closed_at || null,
-            chatClosedUserId: data.chat_closed_user_id?.toString() || null
+            chatClosedUserId: data.chat_closed_user_id?.toString() || null,
+            chatOwnerName: ownerName,
+            // Reabrir grava quem reabriu em chat_created_user_id: se não é o autor da 1ª mensagem, foi reaberta.
+            // Quando quem abriu também reabre, o banco não guarda a diferença e fica como aberta.
+            chatReopened: !!creatorId && !!firstSenderId && creatorId !== firstSenderId
         };
     },
 

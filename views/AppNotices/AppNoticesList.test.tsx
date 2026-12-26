@@ -149,6 +149,18 @@ describe('AppNoticesList: duplicar aviso', () => {
     });
 });
 
+describe('AppNoticesList: filtro de status', () => {
+    it('vai na consulta, e a lista mostra tudo o que ela devolve', async () => {
+        render(<QueryClientProvider client={new QueryClient()}><AppNoticesList /></QueryClientProvider>);
+        await screen.findByText('Aviso 1');
+        fireEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+        fireEvent.click(await screen.findByRole('option', { name: 'Ativos' }));
+        await waitFor(() => expect(mockListNotices).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'active' })));
+        expect(await screen.findByText('Aviso 1')).toBeInTheDocument();
+        expect(screen.getByText('1 aviso')).toBeInTheDocument();
+    });
+});
+
 describe('AppNoticesList: carregar mais', () => {
     it('alcança os avisos depois do vigésimo', async () => {
         setTotal(31);
