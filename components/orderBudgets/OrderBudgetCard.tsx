@@ -135,7 +135,7 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 <StatusBadge status={badge} label={label} size="sm" />
             </div>
 
-            <div className="rounded-lg border border-slate-100 dark:border-slate-800 overflow-hidden text-[11px] sm:text-xs tabular-nums">
+            <div className="@container rounded-lg border border-slate-100 dark:border-slate-800 overflow-hidden text-[11px] sm:text-xs tabular-nums">
                 <div className={`${GRID} py-1.5 bg-slate-50 dark:bg-slate-800/50 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500`}>
                     <span />
                     {['Inicial', 'Final', 'Diferença'].map(title => <span key={title} className="text-right">{title}</span>)}
@@ -156,13 +156,14 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                             {finalDocuments.length ? 'Editar' : 'Novo'}
                         </BudgetActionButton>
                     ) : undefined} />
-                    <span className="flex justify-end">
-                        {canNotifyFinal && (
+                    {canNotifyFinal && (
+                        // Cartão estreito: linha própria, porque o botão não cabe na quarta coluna.
+                        <span className="col-span-4 flex justify-end py-1 @3xl:col-span-1 @3xl:py-0">
                             <BudgetActionButton compact tone={pendingNotice ? 'primary' : 'neutral'} icon="campaign" onClick={onNotifyFinal}>
                                 Notificar alterações
                             </BudgetActionButton>
-                        )}
-                    </span>
+                        </span>
+                    )}
                 </div>
             </div>
 
