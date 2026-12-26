@@ -54,7 +54,7 @@ const DayCell: React.FC<{ row: string; cell: DailyCell; onClick: () => void }> =
             title={describeCell(cell)}
             aria-label={`${row}, ${describeCell(cell)}`}
             onClick={onClick}
-            className={`h-11 w-12 cursor-pointer rounded-lg text-xs font-semibold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${toneOf(cell.percentage)} ${cell.isCarried ? 'border border-dashed border-fg-subtle' : ''}`}
+            className={`h-11 w-full cursor-pointer whitespace-nowrap rounded-lg text-xs font-semibold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${toneOf(cell.percentage)} ${cell.isCarried ? 'border border-dashed border-fg-subtle' : ''}`}
         >
             {cell.percentage !== null && cell.isEstimated ? '~' : ''}{cell.percentage ?? '–'}{cell.percentage !== null && cell.isPartial ? '*' : ''}
         </button>
@@ -149,9 +149,18 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                     ))}
                 </div>
 
-                <Card className="p-0">
+                <Card className="p-1!">
                     <div className="overflow-x-auto">
-                        <table className="border-separate border-spacing-0 text-fg">
+                        {/* Ocupa toda a largura: os dias dividem o espaço por igual e só há rolagem quando não cabem. */}
+                        <table
+                            className="w-full table-fixed border-separate border-spacing-0 text-fg [--unit-col:8rem] sm:[--unit-col:14rem]"
+                            style={{ minWidth: `calc(var(--unit-col) + ${summary.days.length * 2.5}rem + 4rem)` }}
+                        >
+                            <colgroup>
+                                <col className="w-(--unit-col)" />
+                                {summary.days.map(d => <col key={d.day} />)}
+                                <col className="w-16" />
+                            </colgroup>
                             <thead>
                                 {/* O gráfico divide as colunas com os dias: alinhado e na mesma rolagem. */}
                                 <tr>
@@ -162,7 +171,7 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                                     <td />
                                 </tr>
                                 <tr className="text-xs text-fg-muted">
-                                    <th scope="col" className="sticky left-0 z-10 min-w-32 max-w-40 bg-surface px-3 py-2 text-left sm:min-w-56 sm:max-w-72">Unidade</th>
+                                    <th scope="col" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left">Unidade</th>
                                     {summary.days.map(d => <th key={d.day} scope="col" className="px-0.5 py-2 text-center tabular-nums">{d.day.slice(8, 10)}</th>)}
                                     <th scope="col" className="px-3 py-2 text-right">Média</th>
                                 </tr>
@@ -170,7 +179,7 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                             <tbody>
                                 {[{ unitId: undefined, description: 'Setor', cells: summary.days, average: summary.average }, ...summary.units].map(row => (
                                     <tr key={row.unitId ?? 'sector'}>
-                                        <th scope="row" title={row.description} className={`sticky left-0 z-10 max-w-40 truncate bg-surface px-3 py-1 text-left text-sm sm:max-w-72 ${row.unitId ? 'font-medium' : 'font-bold'}`}>{row.description}</th>
+                                        <th scope="row" title={row.description} className={`sticky left-0 z-10 truncate bg-surface px-3 py-1 text-left text-sm ${row.unitId ? 'font-medium' : 'font-bold'}`}>{row.description}</th>
                                         {row.cells.map(cell => (
                                             <DayCell key={cell.day} row={row.description} cell={cell} onClick={() => setSelected({ day: cell.day, unitId: row.unitId })} />
                                         ))}
@@ -191,7 +200,7 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
     };
 
     return (
-        <div className="flex h-full w-full flex-1 flex-col overflow-y-auto bg-background-light p-4 dark:bg-background-dark sm:p-6">
+        <div className="flex h-full w-full flex-1 flex-col overflow-y-auto bg-background-light p-3 dark:bg-background-dark sm:p-4">
             <div className="flex w-full flex-col gap-4">
                 <div className="flex items-center gap-2">
                     <IconButton icon="arrow_back" ariaLabel="Voltar ao painel" onClick={onClose} />
