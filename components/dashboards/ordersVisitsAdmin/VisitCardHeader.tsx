@@ -57,7 +57,7 @@ export const VisitCardHeader: React.FC<VisitCardHeaderProps> = ({ visit, evaluat
             actions={(
                 // O cartão inteiro abre a visita: o toque no PDF para aqui.
                 <div onClick={e => e.stopPropagation()}>
-                    <VisitReportPDFButton visitId={visit.id} visitMask={visit.ovMask || ''} variant="action" className="min-h-11" />
+                    <VisitReportPDFButton visitId={visit.id} visitMask={visit.ovMask || ''} compact={!isDetail} className="min-h-11 min-w-11" />
                 </div>
             )}
         >
