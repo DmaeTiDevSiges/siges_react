@@ -157,7 +157,7 @@ it('exporta PDF e Excel só com o recorte filtrado', async () => {
     fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
     await waitFor(() => expect(mockExcel).toHaveBeenCalled());
     const [rows, filename] = mockExcel.mock.calls[0];
-    expect(rows.map((r: Record<string, unknown>) => r.Unidade)).toEqual(['EBAT Sul', 'Setor (Só unidades do tipo Água)']);
+    expect(rows.map((r: Record<string, unknown>) => r.Unidade)).toEqual(['EBAT Sul', 'Unidades (Só unidades do tipo Água)']);
     expect(filename).toBe('Disponibilidade_Diaria_Bombeamento_2026-12');
 
     fireEvent.click(screen.getByRole('button', { name: /PDF/ }));
