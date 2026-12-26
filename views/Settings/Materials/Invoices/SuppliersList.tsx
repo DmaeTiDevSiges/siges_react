@@ -31,6 +31,7 @@ const FILTERS: { id: Wanted | 'all'; label: string }[] = [
 export const SuppliersList: React.FC<{ onBack?(): void; embedded?: boolean; context?: Wanted }> = ({ onBack, embedded = false, context = 'supplier' }) => {
     const { canView, canCreate, canEdit, canDelete } = usePermissions();
     const allowed = canView(PERMISSION[context]);
+    const noun = context === 'service' ? 'prestador' : 'fornecedor';
     const queryClient = useQueryClient();
     const [editing, setEditing] = useState<Partial<Supplier> | null>(null);
     const [deleting, setDeleting] = useState<Supplier | null>(null);
@@ -79,7 +80,7 @@ export const SuppliersList: React.FC<{ onBack?(): void; embedded?: boolean; cont
             )}
             <div data-testid="supplier-toolbar" className="flex items-center justify-end gap-2">
                 {suppliers.length > 0 && (
-                    <SearchInput containerClassName="flex-1 min-w-0" placeholder="Pesquisar fornecedor" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} />
+                    <SearchInput containerClassName="flex-1 min-w-0" placeholder={`Pesquisar ${noun}`} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} />
                 )}
                 {canCreate(PERMISSION[context]) && <Button onClick={() => setEditing({})} className="shrink-0">Novo</Button>}
             </div>
@@ -95,8 +96,8 @@ export const SuppliersList: React.FC<{ onBack?(): void; embedded?: boolean; cont
             )}
             {isLoading && <Loading overlay={!embedded} />}
             {isError && <p className="text-sm text-red-500">Erro ao carregar os fornecedores.</p>}
-            {!isLoading && !isError && suppliers.length === 0 && <p className="text-center py-8 text-sm text-slate-400">Nenhum fornecedor cadastrado.</p>}
-            {suppliers.length > 0 && filtered.length === 0 && <p className="text-center py-8 text-sm text-slate-400">{search ? `Nenhum fornecedor encontrado para "${search}".` : 'Nenhum cadastro deste tipo.'}</p>}
+            {!isLoading && !isError && suppliers.length === 0 && <p className="text-center py-8 text-sm text-slate-400">Nenhum {noun} cadastrado.</p>}
+            {suppliers.length > 0 && filtered.length === 0 && <p className="text-center py-8 text-sm text-slate-400">{search ? `Nenhum ${noun} encontrado para "${search}".` : 'Nenhum cadastro deste tipo.'}</p>}
             {filtered.map(s => (
                 <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl p-3 border border-slate-100 dark:border-slate-800 bg-white dark:bg-card-dark">
                     <div className="min-w-0">

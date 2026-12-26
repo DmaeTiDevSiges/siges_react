@@ -139,7 +139,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
           <span className="material-symbols-outlined" aria-hidden="true" style={{ fontVariationSettings: activeTab === 'services-invoices' ? '"FILL" 1' : '' }}>
             receipt
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-widest">NFs serviço</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-center">Serviços Terceiros</span>
         </button>
       )}
 
