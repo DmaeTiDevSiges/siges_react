@@ -766,6 +766,8 @@ export const dataService = {
     // -------------------------------------------------------------------------
     getVisitEvaluations: (...args: Parameters<typeof evaluationService.getVisitEvaluations>): ReturnType<typeof evaluationService.getVisitEvaluations> => evaluationService.getVisitEvaluations(...args),
 
+    getVisitEvaluationSummaries: (...args: Parameters<typeof evaluationService.getVisitEvaluationSummaries>): ReturnType<typeof evaluationService.getVisitEvaluationSummaries> => evaluationService.getVisitEvaluationSummaries(...args),
+
     saveVisitEvaluations: (...args: Parameters<typeof evaluationService.saveVisitEvaluations>): ReturnType<typeof evaluationService.saveVisitEvaluations> => evaluationService.saveVisitEvaluations(...args),
 
     getVisitTotalScore: (...args: Parameters<typeof evaluationService.getVisitTotalScore>): ReturnType<typeof evaluationService.getVisitTotalScore> => evaluationService.getVisitTotalScore(...args),
