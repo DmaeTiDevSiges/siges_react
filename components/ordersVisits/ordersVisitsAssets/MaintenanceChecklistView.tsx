@@ -5,6 +5,7 @@ import { ptBR } from 'date-fns/locale';
 import { MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetActivity } from '../../../types';
 import { Select } from '../../ui/Select';
 import { toast } from 'sonner';
+import { useConfirmDelete } from '../../../hooks/useConfirmDelete';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { CAMERA_PHOTO_LIMITS } from '../../../utils/cameraOptions';
 import { OptimizedImage } from '../../ui/OptimizedImage';
@@ -41,10 +42,10 @@ interface ActivityItemProps {
     isDisabled: boolean;
     handleViewImages: (urls: string[], index: number) => void;
     handleAnswerItem: (activityId: string, status: 'OK' | 'NOK' | 'NA' | null) => Promise<void>;
-    handleResetItem: (activityId: string) => Promise<void>;
+    handleResetItem: (activityId: string) => void;
     handleLocalCommentChange: (activityId: string, comment: string) => void;
     handleSaveComment: (activityId: string, comment: string) => Promise<void>;
-    handleRemovePhoto: (activityId: string, fileName: string) => Promise<void>;
+    handleRemovePhoto: (activityId: string, fileName: string) => void;
     getFullImageUrl: (activityId: string, fileName: string) => string;
     setUploadSheetOpenId: (id: string | null) => void;
     uploadingItem: string | null;
@@ -276,6 +277,7 @@ export const MaintenanceChecklistView: React.FC<MaintenanceChecklistViewProps> =
     const [expandedImages, setExpandedImages] = useState<string[] | null>(null);
     const [expandedInitialIndex, setExpandedInitialIndex] = useState(0);
     const [deletingPhotos, setDeletingPhotos] = useState<Set<string>>(new Set());
+    const { askDelete, confirmDeleteModal } = useConfirmDelete();
     const [uploadSheetOpenId, setUploadSheetOpenId] = useState<string | null>(null);
     const [editingPhoto, setEditingPhoto] = useState<{ activityId: string, fileName: string, src: string } | null>(null);
     const [viewingHistory, setViewingHistory] = useState<Set<string>>(new Set());
@@ -603,6 +605,27 @@ export const MaintenanceChecklistView: React.FC<MaintenanceChecklistViewProps> =
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ovAssetId, selectedPlanId, userId]);
 
+    // Só pergunta quando a limpeza apaga foto ou observação; trocar OK/NOK é um toque.
+    const askResetItem = useCallback((activityId: string) => {
+        const response = checklistResponses[activityId];
+        if (!response?.comments && !response?.imgFilesNames?.length) return void handleResetItem(activityId);
+        askDelete({
+            title: 'Limpar marcações',
+            description: 'A resposta, a observação e as fotos deste item serão apagadas.',
+            confirmText: 'Limpar',
+            errorMessage: 'Erro ao redefinir atividade',
+            onConfirm: () => handleResetItem(activityId),
+        });
+    }, [checklistResponses, handleResetItem, askDelete]);
+
+    const askRemovePhoto = useCallback((activityId: string, fileName: string) => askDelete({
+        title: 'Remover foto',
+        description: 'A foto será excluída do checklist. Esta ação não pode ser desfeita.',
+        confirmText: 'Remover',
+        errorMessage: 'Erro ao excluir foto',
+        onConfirm: () => handleRemovePhoto(activityId, fileName),
+    }), [handleRemovePhoto, askDelete]);
+
     const getFullImageUrl = useCallback((activityId: string, fileName: string): string => {
         const response = checklistResponses[activityId];
         const resOvAssetId = response?.orderVisitAssetId || ovAssetId;
@@ -805,10 +828,10 @@ export const MaintenanceChecklistView: React.FC<MaintenanceChecklistViewProps> =
                                                 isDisabled={disabled}
                                                 handleViewImages={handleViewImages}
                                                 handleAnswerItem={handleAnswerItem}
-                                                handleResetItem={handleResetItem}
+                                                handleResetItem={askResetItem}
                                                 handleLocalCommentChange={handleLocalCommentChange}
                                                 handleSaveComment={handleSaveComment}
-                                                handleRemovePhoto={handleRemovePhoto}
+                                                handleRemovePhoto={askRemovePhoto}
                                                 getFullImageUrl={getFullImageUrl}
                                                 setUploadSheetOpenId={setUploadSheetOpenId}
                                                 uploadingItem={uploadingItem}
@@ -869,6 +892,8 @@ export const MaintenanceChecklistView: React.FC<MaintenanceChecklistViewProps> =
                     variant: 'primary'
                 }}
             />
+
+            {confirmDeleteModal}
 
             {editingPhoto && (
                 <ImageEditorModal

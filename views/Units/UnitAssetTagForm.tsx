@@ -3,7 +3,7 @@ import { Select } from '../../components/ui/Select';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
-import { AlertModal } from '../../components/ui/AlertModal';
+import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { dataService } from '../../services/dataService';
 import { toast } from 'sonner';
 import { UnitPositionMap } from '../../components/units/UnitPositionMap';
@@ -508,11 +508,10 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                     {isEditMode && (
                         <Button
                             type="button"
-                            variant="secondary"
+                            variant="danger"
                             fullWidth
                             loading={loading}
                             onClick={handleDelete}
-                            className="!bg-red-500 hover:!bg-red-600 !text-white !shadow-lg !shadow-red-500/25"
                         >
                             EXCLUIR
                         </Button>
@@ -521,24 +520,12 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
             </form>
         </Modal>
 
-        <AlertModal
+        <ConfirmDeleteModal
             isOpen={isDeleteConfirmOpen}
             onClose={() => setIsDeleteConfirmOpen(false)}
-            title="Excluir Setor"
-            description="Tem certeza que deseja excluir este setor? Esta ação não poderá ser desfeita."
-            icon="delete"
-            primaryAction={{
-                label: 'EXCLUIR',
-                icon: 'delete',
-                onClick: confirmDelete,
-                variant: 'danger',
-                loading: loading
-            }}
-            secondaryAction={{
-                label: 'CANCELAR',
-                onClick: () => setIsDeleteConfirmOpen(false),
-                variant: 'secondary'
-            }}
+            onConfirm={confirmDelete}
+            title="Excluir setor"
+            description="Este setor será excluído. Esta ação não pode ser desfeita."
             isLoading={loading}
         />
     </>

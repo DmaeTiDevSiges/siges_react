@@ -28,6 +28,7 @@ import { Material, OrderVisitAssetMaterial, OrderVisitAssetView } from '../../..
 import { MaterialStockInfo } from '../../../components/ordersVisits/ordersVisitsCosts/MaterialStockInfo';
 import { MaterialInvoiceDetailsModal } from '../../Settings/Materials/Invoices/MaterialInvoiceDetailsModal';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
+import { IconButton } from '../../../components/ui/IconButton';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
 import { Button } from '../../../components/ui/Button';
@@ -380,15 +381,11 @@ export const OrderVisitAssetMaterials: React.FC<OrderVisitAssetMaterialsProps> =
     );
 
     const deleteButton = (m: OrderVisitAssetMaterial) => !isLocked && (
-        <button
-            type="button"
+        <IconButton icon="delete" variant="danger" size="sm"
             onClick={() => setMaterialToDelete(m)}
             aria-label={`Remover ${m.materialDescription}`}
             title="Remover material"
-            className="w-11 h-11 shrink-0 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center justify-center"
-        >
-            <span className="material-symbols-outlined">delete</span>
-        </button>
+        />
     );
 
     // Celular: cartões

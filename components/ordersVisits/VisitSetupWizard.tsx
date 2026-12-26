@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
 import { useVisitTeamAdd } from '../../hooks/useVisitTeamAdd';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import type { OrderVisit, OrderVisitTeam } from '../../types';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -32,7 +33,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
     const queryClient = useQueryClient();
     const [step, setStep] = useState<1 | 2>(1);
     const [confirming, setConfirming] = useState(false);
-
+    const { askDelete, confirmDeleteModal } = useConfirmDelete();
 
     const teamQuery = useQuery({
         queryKey: ['visit-setup-team', visitId],
@@ -64,6 +65,15 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
             setRemoving(list => list.filter(id => id !== String(userId)));
         }
     };
+
+    const askRemove = (member: OrderVisitTeam) => askDelete({
+        title: 'Remover da equipe',
+        description: <><strong>{member.userName || 'Este integrante'}</strong> sairá da equipe desta visita.</>,
+        confirmText: 'Remover',
+        errorMessage: 'Erro ao remover membro',
+        // Não espera o servidor: quem sai some na hora (e volta se falhar).
+        onConfirm: async () => { void handleRemove(member.userId); },
+    });
 
     // Estável pelo mesmo motivo da equipe: recriado a cada render, o hook entraria em laço.
     const handleAdd = useCallback(async (userId: string) => {
@@ -147,7 +157,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
                                             <div className="relative h-14 w-14 flex items-center justify-center">
                                                 <UserAvatar src={member.userAvatarUrl} name={member.userName || 'Membro'} size="md" />
                                                 {!member.isLeader && (
-                                                    <RemoveMemberButton label="Remover membro da equipe" onClick={() => handleRemove(member.userId)} />
+                                                    <RemoveMemberButton label="Remover membro da equipe" onClick={() => askRemove(member)} />
                                                 )}
                                             </div>
                                             <span className="text-[10px] font-black text-slate-500 text-center w-14 truncate">
@@ -221,6 +231,7 @@ export const VisitSetupWizard: React.FC<VisitSetupWizardProps> = ({ visit, curre
                 </div>
             </div>
         </div>
+        {confirmDeleteModal}
         </Modal>
     );
 };

@@ -37,6 +37,7 @@ import { OrderVisitBottomNav, VisitTab } from '../../components/ordersVisits/Ord
 import { CloseVisitModal, type VisitSituation } from '../../components/ordersVisits/CloseVisitModal';
 import { ConfirmDisapproveVisitModal } from '../../components/ordersVisits/ConfirmDisapproveVisitModal';
 import { DeleteVisitModal } from '../../components/ordersVisits/DeleteVisitModal';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import { VisitSetupWizard } from '../../components/ordersVisits/VisitSetupWizard';
 import { useVisitSetupGuard, prefetchVisitSetup, markVisitSetupConfirmed } from '../../hooks/useVisitSetupGuard';
 import { OrderVisitVehiclesList } from './OrderVisitVehicle/OrderVisitVehiclesList';
@@ -356,18 +357,20 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
         }
     }, [activeTab, visitId]);
 
-    const handleRemoveMember = async (userId: string) => {
-        if (!visit) return;
+    const { askDelete, confirmDeleteModal } = useConfirmDelete();
 
-        try {
+    const handleRemoveMember = (userId: string) => askDelete({
+        title: 'Remover da equipe',
+        description: <><strong>{team.find(m => m.userId === userId)?.userName || 'Este integrante'}</strong> sairá da equipe desta visita.</>,
+        confirmText: 'Remover',
+        errorMessage: 'Erro ao remover membro',
+        onConfirm: async () => {
+            if (!visit) return;
             await dataService.removeTeamMember(visit.id, userId);
             setTeam(prev => prev.filter(m => m.userId !== userId));
             toast.success('Membro removido da equipe');
-        } catch (error) {
-            console.error('Error removing team member:', error);
-            toast.error('Erro ao remover membro');
-        }
-    };
+        },
+    });
 
     const handleAddMember = async (userId: string) => {
         if (!visit) return;
@@ -1005,6 +1008,8 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                     visit={visit}
                 />
             )}
+
+            {confirmDeleteModal}
 
             {/* Modal de Exclusão (soft delete) da Visita */}
             <DeleteVisitModal

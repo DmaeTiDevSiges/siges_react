@@ -5,10 +5,11 @@ import { PhotoViewer } from '../ui/PhotoViewer';
 import { ImageUploadSheet } from '../ui/ImageUploadSheet';
 import { ImageEditorModal } from '../ui/ImageEditorModal';
 import { Loading } from '../ui/Loading';
-import { Modal } from '../ui/Modal';
+import { IconButton } from '../ui/IconButton';
 import { r2Service } from '../../services/media/r2Service';
 import { dataService } from '../../services/dataService';
 import { toast } from 'sonner';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 
 interface AssetLoanChecklistImageViewerProps {
     loanId: string;
@@ -41,7 +42,7 @@ export const AssetLoanChecklistImageViewer: React.FC<AssetLoanChecklistImageView
     const [isUploadSheetOpen, setIsUploadSheetOpen] = useState(false);
     const [expandedImage, setExpandedImage] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
-    const [imageToDelete, setImageToDelete] = useState<string | null>(null);
+    const { askDelete, confirmDeleteModal } = useConfirmDelete();
     const [editingImage, setEditingImage] = useState<File | string | null>(null);
     const [editingImageId, setEditingImageId] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -50,24 +51,16 @@ export const AssetLoanChecklistImageViewer: React.FC<AssetLoanChecklistImageView
     const totalImages = images.length + pendingImagesCount;
     const remainingSlots = MAX_IMAGES_PER_ITEM - totalImages;
 
-    const handleDeleteImage = async (imageId: string) => {
-        setImageToDelete(imageId);
-    };
-
-    const confirmDeleteImage = async () => {
-        if (!imageToDelete) return;
-        
-        try {
-            await dataService.deleteAssetLoanChecklistImage(imageToDelete);
-            onImagesChange(images.filter(img => img.id !== imageToDelete));
+    const handleDeleteImage = (imageId: string) => askDelete({
+        title: 'Excluir imagem',
+        description: 'A imagem será excluída. Esta ação não pode ser desfeita.',
+        errorMessage: 'Erro ao excluir imagem',
+        onConfirm: async () => {
+            await dataService.deleteAssetLoanChecklistImage(imageId);
+            onImagesChange(images.filter(img => img.id !== imageId));
             toast.success('Imagem excluída');
-        } catch (error) {
-            console.error('Error deleting image:', error);
-            toast.error('Erro ao excluir imagem');
-        } finally {
-            setImageToDelete(null);
-        }
-    };
+        },
+    });
 
     const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(event.target.files || []);
@@ -239,15 +232,13 @@ export const AssetLoanChecklistImageViewer: React.FC<AssetLoanChecklistImageView
                                 }}
                             />
                             {!readonly && canDeleteImages && (
-                                <button aria-label="Remover imagem"
+                                <IconButton icon="delete" variant="danger" ariaLabel="Remover imagem"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         handleDeleteImage(image.id);
                                     }}
-                                    className="absolute top-1 right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                                >
-                                    <span className="material-symbols-outlined text-white text-sm">delete</span>
-                                </button>
+                                    className="absolute top-1 right-1 w-8! h-8!"
+                                />
                             )}
                         </div>
                     ))}
@@ -302,15 +293,7 @@ export const AssetLoanChecklistImageViewer: React.FC<AssetLoanChecklistImageView
                 />
             )}
 
-            <Modal
-                isOpen={!!imageToDelete}
-                onClose={() => setImageToDelete(null)}
-                onConfirm={confirmDeleteImage}
-                title="Excluir Imagem"
-                message="Tem certeza que deseja excluir esta imagem?"
-                confirmLabel="Excluir"
-                type="error"
-            />
+            {confirmDeleteModal}
         </div>
     );
 };

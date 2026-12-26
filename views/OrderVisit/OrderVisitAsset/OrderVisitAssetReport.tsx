@@ -23,6 +23,7 @@ import { useAssetLock } from '../../../hooks/useAssetLock';
 import { useOfflineSync } from '../../../hooks/useOfflineSync';
 import { useReportAutosave } from '../../../hooks/useReportAutosave';
 import { useReportPhotos } from '../../../hooks/useReportPhotos';
+import { useConfirmDelete } from '../../../hooks/useConfirmDelete';
 import { useReportAlerts } from '../../../hooks/useReportAlerts';
 import { useReportStatusFlow } from '../../../hooks/useReportStatusFlow';
 import { useReportPhotoActions } from '../../../hooks/useReportPhotoActions';
@@ -139,6 +140,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
 
     // Atividades / materiais
     const [removingActivityId, setRemovingActivityId] = useState<string | null>(null);
+    const { askDelete, confirmDeleteModal } = useConfirmDelete();
     const [removingMaterialId, setRemovingMaterialId] = useState<string | null>(null);
     const [materialToDelete, setMaterialToDelete] = useState<OrderVisitAssetMaterial | null>(null);
 
@@ -457,20 +459,37 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         }
     };
 
-    const handleRemoveActivity = async (activityId: string) => {
-        setRemovingActivityId(activityId);
-        try {
+    const handleRemoveActivity = (activityId: string) => askDelete({
+        title: 'Remover atividade',
+        description: <>A atividade <strong>{activities.find(a => a.activityId === activityId)?.activityDescription}</strong> será removida do relatório.</>,
+        confirmText: 'Remover',
+        errorMessage: 'Erro ao remover atividade',
+        onConfirm: async () => {
             const userId = await ensureUserId();
             if (!userId) return;
-            await dataService.toggleOrderVisitAssetActivity(assetId, activityId, userId, false);
-            setActivities(prev => prev.filter(a => a.activityId !== activityId));
-            toast.success('Atividade removida');
-        } catch (error) {
-            console.error('Error removing activity:', error);
-            toast.error('Erro ao remover atividade');
-        } finally {
-            setRemovingActivityId(null);
-        }
+            setRemovingActivityId(activityId);
+            try {
+                await dataService.toggleOrderVisitAssetActivity(assetId, activityId, userId, false);
+                setActivities(prev => prev.filter(a => a.activityId !== activityId));
+                toast.success('Atividade removida');
+            } finally {
+                setRemovingActivityId(null);
+            }
+        },
+    });
+
+    // Foto em envio ou única: o próprio removePhoto recusa e avisa, então nem pergunta.
+    const handleRemovePhoto: typeof photos.removePhoto = async (side, index) => {
+        const list = side === 'initial' ? photos.initialPhotos : photos.finalPhotos;
+        if (list.length <= 1 || list[index]?.pending) return photos.removePhoto(side, index);
+        askDelete({
+            title: 'Remover foto',
+            description: 'A foto será excluída do relatório. Esta ação não pode ser desfeita.',
+            confirmText: 'Remover',
+            errorMessage: 'Erro ao remover foto',
+            // Não espera: a remoção segue em segundo plano, com aviso próprio.
+            onConfirm: async () => { void photos.removePhoto(side, index); },
+        });
     };
 
     const handleRemoveAsset = async () => {
@@ -543,7 +562,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         canUseAsCover: !isVisitFiled && (isContractManagerAdminSuper || currentUserIsAdminSuper),
         onView: setExpandedImage,
         onEdit: handleEditImage,
-        onRemove: photos.removePhoto,
+        onRemove: handleRemovePhoto,
         onAdd: setPhotoActionSection,
         onUseAsCover: handleUseAsCover,
         onFileDrop: !Capacitor.isNativePlatform() ? handleFileDrop : undefined,
@@ -990,18 +1009,18 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                 cancelLabel="Cancelar"
             />
 
-            <Modal
+            <ConfirmDeleteModal
                 isOpen={showRemoveModal}
                 onClose={() => setShowRemoveModal(false)}
                 onConfirm={handleRemoveAsset}
                 title="Remover Ativo"
-                message="Tem certeza que deseja remover este ativo desta visita? Isso excluirá permanentemente todos os dados associados, incluindo materiais, intervenções e imagens. Esta ação não pode ser desfeita."
-                type="error"
-                confirmLabel="Sim, Remover"
-                confirmLoading={isUpdatingStatus}
-                confirmLoadingLabel="REMOVENDO..."
-                cancelLabel="Não, Manter"
+                description="Tem certeza que deseja remover este ativo desta visita? Isso excluirá permanentemente todos os dados associados, incluindo materiais, intervenções e imagens. Esta ação não pode ser desfeita."
+                confirmText="Sim, Remover"
+                cancelText="Não, Manter"
+                isLoading={isUpdatingStatus}
             />
+
+            {confirmDeleteModal}
 
             <Modal
                 isOpen={showCoverConfirmModal}

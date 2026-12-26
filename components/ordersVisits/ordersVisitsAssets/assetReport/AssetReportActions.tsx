@@ -169,7 +169,7 @@ export const AssetReportActions: React.FC<Props> = (p) => {
                 key="remove"
                 type="button"
                 onClick={p.onRemove}
-                className={`${base} bg-red-50 dark:bg-red-500/10 text-red-500 border border-red-100 dark:border-red-500/20 hover:bg-red-100 dark:hover:bg-red-500/20`}
+                className={`${base} bg-danger text-on-danger hover:brightness-90`}
             >
                 Remover Ativo da Visita
             </button>

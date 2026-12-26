@@ -132,7 +132,7 @@ export const UnitDocumentsSection: React.FC<{ unitId: string }> = ({ unitId }) =
                                     <IconButton icon="edit" size="sm" variant="ghost" ariaLabel="Editar" onClick={() => setForm({ document: doc })} />
                                 )}
                                 {canDelete(ROUTE) && (
-                                    <IconButton icon="delete" size="sm" variant="ghost" ariaLabel="Excluir" onClick={() => setDeleting(doc)} />
+                                    <IconButton icon="delete" size="sm" variant="danger" ariaLabel="Excluir" onClick={() => setDeleting(doc)} />
                                 )}
                             </div>
                         </li>

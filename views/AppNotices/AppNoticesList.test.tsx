@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppNoticesList } from './AppNoticesList';
 import { AppNoticeTicker } from '../../components/appNotices/AppNoticeTicker';
@@ -18,6 +18,7 @@ jest.mock('../../contexts/PermissionsContext', () => ({
 const mockListNotices = jest.fn();
 const mockCreateNotice = jest.fn();
 const mockUpdateNotice = jest.fn();
+const mockDeleteNotice = jest.fn();
 jest.mock('../../services/core/appNoticesService', () => ({
     appNoticesService: {
         getActiveNotices: async () => [{
@@ -29,6 +30,7 @@ jest.mock('../../services/core/appNoticesService', () => ({
         listNotices: (...args: unknown[]) => mockListNotices(...args),
         createNotice: (...args: unknown[]) => mockCreateNotice(...args),
         updateNotice: (...args: unknown[]) => mockUpdateNotice(...args),
+        deleteNotice: (...args: unknown[]) => mockDeleteNotice(...args),
         getCategories: async () => [
             { id: 1, code: 'a', label: 'Operacional', color: '#111111' },
             { id: 2, code: 'b', label: 'Meteorológico', color: '#222222' },
@@ -224,5 +226,36 @@ describe('AppNoticesList: mensagem para o WhatsApp', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Copiar mensagem' }));
         await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
         expect(writeText.mock.calls[0][0]).toContain('*Empreiteira X*: 3 MO Extra');
+    });
+});
+
+describe('AppNoticesList: excluir aviso', () => {
+    const openDialog = async () => {
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <AppNoticesList />
+            </QueryClientProvider>
+        );
+        fireEvent.click((await screen.findAllByRole('button', { name: 'Excluir' }))[0]);
+        return within(await screen.findByRole('dialog', { name: 'Excluir aviso' }));
+    };
+
+    it('mostra o título e só exclui depois de confirmar', async () => {
+        mockDeleteNotice.mockResolvedValue(undefined);
+        const modal = await openDialog();
+        expect(modal.getByText('Aviso 1')).toBeInTheDocument();
+        expect(mockDeleteNotice).not.toHaveBeenCalled();
+        fireEvent.click(modal.getByRole('button', { name: 'Excluir' }));
+        await waitFor(() => expect(mockDeleteNotice).toHaveBeenCalledWith(1));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('na falha mantém a janela aberta', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        mockDeleteNotice.mockRejectedValue(new Error('sem rede'));
+        const modal = await openDialog();
+        fireEvent.click(modal.getByRole('button', { name: 'Excluir' }));
+        await waitFor(() => expect(modal.getByRole('button', { name: 'Excluir' })).toBeEnabled());
+        expect(screen.getByRole('dialog', { name: 'Excluir aviso' })).toBeInTheDocument();
     });
 });

@@ -4,9 +4,11 @@ import { formatDateInBrazil } from '../../utils/formatters';
 import { OrderVisit, User } from '../../types';
 import { Card } from '../ui/Card';
 import { Modal } from '../ui/Modal';
+import { IconButton } from '../ui/IconButton';
 import { SignaturePad } from '../ui/SignaturePad';
 import { dataService } from '../../services/dataService';
 import { toast } from 'sonner';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import { Loading } from '../ui/Loading';
 
 
@@ -25,7 +27,7 @@ interface SignatureSectionProps {
 
 export const SignatureSection: React.FC<SignatureSectionProps> = ({ visit, onRefresh, isEditable = true, currentUser }) => {
     const [signingType, setSigningType] = useState<'leader' | 'requester' | null>(null);
-    const [deletingType, setDeletingType] = useState<'leader' | 'requester' | null>(null);
+    const { askDelete, confirmDeleteModal } = useConfirmDelete();
     const [isSaving, setIsSaving] = useState(false);
     const [isApplyingDefault, setIsApplyingDefault] = useState(false);
     const autoApplyAttempted = useRef(false);
@@ -122,19 +124,18 @@ export const SignatureSection: React.FC<SignatureSectionProps> = ({ visit, onRef
         }
     };
 
-    const handleDeleteSignature = async () => {
-        if (!deletingType || !isEditable) return;
-        if (deletingType === 'leader' && !canManageLeader) return;
-
-        try {
-            await dataService.deleteOrderVisitSignature(visit.id, deletingType);
-            toast.success('Assinatura removida');
-            setDeletingType(null);
-            onRefresh();
-        } catch (error) {
-            console.error('Erro ao excluir assinatura:', error);
-            toast.error(errorMessage(error, 'Falha ao excluir assinatura.'));
-        }
+    const askDeleteSignature = (type: 'leader' | 'requester') => {
+        if (!isEditable || (type === 'leader' && !canManageLeader)) return;
+        askDelete({
+            title: 'Excluir assinatura',
+            description: <>A assinatura do <strong>{type === 'leader' ? 'líder' : 'requisitante'}</strong> será excluída.</>,
+            errorMessage: error => errorMessage(error, 'Falha ao excluir assinatura.'),
+            onConfirm: async () => {
+                await dataService.deleteOrderVisitSignature(visit.id, type);
+                toast.success('Assinatura removida');
+                onRefresh();
+            },
+        });
     };
 
     const leaderSignatureUrl = visit.ovSignatureLeaderName 
@@ -171,13 +172,7 @@ export const SignatureSection: React.FC<SignatureSectionProps> = ({ visit, onRef
                                     <span className="text-[8px] font-black uppercase tracking-widest">Assinado</span>
                                 </div>
                                 {canManageLeader && (
-                                    <button 
-                                        onClick={() => setDeletingType('leader')}
-                                        className="w-6 h-6 flex items-center justify-center bg-rose-500/10 text-rose-500 rounded-lg hover:bg-rose-500 hover:text-white transition-all shadow-sm"
-                                        title="Excluir assinatura"
-                                    >
-                                        <span className="material-symbols-outlined text-[14px]">delete</span>
-                                    </button>
+                                    <IconButton icon="delete" variant="danger" title="Excluir assinatura" className="w-8! h-8!" onClick={() => askDeleteSignature('leader')} />
                                 )}
                                 {(!isEditable || visit.ovProcessingId === 5) && (
                                     <span className="material-symbols-outlined text-slate-300 text-[16px]" title="Registro Arquivado">lock</span>
@@ -238,13 +233,7 @@ export const SignatureSection: React.FC<SignatureSectionProps> = ({ visit, onRef
                                     <span className="text-[8px] font-black uppercase tracking-widest">Assinado</span>
                                 </div>
                                 {canDelete && (
-                                    <button 
-                                        onClick={() => setDeletingType('requester')}
-                                        className="w-6 h-6 flex items-center justify-center bg-rose-500/10 text-rose-500 rounded-lg hover:bg-rose-500 hover:text-white transition-all shadow-sm"
-                                        title="Excluir assinatura"
-                                    >
-                                        <span className="material-symbols-outlined text-[14px]">delete</span>
-                                    </button>
+                                    <IconButton icon="delete" variant="danger" title="Excluir assinatura" className="w-8! h-8!" onClick={() => askDeleteSignature('requester')} />
                                 )}
                                 {(!isEditable || visit.ovProcessingId === 5) && (
                                     <span className="material-symbols-outlined text-slate-300 text-[16px]" title="Registro Arquivado">lock</span>
@@ -314,15 +303,7 @@ export const SignatureSection: React.FC<SignatureSectionProps> = ({ visit, onRef
                 )}
             </Modal>
 
-            <Modal
-                isOpen={!!deletingType}
-                onClose={() => setDeletingType(null)}
-                title="Excluir Assinatura"
-                message={`Deseja realmente excluir a assinatura do ${deletingType === 'leader' ? 'Líder' : 'Requisitante'}?`}
-                type="warning"
-                confirmLabel="Excluir"
-                onConfirm={handleDeleteSignature}
-            />
+            {confirmDeleteModal}
         </section>
     );
 };

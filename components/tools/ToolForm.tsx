@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { Select } from '../ui/Select';
 import { ButtonSave } from '../ui/ButtonSave';
 import { Modal } from '../ui/Modal';
+import { Button } from '../ui/Button';
+import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface ToolFormProps {
@@ -141,7 +143,7 @@ export const ToolForm: React.FC<ToolFormProps> = ({ tool, onSave, onCancel, onDe
             setDeleteModal(false);
             onDelete?.();
         } catch (error: any) {
-            setModal({ isOpen: true, title: 'Erro', message: error?.message || 'Erro ao excluir ferramenta.', type: 'error' });
+            toast.error(error?.message || 'Erro ao excluir ferramenta.');
         } finally {
             setIsDeleting(false);
         }
@@ -338,13 +340,10 @@ export const ToolForm: React.FC<ToolFormProps> = ({ tool, onSave, onCancel, onDe
 
             <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4">
                 {tool?.id && !hasMovements && (
-                    <button
-                        onClick={() => setDeleteModal(true)}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-rose-600 dark:text-rose-400 text-sm font-medium hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors mb-3 w-full justify-center"
-                    >
+                    <Button variant="danger" fullWidth className="mb-3 gap-2" onClick={() => setDeleteModal(true)}>
                         <span className="material-symbols-outlined text-base">delete</span>
                         Excluir Ferramenta
-                    </button>
+                    </Button>
                 )}
                 <ButtonSave
                     onSave={handleSave}
@@ -362,14 +361,15 @@ export const ToolForm: React.FC<ToolFormProps> = ({ tool, onSave, onCancel, onDe
                 type={modal.type}
             />
 
-            <Modal
+            <ConfirmDeleteModal
                 isOpen={deleteModal}
                 onClose={() => setDeleteModal(false)}
-                title="Excluir Ferramenta"
-                message={`Deseja excluir a ferramenta "${tool?.brand} ${tool?.model} (${tool?.serial_number})"? Esta ação não pode ser desfeita.`}
-                type="warning"
-                confirmLabel="Excluir"
                 onConfirm={handleDelete}
+                title="Excluir ferramenta"
+                description={<>A ferramenta <strong>{[tool?.brand, tool?.model].filter(Boolean).join(' ')} ({tool?.serial_number})</strong> será excluída. Esta ação não pode ser desfeita.</>}
+                confirmText="Excluir"
+                cancelText="Cancelar"
+                isLoading={isDeleting}
             />
 
             <Modal

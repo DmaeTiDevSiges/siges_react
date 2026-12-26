@@ -67,6 +67,8 @@ describe('VisitSetupWizard — passo 1 (equipe)', () => {
         renderWizard();
         await screen.findByText('Messias');
         fireEvent.click(screen.getByRole('button', { name: 'Remover membro da equipe' }));
+        expect(svc.removeTeamMember).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
         await waitFor(() => expect(svc.removeTeamMember).toHaveBeenCalledWith('70', '12'));
     });
 
@@ -100,6 +102,8 @@ describe('VisitSetupWizard — passo 1 (equipe)', () => {
         renderWizard();
         await screen.findByText('Messias');
         fireEvent.click(screen.getByRole('button', { name: 'Remover membro da equipe' }));
+        expect(svc.removeTeamMember).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
         expect(screen.queryByText('Messias')).toBeNull();
     });
 
@@ -108,6 +112,8 @@ describe('VisitSetupWizard — passo 1 (equipe)', () => {
         renderWizard();
         await screen.findByText('Messias');
         fireEvent.click(screen.getByRole('button', { name: 'Remover membro da equipe' }));
+        expect(svc.removeTeamMember).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
         await screen.findByText('Messias');
     });
 
