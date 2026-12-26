@@ -23,8 +23,8 @@ interface ExportIconButtonProps extends ExportButtonProps {
 }
 
 /**
- * Base dos botões de exportação: círculo com o ícone e a quantidade em um badge.
- * Nas telas use `PDFButton` ou `ExcelButton`, que definem ícone e cor.
+ * Base dos botões de exportação e envio: círculo com o ícone e a quantidade em um badge.
+ * Nas telas use `PDFButton`, `ExcelButton` ou `WhatsAppButton`, que definem ícone e cor.
  */
 export const ExportIconButton: React.FC<ExportIconButtonProps> = ({
     onClick,

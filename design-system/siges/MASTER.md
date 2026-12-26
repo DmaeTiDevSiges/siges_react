@@ -101,7 +101,7 @@ Superfícies planas: sem borda e sem sombra em cards; separação por espaço e 
 | `ShortcutRail` / `ShortcutButton` | atalhos circulares em carrossel horizontal |
 | `HiddenValue` | valores sensíveis (custos); somem com o "olho" do topo da home |
 | `BottomSheet` | confirmações e ações secundárias (preferir a modal centralizada) |
-| `PDFButton` / `ExcelButton` | **todo** botão de PDF (vermelho) e de Excel (verde): círculo só com o ícone, quantidade no badge |
+| `PDFButton` / `ExcelButton` / `WhatsAppButton` | **todo** botão de PDF (vermelho), de Excel e de WhatsApp (verdes): círculo só com o ícone, quantidade no badge |
 
 Shell: `components/shell/HeroHeader.tsx` (topo de Gestão no v2), `InnerHeader.tsx` (topo do Início e das demais telas).
 
