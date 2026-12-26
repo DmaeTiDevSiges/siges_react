@@ -1,3 +1,4 @@
+import { clearLocalStorageKeepingDevicePrefs } from '../../utils/devicePreferences';
 import { supabase } from '../core/supabase';
 import { resolveCurrentUserOffline, clearOfflineData } from '../offline/offlineAuth';
 import { apiN8nService } from '../core/apiN8nService';
@@ -1756,16 +1757,8 @@ export const usersService = {
         } finally {
             // Modo offline: perfil, cache e pacotes de campo não ficam no aparelho.
             await clearOfflineData();
-            const savedCompanyId = localStorage.getItem('last_company_id');
-            // O tema é preferência do dispositivo, não da sessão — preserva na limpeza
-            const savedTheme = localStorage.getItem('app_theme');
-            localStorage.clear();
-            if (savedCompanyId) {
-                localStorage.setItem('last_company_id', savedCompanyId);
-            }
-            if (savedTheme) {
-                localStorage.setItem('app_theme', savedTheme);
-            }
+            // Tema e estilo são preferências do aparelho, não da sessão: sobrevivem à limpeza.
+            clearLocalStorageKeepingDevicePrefs(key => key === 'last_company_id');
             // Raiz: no navegador é a landing (página inicial do site); no app e no desktop, o login.
             window.location.href = '/';
         }
