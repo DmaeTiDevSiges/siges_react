@@ -38,8 +38,8 @@ const ownTab = (screen: string): ManagementTarget => ({ screen, activeTab: scree
 
 /** Na ordem de exibição. */
 const ENTRIES: ManagementEntry[] = [
-    { id: 'requests', label: "SS's", icon: 'support_agent', group: 'service', target: { screen: 'ss-dashboard' }, isAllowed: needs('dashboard_services') },
     { id: 'orders', label: "OS's", icon: 'assignment', group: 'service', target: { screen: 'orders-dashboard', ordersTab: 'OS' }, isAllowed: needs('dashboard_orders') },
+    { id: 'requests', label: "SS's", icon: 'support_agent', group: 'service', target: { screen: 'ss-dashboard' }, isAllowed: needs('dashboard_services') },
     { id: 'schedule', label: 'Programação', icon: 'event_note', group: 'service', target: ownTab('orders-daily-schedule'), isAllowed: needs('orders_daily_schedule') },
     { id: 'visits', label: 'Visitas', icon: 'engineering', group: 'service', target: { screen: 'visits-dashboard', ordersTab: 'VISITAS' }, isAllowed: needs('dashboard_orders_visits') },
     { id: 'timeline', label: 'Cronograma', icon: 'view_timeline', group: 'service', target: ownTab('grant-dashboard'), isAllowed: needs('orders_timeline') },
@@ -86,3 +86,19 @@ export const getActiveManagementId = (screen: string, ordersTab: OrdersTab): str
     if (screen === 'orders-dashboard' && ordersTab === 'VISITAS') return 'visits';
     return ACTIVE_BY_SCREEN[screen] ?? null;
 };
+
+/** Aba que o botão "Gestão" abre: OS's; sem acesso a ela, a primeira permitida desta ordem. */
+const ENTRY_TABS: [permission: string, tab: string][] = [
+    ['dashboard_orders', 'orders'],
+    ['dashboard_services', 'ss'],
+    ['dashboard_orders_visits', 'visits'],
+    ['dashboard_units_assets_tags', 'dashboard-units-assets-tags'],
+    ['dashboard_units_power_electric', 'dashboard-units-power-electric'],
+    ['dashboard_contracts_evaluations', 'dashboard-contracts-evaluations'],
+    ['dashboard_teams_shifts', 'team-shifts'],
+    ['orders_daily_schedule', 'orders-daily-schedule'],
+    ['dashboard_orders_budgets', 'budgets-dashboard'],
+];
+
+export const getManagementEntryTab = (canView: CanView): string | null =>
+    ENTRY_TABS.find(([permission]) => canView(permission))?.[1] ?? null;

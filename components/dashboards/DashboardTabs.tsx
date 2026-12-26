@@ -118,17 +118,6 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 z-10 bg-gradient-to-l from-surface-light dark:from-card-dark to-transparent" />
       )}
       <div ref={scrollRef} className="flex items-center no-scrollbar overflow-x-auto gap-4">
-        {hasServices && (
-          <button
-            onClick={() => setCurrentScreen('ss-dashboard')}
-            className={`pb-4 px-2 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${(currentScreen === 'ss-dashboard' || currentScreen === 'ss-dashboard-period') ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}
-          >
-            SS's
-            {(currentScreen === 'ss-dashboard' || currentScreen === 'ss-dashboard-period') && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
-            )}
-          </button>
-        )}
         {hasOrders && (
           <button
             onClick={() => { setOrdersDashboardTab('OS'); setCurrentScreen('orders-dashboard'); }}
@@ -136,6 +125,17 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
           >
             OS's
             {(currentScreen === 'orders-dashboard-period' || (currentScreen === 'orders-dashboard' && ordersDashboardTab === 'OS')) && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
+            )}
+          </button>
+        )}
+        {hasServices && (
+          <button
+            onClick={() => setCurrentScreen('ss-dashboard')}
+            className={`pb-4 px-2 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${(currentScreen === 'ss-dashboard' || currentScreen === 'ss-dashboard-period') ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}
+          >
+            SS's
+            {(currentScreen === 'ss-dashboard' || currentScreen === 'ss-dashboard-period') && (
               <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
             )}
           </button>

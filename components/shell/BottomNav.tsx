@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { useBottomNavHeight } from './useBottomNavHeight';
 
 import { usePermissions } from '../../contexts/PermissionsContext';
+import { getManagementEntryTab } from './managementNav';
 import { useSuppliersMenu } from './useSuppliersMenu';
 
 interface BottomNavProps {
@@ -70,15 +71,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
       {showGestao && (
         <button
           onClick={() => {
-            if (canView('dashboard_services')) setActiveTab('ss');
-            else if (canView('dashboard_orders')) setActiveTab('orders');
-            else if (canView('dashboard_orders_visits')) setActiveTab('visits');
-            else if (canView('dashboard_units_assets_tags')) setActiveTab('dashboard-units-assets-tags');
-            else if (canView('dashboard_units_power_electric')) setActiveTab('dashboard-units-power-electric');
-            else if (canView('dashboard_contracts_evaluations')) setActiveTab('dashboard-contracts-evaluations');
-            else if (canView('dashboard_teams_shifts')) setActiveTab('team-shifts');
-            else if (canView('orders_daily_schedule')) setActiveTab('orders-daily-schedule' as any);
-            else if (canView('dashboard_orders_budgets')) setActiveTab('budgets-dashboard' as any);
+            const tab = getManagementEntryTab(canView);
+            if (tab) setActiveTab(tab);
           }}
           className={`flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-colors ${activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || (activeTab as string) === 'budgets-dashboard' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts' ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
         >
