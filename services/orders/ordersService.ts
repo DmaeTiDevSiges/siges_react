@@ -1,6 +1,7 @@
 import { supabase } from '../core/supabase';
 import { withSuspendedReasons } from './suspendedReasons';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
+import { formatDateTime } from '../../utils/formatters';
 import { r2Service } from '../media/r2Service';
 import type { Order, User, OrderFilters, SuspendedReason, CauseReason, ServiceHistoryItem, AssetAlert, OrderStatusLogItem } from '../../types';
 import { getPublicImageUrl } from '../media/imageUtils';
@@ -1613,7 +1614,8 @@ export const ordersService = {
             .select('*', { count: 'exact', head: true })
             .eq('o_id', orderId)
             .eq('is_deleted', false);
-        if (error) return false;
+        // Falha não pode virar "sem visitas": liberaria o cancelamento da OS.
+        if (error) throw error;
         return (count || 0) > 0;
     },
 
@@ -3267,17 +3269,14 @@ export const ordersService = {
                 .eq('id', orderDetails?.unit_id)
                 .maybeSingle();
 
-            const leaderName = leaderUser?.name_short || 'Líder';
             const now = getBrazilTimestamp();
-            const nowFormatted = now.replace(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}).*/, '$3/$2/$1 $4:$5');
 
             const body =
                 `OS ${orderDetails?.order_mask || ''} foi AGENDADA\n` +
                 `Cliente: ${client?.name || 'N/A'}\n` +
                 `Unidade: ${unit?.description_full || 'N/A'}\n` +
                 `Serviços: ${orderDetails?.requested_services || 'N/A'}\n` +
-                `Situação: Agendada\n` +
-                `Data hora: ${nowFormatted}`;
+                `Agendada para: ${formatDateTime(date)}`;
 
             await supabase.from('users_notifications').insert({
                 user_id_to: leaderId,
