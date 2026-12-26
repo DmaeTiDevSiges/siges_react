@@ -4,17 +4,18 @@ import { Button } from '../ui/Button';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 
 /**
- * Aviso do estilo novo: aparece ao abrir o app até a pessoa escolher (uma vez por aparelho).
- * Esc e o botão voltar só adiam: sem escolha, o aviso volta na próxima abertura.
+ * Aviso do estilo novo: aparece ao abrir o app até a pessoa responder (uma vez por aparelho),
+ * também para quem já tinha um estilo guardado antes do aviso.
+ * Esc e o botão voltar só adiam: sem resposta, o aviso volta na próxima abertura.
  * `blocked`: há outra coisa na frente (splash, alerta de turno); espera a vez.
  */
 export const NewStyleModal: React.FC<{ blocked?: boolean }> = ({ blocked = false }) => {
-    const { choicePending, setUiVersion } = useUiVersion();
+    const { noticePending, isV2, setUiVersion } = useUiVersion();
     const [postponed, setPostponed] = useState(false);
 
     return (
         <Modal
-            isOpen={choicePending && !postponed && !blocked}
+            isOpen={noticePending && !postponed && !blocked}
             onClose={() => setPostponed(true)}
             title="O SIGES tem um novo estilo"
             hideHeader
@@ -32,8 +33,8 @@ export const NewStyleModal: React.FC<{ blocked?: boolean }> = ({ blocked = false
                     Você pode trocar quando quiser em <strong>Perfil › Estilo do app</strong>.
                 </p>
                 <div className="mt-6 flex w-full flex-col gap-3">
-                    <Button fullWidth onClick={() => setUiVersion('v2')}>Ir para o novo</Button>
-                    <Button fullWidth variant="secondary" onClick={() => setUiVersion('v1')}>Manter o atual</Button>
+                    <Button fullWidth onClick={() => setUiVersion('v2')}>{isV2 ? 'Continuar no novo' : 'Ir para o novo'}</Button>
+                    <Button fullWidth variant="secondary" onClick={() => setUiVersion('v1')}>{isV2 ? 'Voltar para o atual' : 'Manter o atual'}</Button>
                 </div>
             </div>
         </Modal>
