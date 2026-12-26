@@ -19,6 +19,8 @@ import { useOptionalAuth } from './AuthContext';
 export type UiVersion = 'v1' | 'v2';
 
 const UI_KEY = 'app_ui_version';
+/** Aviso do estilo novo já respondido. Separado do estilo: quem escolheu antes do aviso também o vê, uma vez. */
+const NOTICE_KEY = 'app_ui_notice';
 const HIDE_VALUES_KEY = 'app_hide_values';
 
 interface UiVersionContextValue {
@@ -27,8 +29,8 @@ interface UiVersionContextValue {
     uiVersion: UiVersion;
     isV2: boolean;
     setUiVersion: (v: UiVersion) => void;
-    /** Pode escolher e ainda não escolheu neste aparelho: mostra o aviso do estilo novo (NewStyleModal). */
-    choicePending: boolean;
+    /** Pode escolher e ainda não respondeu ao aviso do estilo novo neste aparelho (NewStyleModal). */
+    noticePending: boolean;
     /** "Ocultar valores" (ícone de olho) — só tem efeito em componentes v2 (HiddenValue). */
     hideValues: boolean;
     toggleHideValues: () => void;
@@ -53,8 +55,8 @@ export const UiVersionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const [uiVersion, setUiVersionState] = useState<UiVersion>(() =>
         flag && readLocal(UI_KEY) === 'v2' ? 'v2' : 'v1'
     );
-    /** `loading` até o Preferences nativo responder: evita perguntar de novo a quem já escolheu. */
-    const [choice, setChoice] = useState<'loading' | 'none' | 'made'>(() => (readLocal(UI_KEY) ? 'made' : 'loading'));
+    /** `loading` até o Preferences nativo responder: evita avisar de novo quem já respondeu. */
+    const [notice, setNotice] = useState<'loading' | 'pending' | 'seen'>(() => (readLocal(NOTICE_KEY) ? 'seen' : 'loading'));
     const [hideValues, setHideValues] = useState<boolean>(() => readLocal(HIDE_VALUES_KEY) === 'true');
 
     // Restaura do Preferences nativo quando o localStorage foi apagado.
@@ -62,15 +64,21 @@ export const UiVersionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (!flag || readLocal(UI_KEY)) return;
         Preferences.get({ key: UI_KEY })
             .then(({ value }) => {
-                const saved = value === 'v2' || value === 'v1';
-                if (saved) setUiVersionState(value);
-                setChoice(prev => (prev === 'loading' ? (saved ? 'made' : 'none') : prev));
+                if (value === 'v2' || value === 'v1') setUiVersionState(value);
             })
-            .catch(() => setChoice(prev => (prev === 'loading' ? 'none' : prev)));
+            .catch(() => {});
+    }, [flag]);
+
+    useEffect(() => {
+        if (!flag || readLocal(NOTICE_KEY)) return;
+        const resolve = (seen: boolean) => setNotice(prev => (prev === 'loading' ? (seen ? 'seen' : 'pending') : prev));
+        Preferences.get({ key: NOTICE_KEY })
+            .then(({ value }) => resolve(!!value))
+            .catch(() => resolve(false));
     }, [flag]);
 
     const isV2 = available && uiVersion === 'v2';
-    const choicePending = available && choice === 'none';
+    const noticePending = available && notice === 'pending';
 
     // Classe na raiz — mesmo mecanismo do `dark`.
     useEffect(() => {
@@ -80,7 +88,9 @@ export const UiVersionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const setUiVersion = useCallback((v: UiVersion) => {
         if (!available) return; // sem flag ou sem login não troca de visual (nem por código)
         setUiVersionState(v);
-        setChoice('made');
+        setNotice('seen');
+        writeLocal(NOTICE_KEY, 'seen');
+        Preferences.set({ key: NOTICE_KEY, value: 'seen' }).catch(() => {});
         writeLocal(UI_KEY, v);
         Preferences.set({ key: UI_KEY, value: v }).catch(() => {});
     }, [available]);
@@ -98,10 +108,10 @@ export const UiVersionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         uiVersion: isV2 ? 'v2' : 'v1',
         isV2,
         setUiVersion,
-        choicePending,
+        noticePending,
         hideValues,
         toggleHideValues,
-    }), [available, isV2, setUiVersion, choicePending, hideValues, toggleHideValues]);
+    }), [available, isV2, setUiVersion, noticePending, hideValues, toggleHideValues]);
 
     return <UiVersionContext.Provider value={value}>{children}</UiVersionContext.Provider>;
 };
@@ -111,7 +121,7 @@ const FALLBACK: UiVersionContextValue = {
     uiVersion: 'v1',
     isV2: false,
     setUiVersion: () => {},
-    choicePending: false,
+    noticePending: false,
     hideValues: false,
     toggleHideValues: () => {},
 };

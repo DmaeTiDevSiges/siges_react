@@ -59,8 +59,21 @@ it('Esc só adia: nada é guardado e o aviso volta na próxima abertura', async 
     expect(dialog()).toBeTruthy();
 });
 
-it('escolha guardada só no Preferences nativo: não pergunta', async () => {
-    mockGet.mockResolvedValue({ value: 'v1' });
+it.each([['v1', 'Ir para o novo', 'Manter o atual'], ['v2', 'Continuar no novo', 'Voltar para o atual']])('quem já tinha %s guardado também vê o aviso, uma vez', async (saved, goNew, goCurrent) => {
+    localStorage.setItem('app_ui_version', saved);
+    const { unmount } = await open();
+    expect(isV2()).toBe(saved === 'v2');
+    expect(screen.getByRole('button', { name: goCurrent })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: goNew }));
+    expect(isV2()).toBe(true);
+    expect(dialog()).toBeNull();
+    unmount();
+    await open();
+    expect(dialog()).toBeNull();
+});
+
+it('resposta guardada só no Preferences nativo: não pergunta', async () => {
+    mockGet.mockImplementation(({ key }: { key: string }) => Promise.resolve({ value: key === 'app_ui_notice' ? 'seen' : null }));
     await open();
     expect(dialog()).toBeNull();
 });
