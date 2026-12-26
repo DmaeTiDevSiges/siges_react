@@ -51,7 +51,7 @@ beforeEach(() => {
 
 const click = async (name: string | RegExp) => { fireEvent.click(await screen.findByRole('button', { name })); };
 const cases = [
-    { name: 'rotas', ui: () => <RouteManagementScreen />, remove: mockData.deleteRoute, id: '1', item: 'Painel', dialog: 'Excluir rota', confirm: 'Excluir', open: async () => { fireEvent.click(await screen.findByTitle('Excluir')); } },
+    { name: 'rotas', ui: () => <RouteManagementScreen />, remove: mockData.deleteRoute, id: '1', item: 'Painel', dialog: 'Excluir rota', confirm: 'Excluir', open: () => click('Excluir') },
     { name: 'itens de checklist', ui: () => <LoansChecklistsList onSelect={() => {}} onAdd={() => {}} />, remove: mockData.deleteLoansChecklist, id: '2', item: 'Cabo de força', dialog: 'Excluir item de checklist', confirm: 'Excluir', open: () => click('Excluir checklist') },
     { name: 'checklist por tipo de ativo', ui: () => <AssetLoanChecklistTypesList onSelect={() => {}} onAdd={() => {}} />, remove: mockData.deleteChecklistType, id: '3', item: 'Maleta', dialog: 'Remover item do tipo de ativo', confirm: 'Remover', open: () => click('Excluir tipo de checklist') },
     {
@@ -62,7 +62,7 @@ const cases = [
             await click(/Excluir Perfil/);
         },
     },
-    { name: 'conhecimento da IA', ui: () => <AIKnowledgeAdmin onBack={() => {}} />, remove: mockAi.deleteKnowledge, id: '5', item: 'Texto do manual', dialog: 'Excluir conhecimento', confirm: 'Excluir', open: () => click('Excluir item') },
+    { name: 'conhecimento da IA', ui: () => <AIKnowledgeAdmin onBack={() => {}} />, remove: mockAi.deleteKnowledge, id: '5', item: 'Texto do manual', dialog: 'Excluir conhecimento', confirm: 'Excluir', open: () => click('Excluir conhecimento') },
     {
         name: 'componentes do ativo', ui: () => <AssetDetails asset={{ id: '9', code: 'B1', description: 'Bomba 1' } as Asset} onBack={() => {}} onEdit={() => {}} />, remove: mockData.removeComponentFromAsset, id: '6', item: 'Rolamento', dialog: 'Remover componente', confirm: 'Remover',
         open: async () => {
