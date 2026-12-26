@@ -1,4 +1,6 @@
 import React, { useState, useCallback } from 'react';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { FilterSelect } from './FilterSelect';
 import { TreeFilterModal, TreeFilterOption } from './TreeFilterModal';
 import { useFilterSelectionTooltip } from '../../hooks/useFilterSelectionTooltip';
 
@@ -12,6 +14,7 @@ export const TreeFilterSelect: React.FC<{
     required?: boolean;
     hidden?: boolean;
 }> = ({ label, value, options, onChange, onClear, disabled, required, hidden }) => {
+    const { isV2 } = useUiVersion();
     const [isOpen, setIsOpen] = useState(false);
 
     const normalizedValue = Array.isArray(value) ? value : (value ? [value] : []);
@@ -31,6 +34,27 @@ export const TreeFilterSelect: React.FC<{
     const { tooltipProps, tooltip } = useFilterSelectionTooltip(normalizedValue, options);
 
     if (hidden) return null;
+
+    const modal = (
+        <TreeFilterModal
+            isOpen={isOpen}
+            onClose={() => setIsOpen(false)}
+            label={label}
+            options={options}
+            value={normalizedValue}
+            onConfirm={handleConfirm}
+        />
+    );
+
+    // Estilo Novo: a mesma pílula dos demais filtros.
+    if (isV2) {
+        return (
+            <>
+                <FilterSelect label={label} value={normalizedValue} options={options} onClick={handleOpen} onClear={onClear} disabled={disabled} required={required} />
+                {modal}
+            </>
+        );
+    }
 
     return (
         <>
@@ -78,14 +102,7 @@ export const TreeFilterSelect: React.FC<{
 
             {tooltip}
 
-            <TreeFilterModal
-                isOpen={isOpen}
-                onClose={() => setIsOpen(false)}
-                label={label}
-                options={options}
-                value={normalizedValue}
-                onConfirm={handleConfirm}
-            />
+            {modal}
         </>
     );
 };
