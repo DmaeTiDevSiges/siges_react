@@ -848,6 +848,8 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
             return completedAssetTagId.includes(id);
         });
     }, [systemFilteredCompletedOS, completedAssetTagId]);
+    // A lista carrega até 200: acima disso (undefined) a exportação busca todas. Com setor escolhido, vale o que está na tela.
+    const exportCompletedOS = completedAssetTagId.length > 0 || completedOS.data.length >= completedOS.total ? displayedCompletedOS : undefined;
 
     const canceledOSEffectiveFilters = React.useMemo(() => {
         return {
@@ -893,6 +895,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
             return canceledAssetTagId.includes(id);
         });
     }, [systemFilteredCanceledOS, canceledAssetTagId]);
+    const exportCanceledOS = canceledAssetTagId.length > 0 || canceledOS.data.length >= canceledOS.total ? displayedCanceledOS : undefined;
 
     const fetchData = useCallback(async (
         loadMore: boolean = false,
@@ -1688,13 +1691,13 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                 <RequestsListPDFButton
                                                     filters={ssEffectiveFilters}
                                                     searchQuery={searchQuery}
-                                                    totalCount={displayedUnscheduledSS.length}
+                                                    rows={displayedUnscheduledSS}
                                                 />
                                                 <RequestsExcelExportButton
                                                     filters={ssEffectiveFilters}
                                                     searchQuery={searchQuery}
                                                     filename="relatorio-ss"
-                                                    totalCount={displayedUnscheduledSS.length}
+                                                    rows={displayedUnscheduledSS}
                                                 />
                                             </>
                                         )}
@@ -1781,17 +1784,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                         <div className="mx-4 mb-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-800/30 p-4">
                             <section className="py-0 mt-0">
                                 {(() => {
-                                    // Priority: selected sectors > selected status > total
-                                    // osSectorCounts is fetched with statusId but WITHOUT assetTagId,
-                                    // so sector counts already reflect the active status filter.
-                                    const osTotalCount = osAssetTagId.length > 0
-                                        ? stats.osSectorCounts
-                                            .filter(s => osAssetTagId.includes(s.id))
-                                            .reduce((acc, s) => acc + s.count, 0)
-                                        : selectedStatusId
-                                            ? (stats.openOS.find(s => s.id === selectedStatusId)?.count || 0)
-                                            : stats.openOS.reduce((acc, curr) => acc + curr.count, 0);
-
                                     return (
                                         <>
                                             <div className="flex items-center gap-2 mb-2 px-1">
@@ -1836,18 +1828,18 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                 </div>
 
                                                 <div className="flex items-center gap-2 shrink-0 ml-auto">
-                                                    {osTotalCount > 0 && (
+                                                    {displayedOpenOS.length > 0 && (
                                                         <>
                                                             <OrdersListPDFButton
                                                                 filters={osEffectiveFilters}
                                                                 searchQuery={searchQuery}
-                                                                totalCount={osTotalCount}
+                                                                rows={displayedOpenOS}
                                                             />
                                                             <ExcelExportButton
                                                                 filters={osEffectiveFilters}
                                                                 searchQuery={searchQuery}
                                                                 filename="relatorio-os"
-                                                                totalCount={osTotalCount}
+                                                                rows={displayedOpenOS}
                                                             />
                                                         </>
                                                     )}
@@ -1986,15 +1978,17 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                 <OrdersListPDFButton
                                                     filters={completedOSEffectiveFilters}
                                                     searchQuery={searchQuery}
+                                                    rows={exportCompletedOS}
                                                     totalCount={completedOS.total}
-                                                    fetchData={(opts) => dataService.getCompletedSS({ ...opts, startDate: completedOSEffectiveFilters.startDate, endDate: completedOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
+                                                    fetchData={(opts) => dataService.getCompletedSS({ ...opts, priorityId: undefined, search: undefined, startDate: completedOSEffectiveFilters.startDate, endDate: completedOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
                                                 />
                                                 <ExcelExportButton
                                                     filters={completedOSEffectiveFilters}
                                                     searchQuery={searchQuery}
                                                     filename="relatorio-os-concluidas"
+                                                    rows={exportCompletedOS}
                                                     totalCount={completedOS.total}
-                                                    fetchData={(opts) => dataService.getCompletedSS({ ...opts, startDate: completedOSEffectiveFilters.startDate, endDate: completedOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
+                                                    fetchData={(opts) => dataService.getCompletedSS({ ...opts, priorityId: undefined, search: undefined, startDate: completedOSEffectiveFilters.startDate, endDate: completedOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
                                                 />
                                             </>
                                         )}
@@ -2085,15 +2079,17 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                 <OrdersListPDFButton
                                                     filters={canceledOSEffectiveFilters}
                                                     searchQuery={searchQuery}
+                                                    rows={exportCanceledOS}
                                                     totalCount={canceledOS.total}
-                                                    fetchData={(opts) => dataService.getCanceledSS({ ...opts, startDate: canceledOSEffectiveFilters.startDate, endDate: canceledOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
+                                                    fetchData={(opts) => dataService.getCanceledSS({ ...opts, priorityId: undefined, search: undefined, startDate: canceledOSEffectiveFilters.startDate, endDate: canceledOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
                                                 />
                                                 <ExcelExportButton
                                                     filters={canceledOSEffectiveFilters}
                                                     searchQuery={searchQuery}
                                                     filename="relatorio-os-canceladas"
+                                                    rows={exportCanceledOS}
                                                     totalCount={canceledOS.total}
-                                                    fetchData={(opts) => dataService.getCanceledSS({ ...opts, startDate: canceledOSEffectiveFilters.startDate, endDate: canceledOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
+                                                    fetchData={(opts) => dataService.getCanceledSS({ ...opts, priorityId: undefined, search: undefined, startDate: canceledOSEffectiveFilters.startDate, endDate: canceledOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
                                                 />
                                             </>
                                         )}

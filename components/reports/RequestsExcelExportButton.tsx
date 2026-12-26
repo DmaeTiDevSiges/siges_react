@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ExcelExportUtils } from '../../utils/ExcelExportUtils';
 import { dataService } from '../../services/dataService';
-import { OrderFilters } from '../../types';
+import { Order, OrderFilters } from '../../types';
 import { toast } from 'sonner';
 import { ExcelButton } from '../ui/ExcelButton';
 
@@ -13,6 +13,8 @@ interface RequestsExcelExportButtonProps {
     title?: string;
     className?: string;
     totalCount?: number;
+    /** Linhas da tela: exporta exatamente estas e conta por elas, sem nova busca. */
+    rows?: Order[];
 }
 
 /**
@@ -24,7 +26,8 @@ export const RequestsExcelExportButton = ({
     filename,
     title = "Exportar lista de SSs em Excel",
     className = "",
-    totalCount
+    totalCount,
+    rows
 }: RequestsExcelExportButtonProps) => {
     const [isExporting, setIsExporting] = useState(false);
 
@@ -34,7 +37,7 @@ export const RequestsExcelExportButton = ({
             const toastId = toast.loading('Buscando dados das solicitações para o Excel...');
 
             // Buscar todos os registros usando o método para SS
-            const data = await dataService.getUnscheduledSS({
+            const data = rows ?? await dataService.getUnscheduledSS({
                 ...filters,
                 search: searchQuery,
             });
@@ -83,7 +86,7 @@ export const RequestsExcelExportButton = ({
         <ExcelButton
             onClick={handleExport}
             loading={isExporting}
-            count={totalCount}
+            count={rows ? rows.length : totalCount}
             title={title}
             className={className}
         />
