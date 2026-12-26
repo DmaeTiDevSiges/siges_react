@@ -170,8 +170,8 @@ describe('MaterialsDashboard — processo de compra', () => {
     it('compra direta: título Compras e abas Fornecedores, NFs de Entrada e Pendentes de NFs', async () => {
         svc.getMyPurchaseFlow.mockResolvedValue('direct');
         wrap(<MaterialsDashboard onBack={jest.fn()} />);
-        const first = await screen.findByRole('button', { name: 'Fornecedores' });
-        const labels = screen.getAllByRole('button').map(b => b.textContent).filter(t => /Fornecedores|NFs de Entrada|Pendentes de NFs/.test(t || ''));
+        const first = await screen.findByRole('tab', { name: 'Fornecedores' });
+        const labels = screen.getAllByRole('tab').map(b => b.textContent).filter(t => /Fornecedores|NFs de Entrada|Pendentes de NFs/.test(t || ''));
         expect(labels).toEqual(['Fornecedores', 'NFs de Entrada', 'Pendentes de NFs']);
         expect(first).toBeInTheDocument();
         expect(screen.getByText('Compras')).toBeInTheDocument();
@@ -186,9 +186,9 @@ describe('MaterialsDashboard — processo de compra', () => {
         wrap(<MaterialsDashboard onBack={jest.fn()} />);
         expect(await screen.findByText('Sul')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Novo' })).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'NFs de Entrada' }));
+        await userEvent.click(screen.getByRole('tab', { name: 'NFs de Entrada' }));
         expect(await screen.findByText('Nenhuma nota registrada.')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Fornecedores' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Fornecedores' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeInTheDocument();
     });
 
@@ -198,7 +198,7 @@ describe('MaterialsDashboard — processo de compra', () => {
         svc.getMaterialInvoices.mockReturnValue(new Promise(() => undefined));
         wrap(<MaterialsDashboard onBack={jest.fn()} />);
         await screen.findByText('Nenhum fornecedor cadastrado.');
-        await userEvent.click(screen.getByRole('button', { name: 'NFs de Entrada' }));
+        await userEvent.click(screen.getByRole('tab', { name: 'NFs de Entrada' }));
         expect((await screen.findByAltText('Loading...')).closest('.fixed')).toBeNull();
     });
 });

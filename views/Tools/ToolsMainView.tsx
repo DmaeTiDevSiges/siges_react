@@ -22,10 +22,10 @@ export const ToolsMainView: React.FC<ToolsMainViewProps> = ({ companyId }) => {
     return (
         <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
             {/* Page Header */}
-            <div className="px-4 pt-5 pb-3 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800">
+            <div className="pt-5 bg-white dark:bg-slate-900">
 
                 {/* Tabs */}
-                <TabsBar tabs={tabs} activeTab={activeTab} onTabChange={(id) => setActiveTab(id as Tab)} />
+                <TabsBar className="px-4" tabs={tabs} activeTab={activeTab} onTabChange={(id) => setActiveTab(id as Tab)} />
             </div>
 
             {/* Tab Content */}

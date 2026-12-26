@@ -297,7 +297,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
             <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-4 space-y-4">
                 {isDirect && canView('materials_invoices') && (
                     <TabsBar
-                        className="pt-4 border-b border-slate-200 dark:border-slate-800"
+                        className="pt-4"
                         tabs={[
                             { id: 'suppliers', label: 'Fornecedores' },
                             { id: 'invoices', label: 'NFs de Entrada' },

@@ -16,6 +16,7 @@ import { PhotoViewer } from '../../components/ui/PhotoViewer';
 import { Modal } from '../../components/ui/Modal';
 import { CancelOrderModal } from '../../components/orderRequests/modals/CancelOrderModal';
 import { TabsBar } from '../../components/ui/TabsBar';
+import { useOrderTabCounts } from '../../hooks/useOrderTabCounts';
 import { ManusIntegrationService, ManusImageClassification } from '../../services/ai/manusIntegrationService';
 import { ManusVisit } from '../../types/manus';
 import { ManusVisitCard } from '../../components/ordersVisits/ManusVisitCard';
@@ -186,7 +187,15 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
     };
 
     const canViewBudgets = canView('orders_budgets');
-    const tabs = ['SS', 'Visitas', ...(canViewBudgets ? ['Orçamentos'] : []), 'Histórico', 'Alertas', 'Localização'];
+    const { counts, setVisitsCount, setAlertsCount } = useOrderTabCounts(order.id, { activeTab, canViewBudgets });
+    const tabs = [
+        'SS',
+        { id: 'Visitas', label: 'Visitas', count: counts.visits },
+        ...(canViewBudgets ? [{ id: 'Orçamentos', label: 'Orçamentos', count: counts.budgetsWaiting, countTone: 'warning' as const, countLabel: 'em análise' }] : []),
+        'Histórico',
+        { id: 'Alertas', label: 'Alertas', count: counts.alerts },
+        'Localização',
+    ];
 
 
     useEffect(() => {
@@ -215,6 +224,7 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
             dataService.getVisitsByOrderId(order.id)
                 .then(data => {
                     setVisits(data);
+                    setVisitsCount(data?.length ?? 0);
                 })
                 .catch(err => {
                     console.error("Error fetching order visits:", err);
@@ -271,7 +281,10 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
         if (activeTab === 'Alertas' && order.id) {
             setIsLoadingAlerts(true);
             dataService.getAlertDetailsByOrderId(order.id)
-                .then(data => setAlertDetails(data))
+                .then(data => {
+                    setAlertDetails(data);
+                    setAlertsCount(data?.length ?? 0);
+                })
                 .catch(err => console.error("Error fetching alert details:", err))
                 .finally(() => setIsLoadingAlerts(false));
         }
