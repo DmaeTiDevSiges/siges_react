@@ -181,6 +181,16 @@ describe('consulta', () => {
         await waitFor(() => expect(mockData.notifyOrderBudgetFinalChange).toHaveBeenCalledWith('4'));
     });
 
+    it('Notificar alterações ocupa a linha inteira no cartão estreito e a quarta coluna no largo', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget({ status: 'waiting' })]);
+        mockAllowed = ['submit'];
+        open();
+        const cell = (await screen.findByRole('button', { name: 'Notificar alterações' })).parentElement!;
+        // No celular a quarta coluna é mais estreita que o botão, e a caixa da tabela corta o que sobra.
+        expect(cell).toHaveClass('col-span-4', '@3xl:col-span-1');
+        expect(cell.closest('.\\@container')).not.toBeNull();
+    });
+
     it('Notificar alterações fica destacado com alteração do final ainda não avisada', async () => {
         mockData.getOrderBudgets.mockResolvedValue([
             budget({ id: '1', status: 'waiting', finalProposedAt: '2026-12-22T10:00:00', finalNotifiedAt: '2026-12-22T09:00:00' }),
