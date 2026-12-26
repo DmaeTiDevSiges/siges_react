@@ -12,6 +12,7 @@ import { useUiVersion } from '../../../contexts/UiVersionContext';
 import { VisitCardHeader } from './VisitCardHeader';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
 import { RevertFinancialApprovalButton } from '../../ordersVisits/RevertFinancialApprovalButton';
+import { SubmitCostsButton } from '../../ordersVisits/SubmitCostsButton';
 import { FinancialDecisionMenu } from '../../ordersVisits/FinancialDecisionMenu';
 import { VisitCostsDetails, type VisitCostsDetailsKind } from '../../ordersVisits/VisitCostsDetails';
 
@@ -25,7 +26,11 @@ interface DashboardOrdersVisitsAdminListItemProps {
     onFinancialReverted?: () => void;
     /** Usuário pode aprovar ou rejeitar os custos em análise desta visita (gestor do contrato ou admin super). */
     canDecideFinancial?: boolean;
-    /** Usuário logado (registrado na aprovação ou rejeição). */
+    /** Usuário pode enviar os custos desta visita para análise (permissão de custos). */
+    canSubmitCosts?: boolean;
+    /** Chamado depois do envio para análise (a tela recarrega a lista). */
+    onCostsSubmitted?: () => void;
+    /** Usuário logado (registrado no envio, na aprovação ou na rejeição). */
     currentUserId?: string;
     /** Chamado depois de aprovar ou rejeitar pelo menu do total (a tela recarrega a lista). */
     onFinancialDecided?: () => void;
@@ -115,6 +120,8 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     canRevertFinancial = false,
     onFinancialReverted,
     canDecideFinancial = false,
+    canSubmitCosts = false,
+    onCostsSubmitted,
     currentUserId,
     onFinancialDecided,
     showCostsDetails = false,
@@ -134,6 +141,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     };
     const showRevert = canRevertFinancial && visit.ovCostsStatus === 'approved' && !visit.isFiled;
     const showDecide = canDecideFinancial && visit.ovCostsStatus === 'waiting' && !visit.isFiled && !!currentUserId;
+    const showSubmit = canSubmitCosts && visit.ovProcessingId === 5 && (visit.ovCostsStatus ?? 'pending') === 'pending' && !visit.isFiled;
 
     return (
         <Card
@@ -319,7 +327,9 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                             ? <RevertFinancialApprovalButton visitId={visit.id} onReverted={() => onFinancialReverted?.()} />
                             : showDecide && currentUserId
                                 ? <FinancialDecisionMenu visit={visit} userId={currentUserId} onDone={() => onFinancialDecided?.()} />
-                                : undefined}
+                                : showSubmit && currentUserId
+                                    ? <SubmitCostsButton visit={visit} userId={currentUserId} onSubmitted={() => onCostsSubmitted?.()} />
+                                    : undefined}
                         onToggleDetails={showCostsDetails ? toggleDetails : undefined}
                         openDetails={openDetails}
                     />

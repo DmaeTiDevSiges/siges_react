@@ -8,11 +8,11 @@ import { formatCurrency } from '../../utils/formatters';
 import { isFinancialApprovalEnabled, isVehicleRentalEnabled, type VisitCostsStatus } from '../../features';
 import { dataService } from '../../services/dataService';
 import { usePermissions } from '../../contexts/PermissionsContext';
-import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { RevertFinancialApprovalModal } from '../../components/ordersVisits/RevertFinancialApprovalModal';
 import { ApproveFinancialModal } from '../../components/ordersVisits/ApproveFinancialModal';
+import { SubmitCostsModal } from '../../components/ordersVisits/SubmitCostsModal';
 import { RejectFinancialModal } from '../../components/ordersVisits/RejectFinancialModal';
 
 interface OrderVisitFinancialDetailProps {
@@ -25,8 +25,7 @@ interface OrderVisitFinancialDetailProps {
 
 export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps> = ({ visit, onVisitUpdated, isApprover = false, currentUser }) => {
     const { canView } = usePermissions();
-    const [isLoading, setIsLoading] = useState(false);
-    const [showZeroCostModal, setShowZeroCostModal] = useState(false);
+    const [showSubmitModal, setShowSubmitModal] = useState(false);
     const [showApproveModal, setShowApproveModal] = useState(false);
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [showRevertModal, setShowRevertModal] = useState(false);
@@ -161,30 +160,6 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
         (!!vehicleSplit &&
             (vehicleSplit.km + vehicleSplit.rate + vehicleSplit.rental + vehicleSplit.variable + vehicleSplit.idle) > 0);
 
-    const handleSubmitCosts = async () => {
-        if (!visit.id) return;
-        
-        // Sempre abre modal de confirmação
-        setShowZeroCostModal(true);
-    };
-
-    const confirmSubmitCosts = async () => {
-        if (!visit.id || !currentUser?.id) return;
-        
-        setShowZeroCostModal(false);
-        setIsLoading(true);
-        try {
-            await dataService.submitVisitCosts(visit.id, currentUser.id);
-            onVisitUpdated?.();
-        } catch (error: any) {
-            console.error('Error submitting costs:', error);
-            const msg = error?.message || error?.details || JSON.stringify(error);
-            alert(`Erro ao enviar custos: ${msg}`);
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {/* Total Highlight */}
@@ -205,15 +180,14 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
 
                     {isFinancialApprovalEnabled() && canSubmitCosts && (
                         <button
-                            onClick={handleSubmitCosts}
-                            disabled={isLoading}
+                            onClick={() => setShowSubmitModal(true)}
                             className={`w-full px-4 py-3 font-bold rounded-xl transition-all shadow-md active:scale-95 text-sm mt-2 ${
                                 isRejected
                                     ? 'bg-white text-red-600 hover:bg-red-50 disabled:bg-white/50'
                                     : 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white'
                             }`}
                         >
-                            {isLoading ? 'Enviando...' : (costsStatus === 'rejected' ? 'Reenviar para Análise' : 'Enviar para Análise')}
+                            {costsStatus === 'rejected' ? 'Reenviar para Análise' : 'Enviar para Análise'}
                         </button>
                     )}
 
@@ -231,17 +205,15 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                         <div className="flex gap-3">
                             <button
                                 onClick={() => setShowRejectModal(true)}
-                                disabled={isLoading}
                                 className="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white font-medium rounded-xl transition-colors"
                             >
                                 REJEITAR
                             </button>
                             <button
                                 onClick={() => setShowApproveModal(true)}
-                                disabled={isLoading}
                                 className="flex-1 px-4 py-3 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white font-medium rounded-xl transition-colors"
                             >
-                                {isLoading ? 'Processando...' : 'APROVAR'}
+                                APROVAR
                             </button>
                         </div>
                     )}
@@ -268,7 +240,7 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
                                         variant="danger"
                                         fullWidth
                                         onClick={() => setShowRevertModal(true)}
-                                        disabled={isLoading || !isConnected}
+                                        disabled={!isConnected}
                                     >
                                         Estornar aprovação
                                     </Button>
@@ -413,47 +385,16 @@ export const OrderVisitFinancialDetail: React.FC<OrderVisitFinancialDetailProps>
             </div>
 
             {/* Submit Costs Confirmation Modal */}
-            <Modal
-                isOpen={showZeroCostModal}
-                onClose={() => setShowZeroCostModal(false)}
-                title={costsStatus === 'rejected' ? 'Reenviar para Análise' : 'Enviar para Análise'}
-                maxWidth="sm"
-                draggable
-            >
-                <div className="flex flex-col gap-4 py-2">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-                            <span className="material-symbols-outlined text-blue-500">send</span>
-                        </div>
-                        <p className="text-slate-600 dark:text-slate-400 text-sm">
-                            {costsStatus === 'rejected'
-                                ? 'Confirma o reenvio dos custos corrigidos desta visita para análise financeira?'
-                                : 'Confirma o envio dos custos desta visita para análise financeira?'}
-                        </p>
-                    </div>
-                    <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Valor Total</span>
-                        <p className="text-slate-900 dark:text-white font-black text-2xl">
-                            {formatCurrency(totalValue)}
-                        </p>
-                    </div>
-                    <div className="flex gap-3 mt-2">
-                        <button
-                            onClick={() => setShowZeroCostModal(false)}
-                            className="flex-1 px-4 py-2.5 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            onClick={confirmSubmitCosts}
-                            disabled={isLoading}
-                            className="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold rounded-xl transition-colors text-sm shadow-md"
-                        >
-                            {isLoading ? 'Enviando...' : (costsStatus === 'rejected' ? 'Confirmar Reenvio' : 'Confirmar Envio')}
-                        </button>
-                    </div>
-                </div>
-            </Modal>
+            {currentUser?.id && (
+                <SubmitCostsModal
+                    visit={visit}
+                    userId={currentUser.id}
+                    isResubmit={costsStatus === 'rejected'}
+                    isOpen={showSubmitModal}
+                    onClose={() => setShowSubmitModal(false)}
+                    onSubmitted={() => onVisitUpdated?.()}
+                />
+            )}
 
             {/* Approve Confirmation Modal */}
             {currentUser?.id && (
