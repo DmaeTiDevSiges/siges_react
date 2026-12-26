@@ -6,7 +6,7 @@ import { supabase } from '../../../services/core/supabase';
 import { OrderVisitChatMessage, OrderVisitChatParticipant, User } from '../../../types';
 import { UserAvatar } from '../../../components/ui/UserAvatar';
 import { Loading } from '../../../components/ui/Loading';
-import { Modal } from '../../../components/ui/Modal';
+import { VisitChatParticipantsModal } from '../../../components/ordersVisits/VisitChatParticipantsModal';
 import { toast } from 'sonner';
 
 interface OrderVisitChatTabProps {
@@ -139,11 +139,11 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
     const [chatStatus, setChatStatus] = useState<'open' | 'closed'>('open');
     const [chatCreatedUserId, setChatCreatedUserId] = useState<string | null>(null);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    /** Quem abriu a conversa ou, se foi reaberta, quem reabriu. */
+    const [chatOwner, setChatOwner] = useState<{ name: string; reopened: boolean } | null>(null);
 
     // Participant Modal states
     const [isParticipantModalOpen, setIsParticipantModalOpen] = useState(false);
-    const [allUsers, setAllUsers] = useState<User[]>([]);
-    const [searchQuery, setSearchQuery] = useState('');
     const [updatingParticipantId, setUpdatingParticipantId] = useState<string | null>(null);
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -226,6 +226,17 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
         }
     }, []);
 
+    const loadChatStatus = useCallback(async () => {
+        try {
+            const statusData = await dataService.getVisitChatStatus(visitId);
+            setChatStatus(statusData.chatStatus as 'open' | 'closed');
+            setChatCreatedUserId(statusData.chatCreatedUserId);
+            setChatOwner(statusData.chatOwnerName ? { name: statusData.chatOwnerName, reopened: statusData.chatReopened } : null);
+        } catch (err) {
+            console.error('Error loading chat status:', err);
+        }
+    }, [visitId]);
+
     const loadPageData = async () => {
         setLoading(true);
         try {
@@ -242,13 +253,7 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
             const [msgs] = await Promise.all([loadMessages(), loadParticipants()]);
 
             // Load chat status
-            try {
-                const statusData = await dataService.getVisitChatStatus(visitId);
-                setChatStatus(statusData.chatStatus as 'open' | 'closed');
-                setChatCreatedUserId(statusData.chatCreatedUserId);
-            } catch (err) {
-                console.error('Error loading chat status:', err);
-            }
+            await loadChatStatus();
 
             // Auto-mark as read after initial load
             if (msgs.length > 0) {
@@ -492,6 +497,7 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
                     }
                     if (updated?.chat_created_user_id) {
                         setChatCreatedUserId(updated.chat_created_user_id.toString());
+                        void loadChatStatus();
                     }
                 }
             )
@@ -588,6 +594,8 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
                     const updated = [...prev, sentMsg];
                     return updated;
                 });
+                // Primeira mensagem: quem enviou passa a ser quem abriu a conversa.
+                if (!chatCreatedUserId) void loadChatStatus();
             }
         } catch (error) {
             console.error('Error sending message:', error);
@@ -650,26 +658,13 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
             await dataService.reopenVisitChat(visitId, currentUser.id);
             setChatStatus('open');
             setChatCreatedUserId(currentUser.id);
+            void loadChatStatus();
             toast.success('Conversa reaberta');
         } catch (error) {
             console.error('Error reopening chat:', error);
             toast.error('Erro ao reabrir conversa');
         } finally {
             setIsUpdatingStatus(false);
-        }
-    };
-
-    const openParticipantModal = async () => {
-        setIsParticipantModalOpen(true);
-        try {
-            const users = await dataService.getUsers();
-            // Sort by short name
-            const activeUsers = users
-                .filter(u => String(u.statusId) === '2')
-                .sort((a, b) => (a.nameShort || '').localeCompare(b.nameShort || '', 'pt-BR'));
-            setAllUsers(activeUsers);
-        } catch (error) {
-            console.error('Error loading users for modal:', error);
         }
     };
 
@@ -706,20 +701,6 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
         }
     };
 
-    const filteredUsers = allUsers.filter(u => {
-        // Exclui o próprio usuário logado da lista e exige que o status do usuário seja 2 (ativo)
-        if (String(u.id) === String(currentUser?.id) || u.statusId !== 2) {
-            return false;
-        }
-
-        const query = searchQuery.toLowerCase();
-        return (
-            (u.nameShort || '').toLowerCase().includes(query) ||
-            (u.nameFull || '').toLowerCase().includes(query) ||
-            (u.email || '').toLowerCase().includes(query)
-        );
-    });
-
     // Count of participants excluding the current user (for "all read" logic)
     const otherParticipantCount = participants.filter(
         p => String(p.userId) !== String(currentUser?.id)
@@ -737,13 +718,18 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
     return (
         <div className="flex flex-col flex-1 min-h-0 bg-background-light dark:bg-background-dark overflow-hidden">
             {/* Header: Chat Participants Manager */}
-            <div className="px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-white/5 flex items-center justify-between">
-                <div className="flex items-center gap-2">
+            <div className="px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
                     {/* Sem título nem selo "Encerrada": a aba já diz que é o chat e o
                         botão Reabrir já indica que ele está encerrado. */}
                     <span className="material-symbols-outlined text-indigo-500 font-bold" aria-label="Chat">forum</span>
+                    {chatOwner && (
+                        <p className="min-w-0 break-words text-xs leading-tight text-fg-muted">
+                            {chatOwner.reopened ? 'Reaberta por' : 'Aberta por'} <span className="font-semibold text-fg">{chatOwner.name}</span>
+                        </p>
+                    )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                     {/* Encerrar: só para quem iniciou o chat (o serviço também recusa os demais) */}
                     {chatStatus === 'open' && currentUser && chatCreatedUserId != null
                         && String(chatCreatedUserId) === String(currentUser.id) && (
@@ -767,7 +753,7 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
                         </button>
                     )}
                     <button
-                        onClick={openParticipantModal}
+                        onClick={() => setIsParticipantModalOpen(true)}
                         className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-colors shadow-sm ${
                             participants.length <= 1
                                 ? 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/40 text-black dark:text-amber-400 animate-pulse'
@@ -951,83 +937,14 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
             </form>
 
             {/* Modal: Chat Participants Manager */}
-            <Modal
+            <VisitChatParticipantsModal
                 isOpen={isParticipantModalOpen}
-                onClose={() => {
-                    setIsParticipantModalOpen(false);
-                    setSearchQuery('');
-                }}
-                title="Participantes do Chat"
-                maxWidth="sm"
-            >
-                <div className="p-4 flex flex-col h-[60vh] max-h-[500px]">
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                        Os participantes selecionados abaixo receberão uma notificação automática na central de notificações a cada nova mensagem deste chat.
-                    </p>
-
-                    {/* Search Field */}
-                    <div className="relative mb-3 shrink-0">
-                        <span className="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-lg">search</span>
-                        <input aria-label="Buscar usuário..."
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Buscar usuário..."
-                            className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm"
-                        />
-                    </div>
-
-                    {/* Users list */}
-                    <div className="flex-1 overflow-y-auto no-scrollbar space-y-1">
-                        {filteredUsers.length === 0 ? (
-                            <p className="text-center text-xs text-slate-400 py-6">Nenhum usuário encontrado.</p>
-                        ) : (
-                            filteredUsers.map((usr) => {
-                                const isParticipant = participants.some(p => String(p.userId) === String(usr.id));
-                                const isUpdating = updatingParticipantId === usr.id;
-                                
-                                return (
-                                    <div
-                                        key={usr.id}
-                                        onClick={() => !isUpdating && handleToggleParticipant(usr.id)}
-                                        className="flex items-center justify-between p-2.5 hover:bg-slate-50 dark:hover:bg-slate-850/50 rounded-xl cursor-pointer transition-colors"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <UserAvatar
-                                                src={usr.avatarUrl}
-                                                name={usr.nameShort || usr.nameFull || 'Membro'}
-                                                size="sm"
-                                            />
-                                            <div className="flex flex-col text-left">
-                                                <span className="text-xs font-black text-slate-800 dark:text-slate-200">
-                                                    {usr.nameShort || usr.nameFull}
-                                                </span>
-                                                <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                                                    {usr.email}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className="shrink-0">
-                                            {isUpdating ? (
-                                                <Loading size="xs" />
-                                            ) : (
-                                                <span className={`material-symbols-outlined text-lg font-bold ${
-                                                    isParticipant
-                                                        ? 'text-indigo-600 dark:text-indigo-400'
-                                                        : 'text-slate-300 dark:text-slate-700'
-                                                }`}>
-                                                    {isParticipant ? 'check_box' : 'check_box_outline_blank'}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })
-                        )}
-                    </div>
-                </div>
-            </Modal>
+                onClose={() => setIsParticipantModalOpen(false)}
+                participants={participants}
+                currentUserId={currentUser?.id}
+                updatingUserId={updatingParticipantId}
+                onToggle={handleToggleParticipant}
+            />
         </div>
     );
 };
