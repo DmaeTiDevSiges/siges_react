@@ -47,6 +47,7 @@ export const VisitCardHeader: React.FC<VisitCardHeaderProps> = ({ visit, onViewO
         <RecordCardHeader
             mask={visit.ovMask || 'Sem número'}
             onMaskClick={onViewOrder}
+            maskClassName="text-title max-[429px]:text-headline font-semibold tabular-nums leading-tight text-fg"
             types={[visit.typeCode, visit.typeSubCode, visit.objectCode].filter(Boolean).join('/') || 'OS'}
             priorityCode={visit.priorityCode}
             priorityColor={visit.priorityColor}
