@@ -5,6 +5,7 @@ jest.mock('../../services/dataService', () => ({
         getCurrentUser: jest.fn().mockResolvedValue({ id: '5' }),
         getAssetTags: jest.fn().mockResolvedValue([{ id: '3', code: '', description: 'Bombas' }]),
         getAssetTagSubs: jest.fn().mockResolvedValue([{ id: '4', parentId: '3', code: '', description: 'B01' }]),
+        findUnitAssetTag: jest.fn().mockResolvedValue(null),
         createUnitAssetTag: jest.fn().mockResolvedValue({}),
         updateUnitAssetTag: jest.fn().mockResolvedValue({}),
     },
@@ -43,7 +44,7 @@ describe('UnitAssetTagForm — localização', () => {
             await act(async () => { fireEvent.click(screen.getByRole('option', { name: option })); });
         };
         await pick(0, 'Bombas');
-        await pick(1, 'Bombas - B01');
+        await pick(1, 'B01');
         fireEvent.change(screen.getByLabelText('end'), { target: { value: '  Rua A, 10 ' } });
         await submit(/incluir/i);
         expect(dataService.createUnitAssetTag).toHaveBeenCalledWith(expect.objectContaining({ address: 'Rua A, 10' }));
@@ -84,7 +85,7 @@ describe('UnitAssetTagForm — localização', () => {
             await act(async () => { fireEvent.click(screen.getByRole('option', { name: option })); });
         };
         await pick(0, 'Bombas');
-        await pick(1, 'Bombas - B01');
+        await pick(1, 'B01');
         await submit(/incluir/i);
         expect(dataService.createUnitAssetTag).toHaveBeenCalledWith(expect.objectContaining({ latitude: null, longitude: null }));
     });
@@ -158,7 +159,7 @@ describe('UnitAssetTagForm — registrador obrigatório', () => {
             await act(async () => { fireEvent.click(screen.getByRole('option', { name: option })); });
         };
         await pick(0, 'Bombas');
-        await pick(1, 'Bombas - B01');
+        await pick(1, 'B01');
         await submit(/incluir/i);
         expect(dataService.createUnitAssetTag).toHaveBeenCalledWith(expect.objectContaining({ requiresRecorder: true }));
     });

@@ -26,9 +26,6 @@ export const AssetTagSubForm: React.FC<AssetTagSubFormProps> = ({ initialTagSub,
             try {
                 const data = await dataService.getAssetTags('all');
                 setParents(data);
-                if (!parentId && data.length > 0) {
-                    setParentId(data[0].id);
-                }
             } catch (error) {
                 console.error('Failed to load asset tags', error);
             } finally {
@@ -59,6 +56,7 @@ export const AssetTagSubForm: React.FC<AssetTagSubFormProps> = ({ initialTagSub,
                     value={parentId}
                     onChange={(e) => setParentId(e.target.value)}
                     options={parents.map(p => ({ value: p.id, label: p.description }))}
+                    placeholder="Selecione o setor..."
                     disabled={fetchingParents}
                     required
                 />

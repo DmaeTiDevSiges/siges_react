@@ -949,6 +949,8 @@ export const dataService = {
 
     getUnitAssetTags: (...args: Parameters<typeof assetTagsService.getUnitAssetTags>): ReturnType<typeof assetTagsService.getUnitAssetTags> => assetTagsService.getUnitAssetTags(...args),
 
+    findUnitAssetTag: (...args: Parameters<typeof assetTagsService.findUnitAssetTag>): ReturnType<typeof assetTagsService.findUnitAssetTag> => assetTagsService.findUnitAssetTag(...args),
+
     createUnitAssetTag: (...args: Parameters<typeof assetTagsService.createUnitAssetTag>): ReturnType<typeof assetTagsService.createUnitAssetTag> => assetTagsService.createUnitAssetTag(...args),
 
     updateUnitAssetTag: (...args: Parameters<typeof assetTagsService.updateUnitAssetTag>): ReturnType<typeof assetTagsService.updateUnitAssetTag> => assetTagsService.updateUnitAssetTag(...args),

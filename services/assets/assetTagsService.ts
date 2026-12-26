@@ -552,6 +552,24 @@ export const assetTagsService = {
         return mapUnitAssetTagGroups(data);
     },
 
+    /** Linha (não excluída) da unidade com o mesmo setor e posição; `exceptId` ignora a que está em edição. */
+    async findUnitAssetTag(unitId: number, assetTagId: number, assetTagSubId: number, exceptId?: number): Promise<{ id: number; isActive: boolean } | null> {
+        let query = supabase
+            .from('cfg_units_assets_tags')
+            .select('id, is_active')
+            .eq('unit_id', unitId)
+            .eq('asset_tag_id', assetTagId)
+            .eq('asset_tag_sub_id', assetTagSubId)
+            .eq('is_deleted', false);
+        if (exceptId !== undefined) query = query.neq('id', exceptId);
+
+        // Havendo ativa e inativa, vale a ativa.
+        const { data, error } = await query.order('is_active', { ascending: false }).limit(1);
+        if (error) throw error;
+        const row = data?.[0];
+        return row ? { id: row.id, isActive: !!row.is_active } : null;
+    },
+
     async createUnitAssetTag(payload: {
         unitId: number;
         assetTagId: number;
