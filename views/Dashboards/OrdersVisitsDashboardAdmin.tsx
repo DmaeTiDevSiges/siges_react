@@ -22,7 +22,7 @@ import { FileUtils } from '../../utils/FileUtils';
 import { getLogoBase64 } from '../../utils/PdfImageUtils';
 import { AssetMovementsDocument } from '../../components/reports/AssetMovementsDocument';
 import { pdf } from '@react-pdf/renderer';
-import { RiFileExcel2Fill } from 'react-icons/ri';
+import { ExcelButton } from '../../components/ui/ExcelButton';
 import { PDFButton } from '../../components/ui/PDFButton';
 import { pickSingleContractId } from '../../utils/visitsContractFilter';
 import { canBatchFileVisits } from '../../utils/visitsBatchPermission';
@@ -1968,15 +1968,12 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 <div className="flex flex-col gap-4">
                     <div className="flex justify-end items-center px-1">
                         <div className="flex items-center gap-2">
-                            <button
+                            <ExcelButton
                                 onClick={handleExportExcel}
-                                disabled={isExportingExcel}
-                                className="flex items-center gap-2 px-3 py-1.5 bg-green-500/10 dark:bg-green-500/20 border border-green-500/30 text-green-500 hover:bg-green-500/20 rounded-[8px] font-bold active:scale-95 transition-all shadow-sm disabled:opacity-50 disabled:cursor-wait shrink-0 text-xs"
+                                loading={isExportingExcel}
+                                count={(appropriationData as any)?.movedAssets?.length || 0}
                                 title="Exportar Movimentações para Excel"
-                            >
-                                {isExportingExcel ? <Loading size="xs" /> : <RiFileExcel2Fill className="text-[14px]" />}
-                                <span>XLS ({(appropriationData as any)?.movedAssets?.length || 0})</span>
-                            </button>
+                            />
                             <PDFButton
                                 onClick={handleExportPDF}
                                 loading={isExportingPDF}

@@ -1348,7 +1348,6 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                                         filters={buildOrdersListFilters()}
                                         searchQuery={searchQuery}
                                         filename="relatorio-os"
-                                        title="EXCEL"
                                         totalCount={totalOrders}
                                     />
                                 </div>

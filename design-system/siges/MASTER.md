@@ -94,13 +94,14 @@ Superfícies planas: sem borda e sem sombra em cards; separação por espaço e 
 | `Select` / `Input` / `Textarea` | campos. Nunca o `<select>` do navegador |
 | `Modal` / `ConfirmDeleteModal` | janela centralizada / confirmação de exclusão |
 | `TabsBar` | abas de seção. Para filtrar uma lista, use pílulas, não abas |
+| `CountFilterChip` | filtro com quantidade (painéis de OS e SS): pílula com borda fina, preenchida quando escolhida, quantidade no badge |
 | `Card` | container genérico. v2 = plano, `rounded-card` |
 | `SectionCard` | card da home: título + valor + apoio + chevron, card inteiro clicável |
 | `ListRow` | linha "ícone · título/subtítulo · valor · ›" — listas e menus |
 | `ShortcutRail` / `ShortcutButton` | atalhos circulares em carrossel horizontal |
 | `HiddenValue` | valores sensíveis (custos); somem com o "olho" do topo da home |
 | `BottomSheet` | confirmações e ações secundárias (preferir a modal centralizada) |
-| `PDFButton` | **todo** botão de PDF — continua vermelho |
+| `PDFButton` / `ExcelButton` | **todo** botão de PDF (vermelho) e de Excel (verde): círculo só com o ícone, quantidade no badge |
 
 Shell: `components/shell/HeroHeader.tsx` (topo de Gestão no v2), `InnerHeader.tsx` (topo do Início e das demais telas).
 

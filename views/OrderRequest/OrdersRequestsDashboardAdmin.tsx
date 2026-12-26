@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useTransition, useRef } from 'react';
 import { dropOtherCompanyCache, filtersKey, markCompanyScope, readAppliedFilters } from '../../utils/sharedOrderFilters';
 import { LeadersLine } from '../../components/orderRequests/LeadersLine';
-import { AnimatedValue, formatCount } from '../../components/ui/AnimatedValue';
 import { SearchModeToggle } from '../../components/dashboards/SearchModeToggle';
 import { User, OrderFilters, Order, Company } from '../../types';
 import { dataService } from '../../services/dataService';
@@ -39,6 +38,7 @@ import { RequestsListPDFButton } from '../../components/reports/RequestsListPDFB
 import { RequestsExcelExportButton } from '../../components/reports/RequestsExcelExportButton';
 import { FilterBarResponsive, FilterBarResponsiveHandle } from '../../components/ui/FilterBarResponsive';
 import { ChevronButton } from '../../components/ui/ChevronButton';
+import { CountFilterChip } from '../../components/ui/CountFilterChip';
 import { Loading } from '../../components/ui/Loading';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Modal } from '../../components/ui/Modal';
@@ -1888,7 +1888,16 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                 <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pt-3 pb-3 px-1 cursor-grab active:cursor-grabbing touch-auto w-full">
                                     <div className="flex gap-3 shrink-0">
                                         {stats.unscheduled.map((item, idx) => (
-                                            <div key={idx} onClick={() => {
+                                            <CountFilterChip
+                                                key={idx}
+                                                label={item.label}
+                                                count={Number(item.count) || 0}
+                                                isSelected={selectedPeriod === item.label}
+                                                icon={item.icon}
+                                                iconClassName={item.color}
+                                                highlight={item.label === 'Hoje' ? 'danger' : undefined}
+                                                memoryKey={`os-painel:0:${item.label}`}
+                                                onClick={() => {
                                                 const clickedPeriod = item.label;
                                                 setSelectedPeriod(clickedPeriod);
                                                 setIsNaoProgramadasOpen(true);
@@ -1897,20 +1906,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                                 setAppliedFilters((prev: OrderFilters) => ({ ...prev, assetTagId: [] }));
                                                 fetchData(false, true, { ...appliedFilters, period: clickedPeriod, assetTagId: [] });
                                             }}
-                                                className={`backdrop-blur-sm p-2 px-3 rounded-[12px] border shadow-sm hover:shadow-md transition-all group shrink-0 w-max cursor-pointer flex items-center gap-2 relative
-                                        ${selectedPeriod === item.label ? 'bg-primary/5 border-primary ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900' : 'bg-white dark:bg-slate-800/40 border-slate-100 dark:border-white/5'}
-                                        ${item.label === 'Hoje' && item.count > 0 ? 'ring-2 ring-red-500/50 animate-pulse' : ''}
-                                    `}>
-                                                <span className={`material-symbols-outlined text-[16px] ${selectedPeriod === item.label ? 'text-primary' : 'text-slate-400'} ${item.color}`}>{item.icon}</span>
-                                                <p className={`text-[10px] font-bold ${selectedPeriod === item.label ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}>{item.label}</p>
-                                                <span className={`text-[14px] leading-none font-black ${item.label === 'Hoje' && item.count > 0 ? 'text-red-500' : 'text-slate-900 dark:text-white'}`}><AnimatedValue memoryKey={`os-painel:0:${item.label}`} value={Number(item.count) || 0} format={formatCount} /></span>
-                                                {item.label === 'Hoje' && item.count > 0 && (
-                                                    <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                                        <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-                                                    </span>
-                                                )}
-                                            </div>
+                                            />
                                         ))}
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0 ml-auto">
@@ -1927,7 +1923,6 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                             filters={ssEffectiveFilters}
                                             searchQuery={searchQuery}
                                             filename="relatorio-ss"
-                                            title="EXCEL"
                                             totalCount={
                                                 selectedPeriod
                                                     ? (stats.unscheduled.find(p => p.label === selectedPeriod)?.count || 0)
@@ -1949,20 +1944,19 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                                 const isSelected = ssAssetTagId.includes(item.id);
 
                                                 return (
-                                                    <div key={idx} onClick={() => {
+                                                    <CountFilterChip
+                                                        key={idx}
+                                                        label={item.label}
+                                                        count={Number(item.count) || 0}
+                                                        isSelected={isSelected}
+                                                        memoryKey={`os-painel:1:${item.label}`}
+                                                        onClick={() => {
                                                         const newAssetTagId = isSelected
                                                             ? ssAssetTagId.filter((id) => id !== item.id)
                                                             : [...ssAssetTagId, item.id];
                                                         setSsAssetTagId(newAssetTagId);
                                                     }}
-                                                        className={`backdrop-blur-sm p-2 px-3 rounded-[12px] border shadow-sm hover:shadow-md transition-all group shrink-0 w-auto min-w-[140px] max-w-[200px] cursor-pointer flex items-center justify-between gap-3
-                                                    ${isSelected ? 'bg-primary/5 border-primary ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900' : 'bg-white dark:bg-slate-800/40 border-slate-100 dark:border-white/5'}
-                                                `}>
-                                                        <p className={`text-[10px] font-bold truncate flex-1 ${isSelected ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`} title={item.label}>
-                                                            {item.label}
-                                                        </p>
-                                                        <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue memoryKey={`os-painel:1:${item.label}`} value={Number(item.count) || 0} format={formatCount} /></span>
-                                                    </div>
+                                                    />
                                                 );
                                             })}
                                         </div>
@@ -2041,7 +2035,16 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                                 <div className="flex gap-3 shrink-0">
 
                                                     {stats.openOS.map((item, idx) => (
-                                                        <div key={idx} onClick={() => {
+                                                        <CountFilterChip
+                                                            key={idx}
+                                                            label={item.label}
+                                                            count={Number(item.count) || 0}
+                                                            isSelected={selectedStatusId === item.id}
+                                                            icon={item.icon}
+                                                            iconClassName={item.color}
+                                                            highlight={item.label === 'Execução' ? 'success' : undefined}
+                                                            memoryKey={`os-painel:2:${item.label}`}
+                                                            onClick={() => {
                                                             const newStatusId = selectedStatusId === item.id ? null : item.id;
                                                             setSelectedStatusId(newStatusId);
                                                             setOsAssetTagId([]);
@@ -2049,20 +2052,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                                             localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(true));
                                                             fetchData(false, true, { ...appliedFilters, statusId: newStatusId, osAssetTagId: [] });
                                                         }}
-                                                            className={`backdrop-blur-sm p-2 px-3 rounded-[12px] border shadow-sm hover:shadow-md transition-all group shrink-0 w-max cursor-pointer flex items-center gap-2 relative
-                                                    ${selectedStatusId === item.id ? 'bg-primary/5 border-primary ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900' : 'bg-white dark:bg-slate-800/40 border-slate-100 dark:border-white/5'}
-                                                    ${item.label === 'Execução' && item.count > 0 ? 'ring-2 ring-green-500/50 animate-pulse' : ''}
-                                                `}>
-                                                            <span className={`material-symbols-outlined text-[16px] ${selectedStatusId === item.id ? 'text-primary' : 'text-slate-400'} ${item.color || ''}`}>{item.icon}</span>
-                                                            <p className={`text-[10px] font-bold ${selectedStatusId === item.id ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}>{item.label}</p>
-                                                            <span className={`text-[14px] leading-none font-black ${item.label === 'Execução' && item.count > 0 ? 'text-green-500' : 'text-slate-900 dark:text-white'}`}><AnimatedValue memoryKey={`os-painel:2:${item.label}`} value={Number(item.count) || 0} format={formatCount} /></span>
-                                                            {item.label === 'Execução' && item.count > 0 && (
-                                                                <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                                                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                                                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                                                                </span>
-                                                            )}
-                                                        </div>
+                                                        />
                                                     ))}
                                                 </div>
 
@@ -2076,7 +2066,6 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                                         filters={osEffectiveFilters}
                                                         searchQuery={searchQuery}
                                                         filename="relatorio-os"
-                                                        title="EXCEL"
                                                         totalCount={osTotalCount}
                                                     />
                                                 </div>
@@ -2100,8 +2089,12 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                                     {stats.osSectorCounts.map((item, idx) => {
                                                         const isSelected = osAssetTagId.includes(item.id);
                                                         return (
-                                                            <div
+                                                            <CountFilterChip
                                                                 key={idx}
+                                                                label={item.label}
+                                                                count={Number(item.count) || 0}
+                                                                isSelected={isSelected}
+                                                                memoryKey={`os-painel:3:${item.label}`}
                                                                 onClick={() => {
                                                                     const newOsAssetTagId = isSelected
                                                                         ? osAssetTagId.filter((id) => id !== item.id)
@@ -2109,15 +2102,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                                                     // Só filtra o carrossel no cliente (displayedOpenOS); não recarrega a página.
                                                                     setOsAssetTagId(newOsAssetTagId);
                                                                 }}
-                                                                className={`backdrop-blur-sm p-2 px-3 rounded-[12px] border shadow-sm hover:shadow-md transition-all group shrink-0 w-auto min-w-[110px] max-w-[200px] cursor-pointer flex items-center justify-between gap-3
-                                                        ${isSelected ? 'bg-primary/5 border-primary ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900' : 'bg-white dark:bg-slate-800/40 border-slate-100 dark:border-white/5'}
-                                                    `}
-                                                            >
-                                                                <p className={`text-[10px] font-bold truncate flex-1 ${isSelected ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`} title={item.label}>
-                                                                    {item.label}
-                                                                </p>
-                                                                <span className="text-[14px] leading-none font-black text-slate-900 dark:text-white shrink-0"><AnimatedValue memoryKey={`os-painel:3:${item.label}`} value={Number(item.count) || 0} format={formatCount} /></span>
-                                                            </div>
+                                                            />
                                                         );
                                                     })}
                                                 </div>
@@ -2243,7 +2228,6 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                             filters={completedOSEffectiveFilters}
                                             searchQuery={searchQuery}
                                             filename="relatorio-os-concluidas"
-                                            title="EXCEL"
                                             totalCount={completedOS.total}
                                             fetchData={(opts) => dataService.getCompletedOS({ ...opts, startDate: completedOSEffectiveFilters.startDate, endDate: completedOSEffectiveFilters.endDate })}
                                         />

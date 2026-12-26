@@ -77,7 +77,6 @@ export const UnitStructurePDFButton: React.FC<UnitStructurePDFButtonProps> = ({
         <PDFButton
             onClick={generatePDF}
             loading={loading}
-            label="PDF"
             className={className}
             title="Exportar organograma da unidade para PDF"
         />

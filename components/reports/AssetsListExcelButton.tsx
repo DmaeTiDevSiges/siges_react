@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { RiFileExcel2Fill } from 'react-icons/ri';
 import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
 import { sortAssetsBySectorPosition } from '../../utils/assetReportSort';
 import { ExcelExportUtils } from '../../utils/ExcelExportUtils';
-import { Loading } from '../ui/Loading';
+import { ExcelButton } from '../ui/ExcelButton';
 
 interface AssetsListExcelButtonProps {
     unitId: string;
@@ -84,18 +83,12 @@ export const AssetsListExcelButton: React.FC<AssetsListExcelButtonProps> = ({
     };
 
     return (
-        <button
+        <ExcelButton
             onClick={handleExport}
-            disabled={isExporting}
-            className={`flex items-center gap-2 px-3 py-1.5 bg-green-500/10 dark:bg-green-500/20 border border-green-500/30 text-green-500 hover:bg-green-500/20 rounded-[8px] font-bold active:scale-95 transition-all shadow-sm disabled:opacity-50 disabled:cursor-wait shrink-0 text-xs ${className}`}
+            loading={isExporting}
+            count={totalCount}
             title="Exportar Ativos para Excel"
-        >
-            {isExporting ? (
-                <Loading size="xs" />
-            ) : (
-                <RiFileExcel2Fill className="text-[14px]" />
-            )}
-            <span>XLS {totalCount !== undefined ? `(${totalCount})` : ''}</span>
-        </button>
+            className={className}
+        />
     );
 };

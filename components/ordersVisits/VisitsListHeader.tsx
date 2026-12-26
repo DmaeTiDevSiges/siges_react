@@ -79,7 +79,7 @@ const ExportMenu: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 role="group"
                 aria-label="Exportar"
                 onClick={close}
-                className={`${isOpen ? 'flex' : 'hidden'} absolute right-0 top-full z-10 mt-2 w-44 flex-col gap-2 rounded-2xl border border-fg/10 bg-surface p-2 shadow-xl *:min-h-11 md:static md:mt-0 md:flex md:w-auto md:flex-row md:border-0 md:bg-transparent md:p-0 md:shadow-none`}
+                className={`${isOpen ? 'flex' : 'hidden'} absolute right-0 top-full z-10 mt-2 items-center gap-2 rounded-2xl border border-fg/10 bg-surface p-3 shadow-xl *:min-h-11 *:min-w-11 md:static md:mt-0 md:flex md:border-0 md:bg-transparent md:p-0 md:shadow-none`}
             >
                 {children}
             </div>

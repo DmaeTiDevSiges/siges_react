@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { RiFileExcel2Fill } from 'react-icons/ri';
 import { toast } from 'sonner';
 import { ExcelExportUtils } from '../../utils/ExcelExportUtils';
 import { TeamShiftsReportRow } from './TeamShiftsDocument';
-import { Loading } from '../ui/Loading';
+import { ExcelButton } from '../ui/ExcelButton';
 
 interface TeamShiftsExcelButtonProps {
     rows: TeamShiftsReportRow[];
@@ -58,18 +57,12 @@ export const TeamShiftsExcelButton = ({
     };
 
     return (
-        <button
+        <ExcelButton
             onClick={handleExport}
-            disabled={isExporting}
+            loading={isExporting}
+            count={totalCount}
             title="Exportar apuração de ociosidade em Excel"
-            className={`flex items-center gap-2 px-3 py-1.5 bg-green-600/20 border border-green-600/50 text-green-500 hover:bg-green-600/30 rounded-[8px] font-bold active:scale-95 transition-all shadow-sm disabled:opacity-50 disabled:cursor-wait shrink-0 text-[10px] uppercase tracking-wider ${className}`}
-        >
-            {isExporting ? (
-                <Loading size="xs" />
-            ) : (
-                <RiFileExcel2Fill size={14} />
-            )}
-            <span>Excel {totalCount ? `(${totalCount})` : ''}</span>
-        </button>
+            className={className}
+        />
     );
 };

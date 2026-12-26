@@ -19,8 +19,6 @@ interface MaintenancePlanPDFButtonProps {
     compact?: boolean;
     /** Action style (pill, dark) */
     variant?: 'default' | 'action';
-    /** Custom label text */
-    label?: string;
 }
 
 export const MaintenancePlanPDFButton: React.FC<MaintenancePlanPDFButtonProps> = ({
@@ -29,7 +27,6 @@ export const MaintenancePlanPDFButton: React.FC<MaintenancePlanPDFButtonProps> =
     className = '',
     compact = false,
     variant = 'default',
-    label,
 }) => {
     const [loading, setLoading] = useState(false);
 
@@ -90,7 +87,6 @@ export const MaintenancePlanPDFButton: React.FC<MaintenancePlanPDFButtonProps> =
         <PDFButton
             onClick={handleExport}
             loading={loading}
-            label={variant === 'action' || !compact ? (label || 'PDF') : undefined}
             iconOnly={compact && variant !== 'action'}
             title={compact && variant !== 'action' ? 'Exportar PDF do Plano' : 'Gerar Relatório PDF'}
             className={className}

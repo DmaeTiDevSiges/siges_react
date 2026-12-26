@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import { formatDateInBrazil } from '../../utils/formatters';
 
 import { VisitListRow } from './VisitsListDocument';
-import { RiFileExcel2Fill } from 'react-icons/ri';
 import { toast } from 'sonner';
 import { ExcelExportUtils } from '../../utils/ExcelExportUtils';
-import { Loading } from '../ui/Loading';
+import { ExcelButton } from '../ui/ExcelButton';
 
 interface VisitsListExcelButtonProps {
     visits?: VisitListRow[];
@@ -156,18 +155,12 @@ export const VisitsListExcelButton = ({
     };
 
     return (
-        <button
+        <ExcelButton
             onClick={handleExport}
-            disabled={isExporting}
+            loading={isExporting}
+            count={totalCount}
             title="Exportar lista de visitas em Excel"
-            className={`flex items-center gap-2 px-4 py-1.5 bg-green-600/20 border border-green-600/50 text-green-500 rounded-[8px] hover:bg-green-600/30 disabled:opacity-50 transition-all text-[10px] font-bold uppercase tracking-wider shadow-sm shrink-0 ${className}`}
-        >
-            {isExporting ? (
-                <Loading size="xs" />
-            ) : (
-                <RiFileExcel2Fill className="text-[14px]" />
-            )}
-            <span>Excel {totalCount ? `(${totalCount})` : ''}</span>
-        </button>
+            className={className}
+        />
     );
 };
