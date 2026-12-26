@@ -340,6 +340,18 @@ describe('OrderVisitVehiclesList - ociosidade', () => {
         await waitFor(() => expect(svc.addIdleToOrderVisit).toHaveBeenCalledWith('1', '5', '1', 10330.98, '2026-12'));
     });
 
+    it('no cartão estreito (celular), competência e aluguel ficam um abaixo do outro', async () => {
+        comKm(null, null);
+        render(<OrderVisitVehiclesList visitId="1" />);
+        fireEvent.click(await screen.findByRole('button', { name: /Registrar ociosidade/ }));
+        const fields = screen.getByTestId('idle-fields');
+        expect(fields).toContainElement(screen.getByLabelText('Competência'));
+        expect(fields).toContainElement(screen.getByDisplayValue('10.330,98'));
+        // Lado a lado só quando o cartão tem largura para mostrar os dois valores inteiros.
+        expect(fields).toHaveClass('grid-cols-1', '@min-[420px]:grid-cols-2');
+        expect(fields.parentElement).toHaveClass('@container');
+    });
+
     it('com Km inicial apontado o veículo não está parado', async () => {
         comKm(1000, null);
         await renderList();
