@@ -43,6 +43,11 @@
     --color-danger-soft: #fee2e2;
     --color-info: #137fec;
     --color-info-soft: #e7f2fd;
+    /* Status em TEXTO: passam de 4.5:1 nas superfícies e no próprio -soft (tests/app/statusColors.test.ts). */
+    --color-success-strong: #15753a;
+    --color-warning-strong: #a3470a;
+    --color-danger-strong: #b91c1c;
+    --color-info-strong: #0e5eb0;
 
     --radius-card: 16px;
     --radius-sheet: 24px;
@@ -690,6 +695,10 @@
     --color-warning-soft: #451a03;
     --color-danger-soft: #450a0a;
     --color-info-soft: #13314f;
+    --color-success-strong: #4ade80;
+    --color-warning-strong: #fbbf24;
+    --color-danger-strong: #f87171;
+    --color-info-strong: #5aa5f5;
 }
 
 /* v2 claro */

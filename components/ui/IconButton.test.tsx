@@ -55,6 +55,11 @@ describe('IconButton — acessibilidade', () => {
         }
     });
 
+    it('danger: fundo vermelho e ícone branco (regra de exclusão)', () => {
+        render(<IconButton icon="delete" ariaLabel="Excluir" variant="danger" />);
+        expect(screen.getByRole('button', { name: 'Excluir' })).toHaveClass('bg-danger', 'text-on-danger');
+    });
+
     it('sem nome acessível não compila (garantia em tempo de tipo)', () => {
         // @ts-expect-error — IconButton exige ariaLabel, aria-label ou title
         const semNome = <IconButton icon="delete" />;

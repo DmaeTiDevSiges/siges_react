@@ -22,9 +22,9 @@ type Tone = 'primary' | 'danger' | 'neutral' | 'ghostDanger';
 
 const TONES: Record<Tone, string> = {
     primary: 'bg-brand text-on-brand hover:bg-brand-strong',
-    danger: 'bg-danger-soft text-danger hover:brightness-95',
+    danger: 'bg-danger-soft text-danger-strong hover:brightness-95',
     neutral: 'bg-surface-2 text-fg hover:brightness-95',
-    ghostDanger: 'bg-transparent text-danger hover:bg-danger-soft',
+    ghostDanger: 'bg-transparent text-danger-strong hover:bg-danger-soft',
 };
 
 interface ActionButtonProps {

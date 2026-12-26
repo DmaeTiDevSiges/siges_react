@@ -38,7 +38,7 @@ os tokens** — assim funciona nos dois sem `if`. Só use `isV2` quando a *estru
 | `fg` | texto principal | `#0f172a` | `#111114` | `#f4f4f5` |
 | `fg-muted` | texto secundário | `#64748b` | `#6b6b76` | `#a1a1aa` |
 | `fg-subtle` | placeholder, chevron, desabilitado | `#94a3b8` | `#a1a1aa` | `#71717a` |
-| `success` / `warning` / `danger` / `info` (+ `-soft`) | status (ver abaixo) | — | — | — |
+| `success` / `warning` / `danger` / `info` (+ `-soft`, `-strong`) | status (ver abaixo) | — | — | — |
 
 No v2, `primary`, `background-light`, `background-dark`, `card-dark` e toda a escala `slate-*`
 são remapeados para a paleta neutra — telas antigas mudam de cor sem edição. A cor da marca
@@ -48,15 +48,16 @@ são remapeados para a paleta neutra — telas antigas mudam de cor sem edição
 
 Uma cor por significado. Em UI nova, use o token; não escolha entre famílias da paleta.
 
-| Token | Significado | Claro | Substitui | Contraste sobre branco |
+| Token | Significado | Claro | Substitui | `-strong` (texto) claro / escuro |
 |---|---|---|---|---|
-| `success` | concluído, aprovado, economia | `#16a34a` | `green-*`, `emerald-*` | 3,30 |
-| `warning` | atenção, em análise, suspenso | `#d97706` | `amber-*`, `orange-*`, `yellow-*` | 3,19 |
-| `danger` | erro, rejeitado, atraso, exclusão | `#dc2626` | `red-*`, `rose-*` | 4,83 |
-| `info` | informação neutra | `#137fec` | `blue-*`, `sky-*` | 3,98 |
+| `success` | concluído, aprovado, economia | `#16a34a` | `green-*`, `emerald-*` | `#15753a` / `#4ade80` |
+| `warning` | atenção, em análise, suspenso | `#d97706` | `amber-*`, `orange-*`, `yellow-*` | `#a3470a` / `#fbbf24` |
+| `danger` | erro, rejeitado, atraso, exclusão | `#dc2626` | `red-*`, `rose-*` | `#b91c1c` / `#f87171` |
+| `info` | informação neutra | `#137fec` | `blue-*`, `sky-*` | `#0e5eb0` / `#5aa5f5` |
 
-- **Texto pequeno:** só `danger` passa de 4,5:1, e apenas sobre branco. Nos demais, a cor vai no ícone,
-  na barra ou no fundo `-soft`, e o texto fica em `fg`.
+- **Texto:** sempre `text-<status>-strong`. Passa de 4,5:1 nas superfícies e sobre o próprio `-soft`,
+  no claro e no escuro (`tests/app/statusColors.test.ts`).
+- **Token puro (`success`, `warning`...):** ícone, barra ou fundo. Não use em texto, o contraste não chega a 4,5:1.
 - **Nunca só a cor:** acompanhe de ícone ou palavra ("Rejeitado", "12 dias em análise").
 - **Exceção:** cores que vêm do banco (prioridade da OS) passam por `getPriorityColor`.
 
@@ -105,10 +106,8 @@ Shell: `components/shell/HeroHeader.tsx` (topo de Gestão no v2), `InnerHeader.t
 
 ## Exclusão
 
-- Botão com **fundo vermelho e texto ou ícone branco**: `Button variant="danger"`.
+- Botão com **fundo vermelho e texto ou ícone branco**: `Button` ou `IconButton` com `variant="danger"`.
 - Sempre confirma em `ConfirmDeleteModal`.
-- `IconButton variant="danger"` ainda desenha fundo branco com borda vermelha, fora desta regra.
-  Até ser corrigido, não use para excluir.
 
 ## Trava contra regressão
 

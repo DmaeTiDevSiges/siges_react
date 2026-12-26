@@ -89,8 +89,8 @@ export const FilterSelect: React.FC<{
                         onClick={onClick}
                         className={`flex h-full min-w-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full pl-3.5 ${count > 0 && !isAllSelected && onClear ? 'pr-1' : 'pr-3.5'} ${TOOLBAR_FOCUS}`}
                     >
-                        <span className="shrink-0 text-fg-muted">{label}{required && <span className="text-danger">*</span>}:</span>
-                        <span className={`min-w-0 truncate font-semibold ${autoWidth ? '' : 'max-w-[160px]'} ${showRequiredError ? 'text-danger' : ''}`}>{shownValue}</span>
+                        <span className="shrink-0 text-fg-muted">{label}{required && <span className="text-danger-strong">*</span>}:</span>
+                        <span className={`min-w-0 truncate font-semibold ${autoWidth ? '' : 'max-w-[160px]'} ${showRequiredError ? 'text-danger-strong' : ''}`}>{shownValue}</span>
                     </button>
                     {count > 0 && !isAllSelected && onClear && (
                         <button type="button" aria-label={`Limpar filtro ${label}`} onClick={onClear} className={`flex h-full w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:text-fg ${TOOLBAR_FOCUS}`}>
