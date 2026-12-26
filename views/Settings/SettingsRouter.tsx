@@ -157,7 +157,7 @@ export interface SettingsRouterContext {
   handleClientSelect: (c: Client) => void;
   handleSaveClient: (c: Partial<Client>, onProgress?: (p: number) => void) => Promise<void>;
   handleEditClient: () => void;
-  handleDeleteClient: () => Promise<void>;
+  handleDeleteClient: () => void;
   handleAddClick: () => void;
 
   // Units
@@ -247,7 +247,7 @@ export interface SettingsRouterContext {
   selectedTechnicalManual: TechnicalManual | null;
   handleTechnicalManualSelect: (tm: TechnicalManual) => void;
   handleSaveTechnicalManual: (tm: Partial<TechnicalManual>) => Promise<void>;
-  handleDeleteTechnicalManual: () => Promise<void>;
+  handleDeleteTechnicalManual: () => void;
   handleAssetSelect: (asset: any) => void;
 
   // Checklists

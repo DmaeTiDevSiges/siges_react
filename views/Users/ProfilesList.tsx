@@ -4,7 +4,7 @@ import { dataService } from '../../services/dataService';
 import { toast } from 'sonner';
 import { Input } from '../../components/ui/Input';
 import { SearchInput } from '../../components/ui/SearchInput';
-import { Modal } from '../../components/ui/Modal';
+import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { IconButton } from '../../components/ui/IconButton';
 import { LoadMore } from '../../components/ui/LoadMore';
 import { DialogShell } from '../../components/ui/DialogShell';
@@ -41,6 +41,7 @@ export const ProfilesList: React.FC<ProfilesListProps> = ({ companyId }) => {
     const [description, setDescription] = useState('');
     const [permissions, setPermissions] = useState<Partial<Permission>[]>([]);
 
+    const [isDeleting, setIsDeleting] = useState(false);
     const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; profile: Profile | null }>({
         isOpen: false,
         profile: null
@@ -125,14 +126,18 @@ export const ProfilesList: React.FC<ProfilesListProps> = ({ companyId }) => {
     };
 
     const handleDelete = async () => {
-        if (!deleteModal.profile) return;
+        if (!deleteModal.profile || isDeleting) return;
+        setIsDeleting(true);
         try {
             await dataService.deleteCompanyProfile(deleteModal.profile.id);
+            toast.success('Perfil excluído');
             setDeleteModal({ isOpen: false, profile: null });
             loadProfiles();
         } catch (error) {
             console.error("Failed to delete profile", error);
             toast.error('Erro ao excluir perfil');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -198,10 +203,9 @@ export const ProfilesList: React.FC<ProfilesListProps> = ({ companyId }) => {
                                 />
                                 <IconButton
                                     icon="delete"
-                                    variant="ghost"
+                                    variant="danger"
                                     size="sm"
                                     onClick={() => setDeleteModal({ isOpen: true, profile })}
-                                    className="text-slate-400 hover:text-red-500"
                                     title="Excluir"
                                 />
                             </div>
@@ -292,14 +296,15 @@ export const ProfilesList: React.FC<ProfilesListProps> = ({ companyId }) => {
                 </DialogShell>
             )}
 
-            <Modal
+            <ConfirmDeleteModal
                 isOpen={deleteModal.isOpen}
                 onClose={() => setDeleteModal({ isOpen: false, profile: null })}
                 onConfirm={handleDelete}
-                title="Excluir Perfil"
-                message={`Tem certeza que deseja excluir o perfil "${deleteModal.profile?.description}"? Esta ação não pode ser desfeita.`}
-                type="error"
-                confirmLabel="Excluir"
+                isLoading={isDeleting}
+                title="Excluir perfil"
+                description={<>O perfil <strong>{deleteModal.profile?.description}</strong> será excluído. Esta ação não pode ser desfeita.</>}
+                confirmText="Excluir"
+                cancelText="Cancelar"
             />
 
         </div>
