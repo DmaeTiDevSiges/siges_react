@@ -73,7 +73,7 @@ export const DailyAvailabilityDocument = ({ summary, sectorName, monthLabel, sco
                     {summary.days.map(d => <Text key={d.day} style={[styles.day, { width: dayWidth }]}>{d.day.slice(8, 10)}</Text>)}
                     <Text style={styles.average}>Média</Text>
                 </View>
-                {row('sector', 'Setor', summary.days, summary.average, true)}
+                {row('sector', 'Unidades', summary.days, summary.average, true)}
                 {summary.units.map(u => row(u.unitId, u.description, u.cells, u.average))}
                 <Text style={styles.legend} wrap={false}>
                     Valores em %.  ' sem informe novo no dia, vale a última situação   |   ~ estimado com o primeiro peso registrado   |   * parcial, dia em andamento   |   - sem dados.

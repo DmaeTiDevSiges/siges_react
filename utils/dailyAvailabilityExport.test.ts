@@ -21,7 +21,7 @@ describe('buildDailyExcelRows', () => {
         expect(buildDailyExcelRows(summary(1))).toEqual([
             { Unidade: 'EBAB Norte', '01/12': 50, 'Média': 50 },
             { Unidade: 'EBAT Sul', '01/12': '', 'Média': '' },
-            { Unidade: 'Setor', '01/12': 75, 'Média': 75 },
+            { Unidade: 'Unidades', '01/12': 75, 'Média': 75 },
         ]);
     });
 });
