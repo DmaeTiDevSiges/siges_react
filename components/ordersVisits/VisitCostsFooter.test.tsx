@@ -30,9 +30,14 @@ describe('VisitCostsFooter - destaque e ação do total', () => {
         expect(screen.getByTestId('visit-costs-total').className).not.toMatch(/emerald/);
     });
 
-    it('demais situações continuam em verde', () => {
-        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus="approved" />);
-        expect(screen.getByTestId('visit-costs-total').className).toMatch(/emerald/);
+    it.each([
+        ['approved', 'Total aprovado', /emerald/],
+        ['waiting', 'Total em análise', /blue/],
+        ['pending', 'Total a enviar', /surface-2/],
+    ])('%s: "%s" na cor da situação', (status, label, tone) => {
+        render(<VisitCostsFooter totalValue={10} processingId={5} costsStatus={status as any} />);
+        expect(screen.getByTestId('visit-costs-total').className).toMatch(tone);
+        expect(screen.getByText(label)).toBeInTheDocument();
     });
 
     it('ícone do total pode ser substituído por uma ação, à esquerda do valor', () => {
@@ -112,7 +117,7 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
         expect(onToggleDetails).toHaveBeenCalledWith('materials');
     });
 
-    it('valor zero: setinha presente, caixa desabilitada e clique sem efeito', () => {
+    it('valor zero: sem setinha, desabilitado e clique sem efeito', () => {
         const onToggleDetails = jest.fn();
         const parentClick = jest.fn();
         render(
@@ -123,7 +128,7 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
         for (const name of [/serviços/i, /materiais/i, /transporte/i]) {
             const box = screen.getByRole('button', { name });
             expect(box).toHaveAttribute('aria-disabled', 'true');
-            expect(box).toHaveTextContent('expand_more');
+            expect(box).not.toHaveTextContent('expand_more');
             box.click();
         }
         expect(onToggleDetails).not.toHaveBeenCalled();
@@ -142,22 +147,13 @@ describe('VisitCostsFooter - caixas de serviços e transporte clicáveis', () =>
     });
 });
 
-describe('VisitCostsFooter - espaçamento', () => {
-    it('todas as caixas de valores com o mesmo padding', () => {
-        render(<VisitCostsFooter servicesValue={1} materialsValue={0} vehiclesValue={1} totalValue={2} processingId={5} costsStatus="approved" onToggleDetails={jest.fn()} />);
-        const boxes = Array.from(screen.getByTestId('visit-costs-footer').children) as HTMLElement[];
-        expect(boxes).toHaveLength(4);
-        const paddings = boxes.map(b => (b.className.match(/\b(px|py)-[^\s]+/g) || []).sort().join(' '));
-        expect(new Set(paddings)).toEqual(new Set(['px-2.5 py-1.5']));
-    });
-});
-
-describe('VisitCostsFooter - largura das caixas de valores', () => {
-    it.each([['com detalhe', jest.fn()], ['sem detalhe', undefined]])('as três dividem a linha por igual e não cortam o valor: %s', (_label, onToggle) => {
+describe('VisitCostsFooter - valores', () => {
+    it.each([['com detalhe', jest.fn()], ['sem detalhe', undefined]])('larguras iguais, zerado só com contorno e nenhum valor cortado: %s', (_label, onToggle) => {
         render(<VisitCostsFooter servicesValue={125080.32} materialsValue={10} vehiclesValue={0} totalValue={1} onToggleDetails={onToggle} />);
         const boxes = Array.from(screen.getByTestId('visit-costs-footer').children).slice(0, 3) as HTMLElement[];
+        expect(boxes.map(b => b.className.includes('bg-surface-2'))).toEqual([true, true, false]);
         boxes.forEach(b => {
-            expect(b.className).toContain('flex-[1_1_84px]');
+            expect(b.className).toContain('flex-[1_1_0]');
             expect(b.className).toContain('min-w-max');
         });
     });

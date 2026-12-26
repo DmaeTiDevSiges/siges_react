@@ -5,11 +5,12 @@ import { RECORD_CARD_HOVER } from '../../ui/RecordCardHeader';
 import { UserAvatar } from '../../ui/UserAvatar';
 import { UserJobCode } from '../../ui/UserJobCode';
 import { useTeamConflicts } from '../../../hooks/useTeamConflicts';
-import { formatDateTime, getPriorityColor, getStatusConfig, getTextColorForBg } from '../../../utils/formatters';
+import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../../utils/formatters';
 import { VisitCostsFooter } from '../../ordersVisits/VisitCostsFooter';
 import { IconButton } from '../../ui/IconButton';
 import { useUiVersion } from '../../../contexts/UiVersionContext';
 import { VisitCardHeader } from './VisitCardHeader';
+import { VisitPeriod } from './VisitPeriod';
 import { VisitEvaluationChip } from './VisitEvaluationChip';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
 import { RevertFinancialApprovalButton } from '../../ordersVisits/RevertFinancialApprovalButton';
@@ -102,17 +103,6 @@ const StatusIcon: React.FC<{ statusId: number }> = ({ statusId }) => {
                 {status.icon}
             </span>
         </div>
-    );
-};
-
-/** Data e hora: sem espaço na linha, a hora inteira desce para baixo da data. */
-const DateTimeText: React.FC<{ value: string | null | undefined }> = ({ value }) => {
-    const [date, ...time] = formatDateTime(value).split(' ');
-    return (
-        <span className="min-w-0 leading-tight tabular-nums">
-            <span className="whitespace-nowrap">{date}</span>
-            {time.length > 0 && <> <span className="whitespace-nowrap">{time.join(' ')}</span></>}
-        </span>
     );
 };
 
@@ -226,7 +216,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
             {/* Content Row: Info */}
             <div className="flex flex-col gap-1.5 min-w-0 flex-1">
                 {visit.clientName && (
-                    <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">
+                    <span className="text-caption font-semibold text-fg-muted">
                         {visit.clientName}
                     </span>
                 )}
@@ -234,7 +224,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                     {visit.unitDescription}
                 </h3>
                 <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-black text-slate-400 uppercase tracking-tight">
+                    <span className="text-caption font-semibold text-fg-muted">
                         {visit.assetTagDescription ? (
                             `${visit.assetTagDescription}${visit.assetTagSubDescription ? ` / ${visit.assetTagSubDescription}` : ''}`
                         ) : (
@@ -249,27 +239,27 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
             </div>
 
             {/* Bottom Group: Team and Footer pushed to bottom */}
-            <div className="flex flex-col gap-6 mt-auto">
+            <div className="flex flex-col gap-4 mt-auto">
                 {/* Team Section */}
                 <div className="flex flex-col gap-2">
-                    <div className="flex justify-between items-center w-full">
-                        <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">
-                            { (visit.teamCode || 'EQ.RESPONSAVEL').toUpperCase() }
+                    <div className="flex justify-between items-center gap-3 w-full text-caption font-semibold text-fg-muted">
+                        <span className="min-w-0">
+                            {visit.teamCode || 'Equipe responsável'}
                         </span>
                         {visit.contractDescription && (
-                            <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">
-                                {visit.contractDescription.toUpperCase()}
+                            <span className="min-w-0 text-right">
+                                {visit.contractDescription}
                             </span>
                         )}
                     </div>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-x-4 gap-y-2">
                         {teamMembers.map((member) => (
-                            <div key={member.userId} className="flex flex-col items-center gap-2 group/avatar relative">
+                            <div key={member.userId} className="flex min-w-0 items-center gap-2 group/avatar relative">
                                 <div className="relative">
                                     <UserAvatar
                                         name={member.userName || ''}
                                         src={member.userAvatarUrl}
-                                        size="md"
+                                        size="sm"
                                         visitOpen={Number(visit.ovStatusId) === 1}
                                     />
                                     {conflictOf(member.userId) && (
@@ -282,44 +272,32 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                                         </span>
                                     )}
                                 </div>
-                                <div className="flex flex-col items-center">
-                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                <div className="flex min-w-0 flex-col text-caption">
+                                    <span className="font-semibold text-fg">
                                         {member.userName?.split(' ')[0]}
                                     </span>
-                                    <UserJobCode member={member} className="w-14 text-center" />
+                                    <UserJobCode member={member} className="text-xs!" />
                                 </div>
                             </div>
                         ))}
                     </div>
                     {visit.planDescription && (
                         <div className="flex justify-end mt-2">
-                            <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">
-                                {visit.planDescription.toUpperCase()}
+                            <span className="text-caption font-semibold text-fg-muted">
+                                {visit.planDescription}
                             </span>
                         </div>
                     )}
                 </div>
 
                 {/* Footer Row: Timestamps and then Financial Breakdown */}
-                <div className="pt-4 border-t border-slate-100 dark:border-slate-800/50 flex flex-col gap-5">
+                <div className="pt-4 border-t border-slate-100 dark:border-slate-800/50 flex flex-col gap-3">
                     {/* 1. Timestamps Row */}
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400 dark:text-slate-500">
-                        <div className="flex min-w-0 items-center gap-2">
-                            <span className="material-symbols-outlined shrink-0 text-[14px] opacity-50 max-[359px]:hidden!">calendar_today</span>
-                            <DateTimeText value={visit.ovStartedAt} />
-                        </div>
-                        {(visit.ovStatusId !== 1 && visit.ovDurationHours && visit.ovDurationHours > 0) ? (
-                            <div className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded-full text-[10px] text-slate-500 dark:text-slate-400 shrink-0">
-                                {visit.ovDurationHours.toFixed(1)} h
-                            </div>
-                        ) : (
-                            <div className="w-4" /> /* Spacer if hidden to maintain layout */
-                        )}
-                        <div className="flex min-w-0 items-center gap-2">
-                            <span className="material-symbols-outlined shrink-0 text-[14px] opacity-50 max-[359px]:hidden!">event_available</span>
-                            <DateTimeText value={visit.ovEndedAt} />
-                        </div>
-                    </div>
+                    <VisitPeriod
+                        startedAt={visit.ovStartedAt}
+                        endedAt={visit.ovEndedAt}
+                        durationHours={visit.ovStatusId !== 1 ? visit.ovDurationHours : undefined}
+                    />
 
                     {/* 2. Financial Breakdown Cards Row (at the very bottom) */}
                     <VisitCostsFooter

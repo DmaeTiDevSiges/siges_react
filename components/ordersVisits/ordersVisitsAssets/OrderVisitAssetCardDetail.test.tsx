@@ -8,7 +8,7 @@ const asset = { id: '1', ovId: '9', assetId: '3', code: '09B.1', description: 'E
 describe('card do ativo no relatório — rodapé de custos', () => {
     it('aparece com total maior que zero', () => {
         render(<OrderVisitAssetCardDetail asset={asset} costs={{ processingId: 5, costsStatus: 'approved' }} />);
-        expect(screen.getByTestId('visit-costs-footer')).toHaveTextContent(/Materiais\s*R\$\s189,49.*TOTAL APROVADO\s*check_circle\s*R\$\s189,49/);
+        expect(screen.getByTestId('visit-costs-footer')).toHaveTextContent(/Materiais\s*R\$\s189,49.*Total aprovado\s*check_circle\s*R\$\s189,49/);
     });
 
     it('não aparece com total zero nem nas telas que não informam a etapa', () => {
