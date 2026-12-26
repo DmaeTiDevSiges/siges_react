@@ -208,3 +208,9 @@ it.each(['Média do mês', 'Melhor dia', 'Pior dia'])('%s fica em um cartão pr�
     expect(card).toHaveTextContent('%');
     expect(card).toHaveClass('border');
 });
+
+it('só a linha do setor tem a divisória embaixo', async () => {
+    open();
+    const divided = within(await table()).getAllByRole('rowheader').filter(h => h.closest('tr')!.className.includes('border-b'));
+    expect(divided.map(h => h.textContent)).toEqual(['Setor']);
+});

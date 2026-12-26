@@ -46,6 +46,9 @@ const toneOf = (percentage: number | null) => {
 
 const formatPercentage = (percentage: number | null) => (percentage === null ? '–' : `${percentage}%`);
 
+/** Divisória entre o setor e as unidades: vai nas células, porque a tabela usa bordas separadas (coluna fixa). */
+const SECTOR_DIVIDER = '[&>*]:border-b [&>*]:border-fg-subtle/50 [&>*]:pb-2 [&+tr>*]:pt-2';
+
 const formatDay = (value: DailySummary['best']) => (value ? `${dayLabel(value.day)} (${value.percentage}%)` : '–');
 
 /** Número do mês em cartão. O contorno é próprio: no estilo Novo o `Card` é plano e some no fundo claro. */
@@ -187,7 +190,7 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                             </thead>
                             <tbody>
                                 {[{ unitId: undefined, description: 'Setor', cells: summary.days, average: summary.average }, ...summary.units].map(row => (
-                                    <tr key={row.unitId ?? 'sector'}>
+                                    <tr key={row.unitId ?? 'sector'} className={row.unitId ? '' : SECTOR_DIVIDER}>
                                         <th scope="row" title={row.description} className={`sticky left-0 z-10 truncate bg-surface px-3 py-1 text-left text-sm ${row.unitId ? 'font-medium' : 'font-bold'}`}>{row.description}</th>
                                         {row.cells.map(cell => (
                                             <DayCell key={cell.day} row={row.description} cell={cell} onClick={() => setSelected({ day: cell.day, unitId: row.unitId })} />
