@@ -30,7 +30,7 @@ export const PDFButton: React.FC<PDFButtonProps> = ({
     title = 'Exportar PDF',
     iconOnly = false,
 }) => {
-    const base = 'flex items-center bg-red-500/10 dark:bg-red-500/20 border border-red-500/30 text-red-500 hover:bg-red-500/20 rounded-[8px] font-bold active:scale-95 transition-all shadow-sm disabled:opacity-50 shrink-0';
+    const base = 'flex items-center bg-red-500/10 dark:bg-red-500/20 border border-red-500/30 text-danger-strong hover:bg-red-500/20 rounded-[8px] font-bold active:scale-95 transition-all shadow-sm disabled:opacity-50 shrink-0';
     const shape = iconOnly ? 'justify-center w-8 h-8' : 'gap-2 px-3 py-1.5 text-xs';
     const cursor = loading ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed';
 

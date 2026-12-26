@@ -171,7 +171,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                 {/* Progress and Action */}
                 <div className="flex items-center gap-3">
                     <div onClick={(e) => e.stopPropagation()}>
-                        <VisitReportPDFButton visitId={visit.id} visitMask={visit.ovMask || ''} variant="action" />
+                        <VisitReportPDFButton visitId={visit.id} visitMask={visit.ovMask || ''} compact className="min-h-11 min-w-11" />
                     </div>
 
                     {/* OS Status Info */}
