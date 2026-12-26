@@ -1,9 +1,11 @@
 import { supabase } from '../core/supabase';
 import { formatDateInBrazil } from '../../utils/formatters';
 
-import type { EvaluationRequirement, ContractEvaluationRequirement, OrderVisitEvaluation } from '../../types';
+import type { EvaluationRequirement, ContractEvaluationRequirement, OrderVisitEvaluation, VisitEvaluationSummary } from '../../types';
 
 const BRAZIL_TZ = 'America/Sao_Paulo';
+/** Visitas por consulta: cada uma tem uma linha por requisito, e a resposta é limitada a 1000 linhas. */
+const SUMMARY_BATCH_SIZE = 25;
 
 function brazilNow(): string {
     return formatDateInBrazil(new Date(), 'dateTime', 'sv-SE', { timeZone: BRAZIL_TZ }).replace(' ', 'T');
@@ -219,6 +221,31 @@ export const evaluationService = {
             evaluatorName: row.evaluator_name,
             contractId: row.contract_id?.toString(),
         }));
+    },
+
+    /** Resumo das avaliações de várias visitas; visita sem avaliação fica fora do resultado. */
+    async getVisitEvaluationSummaries(visitIds: string[]): Promise<Record<string, VisitEvaluationSummary>> {
+        const batches: string[][] = [];
+        for (let i = 0; i < visitIds.length; i += SUMMARY_BATCH_SIZE) batches.push(visitIds.slice(i, i + SUMMARY_BATCH_SIZE));
+
+        const results = await Promise.all(batches.map(batch => supabase
+            .from('v_orders_visits_evaluations')
+            .select('ov_id, was_applied, weight')
+            .in('ov_id', batch)));
+
+        const summaries: Record<string, VisitEvaluationSummary> = {};
+        for (const { data, error } of results) {
+            if (error) throw error;
+            for (const row of data || []) {
+                const summary = (summaries[String(row.ov_id)] ??= { total: 0, failed: 0, points: 0 });
+                summary.total += 1;
+                if (row.was_applied) {
+                    summary.failed += 1;
+                    summary.points += Number(row.weight) || 0;
+                }
+            }
+        }
+        return summaries;
     },
 
     async saveVisitEvaluations(ovId: string, evaluations: { contractEvaluationId: string; wasApplied: boolean; notes?: string }[], userId: string): Promise<boolean> {

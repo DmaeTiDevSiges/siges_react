@@ -1,5 +1,5 @@
 import React, { memo, useState } from 'react';
-import { OrderVisit, OrderVisitTeam } from '../../../types';
+import { OrderVisit, OrderVisitTeam, VisitEvaluationSummary } from '../../../types';
 import { Card } from '../../ui/Card';
 import { RECORD_CARD_HOVER } from '../../ui/RecordCardHeader';
 import { UserAvatar } from '../../ui/UserAvatar';
@@ -10,6 +10,7 @@ import { VisitCostsFooter } from '../../ordersVisits/VisitCostsFooter';
 import { IconButton } from '../../ui/IconButton';
 import { useUiVersion } from '../../../contexts/UiVersionContext';
 import { VisitCardHeader } from './VisitCardHeader';
+import { VisitEvaluationChip } from './VisitEvaluationChip';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
 import { RevertFinancialApprovalButton } from '../../ordersVisits/RevertFinancialApprovalButton';
 import { SubmitCostsButton } from '../../ordersVisits/SubmitCostsButton';
@@ -19,6 +20,8 @@ import { VisitCostsDetails, type VisitCostsDetailsKind } from '../../ordersVisit
 interface DashboardOrdersVisitsAdminListItemProps {
     visit: OrderVisit;
     teamMembers?: OrderVisitTeam[];
+    /** Avaliação da visita; sem ela, nada aparece. */
+    evaluation?: VisitEvaluationSummary;
     onClick?: () => void;
     /** Usuário pode estornar a aprovação financeira desta visita (gestor do contrato ou admin super). */
     canRevertFinancial?: boolean;
@@ -116,6 +119,7 @@ const DateTimeText: React.FC<{ value: string | null | undefined }> = ({ value })
 const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminListItemProps> = ({
     visit,
     teamMembers = [],
+    evaluation,
     onClick,
     canRevertFinancial = false,
     onFinancialReverted,
@@ -154,7 +158,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                 : RECORD_CARD_HOVER}`}
         >
             {/* Top Row: Badge, Value and Progress */}
-            {isV2 ? <VisitCardHeader visit={visit} /> : (
+            {isV2 ? <VisitCardHeader visit={visit} evaluation={evaluation} /> : (
             <div className="flex items-start justify-between">
                 <div className="flex flex-col gap-3">
                     {/* ID Badge */}
@@ -215,6 +219,9 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                 </div>
             </div>
             )}
+
+            {/* No estilo Novo, a avaliação fica junto das situações do topo. */}
+            {!isV2 && evaluation && <ul className="flex"><VisitEvaluationChip evaluation={evaluation} /></ul>}
 
             {/* Content Row: Info */}
             <div className="flex flex-col gap-1.5 min-w-0 flex-1">

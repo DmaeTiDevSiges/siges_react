@@ -133,6 +133,29 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
         });
     });
 
+    describe.each([['Novo', true], ['Atual', false]])('avaliação da visita (estilo %s)', (_style, v2) => {
+        beforeEach(() => { mockV2 = v2; });
+        afterEach(() => { mockV2 = false; });
+        const visit = { id: '1', ovMask: '1.1', ovProcessingId: 5 } as any;
+        const chip = () => screen.queryByText('Avaliação:')?.closest('li');
+
+        it('sem avaliação, nada aparece', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} />);
+            expect(chip()).toBeUndefined();
+        });
+
+        it('com requisitos não cumpridos: quantidade e pontos', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} evaluation={{ total: 5, failed: 2, points: 3 }} />);
+            expect(chip()).toHaveTextContent('Avaliação: 2 de 5 não cumpridos');
+            expect(chip()).toHaveAttribute('title', 'Pontuação total: 3 pontos');
+        });
+
+        it('avaliada e com tudo cumprido', () => {
+            render(<DashboardOrdersVisitsAdminListItem visit={visit} evaluation={{ total: 5, failed: 0, points: 0 }} />);
+            expect(chip()).toHaveTextContent('Avaliação: Tudo cumprido');
+        });
+    });
+
     describe('envio dos custos para análise', () => {
         const pending = { id: '1', ovMask: '1.1', ovProcessingId: 5, ovCostsStatus: 'pending' } as any;
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { buildInsightFilterIds, computeStageAging, InsightFilterField, STAGE_AGING_COLUMNS, StageAgingBucket, StageAgingRow, toggleFilterIds } from '../../utils/visitsStageAging';
 import { labelIdleLines } from '../../utils/vehicleCompetence';
 import { aggregateAppropriation } from '../../utils/aggregateAppropriation';
@@ -1133,6 +1133,15 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     const totalSumValue = listTotals.services + listTotals.materials + listTotals.vehicles;
     const visitCards = displayedVisits;
 
+    // Avaliação das visitas da lista: mesma permissão da aba Avaliação da visita.
+    const visitIds = displayedVisits.map(v => String(v.id));
+    const { data: visitEvaluations = {} } = useQuery({
+        queryKey: ['orders_visits_evaluations', 'summaries', visitIds],
+        queryFn: () => dataService.getVisitEvaluationSummaries(visitIds),
+        enabled: visitIds.length > 0 && canView('orders_visits_evaluations'),
+        placeholderData: keepPreviousData,
+    });
+
     useEffect(() => {
         if (displayedVisits.length > 0) {
             loadTeamsForVisits(displayedVisits);
@@ -1777,6 +1786,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 key={visit.id}
                                 visit={visitCards[index]}
                                 teamMembers={visitTeams[visit.id] || []}
+                                evaluation={visitEvaluations[String(visit.id)]}
                                 onClick={() => openVisit(visit)}
                                 canRevertFinancial={canRevertFinancialFor(visitCards[index])}
                                 onFinancialReverted={() => loadData(false)}

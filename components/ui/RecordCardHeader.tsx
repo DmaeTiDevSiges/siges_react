@@ -37,7 +37,7 @@ export const sentenceCase = (text: string) => {
 };
 
 interface SituationChipProps {
-    subject: 'OS' | 'SS' | 'Visita' | 'Custos';
+    subject: 'OS' | 'SS' | 'Visita' | 'Custos' | 'Avaliação';
     /** O cartão já é deste assunto: o nome fica só para o leitor de tela. */
     isOwnSubject?: boolean;
     situation: Situation;

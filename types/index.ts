@@ -2225,6 +2225,16 @@ export interface ContractEvaluationRequirement {
   evaluationCode?: string;
 }
 
+/** Resumo da avaliação de uma visita (só existe para visita avaliada). */
+export interface VisitEvaluationSummary {
+  /** Requisitos avaliados. */
+  total: number;
+  /** Requisitos marcados como não cumpridos. */
+  failed: number;
+  /** Soma dos pesos dos não cumpridos. */
+  points: number;
+}
+
 export interface OrderVisitEvaluation {
   id: string;
   ovId: string;
