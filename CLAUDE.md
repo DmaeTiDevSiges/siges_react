@@ -13,7 +13,8 @@ SIGES — SPA React 19 + TypeScript + Vite para gestão de ordens de serviço, v
 ```bash
 npm run dev                 # Vite dev server
 npm run build               # gera public/app_version.txt + vite build
-npm run lint                # = tsc --noEmit (typecheck; é o "lint" oficial)
+npm run lint                # = tsc --noEmit + lint:design (é o "lint" oficial)
+npm run lint:design         # trava do design: falha se cores fixas ou textos ≤ 10 px aumentarem
 npm run lint:eslint         # ESLint; não pode ter ERROS (hooks fora de ordem é erro)
 npm test                    # Jest, projetos "node" (*.test.ts) e "ui" (*.test.tsx)
 npm run test:ui             # só o projeto ui (Testing Library/jsdom)
@@ -25,7 +26,7 @@ npm run electron:build
 npm run db:backup | db:export | db:validate    # scripts/ (banco)
 ```
 
-Verificação padrão antes de commitar: `npx tsc --noEmit && npm test && npm run lint:eslint`, encadeado com `&&` e olhando a saída antes do commit. Ao mover arquivos, reescreva todos os imports e rode tsc + testes.
+Verificação padrão antes de commitar: `npm run lint && npm test && npm run lint:eslint`, encadeado com `&&` e olhando a saída antes do commit. Ao mover arquivos, reescreva todos os imports e rode tsc + testes.
 
 ## Arquitetura
 
@@ -51,10 +52,10 @@ Verificação padrão antes de commitar: `npx tsc --noEmit && npm test && npm ru
 - Componente novo em `components/<domínio>/`, tela em `views/<Domínio>/`, serviço em `services/<domínio>/<nome>Service.ts`. Nada solto na raiz.
 - Datas: formatar com `formatDateInBrazil` (`utils/formatters.ts`), nunca `toLocale*String`. Timestamp sem offset do banco = horário de São Paulo; em SQL use `timezone('America/Sao_Paulo', now())`.
 - Todo botão de PDF usa `components/ui/PDFButton` (vermelho).
-- Todo botão de exclusão tem fundo vermelho e texto branco (`Button variant="danger"`), e a exclusão sempre confirma em `components/ui/ConfirmDeleteModal`.
+- Todo botão de exclusão tem fundo vermelho e texto branco (`Button variant="danger"`; `IconButton variant="danger"` ainda é branco e não serve), e a exclusão sempre confirma em `components/ui/ConfirmDeleteModal`.
 - Seletores: `components/ui/Select` (nunca `<select>` do navegador), com `pill` em barra de filtros e sem `pill` em formulário. Mês: `components/ui/MonthStepper`. Opção de modal de filtro: `components/ui/FilterOptionRow`.
 - Todo componente clicável responde ao toque: o efeito é global (`utils/clickPulse.ts`) e já pega `button`/`a`/`role`. Área clicável que não é botão (`div`, `li`, cartão) precisa de `cursor-pointer`; `data-no-pulse` só em exceção.
 - Testes: `*.test.ts` rodam em node; `*.test.tsx` em jsdom com Testing Library (`tests/setupUi.ts`).
-- Visual novo (redesign estilo Nubank) disponível a todos os perfis em Perfil → "Estilo do app", com o Atual como padrão (toda tela precisa funcionar nos dois); planos em `docs/PLANO_DESIGN_ESTILO_NUBANK.md` e `design-system/MASTER.md`.
+- Visual novo (redesign estilo Nubank) disponível a todos os perfis em Perfil → "Estilo do app", com o Atual como padrão (toda tela precisa funcionar nos dois); planos em `docs/PLANO_DESIGN_ESTILO_NUBANK.md` e `design-system/siges/MASTER.md`.
 - Planos de trabalho em andamento ficam em `docs/PLANO_*.md` (melhorias do frontend, programação diária, etc.) — consulte o plano do tema antes de continuar uma frente.
 - Workflows n8n (`*.workflow.ts`): leia `docs/agents/n8n-workflows.md` antes de qualquer comando `n8nac`.
