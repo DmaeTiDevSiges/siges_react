@@ -249,4 +249,12 @@ describe('DashboardOrdersUserScreen — abastecimentos', () => {
         await waitFor(() => expect(mockData.getFuelExpensesByUser).toHaveBeenCalledWith('7', expect.stringMatching(/^\d{4}-\d{2}$/)));
         expect(await screen.findByText('Abastecimentos')).toBeInTheDocument();
     });
+
+    it('mês dos abastecimentos: maiúscula só no nome do mês, sem "De"', async () => {
+        fuelEnabled = true;
+        localStorage.setItem('dashboard_active_tab', 'fuel');
+        renderScreen();
+        const month = await screen.findByText(/^[A-ZÇ][a-zç]+ de \d{4}$/);
+        expect(month).not.toHaveClass('capitalize');
+    });
 });

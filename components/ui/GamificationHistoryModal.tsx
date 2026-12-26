@@ -92,7 +92,7 @@ export const GamificationHistoryModal: React.FC<GamificationHistoryModalProps> =
         : 100;
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} title="Historico da Equipe" maxWidth="md">
+        <Modal isOpen={isOpen} onClose={onClose} title="Histórico da Equipe" maxWidth="md">
             {loading ? (
                 <div className="flex items-center justify-center py-12">
                     <Loading size="md" />
@@ -100,7 +100,7 @@ export const GamificationHistoryModal: React.FC<GamificationHistoryModalProps> =
             ) : history.length === 0 ? (
                 <div className="text-center py-12">
                     <span className="material-symbols-outlined text-5xl text-slate-200 dark:text-slate-700 mb-3">history</span>
-                    <p className="text-slate-400 dark:text-slate-500 text-sm">Nenhum dado encontrado nos ultimos 6 meses</p>
+                    <p className="text-slate-400 dark:text-slate-500 text-sm">Nenhum dado encontrado nos últimos 6 meses</p>
                 </div>
             ) : (
                 <div className="space-y-4">

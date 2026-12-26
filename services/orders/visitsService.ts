@@ -309,6 +309,7 @@ export const visitsService = {
                 ovTeamLeadId: row.ov_team_leader_id?.toString(),
                 ovStartedAt: row.ov_started_at,
                 ovEndedAt: row.ov_ended_at,
+                totalValue: row.ov_total_value == null ? undefined : Number(row.ov_total_value),
 
                 unitDescription: row.o_unit_description,
                 systemDescription: row.o_system_description,
@@ -426,6 +427,7 @@ export const visitsService = {
             ovTeamLeadId: row.ov_team_leader_id?.toString(),
             ovStartedAt: row.ov_started_at,
             ovEndedAt: row.ov_ended_at,
+            totalValue: row.ov_total_value == null ? undefined : Number(row.ov_total_value),
 
             unitDescription: row.o_unit_description,
             systemDescription: row.o_system_description,
