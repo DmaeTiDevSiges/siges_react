@@ -65,6 +65,7 @@ export const DailyAvailabilityDocument = ({ summary, sectorName, monthLabel, sco
                 </View>
                 <Text style={styles.summary}>
                     Média do mês: {summary.average ?? '-'}%
+                    {summary.best ? `   |   Melhor dia: ${formatDateInBrazil(summary.best.day, 'date')} (${summary.best.percentage}%)` : ''}
                     {summary.worst ? `   |   Pior dia: ${formatDateInBrazil(summary.worst.day, 'date')} (${summary.worst.percentage}%)` : ''}
                 </Text>
                 <View style={[styles.row, styles.head]} fixed>
