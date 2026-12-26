@@ -87,7 +87,7 @@ export const Layout: React.FC<LayoutProps> = ({
   React.useEffect(() => {
     if (!isManagement) setIsScreensSheetOpen(false);
   }, [isManagement]);
-  const activeScreenLabel = managementNav?.items.find(i => i.id === managementNav.activeId)?.label;
+  const activeScreen = managementNav?.items.find(i => i.id === managementNav.activeId);
 
   // Scroll to top when title changes (likely a navigation)
   React.useEffect(() => {
@@ -109,7 +109,8 @@ export const Layout: React.FC<LayoutProps> = ({
                   title="Gestão"
                   collapsed={collapsed}
                   hasSidebar={!!sidebar}
-                  screenLabel={activeScreenLabel}
+                  screenLabel={activeScreen?.label}
+                  screenIcon={activeScreen?.icon}
                   filter={filterEntry}
                   onOpenScreens={managementNav.items.length ? () => setIsScreensSheetOpen(true) : undefined}
                   arrival={arrival}

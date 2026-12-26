@@ -71,7 +71,7 @@ describe('visual novo', () => {
 
     it('Gestão: menu de telas no lugar das abas, sem fileira de atalhos', () => {
         render(layout({ title: '', currentScreen: 'visits-dashboard', tabNavigation: <span>abas atuais</span>, management: management('visits') }));
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^more_vert\s*Visitas$/);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^more_vert\s*engineering\s*Visitas$/);
         expect(screen.getByAltText('Gestão')).toBeInTheDocument();
         expect(screensMenu()).toBeInTheDocument();
         expect(screen.queryByRole('navigation')).toBeNull();
@@ -93,7 +93,7 @@ describe('visual novo', () => {
         const main = scrollMain(300);
         expect(screen.queryByAltText('Gestão')).toBeNull();
         rerender(layout({ title: '', currentScreen: 'orders-dashboard', management: management('orders') }));
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^more_vert\s*OS's$/);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^more_vert\s*assignment\s*OS's$/);
         expect(screen.getByAltText('Gestão')).toBeInTheDocument();
         expect(main.scrollTop).toBe(0);
     });

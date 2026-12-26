@@ -20,6 +20,8 @@ interface HeroHeaderProps {
     hasSidebar?: boolean;
     /** Nome da tela atual, ao lado do logo. */
     screenLabel?: string;
+    /** Ícone da tela atual, o mesmo do menu "Telas de Gestão". */
+    screenIcon?: string;
     /** Menu à esquerda do título, abre a lista de telas. */
     onOpenScreens?: () => void;
     /** Filtro da tela: com o topo encolhido, fica ao lado do sino. */
@@ -28,7 +30,7 @@ interface HeroHeaderProps {
 
 export const HeroHeader: React.FC<HeroHeaderProps> = ({
     currentUser, onProfileClick, onNotificationsClick, arrival,
-    title, collapsed = false, hasSidebar = false, screenLabel, onOpenScreens, filter,
+    title, collapsed = false, hasSidebar = false, screenLabel, screenIcon, onOpenScreens, filter,
 }) => {
     const { isConnected: rawConnected, isLoading: networkLoading } = useNetworkStatus();
     const isConnected = rawConnected || networkLoading;
@@ -36,9 +38,15 @@ export const HeroHeader: React.FC<HeroHeaderProps> = ({
     // Encolhido divide a linha com o filtro: fica só o nome da tela.
     const titleText = (
         <>
-            {!(collapsed && screenLabel) && <HeaderLogo alt={title} hasSidebar={hasSidebar} />}
+            {/* No celular não cabem logo, ícone e nome: o ícone da tela fica no lugar do logo. */}
+            {!(collapsed && screenLabel) && (
+                <span className={screenLabel && screenIcon ? 'contents max-[429px]:hidden' : 'contents'}>
+                    <HeaderLogo alt={title} hasSidebar={hasSidebar} />
+                </span>
+            )}
             {/* Sem o logo, o nome da área continua existindo para leitor de tela. */}
             {hasSidebar && !screenLabel && <span className="sr-only max-md:hidden">{title}</span>}
+            {screenLabel && screenIcon && <span aria-hidden="true" className={`material-symbols-outlined shrink-0 text-[24px] ${collapsed ? 'max-[399px]:hidden!' : ''}`}>{screenIcon}</span>}
             {screenLabel && <span className="truncate">{screenLabel}</span>}
         </>
     );

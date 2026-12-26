@@ -71,6 +71,13 @@ describe('HeroHeader', () => {
         expect(onOpenScreens).toHaveBeenCalledTimes(1);
     });
 
+    it('ícone da tela antes do nome, fora do nome lido pelo leitor de tela', () => {
+        render(<HeroHeader currentUser={user} title="Gestão" screenLabel="Programação" screenIcon="event_note" onOpenScreens={jest.fn()} />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/event_note\s*Programação$/);
+        expect(screen.getByText('event_note')).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByRole('button', { name: 'Gestão, Programação, trocar de tela' })).toBeInTheDocument();
+    });
+
     it('Gestão sem telas permitidas: só o logo, sem menu', () => {
         render(<HeroHeader currentUser={user} title="Gestão" />);
         expect(screen.getByRole('heading', { level: 1, name: 'Gestão' })).toBeInTheDocument();
