@@ -5,7 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { LoadMore } from '../../components/ui/LoadMore';
-import { Modal } from '../../components/ui/Modal';
+import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { IconButton } from '../../components/ui/IconButton';
 import { Loading } from '../../components/ui/Loading';
 import { OptimizedImage } from '../../components/ui/OptimizedImage';
@@ -190,16 +190,15 @@ const DraggableTeamItem: React.FC<DraggableTeamItemProps> = ({
                     <div className="flex items-center gap-1.5 shrink-0">
                         <StatusBadge status={team.status} size="sm" />
                         {onDeleteTeam && (
-                            <button
+                            <IconButton
+                                icon="delete"
+                                variant="danger"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onSetDeleteModal({ isOpen: true, team });
                                 }}
-                                className="p-1.5 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all"
                                 title="Remover equipe"
-                            >
-                                <span className="material-symbols-outlined text-red-500 text-[18px]">delete</span>
-                            </button>
+                            />
                         )}
                         {/* Chevron usuários */}
                         <button
@@ -1132,18 +1131,19 @@ export const DepartmentsList: React.FC<DepartmentsListProps> = ({
                 </DragOverlay>
             </DndContext>
 
-            <Modal
+            <ConfirmDeleteModal
                 isOpen={deleteTeamModal.isOpen}
                 onClose={() => setDeleteTeamModal({ isOpen: false, team: null })}
                 onConfirm={() => {
-                    if (deleteTeamModal.team && onDeleteTeam) {
-                        onDeleteTeam(deleteTeamModal.team.id);
-                    }
+                    const team = deleteTeamModal.team;
+                    // Fecha antes: se falhar, quem avisa é quem exclui (App.tsx).
+                    setDeleteTeamModal({ isOpen: false, team: null });
+                    if (team && onDeleteTeam) onDeleteTeam(team.id);
                 }}
-                title="Remover Equipe"
-                message={`Deseja realmente remover a equipe "${deleteTeamModal.team?.name}"?`}
-                type="warning"
-                confirmLabel="Remover"
+                title="Remover equipe"
+                description={<>A equipe <strong>{deleteTeamModal.team?.name}</strong> será excluída.</>}
+                confirmText="Remover"
+                cancelText="Cancelar"
             />
         </div>
     );

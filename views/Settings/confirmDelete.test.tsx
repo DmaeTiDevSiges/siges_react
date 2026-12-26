@@ -29,6 +29,7 @@ import { AIKnowledgeAdmin } from './AI/AIKnowledgeAdmin';
 import { AssetLoanChecklistTypesList } from './Assets/AssetLoanChecklists/AssetLoanChecklistTypesList';
 import { LoansChecklistsList } from './Assets/AssetLoanChecklists/LoansChecklistsList';
 import { RouteManagementScreen } from './Security/RouteManagement';
+import { ProfilesList } from '../Users/ProfilesList';
 import { ProfilePermissionsScreen } from './Users/ProfilePermissionsScreen';
 
 const nativeConfirm = jest.fn();
@@ -62,6 +63,7 @@ const cases = [
             await click(/Excluir Perfil/);
         },
     },
+    { name: 'perfis da empresa', ui: () => <ProfilesList companyId="7" />, remove: mockData.deleteCompanyProfile, id: '4', item: 'Operador', dialog: 'Excluir perfil', confirm: 'Excluir', open: () => click('Excluir') },
     { name: 'conhecimento da IA', ui: () => <AIKnowledgeAdmin onBack={() => {}} />, remove: mockAi.deleteKnowledge, id: '5', item: 'Texto do manual', dialog: 'Excluir conhecimento', confirm: 'Excluir', open: () => click('Excluir conhecimento') },
     {
         name: 'componentes do ativo', ui: () => <AssetDetails asset={{ id: '9', code: 'B1', description: 'Bomba 1' } as Asset} onBack={() => {}} onEdit={() => {}} />, remove: mockData.removeComponentFromAsset, id: '6', item: 'Rolamento', dialog: 'Remover componente', confirm: 'Remover',

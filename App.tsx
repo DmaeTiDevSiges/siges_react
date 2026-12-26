@@ -111,6 +111,7 @@ import {
 import { GrantDashboardScreen } from './views/Dashboards/DashboardGrantScreen';
 import { useLocationTracker } from './hooks/useLocationTracker';
 import { useKeyboard } from './hooks/useKeyboard';
+import { useConfirmDelete } from './hooks/useConfirmDelete';
 import { useConnectivityToasts } from './hooks/useConnectivityToasts';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
@@ -1455,18 +1456,21 @@ const AppContent: React.FC = () => {
     }
   };
 
-  const handleDeleteTechnicalManual = async () => {
-    if (!selectedTechnicalManual?.id) return;
-    if (!confirm('Tem certeza que deseja excluir este documento técnico?')) return;
+  const { askDelete, confirmDeleteModal } = useConfirmDelete();
 
-    try {
-      await dataService.deleteTechnicalManual(selectedTechnicalManual.id);
-      toast.success('Documento técnico excluído!');
-      setCurrentScreen('technical-manuals');
-    } catch (error) {
-      console.error("Error deleting technical manual", error);
-      toast.error("Erro ao excluir documento técnico");
-    }
+  const handleDeleteTechnicalManual = () => {
+    const manual = selectedTechnicalManual;
+    if (!manual?.id) return;
+    askDelete({
+      title: 'Excluir documento técnico',
+      description: <>O documento <strong>{manual.description}</strong> será excluído.</>,
+      onConfirm: async () => {
+        await dataService.deleteTechnicalManual(manual.id);
+        toast.success('Documento técnico excluído!');
+        setCurrentScreen('technical-manuals');
+      },
+      errorMessage: 'Erro ao excluir documento técnico',
+    });
   };
 
   // Voltar do Perfil: o mesmo para a seta da tela, o salvar e o voltar do Android.
@@ -1723,18 +1727,19 @@ const AppContent: React.FC = () => {
     setCurrentScreen('company-edit');
   };
 
-  const handleDeleteCompany = async () => {
-    if (!selectedCompany) return;
-    if (confirm(`Deseja realmente excluir a empresa "${selectedCompany.name}"?`)) {
-      try {
-        await dataService.deleteCompany(selectedCompany.id);
+  const handleDeleteCompany = () => {
+    const company = selectedCompany;
+    if (!company) return;
+    askDelete({
+      title: 'Excluir empresa',
+      description: <>A empresa <strong>{company.name}</strong> será excluída.</>,
+      onConfirm: async () => {
+        await dataService.deleteCompany(company.id);
         setSelectedCompany(null);
         setCurrentScreen('companies');
-      } catch (error) {
-        console.error("Error deleting company", error);
-        toast.error("Erro ao excluir empresa");
-      }
-    }
+      },
+      errorMessage: 'Erro ao excluir empresa',
+    });
   };
 
   const handleSaveClient = async (client: Partial<Client>, onProgress?: (progress: number) => void) => {
@@ -1757,18 +1762,19 @@ const AppContent: React.FC = () => {
     setCurrentScreen('client-edit');
   };
 
-  const handleDeleteClient = async () => {
-    if (!selectedClient) return;
-    if (confirm(`Deseja realmente excluir o cliente "${selectedClient.name}"?`)) {
-      try {
-        await dataService.deleteClient(selectedClient.id);
+  const handleDeleteClient = () => {
+    const client = selectedClient;
+    if (!client) return;
+    askDelete({
+      title: 'Excluir cliente',
+      description: <>O cliente <strong>{client.name}</strong> será excluído.</>,
+      onConfirm: async () => {
+        await dataService.deleteClient(client.id);
         setSelectedClient(null);
         setCurrentScreen('clients');
-      } catch (error) {
-        console.error("Error deleting client", error);
-        toast.error("Erro ao excluir cliente");
-      }
-    }
+      },
+      errorMessage: 'Erro ao excluir cliente',
+    });
   };
 
   const handleAddDepartment = () => {
@@ -1871,19 +1877,19 @@ const AppContent: React.FC = () => {
     setCurrentScreen('team-edit');
   };
 
-  const handleDeleteTeam = async () => {
-    if (!selectedTeam?.id) return;
-
-    if (confirm(`Deseja realmente excluir a equipe "${selectedTeam.name}"?`)) {
-      try {
-        await dataService.deleteTeam(selectedTeam.id);
+  const handleDeleteTeam = () => {
+    const team = selectedTeam;
+    if (!team?.id) return;
+    askDelete({
+      title: 'Excluir equipe',
+      description: <>A equipe <strong>{team.name}</strong> será excluída.</>,
+      onConfirm: async () => {
+        await dataService.deleteTeam(team.id);
         setSelectedTeam(null);
         setCurrentScreen('department-details');
-      } catch (error) {
-        console.error("Error deleting team", error);
-        toast.error(error instanceof Error ? error.message : "Erro ao excluir equipe");
-      }
-    }
+      },
+      errorMessage: error => error instanceof Error ? error.message : 'Erro ao excluir equipe',
+    });
   };
 
   const handleDeleteTeamInline = async (teamId: string) => {
@@ -1911,19 +1917,20 @@ const AppContent: React.FC = () => {
     setCurrentScreen('department-edit');
   };
 
-  const handleDeleteDepartment = async () => {
-    if (!selectedDepartment) return;
-    if (confirm(`Deseja excluir o departamento "${selectedDepartment.name}"?`)) {
-      try {
-        await dataService.deleteDepartment(selectedDepartment.id);
+  const handleDeleteDepartment = () => {
+    const department = selectedDepartment;
+    if (!department) return;
+    askDelete({
+      title: 'Excluir departamento',
+      description: <>O departamento <strong>{department.name}</strong> será excluído.</>,
+      onConfirm: async () => {
+        await dataService.deleteDepartment(department.id);
         setSelectedDepartment(null);
         setCurrentScreen('company-details');
-      } catch (error) {
-        console.error("Error deleting department", error);
-        toast.error("Erro ao excluir departamento");
-      }
-    }
-  }
+      },
+      errorMessage: 'Erro ao excluir departamento',
+    });
+  };
 
 
   const handleAddUser = () => {
@@ -2312,17 +2319,18 @@ const AppContent: React.FC = () => {
     }
   };
 
-  const handleDeleteContract = async () => {
-    if (!selectedContract) return;
-    if (!confirm(`Deseja realmente excluir o contrato ${selectedContract.code}?`)) return;
-
-    try {
-      await dataService.deleteContract(selectedContract.id);
-      setCurrentScreen(selectedCompany ? 'company-details' : 'contracts');
-    } catch (error) {
-      console.error("Error deleting contract", error);
-      toast.error("Erro ao excluir contrato");
-    }
+  const handleDeleteContract = () => {
+    const contract = selectedContract;
+    if (!contract) return;
+    askDelete({
+      title: 'Excluir contrato',
+      description: <>O contrato <strong>{contract.code}</strong> será excluído.</>,
+      onConfirm: async () => {
+        await dataService.deleteContract(contract.id);
+        setCurrentScreen(selectedCompany ? 'company-details' : 'contracts');
+      },
+      errorMessage: 'Erro ao excluir contrato',
+    });
   };
 
   const handleSaveContract = async (contract: Partial<Contract>) => {
@@ -4000,6 +4008,7 @@ const AppContent: React.FC = () => {
             }
           />
           <UpdateNotifier />
+          {confirmDeleteModal}
           {/* App antigo (com.ag.siges): migração para br.com.sigesapp */}
           <LegacyAppMigrationScreen />
         </div>

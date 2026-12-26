@@ -12,6 +12,7 @@ import { toolsService } from '../../services/tools/toolsService';
 import { User, Profile, Permission, Vehicle, Company, Team, UserStatus as OrganizationStatus, UserTool, LeaderMonthlyScore, LeaderScoreBadge } from '../../types';
 import type { WorkRegime } from '../../types';
 import { Modal } from '../../components/ui/Modal';
+import { IconButton } from '../../components/ui/IconButton';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { FaceDetectionCamera } from '../../components/ui/FaceDetectionCamera';
 import { UserAvatar, UserStatus as AvatarStatus } from '../../components/ui/UserAvatar';
@@ -1271,9 +1272,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                                                         <UserJobCode userId={member.id} />
                                                                     </div>
                                                                 </div>
-                                                                {canEditTeamAndVehicle && <button onClick={() => setMemberToRemove(member)} className="w-8 h-8 flex items-center justify-center rounded-full border border-red-500/50 text-red-500 hover:bg-red-500 hover:text-white transition-colors" title="Remover da equipe">
-                                                                    <span className="material-symbols-outlined text-[18px]">delete</span>
-                                                                </button>}
+                                                                {canEditTeamAndVehicle && <IconButton icon="delete" variant="danger" ariaLabel={`Remover ${member.nameShort || member.nameFull} da equipe`} onClick={() => setMemberToRemove(member)} />}
                                                             </div>
                                                         ))
                                                     )}
@@ -1429,7 +1428,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             />
 
             {/* Confirm Delete Signature Modal */}
-            <Modal
+            <ConfirmDeleteModal
                 isOpen={confirmDeleteSignature}
                 onClose={() => setConfirmDeleteSignature(false)}
                 onConfirm={async () => {
@@ -1462,12 +1461,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         setIsSavingSignature(false);
                     }
                 }}
-                title="Remover Assinatura"
-                message="Deseja realmente remover a assinatura padrão?"
-                type="warning"
-                confirmLabel="Remover"
-                confirmLoading={isSavingSignature}
-                confirmLoadingLabel="Removendo..."
+                title="Remover assinatura"
+                description="Deseja realmente remover a assinatura padrão?"
+                confirmText="Remover"
+                cancelText="Cancelar"
+                isLoading={isSavingSignature}
             />
 
             {/* Status Change Modal */}
