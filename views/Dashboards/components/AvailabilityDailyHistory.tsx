@@ -183,13 +183,13 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                                     <td />
                                 </tr>
                                 <tr className="text-xs text-fg-muted">
-                                    <th scope="col" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left">Unidade</th>
+                                    <td className="sticky left-0 z-10 bg-surface" />
                                     {summary.days.map(d => <th key={d.day} scope="col" className="px-0.5 py-2 text-center tabular-nums">{d.day.slice(8, 10)}</th>)}
                                     <th scope="col" className="px-3 py-2 text-right">Média</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {[{ unitId: undefined, description: 'Setor', cells: summary.days, average: summary.average }, ...summary.units].map(row => (
+                                {[{ unitId: undefined, description: 'Unidades', cells: summary.days, average: summary.average }, ...summary.units].map(row => (
                                     <tr key={row.unitId ?? 'sector'} className={row.unitId ? '' : SECTOR_DIVIDER}>
                                         <th scope="row" title={row.description} className={`sticky left-0 z-10 truncate bg-surface px-3 py-1 text-left text-sm ${row.unitId ? 'font-medium' : 'font-bold'}`}>{row.description}</th>
                                         {row.cells.map(cell => (
