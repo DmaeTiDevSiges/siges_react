@@ -6,7 +6,7 @@ import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { Avatar } from '../ui/Avatar';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
-import { FollowButton, orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
+import { RECORD_CARD_HOVER, FollowButton, orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
 import { SyncStatusButton } from './SyncStatusButton';
 import { situationText } from '../../utils/orderAttention';
 import { OrderAge } from '../orderRequests/OrderAge';
@@ -126,7 +126,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
         <Card
             id={`service-request-${req.id}`}
             onClick={onClick}
-            className="rounded-[12px]! p-4 hover:shadow-xl active:scale-[0.98] transition-all cursor-pointer group relative overflow-visible h-full flex flex-col"
+            className={`rounded-[12px]! p-4 ${RECORD_CARD_HOVER} active:scale-[0.98] transition-all cursor-pointer group relative overflow-visible h-full flex flex-col`}
         >
             {/* Header with Date Badge and Company Logo */}
             {isV2 ? (
