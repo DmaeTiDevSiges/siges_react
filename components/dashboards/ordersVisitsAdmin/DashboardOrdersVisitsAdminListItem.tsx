@@ -1,6 +1,7 @@
 import React, { memo, useState } from 'react';
 import { OrderVisit, OrderVisitTeam } from '../../../types';
 import { Card } from '../../ui/Card';
+import { RECORD_CARD_HOVER } from '../../ui/RecordCardHeader';
 import { UserAvatar } from '../../ui/UserAvatar';
 import { UserJobCode } from '../../ui/UserJobCode';
 import { useTeamConflicts } from '../../../hooks/useTeamConflicts';
@@ -139,7 +140,10 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
             id={`visit-admin-item-${visit.id}`}
             onClick={onClick}
             highlighted={isHighlighted}
-            className={`group relative bg-white dark:bg-[#0f172a] rounded-[24px]! p-5 transition-all cursor-pointer border-none! shadow-lg dark:shadow-2xl hover:shadow-primary/10 flex flex-col ${isV2 ? 'gap-4' : 'gap-6'}${isHighlighted ? ' ring-2 ring-primary ring-offset-2 ring-offset-background-light dark:ring-offset-background-dark' : ''}`}
+            className={`group relative bg-white dark:bg-[#0f172a] rounded-[24px]! p-5 transition-all cursor-pointer border-none! shadow-lg dark:shadow-2xl hover:shadow-primary/10 dark:hover:bg-brand-soft flex flex-col ${isV2 ? 'gap-4' : 'gap-6'} ${isHighlighted
+                // Contorno próprio: o do realce apagaria a marca da visita de onde se voltou.
+                ? 'group/card hover:bg-brand-soft ring-2 ring-primary ring-offset-2 ring-offset-background-light dark:ring-offset-background-dark'
+                : RECORD_CARD_HOVER}`}
         >
             {/* Top Row: Badge, Value and Progress */}
             {isV2 ? <VisitCardHeader visit={visit} /> : (
@@ -211,7 +215,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                         {visit.clientName}
                     </span>
                 )}
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-tight group-hover:text-primary transition-colors">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-tight group-hover:text-brand transition-colors">
                     {visit.unitDescription}
                 </h3>
                 <div className="flex items-center gap-2">
