@@ -7,6 +7,7 @@ import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { Loading } from '../../../components/ui/Loading';
 import { Modal } from '../../../components/ui/Modal';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
+import { IconButton } from '../../../components/ui/IconButton';
 import { VehicleCostTypeForm, VehicleCostTypeFormInput } from './VehicleCostTypeForm';
 import { toast } from 'sonner';
 
@@ -140,13 +141,7 @@ export const VehicleCostTypesList: React.FC<VehicleCostTypesListProps> = () => {
                                 >
                                     <span className="material-symbols-outlined text-[20px]">edit</span>
                                 </button>
-                                <button
-                                    onClick={() => setDeleting(type)}
-                                    className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                                    title="Excluir"
-                                >
-                                    <span className="material-symbols-outlined text-[20px]">delete</span>
-                                </button>
+                                <IconButton icon="delete" variant="danger" title="Excluir" onClick={() => setDeleting(type)} />
                             </div>
                         </div>
                     ))

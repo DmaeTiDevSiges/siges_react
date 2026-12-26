@@ -103,7 +103,7 @@ export const UnitDocumentTypesList: React.FC = () => {
                                     onClick={() => setEditing({ id: type.id, description: type.description })} />
                             )}
                             {canDelete(ROUTE) && (
-                                <IconButton icon="delete" size="sm" variant="ghost" ariaLabel="Excluir"
+                                <IconButton icon="delete" size="sm" variant="danger" ariaLabel="Excluir"
                                     onClick={() => setDeleting(type)} />
                             )}
                         </li>

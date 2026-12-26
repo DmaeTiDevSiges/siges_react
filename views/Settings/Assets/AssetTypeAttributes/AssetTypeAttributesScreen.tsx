@@ -168,12 +168,12 @@ export const AssetTypeAttributesScreen: React.FC = () => {
             await dataService.unlinkAttributeFromType(selectedType.id, removeTarget.attributeId);
             setConfigs(prev => prev.filter(c => c.id !== removeTarget.junctionId));
             toast.success('Atributo removido');
+            setRemoveTarget(null);
         } catch (error) {
             console.error('Error removing:', error);
             toast.error('Erro ao remover atributo');
         } finally {
             setIsRemoving(false);
-            setRemoveTarget(null);
         }
     };
 
@@ -394,7 +394,7 @@ export const AssetTypeAttributesScreen: React.FC = () => {
                 onClose={() => setRemoveTarget(null)}
                 onConfirm={confirmRemove}
                 title="Remover Atributo"
-                description="Tem certeza que deseja remover este atributo do tipo?"
+                description={<>O atributo <strong>{configs.find(c => c.id === removeTarget?.junctionId)?.label}</strong> será removido deste tipo.</>}
                 confirmText="Remover"
                 isLoading={isRemoving}
             />
