@@ -3935,6 +3935,8 @@ const AppContent: React.FC = () => {
                 currentUser={currentUser}
                 setActiveTab={(tab) => {
                   if (tab === 'profile') setSelectedUser(null);
+                  // A mesma tela mostra OS's ou Visitas: "Gestão" abre sempre em OS's.
+                  if (tab === 'orders') setOrdersDashboardTab('OS');
                   handleMainTabChange(tab);
                 }}
               />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
+import { getManagementEntryTab } from './managementNav';
 import { SidebarFooter } from './SidebarFooter';
 
 interface SidebarProps {
@@ -77,19 +78,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         label="Gestão"
                     isActive={activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts' || (activeTab as string) === 'budgets-dashboard'}
                         isCollapsed={isCollapsed}
-                        onClick={() => { 
-                            // Navegar para a primeira aba permitida
-                            if (canView('dashboard_services')) onNavigate('ss');
-                            else if (canView('dashboard_orders')) onNavigate('orders');
-                            else if (canView('dashboard_orders_visits')) onNavigate('visits');
-                            else if (canView('dashboard_units_assets_tags')) onNavigate('dashboard-units-assets-tags');
-                            else if (canView('dashboard_units_power_electric')) onNavigate('dashboard-units-power-electric');
-                            else if (canView('dashboard_contracts_evaluations')) onNavigate('dashboard-contracts-evaluations');
-                            else if (canView('dashboard_teams_shifts')) onNavigate('team-shifts');
-                            else if (canView('orders_daily_schedule')) onNavigate('orders-daily-schedule');
-                            else if (canView('dashboard_orders_budgets')) onNavigate('budgets-dashboard');
-                            else onNavigate('grant-dashboard');
-                        }}
+                        onClick={() => onNavigate(getManagementEntryTab(canView) ?? 'grant-dashboard')}
                     />
                 )}
                 {(isAdminSuper || canView('units')) && (

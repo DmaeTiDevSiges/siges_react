@@ -4,7 +4,7 @@ const all = () => true;
 
 describe('getManagementItems', () => {
     it('ordem completa para admin super', () => {
-        expect(getManagementItems(all, true).map(i => i.id)).toEqual(['requests', 'orders', 'schedule', 'visits', 'timeline',
+        expect(getManagementItems(all, true).map(i => i.id)).toEqual(['orders', 'requests', 'schedule', 'visits', 'timeline',
             'calendar', 'units', 'materials', 'transport', 'contracts', 'budgets', 'evaluations', 'idleness']);
     });
 
