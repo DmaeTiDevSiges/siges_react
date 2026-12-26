@@ -124,7 +124,7 @@ export const MaterialPurchaseListItem: React.FC<MaterialPurchaseListItemProps> =
 
                     <div className="space-y-1 text-right">
                         <span className="text-xs text-slate-500">Quantidade</span>
-                        <p className="text-sm font-bold text-slate-800 dark:text-white">{quantity} {unit || 'un'}</p>
+                        <p className="text-sm font-bold text-slate-800 dark:text-white">{quantity.toLocaleString('pt-BR')} {unit || 'un'}</p>
 
                         <span className="text-xs text-slate-500 mt-2 block">Valor Total</span>
                         <p className="text-sm font-bold text-primary">{formatCurrency(total_price)}</p>

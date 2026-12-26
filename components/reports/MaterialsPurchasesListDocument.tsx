@@ -127,7 +127,7 @@ export const MaterialsPurchasesListDocument = ({
                                 </View>
                                 <View style={[styles.tableColRight, { width: '18%' }]}>
                                     <Text style={styles.tableCellRight}>{fmtCurrency(p.total_price)}</Text>
-                                    <Text style={[styles.tableCellSub, { textAlign: 'right' }]}>{`${p.quantity ?? '—'} ${p.material_unit || ''}`}</Text>
+                                    <Text style={[styles.tableCellSub, { textAlign: 'right' }]}>{`${p.quantity?.toLocaleString('pt-BR') ?? '—'} ${p.material_unit || ''}`}</Text>
                                 </View>
                             </View>
                         );

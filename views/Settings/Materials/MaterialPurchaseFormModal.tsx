@@ -29,7 +29,9 @@ export const MaterialPurchaseFormModal: React.FC<MaterialPurchaseFormModalProps>
     onCreated,
     warehouseOptions
 }) => {
-    const [quantity, setQuantity] = useState(1);
+    // Texto: permite digitar fração ("2." não pode virar 0 no meio da digitação).
+    const [quantityText, setQuantityText] = useState('1');
+    const quantity = parseFloat(quantityText) || 0;
     const [unitPrice, setUnitPrice] = useState(material.priceUnit || 0);
     const [justification, setJustification] = useState('');
     const [warehouseId, setWarehouseId] = useState('');
@@ -110,7 +112,7 @@ export const MaterialPurchaseFormModal: React.FC<MaterialPurchaseFormModalProps>
             toast.success('Solicitação de compra criada!');
             onCreated();
             onClose();
-            setQuantity(1);
+            setQuantityText('1');
             setUnitPrice(material.priceUnit || 0);
             setJustification('');
             setWarehouseId('');
@@ -173,8 +175,9 @@ export const MaterialPurchaseFormModal: React.FC<MaterialPurchaseFormModalProps>
                         label="Quantidade *"
                         type="number"
                         placeholder="0"
-                        value={quantity.toString()}
-                        onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
+                        step="any"
+                        value={quantityText}
+                        onChange={(e) => setQuantityText(e.target.value)}
                     />
                     <div>
                         <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Valor Unitário (R$) *</label>

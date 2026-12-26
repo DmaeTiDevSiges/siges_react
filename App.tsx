@@ -38,6 +38,7 @@ import { SettingsRouter, SETTINGS_SCREENS } from './views/Settings/SettingsRoute
 import { LoginScreen } from './views/Users/LoginScreen';
 import { LandingLoginRedirect } from './views/Users/LandingLoginRedirect';
 import { nativeRecoveryUrl, USED_RECOVERY_KEY } from './utils/landingLogin';
+import { isPurchaseNotification } from './utils/purchaseNotification';
 import { Toaster, toast } from 'sonner';
 import { consumeReloadNotice, markReload, setDiagnosticsScreen } from './services/core/clientDiagnosticsService';
 import { queryClient } from './services/core/queryClient';
@@ -1085,7 +1086,7 @@ const AppContent: React.FC = () => {
       setSelectedUser(null);
       handleMainTabChange('profile');
     } else if (
-      (notification.type === 'Compra Aprovada' || notification.type === 'Compra Cancelada' || notification.type === 'Compra Concluída') &&
+      isPurchaseNotification(notification.type) &&
       notification.materialId
     ) {
       try {

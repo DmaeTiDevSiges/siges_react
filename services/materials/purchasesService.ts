@@ -186,7 +186,7 @@ export const purchasesService = {
                 user_id_to: purchase.requester_user_id,
                 user_id_from: currentUser?.id ? parseInt(currentUser.id) : null,
                 title: 'Compra Aprovada',
-                body: `Sua solicitação de compra do material ${materialCode ? materialCode + ' - ' : ''}${materialDesc} foi aprovada.\nQuantidade: ${data.quantity}\nValor Total: ${totalPriceFormatted}`,
+                body: `Sua solicitação de compra do material ${materialCode ? materialCode + ' - ' : ''}${materialDesc} foi aprovada.\nQuantidade: ${data.quantity.toLocaleString('pt-BR')}\nValor Total: ${totalPriceFormatted}`,
                 type: 'Compra Aprovada',
                 material_id: purchase.material_id,
                 created_at: timestamp,
