@@ -49,8 +49,8 @@ beforeEach(() => {
 
 it('mostra média do mês, melhor e pior dia e uma linha por unidade', async () => {
     open();
-    const rows = within(await table()).getAllByRole('row');
-    expect(rows.map(r => within(r).getAllByRole(r === rows[0] ? 'columnheader' : 'rowheader')[0].textContent)).toEqual(['Unidade', 'Setor', 'EBAB Norte', 'EBAT Sul']);
+    const headers = within(await table()).getAllByRole('rowheader');
+    expect(headers.map(h => h.textContent)).toEqual(['Setor', 'EBAB Norte', 'EBAT Sul']);
     expect(screen.getByText('Média do mês').parentElement).toHaveTextContent('67%');
     expect(screen.getByText('Melhor dia').parentElement).toHaveTextContent('01/12 (100%)');
     expect(screen.getByText('Pior dia').parentElement).toHaveTextContent('02/12 (50%)');
@@ -189,4 +189,14 @@ it('usa os mesmos limites de cor do painel', async () => {
     await table();
     const tone = (id: string) => screen.getByRole('button', { name: new RegExp(`^U${id}, 01/12`) }).className.match(/bg-(\w+)-soft/)?.[1];
     expect(['1', '2', '3', '4'].map(tone)).toEqual(['success', 'warning', 'warning', 'danger']);
+});
+
+it('o gráfico usa as colunas da tabela, com um só eixo de dias', async () => {
+    open();
+    const grid = await table();
+    const plot = within(grid).getByRole('button', { name: /^Gráfico, 01\/12/ }).closest('td');
+    expect(plot).toHaveAttribute('colspan', '3');
+    expect(screen.getAllByText('01')).toHaveLength(1);
+    fireEvent.click(within(grid).getByRole('button', { name: /^Gráfico, 02\/12/ }));
+    expect(await screen.findByTestId('daily-availability-day')).toHaveTextContent('GMB 1');
 });

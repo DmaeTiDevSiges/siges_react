@@ -19,7 +19,7 @@ import { ExcelExportUtils } from '../../../utils/ExcelExportUtils';
 import { FileUtils } from '../../../utils/FileUtils';
 import { getBrazilDateInputValue } from '../../../utils/formatters';
 import { getLogoBase64 } from '../../../utils/PdfImageUtils';
-import { DailyAvailabilityChart } from './DailyAvailabilityChart';
+import { DailyAvailabilityChart, DailyAvailabilityChartAxis } from './DailyAvailabilityChart';
 import { DailyAvailabilityDayModal } from './DailyAvailabilityDayModal';
 import { dayLabel, describeCell } from './dailyAvailabilityLabels';
 
@@ -149,14 +149,18 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                     ))}
                 </div>
 
-                <Card className="p-4">
-                    <DailyAvailabilityChart days={summary.days} onSelectDay={day => setSelected({ day })} />
-                </Card>
-
                 <Card className="p-0">
                     <div className="overflow-x-auto">
                         <table className="border-separate border-spacing-0 text-fg">
                             <thead>
+                                {/* O gráfico divide as colunas com os dias: alinhado e na mesma rolagem. */}
+                                <tr>
+                                    <td className="sticky left-0 z-10 bg-surface px-3 pb-3 pt-4"><DailyAvailabilityChartAxis /></td>
+                                    <td colSpan={summary.days.length} className="p-0 pb-3 pt-4">
+                                        <DailyAvailabilityChart days={summary.days} onSelectDay={day => setSelected({ day })} />
+                                    </td>
+                                    <td />
+                                </tr>
                                 <tr className="text-xs text-fg-muted">
                                     <th scope="col" className="sticky left-0 z-10 min-w-32 max-w-40 bg-surface px-3 py-2 text-left sm:min-w-56 sm:max-w-72">Unidade</th>
                                     {summary.days.map(d => <th key={d.day} scope="col" className="px-0.5 py-2 text-center tabular-nums">{d.day.slice(8, 10)}</th>)}
