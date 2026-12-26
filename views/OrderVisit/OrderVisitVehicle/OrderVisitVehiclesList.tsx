@@ -718,11 +718,12 @@ export const OrderVisitVehiclesList: React.FC<OrderVisitVehiclesListProps> = ({
                                         Registrar ociosidade
                                     </button>
                                 ) : (
-                                    <div className="bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800/40 p-3 space-y-3">
+                                    <div className="@container bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800/40 p-3 space-y-3">
                                         <p className="text-[10px] font-black text-amber-600 dark:text-amber-300 uppercase tracking-widest">
                                             Ociosidade — {vv.plates}
                                         </p>
-                                        <div className="grid grid-cols-2 gap-3">
+                                        {/* Largura do cartão, não da tela: estreito, um campo por linha para mostrar mês e valor inteiros. */}
+                                        <div data-testid="idle-fields" className="grid grid-cols-1 gap-3 @min-[420px]:grid-cols-2">
                                             <div>
                                                 <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
                                                     Competência
