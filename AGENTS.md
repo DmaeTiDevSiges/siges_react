@@ -27,7 +27,7 @@ components/<domínio>/ UI          views/<Domínio>/ telas
 services/<domínio>/   dados + fachada services/dataService.ts
 hooks/ contexts/ utils/ types/    compartilhados
 flows/                fluxos convertidos + testes
-design-system/        tokens/guias (MASTER.md — não mover, referenciado por .agent/)
+design-system/        tokens/guias (siges/MASTER.md — não mover, referenciado por .agent/)
 dev/                  migrations/schema Supabase + infra
 docs/                 docs de produto/fluxo, manual e docs/agents/ (guias para agentes)
 ```
@@ -38,7 +38,7 @@ docs/                 docs de produto/fluxo, manual e docs/agents/ (guias para a
 4. Imports relativos (`./`, `../`) no app; o alias `@/` só nos testes Jest.
 5. Raiz do repo: só bootstrap, configs e docs (`README.md`, `AGENTS.md`). Arquivo novo vai para a pasta de domínio.
 6. Mover arquivo exige reescrever todos os imports e rodar `npx tsc --noEmit` + `npm test`.
-7. Testes: `*.test.ts` = serviços (Jest/node); `*.test.tsx` = telas/componentes (Testing Library, `npm run test:ui`). `npm run lint:eslint` não pode ter **erros** (hooks fora de ordem é erro). Plano de melhorias: [docs/PLANO_MELHORIAS_FRONTEND.md](docs/PLANO_MELHORIAS_FRONTEND.md).
+7. Testes: `*.test.ts` = serviços (Jest/node); `*.test.tsx` = telas/componentes (Testing Library, `npm run test:ui`). `npm run lint:eslint` não pode ter **erros** (hooks fora de ordem é erro). `npm run lint` inclui a trava do design (`lint:design`): UI nova usa os tokens e componentes de [design-system/siges/MASTER.md](design-system/siges/MASTER.md). Plano de melhorias: [docs/PLANO_MELHORIAS_FRONTEND.md](docs/PLANO_MELHORIAS_FRONTEND.md).
 8. Botão voltar do Android: nunca `CapApp.addListener('backButton')` em componente; use `useBackToClose(open, onClose)` (modal/painel) ou `registerBackHandler` (`utils/backButton.ts`). Tela nova que exige seleção em memória entra no `canEnterScreen` do `App.tsx`; tela que abre por id deve ganhar rota em `app/screenRoutes.ts` (ver plano, etapa 1b).
 9. Leitura de dados em tela nova: `useQuery` (TanStack Query) com `queryFn: () => dataService.getX(...)`, chave começando pelo recurso (`['companies']`); não escrever `useEffect` + `loading`/`error` à mão. Não mudar `networkMode: 'always'` (o offline mora no `dataService`). Tela com tempo real (`subscribeToX`) ou evento `refresh_dashboard`: `useLiveInvalidation`, não `useEffect` à mão. Novo caminho de logout/troca de usuário: chamar `queryClient.clear()`. Detalhes: `docs/PLANO_MELHORIAS_FRONTEND.md` (etapa 2).
 10. Método novo no `dataService`: delegar com `nome: (...args: Parameters<typeof svc.nome>): ReturnType<typeof svc.nome> => svc.nome(...args)` (procura o serviço na hora da chamada); não usar `.apply(svc, arguments as any)` nem `.bind` (a camada offline troca métodos depois).

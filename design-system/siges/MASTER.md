@@ -38,11 +38,27 @@ os tokens** — assim funciona nos dois sem `if`. Só use `isV2` quando a *estru
 | `fg` | texto principal | `#0f172a` | `#111114` | `#f4f4f5` |
 | `fg-muted` | texto secundário | `#64748b` | `#6b6b76` | `#a1a1aa` |
 | `fg-subtle` | placeholder, chevron, desabilitado | `#94a3b8` | `#a1a1aa` | `#71717a` |
-| `success` / `warning` / `danger` / `info` (+ `-soft`) | status | — | — | — |
+| `success` / `warning` / `danger` / `info` (+ `-soft`) | status (ver abaixo) | — | — | — |
 
 No v2, `primary`, `background-light`, `background-dark`, `card-dark` e toda a escala `slate-*`
 são remapeados para a paleta neutra — telas antigas mudam de cor sem edição. A cor da marca
 (decisão D1) é trocada **só** em `:root.ui-v2` / `:root.ui-v2.dark` no `index.css`.
+
+### Cores de status
+
+Uma cor por significado. Em UI nova, use o token; não escolha entre famílias da paleta.
+
+| Token | Significado | Claro | Substitui | Contraste sobre branco |
+|---|---|---|---|---|
+| `success` | concluído, aprovado, economia | `#16a34a` | `green-*`, `emerald-*` | 3,30 |
+| `warning` | atenção, em análise, suspenso | `#d97706` | `amber-*`, `orange-*`, `yellow-*` | 3,19 |
+| `danger` | erro, rejeitado, atraso, exclusão | `#dc2626` | `red-*`, `rose-*` | 4,83 |
+| `info` | informação neutra | `#137fec` | `blue-*`, `sky-*` | 3,98 |
+
+- **Texto pequeno:** só `danger` passa de 4,5:1, e apenas sobre branco. Nos demais, a cor vai no ícone,
+  na barra ou no fundo `-soft`, e o texto fica em `fg`.
+- **Nunca só a cor:** acompanhe de ícone ou palavra ("Rejeitado", "12 dias em análise").
+- **Exceção:** cores que vêm do banco (prioridade da OS) passam por `getPriorityColor`.
 
 ## Tipografia (Inter)
 
@@ -72,7 +88,11 @@ Superfícies planas: sem borda e sem sombra em cards; separação por espaço e 
 
 | Componente | Quando usar |
 |---|---|
-| `Button` | ações. v2 = pílula, sem sombra. Variantes `primary`, `secondary`, `ghost`, `dashed` |
+| `Button` | ações. v2 = pílula, sem sombra. Variantes `primary`, `secondary`, `ghost`, `dashed`, `danger` |
+| `IconButton` | ação só com ícone; o nome acessível é obrigatório |
+| `Select` / `Input` / `Textarea` | campos. Nunca o `<select>` do navegador |
+| `Modal` / `ConfirmDeleteModal` | janela centralizada / confirmação de exclusão |
+| `TabsBar` | abas de seção. Para filtrar uma lista, use pílulas, não abas |
 | `Card` | container genérico. v2 = plano, `rounded-card` |
 | `SectionCard` | card da home: título + valor + apoio + chevron, card inteiro clicável |
 | `ListRow` | linha "ícone · título/subtítulo · valor · ›" — listas e menus |
@@ -82,6 +102,23 @@ Superfícies planas: sem borda e sem sombra em cards; separação por espaço e 
 | `PDFButton` | **todo** botão de PDF — continua vermelho |
 
 Shell: `components/shell/HeroHeader.tsx` (topo de Gestão no v2), `InnerHeader.tsx` (topo do Início e das demais telas).
+
+## Exclusão
+
+- Botão com **fundo vermelho e texto ou ícone branco**: `Button variant="danger"`.
+- Sempre confirma em `ConfirmDeleteModal`.
+- `IconButton variant="danger"` ainda desenha fundo branco com borda vermelha, fora desta regra.
+  Até ser corrigido, não use para excluir.
+
+## Trava contra regressão
+
+`npm run lint:design` (incluído no `npm run lint`) conta as cores fixas e os textos de 10 px ou menos em
+`components/` e `views/`, e falha se algum total **subir** acima de `scripts/design-tokens-baseline.json`.
+Testes e `components/reports` (PDF) ficam de fora.
+
+- Falhou: troque pelos tokens nos arquivos que o comando lista.
+- Migrou uma tela e o número caiu: `npm run lint:design -- --update` e inclua o arquivo no commit.
+- Não use `--update` para aceitar um aumento.
 
 ## Regras
 

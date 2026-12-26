@@ -223,6 +223,10 @@ Em cada tela: trocar `slate/white/blue/hex` → tokens, remover `uppercase track
 
 ### F6 — Trava contra regressão · ~1 dia
 
+> **Feita em 26/12/2026:** `npm run lint:design`, dentro do `npm run lint`. Regras em
+> [MASTER.md](../design-system/siges/MASTER.md). Difere do texto abaixo: conta todas as famílias de cor e os
+> textos de 10 px ou menos; `uppercase tracking` não entra.
+
 - Script `scripts/check-design-tokens.js` (rodar no `lint`) que **conta** usos de `bg-slate-`,
   `text-slate-`, `bg-white`, `bg-blue-`, hex literais e `uppercase tracking` e falha se o número
   **subir** em relação a um baseline salvo — permite migrar aos poucos sem regredir.
