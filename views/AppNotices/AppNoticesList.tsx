@@ -17,6 +17,8 @@ import {
 import { appNoticesService } from '../../services/core/appNoticesService';
 import { dataService } from '../../services/dataService';
 import { Select } from '../../components/ui/Select';
+import { IconButton } from '../../components/ui/IconButton';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { useUiVersion } from '../../contexts/UiVersionContext';
 import { LoadMore } from '../../components/ui/LoadMore';
@@ -45,7 +47,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
     const [filterCategory, setFilterCategory] = useState<number | undefined>();
     const [filterSeverity, setFilterSeverity] = useState<number | undefined>();
     const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive' | 'expired'>('all');
-    const [deletingId, setDeletingId] = useState<number | null>(null);
+    const { askDelete, confirmDeleteModal } = useConfirmDelete();
     const [moExtraByNotice, setMoExtraByNotice] = useState<Record<number, NoticeWorkersSummaryItem[]>>({});
     // Ativar/desativar: resposta imediata (otimista) + destaque temporário do card
     const [togglingId, setTogglingId] = useState<number | null>(null);
@@ -139,7 +141,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
         }
     };
 
-    const handleDelete = async (id: number) => {
+    const handleDelete = async ({ id, title }: SystemNotice) => {
         try {
             const summary = await dataService.getNoticeWorkersSummaryByNotices([id]);
             const totalWorkers = summary.reduce((sum, item) => sum + item.total, 0);
@@ -151,23 +153,17 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
             // Falha na checagem não bloqueia: o service repete a validação na exclusão
             console.error('Error checking notice workers before delete:', error);
         }
-        setDeletingId(id);
-    };
-
-    const confirmDelete = async () => {
-        if (deletingId === null) return;
-        try {
-            await deleteNotice(deletingId);
-            toast.success('Aviso excluído com sucesso!');
-        } catch (error) {
-            if (error instanceof Error && error.message === 'MO_EXTRA_EXISTS') {
-                toast.error('Não é possível excluir: este aviso possui MO extra lançada');
-            } else {
-                toast.error('Erro ao excluir aviso');
-            }
-        } finally {
-            setDeletingId(null);
-        }
+        askDelete({
+            title: 'Excluir aviso',
+            description: <>O aviso <strong>{title}</strong> será excluído. Esta ação não pode ser desfeita.</>,
+            errorMessage: error => error instanceof Error && error.message === 'MO_EXTRA_EXISTS'
+                ? 'Não é possível excluir: este aviso possui MO extra lançada'
+                : 'Erro ao excluir aviso',
+            onConfirm: async () => {
+                await deleteNotice(id);
+                toast.success('Aviso excluído com sucesso!');
+            },
+        });
     };
 
     const handleToggleActive = async (notice: SystemNotice) => {
@@ -515,13 +511,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                                                     </button>
                                                 )}
                                                 {canDelete('app_notices') && (
-                                                    <button
-                                                        onClick={() => handleDelete(notice.id)}
-                                                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
-                                                        title="Excluir"
-                                                    >
-                                                        <span className="material-symbols-outlined text-[20px]">delete</span>
-                                                    </button>
+                                                    <IconButton icon="delete" variant="danger" title="Excluir" onClick={() => handleDelete(notice)} />
                                                 )}
                                             </div>
                                         </div>
@@ -598,37 +588,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
                 />
             )}
 
-            {/* Delete Confirmation Modal */}
-            {deletingId !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center pad-safe-4">
-                    <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setDeletingId(null)} />
-                    <div className="relative bg-white dark:bg-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-xl">
-                        <div className="text-center">
-                            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <span className="material-symbols-outlined text-3xl text-red-500">delete</span>
-                            </div>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Excluir aviso?</h3>
-                            <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
-                                Esta ação não pode ser desfeita.
-                            </p>
-                            <div className="flex gap-3">
-                                <button
-                                    onClick={() => setDeletingId(null)}
-                                    className="flex-1 py-3 rounded-xl text-slate-600 dark:text-slate-400 font-bold hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-                                >
-                                    Cancelar
-                                </button>
-                                <button
-                                    onClick={confirmDelete}
-                                    className="flex-1 py-3 rounded-xl bg-red-500 text-white font-bold hover:bg-red-600 transition-colors"
-                                >
-                                    Excluir
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {confirmDeleteModal}
         </div>
     );
 };

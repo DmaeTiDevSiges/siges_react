@@ -90,6 +90,7 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/Asset
             {p.value}
             <button onClick={() => p.onAdd(p.side)}>adicionar foto {p.side}</button>
             <button onClick={() => p.onEdit(p.side, 0)}>editar foto {p.side}</button>
+            <button onClick={() => p.onRemove(p.side, 0)}>excluir foto {p.side}</button>
             <button onClick={() => p.onEdit(p.side, 9)}>editar foto inexistente {p.side}</button>
             <button onClick={() => p.onUseAsCover(`https://x.test/storage/v1/object/public/bucket/companies/CO/assets/55/${p.side}.jpg?t=1`)}>usar como capa {p.side}</button>
             <button onClick={() => p.onView(p.photos[0]?.url)}>ver foto {p.side}</button>
@@ -562,9 +563,11 @@ describe('OrderVisitAssetReport — rascunho, rejeição e remoção', () => {
 });
 
 describe('OrderVisitAssetReport — atividades e materiais', () => {
-    it('remover atividade: grava com o usuário e some da lista', async () => {
+    it('remover atividade pede confirmação; confirma → grava com o usuário e some da lista', async () => {
         await setup();
         await click('remover atividade A1');
+        expect(mockData.toggleOrderVisitAssetActivity).not.toHaveBeenCalled();
+        await click('confirmar Remover atividade');
         expect(mockData.toggleOrderVisitAssetActivity).toHaveBeenCalledWith('900', 'A1', '7', false);
         expect(mockToast.success).toHaveBeenCalledWith('Atividade removida');
         expect(screen.queryByRole('button', { name: 'remover atividade A1' })).not.toBeInTheDocument();
@@ -574,6 +577,7 @@ describe('OrderVisitAssetReport — atividades e materiais', () => {
         mockData.toggleOrderVisitAssetActivity.mockRejectedValue(new Error('x'));
         await setup();
         await click('remover atividade A1');
+        await click('confirmar Remover atividade');
         expect(mockToast.error).toHaveBeenCalledWith('Erro ao remover atividade');
         expect(screen.getByRole('button', { name: 'remover atividade A1' })).toBeInTheDocument();
     });
@@ -587,6 +591,27 @@ describe('OrderVisitAssetReport — atividades e materiais', () => {
         expect(mockData.removeMaterialFromAsset).toHaveBeenCalledWith('M1', '7');
         expect(mockToast.success).toHaveBeenCalledWith('Material removido');
         expect(screen.queryByRole('button', { name: 'remover material M1' })).not.toBeInTheDocument();
+    });
+});
+
+describe('OrderVisitAssetReport — excluir foto', () => {
+    const { initialPhotos } = mockPhotos;
+    afterEach(() => { mockPhotos.initialPhotos = initialPhotos; });
+
+    it('pede confirmação antes de excluir', async () => {
+        mockPhotos.initialPhotos = [{ url: 'a.jpg' }, { url: 'b.jpg' }];
+        await setup();
+        await click('excluir foto initial');
+        expect(mockPhotos.removePhoto).not.toHaveBeenCalled();
+        await click('confirmar Remover foto');
+        expect(mockPhotos.removePhoto).toHaveBeenCalledWith('initial', 0);
+    });
+
+    it('foto única não pergunta: a recusa vem direto', async () => {
+        await setup();
+        await click('excluir foto initial');
+        expect(mockPhotos.removePhoto).toHaveBeenCalledWith('initial', 0);
+        expect(screen.queryByRole('button', { name: 'confirmar Remover foto' })).toBeNull();
     });
 });
 

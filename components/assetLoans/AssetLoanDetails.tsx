@@ -3,6 +3,7 @@ import { AssetLoan, Asset } from '../../types';
 import { dataService } from '../../services/dataService';
 import { AssetLoanStatusBadge } from './AssetLoanStatusBadge';
 import { AssetLoanChecklistForm, ChecklistItemState } from './AssetLoanChecklistForm';
+import { Button } from '../ui/Button';
 import { Loading } from '../ui/Loading';
 import { Modal } from '../ui/Modal';
 import { SignaturePad } from '../ui/SignaturePad';
@@ -10,6 +11,7 @@ import { formatDate, formatDateTime } from '../../utils/formatters';
 import { AssetLoanReportPDFButton } from '../reports/AssetLoanReportPDFButton';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { toast } from 'sonner';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import { AssetInspectionDetails } from './AssetInspectionDetails';
 import { isSingleInspection } from './assetLoanRecordTypes';
 
@@ -41,7 +43,7 @@ const LoanDetails: React.FC<AssetLoanDetailsProps> = ({
     const [isReturning, setIsReturning] = useState(false);
     const [signingType, setSigningType] = useState<'delivery' | 'return' | null>(null);
     const [isSavingSignature, setIsSavingSignature] = useState(false);
-    const [deletingSignatureType, setDeletingSignatureType] = useState<'delivery' | 'return' | null>(null);
+    const { askDelete, confirmDeleteModal } = useConfirmDelete();
     const [signerName, setSignerName] = useState('');
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [beforeItems, setBeforeItems] = useState<ChecklistItemState[] | null>(null);
@@ -210,26 +212,17 @@ const LoanDetails: React.FC<AssetLoanDetailsProps> = ({
         }
     };
 
-    const handleDeleteSignature = async (type: 'delivery' | 'return') => {
-        setDeletingSignatureType(type);
-    };
-
-    const confirmDeleteSignature = async () => {
-        if (!deletingSignatureType) return;
-
-        try {
-            await dataService.deleteAssetLoanSignature(loan.id, deletingSignatureType);
-            
-            const updatedLoan = await dataService.getAssetLoanById(loan.id);
-            setLoan(updatedLoan);
-            
+    const askDeleteSignature = (type: 'delivery' | 'return') => askDelete({
+        title: 'Remover assinatura',
+        description: <>A assinatura de <strong>{type === 'delivery' ? 'entrega' : 'devolução'}</strong> será removida.</>,
+        confirmText: 'Remover',
+        errorMessage: 'Erro ao remover assinatura',
+        onConfirm: async () => {
+            await dataService.deleteAssetLoanSignature(loan.id, type);
             toast.success('Assinatura removida com sucesso!');
-        } catch (error) {
-            toast.error('Erro ao remover assinatura');
-        } finally {
-            setDeletingSignatureType(null);
-        }
-    };
+            setLoan(await dataService.getAssetLoanById(loan.id));
+        },
+    });
 
     const getSignatureUrl = (path?: string, name?: string): string | null => {
         if (!path || !name) return null;
@@ -432,12 +425,9 @@ const LoanDetails: React.FC<AssetLoanDetailsProps> = ({
                                 </p>
                             )}
                             {isPending && (
-                                <button
-                                    onClick={() => handleDeleteSignature('delivery')}
-                                    className="w-full py-2 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-                                >
+                                <Button variant="danger" size="sm" fullWidth onClick={() => askDeleteSignature('delivery')}>
                                     Remover Assinatura
-                                </button>
+                                </Button>
                             )}
                         </div>
                     ) : (
@@ -488,12 +478,9 @@ const LoanDetails: React.FC<AssetLoanDetailsProps> = ({
                                 </p>
                             )}
                             {isActive && (
-                                <button
-                                    onClick={() => handleDeleteSignature('return')}
-                                    className="w-full py-2 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-                                >
+                                <Button variant="danger" size="sm" fullWidth onClick={() => askDeleteSignature('return')}>
                                     Remover Assinatura
-                                </button>
+                                </Button>
                             )}
                         </div>
                     ) : (
@@ -587,16 +574,7 @@ const LoanDetails: React.FC<AssetLoanDetailsProps> = ({
                 </div>
             </Modal>
 
-            {/* Delete Signature Confirmation Modal */}
-            <Modal
-                isOpen={!!deletingSignatureType}
-                onClose={() => setDeletingSignatureType(null)}
-                onConfirm={confirmDeleteSignature}
-                title="Remover Assinatura"
-                message={`Tem certeza que deseja remover a assinatura de ${deletingSignatureType === 'delivery' ? 'entrega' : 'devolução'}?`}
-                confirmLabel="Remover"
-                type="warning"
-            />
+            {confirmDeleteModal}
         </div>
     );
 };

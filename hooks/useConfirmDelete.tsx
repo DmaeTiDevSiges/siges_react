@@ -8,9 +8,11 @@ export interface DeleteRequest {
     /** Exclui e sai da tela. Se lançar erro, a janela continua aberta para tentar de novo. */
     onConfirm: () => Promise<void>;
     errorMessage: string | ((error: unknown) => string);
+    /** Padrão: "Excluir". */
+    confirmText?: string;
 }
 
-/** Exclusões disparadas fora de uma tela (App.tsx): `askDelete` abre a janela do app; renderize `confirmDeleteModal` uma vez. */
+/** Exclusão com confirmação: `askDelete` abre a janela do app; renderize `confirmDeleteModal` uma vez no componente. */
 export const useConfirmDelete = () => {
     const [request, setRequest] = useState<DeleteRequest | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -37,7 +39,7 @@ export const useConfirmDelete = () => {
             isLoading={isDeleting}
             title={request?.title}
             description={request?.description}
-            confirmText="Excluir"
+            confirmText={request?.confirmText ?? 'Excluir'}
             cancelText="Cancelar"
         />
     );

@@ -2,6 +2,7 @@
  * Materiais utilizados no ativo. Quando editável, tocar no item abre a tela de edição.
  */
 import React from 'react';
+import { IconButton } from '../../../ui/IconButton';
 import type { LaunchOrigin, OrderVisitAssetMaterial } from '../../../../types';
 import { MaterialStockInfo } from '../../ordersVisitsCosts/MaterialStockInfo';
 import { ButtonNew } from '../../../ui/ButtonNew';
@@ -86,18 +87,15 @@ export const AssetReportMaterialsSection: React.FC<Props> = ({ id, className, ma
                                                 </span>
                                             </div>
                                             {canRemove && (
-                                                <button
-                                                    type="button"
+                                                <IconButton
+                                                    icon={isRemoving ? 'progress_activity' : 'delete'}
+                                                    variant="danger"
                                                     onClick={() => onRemove(item)}
                                                     disabled={isRemoving}
                                                     aria-label={`Remover material ${item.materialDescription}`}
                                                     title="Remover material"
-                                                    className="w-10 h-10 border-l border-slate-200 dark:border-slate-700 text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 flex items-center justify-center disabled:cursor-not-allowed"
-                                                >
-                                                    <span className={`material-symbols-outlined text-base ${isRemoving ? 'animate-spin' : ''}`}>
-                                                        {isRemoving ? 'progress_activity' : 'delete'}
-                                                    </span>
-                                                </button>
+                                                    className={`h-8! w-8! ${isRemoving ? 'animate-spin' : ''}`}
+                                                />
                                             )}
                                         </div>
                                     </div>

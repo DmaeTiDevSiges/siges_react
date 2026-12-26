@@ -3,6 +3,7 @@ import { AssetLoan, Asset, User } from '../../types';
 import { dataService } from '../../services/dataService';
 import { AssetLoanStatusBadge } from './AssetLoanStatusBadge';
 import { AssetLoanChecklistForm, ChecklistItemState } from './AssetLoanChecklistForm';
+import { Button } from '../ui/Button';
 import { Loading } from '../ui/Loading';
 import { Modal } from '../ui/Modal';
 import { SignaturePad } from '../ui/SignaturePad';
@@ -12,6 +13,7 @@ import { AssetLoanReportPDFButton } from '../reports/AssetLoanReportPDFButton';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { getRecordTypeConfig } from './assetLoanRecordTypes';
 import { toast } from 'sonner';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 
 /**
  * Vistoria única de Recebimento / Cedência (assets_loans.record_type = receipt | cedencia).
@@ -40,14 +42,13 @@ export const AssetInspectionDetails: React.FC<AssetInspectionDetailsProps> = ({
     const [isLoading, setIsLoading] = useState(true);
     const [isSigning, setIsSigning] = useState(false);
     const [isSavingSignature, setIsSavingSignature] = useState(false);
-    const [confirmDeleteSignature, setConfirmDeleteSignature] = useState(false);
+    const { askDelete, confirmDeleteModal } = useConfirmDelete();
     const [isConcluding, setIsConcluding] = useState(false);
     // Cedência: quem recebe o ativo assina e se identifica.
     const [recipientName, setRecipientName] = useState(initialLoan.signatureRecipientSignerName || initialLoan.borrowerName || '');
     const [recipientIdentification, setRecipientIdentification] = useState(initialLoan.recipientIdentification || '');
     const [isRecipientSigning, setIsRecipientSigning] = useState(false);
     const [isSavingRecipient, setIsSavingRecipient] = useState(false);
-    const [confirmDeleteRecipient, setConfirmDeleteRecipient] = useState(false);
     const { canCreate } = usePermissions();
 
     const typeConfig = getRecordTypeConfig(loan.recordType);
@@ -130,17 +131,17 @@ export const AssetInspectionDetails: React.FC<AssetInspectionDetailsProps> = ({
         }
     };
 
-    const handleDeleteSignature = async () => {
-        try {
-            await dataService.deleteAssetLoanSignature(loan.id, 'delivery');
-            await refreshLoan();
+    const askDeleteSignature = (type: 'delivery' | 'recipient') => askDelete({
+        title: 'Remover assinatura',
+        description: <>A assinatura <strong>{type === 'delivery' ? 'do vistoriador' : 'de quem recebe o ativo'}</strong> será removida.</>,
+        confirmText: 'Remover',
+        errorMessage: error => (error as Error | null)?.message || 'Erro ao remover assinatura',
+        onConfirm: async () => {
+            await dataService.deleteAssetLoanSignature(loan.id, type);
             toast.success('Assinatura removida');
-        } catch (error: any) {
-            toast.error(error?.message || 'Erro ao remover assinatura');
-        } finally {
-            setConfirmDeleteSignature(false);
-        }
-    };
+            await refreshLoan();
+        },
+    });
 
     const handleSaveRecipientSignature = async (base64: string) => {
         if (!recipientIdentified) {
@@ -157,18 +158,6 @@ export const AssetInspectionDetails: React.FC<AssetInspectionDetailsProps> = ({
             toast.error(error?.message || 'Erro ao salvar assinatura');
         } finally {
             setIsSavingRecipient(false);
-        }
-    };
-
-    const handleDeleteRecipientSignature = async () => {
-        try {
-            await dataService.deleteAssetLoanSignature(loan.id, 'recipient');
-            await refreshLoan();
-            toast.success('Assinatura removida');
-        } catch (error: any) {
-            toast.error(error?.message || 'Erro ao remover assinatura');
-        } finally {
-            setConfirmDeleteRecipient(false);
         }
     };
 
@@ -312,12 +301,9 @@ export const AssetInspectionDetails: React.FC<AssetInspectionDetailsProps> = ({
                                 </p>
                             )}
                             {canEdit && (
-                                <button
-                                    onClick={() => setConfirmDeleteSignature(true)}
-                                    className="w-full py-2 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-                                >
+                                <Button variant="danger" size="sm" fullWidth onClick={() => askDeleteSignature('delivery')}>
                                     Remover Assinatura
-                                </button>
+                                </Button>
                             )}
                         </div>
                     ) : (
@@ -371,12 +357,9 @@ export const AssetInspectionDetails: React.FC<AssetInspectionDetailsProps> = ({
                                 </p>
                             )}
                             {canEdit && (
-                                <button
-                                    onClick={() => setConfirmDeleteRecipient(true)}
-                                    className="w-full py-2 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-                                >
+                                <Button variant="danger" size="sm" fullWidth onClick={() => askDeleteSignature('recipient')}>
                                     Remover Assinatura
-                                </button>
+                                </Button>
                             )}
                         </div>
                     ) : (
@@ -475,25 +458,7 @@ export const AssetInspectionDetails: React.FC<AssetInspectionDetailsProps> = ({
                 </div>
             </Modal>
 
-            <Modal
-                isOpen={confirmDeleteRecipient}
-                onClose={() => setConfirmDeleteRecipient(false)}
-                onConfirm={handleDeleteRecipientSignature}
-                title="Remover Assinatura"
-                message="Tem certeza que deseja remover a assinatura de quem recebe o ativo?"
-                confirmLabel="Remover"
-                type="warning"
-            />
-
-            <Modal
-                isOpen={confirmDeleteSignature}
-                onClose={() => setConfirmDeleteSignature(false)}
-                onConfirm={handleDeleteSignature}
-                title="Remover Assinatura"
-                message="Tem certeza que deseja remover a assinatura do vistoriador?"
-                confirmLabel="Remover"
-                type="warning"
-            />
+            {confirmDeleteModal}
         </div>
     );
 };

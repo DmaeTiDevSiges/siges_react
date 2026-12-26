@@ -1,5 +1,6 @@
 import React from 'react';
 import { Card } from '../../../components/ui/Card';
+import { IconButton } from '../../../components/ui/IconButton';
 
 interface ProfileSignatureTabProps {
     isOwner: boolean;
@@ -35,17 +36,14 @@ export const ProfileSignatureTab: React.FC<ProfileSignatureTabProps> = ({
                                 <span className="material-symbols-outlined text-[14px]">verified</span>
                                 <span className="text-[8px] font-black uppercase tracking-widest">Salva</span>
                             </div>
-                            <button
+                            <IconButton icon="delete" variant="danger" title="Excluir assinatura"
                                 onClick={() => {
                                     if (!userUuid) return;
                                     onRequestDelete();
                                 }}
                                 disabled={isSavingSignature}
-                                className="w-6 h-6 flex items-center justify-center bg-rose-500/10 text-rose-500 rounded-lg hover:bg-rose-500 hover:text-white transition-all shadow-sm"
-                                title="Excluir assinatura"
-                            >
-                                <span className="material-symbols-outlined text-[14px]">delete</span>
-                            </button>
+                                className="w-8! h-8!"
+                            />
                         </div>
                     )}
                 </div>

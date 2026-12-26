@@ -190,9 +190,9 @@ export const AssetAlertListItem = memo<AssetAlertListItemProps>(({
                                 {onDelete && (
                                     <IconButton ariaLabel="Excluir alerta" 
                                         icon="delete" 
+                                        variant="danger"
                                         size="sm" 
                                         onClick={handleDeleteClick}
-                                        className="text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-all rounded-xl border-none"
                                     />
                                 )}
                             </div>

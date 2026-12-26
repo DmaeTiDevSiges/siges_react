@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal } from '../../components/ui/Modal';
+import { IconButton } from '../../components/ui/IconButton';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import { formatDateInBrazil } from '../../utils/formatters';
 import {
   describePeriod,
@@ -66,8 +67,7 @@ export const ExtraWorkersList: React.FC<ExtraWorkersListProps> = ({ onNavigate }
   const [results, setResults] = useState<Unit[]>([]);
   const [searching, setSearching] = useState(false);
   const [savingUnitId, setSavingUnitId] = useState<number | null>(null);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteTargetPeriodId, setDeleteTargetPeriodId] = useState<number | null>(null);
+  const { askDelete, confirmDeleteModal } = useConfirmDelete();
 
   const companyId = currentUser?.companyId;
   const isSuper = !!currentUser?.isAdminSuper;
@@ -874,21 +874,18 @@ export const ExtraWorkersList: React.FC<ExtraWorkersListProps> = ({ onNavigate }
                   )}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!viewPeriod) return;
-                  setDeleteTargetPeriodId(viewPeriod.id);
-                  setShowDeleteModal(true);
-                }}
-                className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-black uppercase tracking-tight border transition-colors hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-300 focus:ring-offset-white dark:focus:ring-red-600 dark:focus:ring-offset-black ${
-                  viewPeriod ? 'border-red-300 dark:border-red-600 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10' : 'border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed'
-                }`}
+              <IconButton
+                icon="delete"
+                variant="danger"
                 title="Excluir escala"
                 disabled={!viewPeriod}
-              >
-                <span className="material-symbols-outlined text-[16px]">delete</span>
-              </button>
+                onClick={() => viewPeriod && askDelete({
+                  title: 'Excluir escala',
+                  description: 'Esta escala será excluída. A ação não pode ser desfeita e pode afetar a exibição das demais escalas.',
+                  errorMessage: 'Erro ao excluir escala',
+                  onConfirm: () => handleDeletePeriod(viewPeriod.id),
+                })}
+              />
             </div>
           </div>
         )}
@@ -914,23 +911,7 @@ export const ExtraWorkersList: React.FC<ExtraWorkersListProps> = ({ onNavigate }
         </div>
       </div>
 
-      {/* Modal de confirmação de exclusão */}
-      <Modal
-        isOpen={showDeleteModal}
-        onClose={() => setShowDeleteModal(false)}
-        title="Excluir escala"
-        message="Tem certeza que deseja excluir esta escala? Essa ação não pode ser desfeita e pode afetar a exibição das demais escalas."
-        confirmLabel="Excluir"
-        cancelLabel="Cancelar"
-        type="warning"
-        onConfirm={async () => {
-          if (deleteTargetPeriodId !== null) {
-            await handleDeletePeriod(deleteTargetPeriodId);
-          }
-          setShowDeleteModal(false);
-          setDeleteTargetPeriodId(null);
-        }}
-      />
+      {confirmDeleteModal}
 
       {/* Pesquisa de unidades — visível apenas com escala aberta */}
       {shiftIsOpen && (
