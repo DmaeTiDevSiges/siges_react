@@ -2857,6 +2857,11 @@ export interface StockPending {
   materialDescription: string;
   quantity: number;
   visitId: string;
+  /** Ativo na visita (para abrir), máscara da visita e identificação do ativo. */
+  ovaId?: string;
+  visitMask?: string;
+  assetCode?: string;
+  assetDescription?: string;
   createdAt: string;
 }
 

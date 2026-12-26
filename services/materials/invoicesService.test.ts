@@ -151,6 +151,33 @@ describe('invoicesService.getMaterialStatement', () => {
     });
 });
 
+describe('invoicesService.getStockPendings', () => {
+    const setup = (visitAssets: unknown[]) => {
+        mockFrom.mockReset();
+        const data: Record<string, unknown[]> = {
+            orders_visits_assets_materials: [{ id: 4, material_id: 8, ov_id: 2950, ova_id: 900, created_at: '2026-12-04', stock_pending_qty: 3, material: { description: 'Rolamento' } }],
+            v_orders_visits_assets: visitAssets,
+        };
+        mockFrom.mockImplementation((t: string) => {
+            const q: any = { then: (ok: any) => Promise.resolve({ data: data[t], error: null }).then(ok) };
+            for (const n of ['select', 'eq', 'in', 'gt', 'order']) q[n] = jest.fn(() => q);
+            return q;
+        });
+    };
+
+    it('traz a máscara da visita e o ativo para abrir', async () => {
+        setup([{ id: 900, ov_mask: '2345.1.2026.03', code: 'BB-01', description: 'Bomba' }]);
+        const [pending] = await invoicesService.getStockPendings();
+        expect(pending).toMatchObject({ ovamId: '4', visitId: '2950', ovaId: '900', visitMask: '2345.1.2026.03', assetCode: 'BB-01', assetDescription: 'Bomba', quantity: 3 });
+    });
+
+    it('sem a máscara, a pendência continua na lista', async () => {
+        setup([]);
+        const [pending] = await invoicesService.getStockPendings();
+        expect(pending).toMatchObject({ visitId: '2950', visitMask: undefined });
+    });
+});
+
 describe('invoicesService — notas depois de ajustes', () => {
     const chain = (data: unknown) => {
         const q: any = { then: (ok: any) => Promise.resolve({ data, error: null }).then(ok) };

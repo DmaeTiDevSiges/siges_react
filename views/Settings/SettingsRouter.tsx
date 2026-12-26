@@ -187,6 +187,7 @@ export interface SettingsRouterContext {
   handleMaterialSelect: (m: any, flowCompanyId?: string) => void;
   handleSaveMaterial: (m: any) => Promise<void>;
   handleOpenMaterialVisitAsset: (ovaId: string) => void;
+  handleOpenVisitAssetFromDashboard: (ovaId: string) => void;
   handleOpenInvoiceVisit: (visitId: string) => void;
 
   // Priorities
@@ -326,7 +327,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
     handleUnitSelect, handleSaveUnit,
     selectedActivity, handleActivitySelect, handleSaveActivity,
     selectedService, handleServiceSelect, handleSaveService,
-    selectedMaterial, setSelectedMaterial, materialDefaultTab, materialFlowCompanyId, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset, handleOpenInvoiceVisit,
+    selectedMaterial, setSelectedMaterial, materialDefaultTab, materialFlowCompanyId, handleMaterialSelect, handleSaveMaterial, handleOpenMaterialVisitAsset, handleOpenVisitAssetFromDashboard, handleOpenInvoiceVisit,
     selectedPriority, handlePrioritySelect, handleSavePriority,
     selectedOrderType, handleOrderTypeSelect, handleSaveOrderType,
     selectedOrderSubType, handleOrderSubTypeSelect, handleSaveOrderSubType,
@@ -485,7 +486,7 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
     case 'services-invoices':
       return <ServicesInvoicesScreen onOpenVisit={handleOpenInvoiceVisit} />;
     case 'materials-dashboard':
-      return <MaterialsDashboard onBack={handleBack} onSelectMaterial={handleMaterialSelect} />;
+      return <MaterialsDashboard onBack={handleBack} onSelectMaterial={handleMaterialSelect} onOpenVisitAsset={handleOpenVisitAssetFromDashboard} />;
 
     // ── Avaliações ───────────────────────────────────────────────────────────
     case 'evaluation-requirements':

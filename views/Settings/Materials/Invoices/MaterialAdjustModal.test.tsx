@@ -41,6 +41,16 @@ beforeEach(() => {
 });
 
 describe('ajuste de inventário', () => {
+    it('sem escolher a nota, o campo diz de onde sai ou para onde vai', async () => {
+        await abrir();
+        const nota = () => screen.getByRole('combobox', { name: /^nota/i });
+        expect(nota()).toHaveTextContent('A mais antiga (PEPS)');
+        await userEvent.click(screen.getByLabelText('Entrada'));
+        expect(nota()).toHaveTextContent('Sem nota (sobra)');
+        await userEvent.click(screen.getByLabelText('Correção de preço'));
+        expect(nota()).toHaveTextContent('Selecione...');
+    });
+
     it('saída mostra o saldo antes e depois e envia só uma vez', async () => {
         await abrir();
         await userEvent.type(screen.getByLabelText('Quantidade *'), '200');
