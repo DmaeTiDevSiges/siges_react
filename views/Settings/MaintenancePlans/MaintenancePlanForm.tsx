@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, AssetType, Activity } from '../../../types';
 import { dataService } from '../../../services/dataService';
 import { IconButton } from '../../../components/ui/IconButton';
+import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Input } from '../../../components/ui/Input';
@@ -257,6 +258,8 @@ export const MaintenancePlanForm: React.FC<MaintenancePlanFormProps> = ({ planId
     // Modal state for adding a section
     const [sectionModalOpen, setSectionModalOpen] = useState(false);
     const [newSectionDescription, setNewSectionDescription] = useState('');
+    /** Seção (ou atividade dela) aguardando confirmação para sair do plano. */
+    const [removal, setRemoval] = useState<{ sectionIndex: number; activityIndex?: number } | null>(null);
     const bottomRef = React.useRef<HTMLDivElement>(null);
 
     const sensors = useSensors(
@@ -454,6 +457,16 @@ export const MaintenancePlanForm: React.FC<MaintenancePlanFormProps> = ({ planId
         }
         setSections(newSections);
     };
+
+    const confirmRemoval = () => {
+        if (!removal) return;
+        if (removal.activityIndex === undefined) handleRemoveSection(removal.sectionIndex);
+        else handleRemoveActivity(removal.sectionIndex, removal.activityIndex);
+        setRemoval(null);
+    };
+    const removalSection = removal ? sections[removal.sectionIndex] : undefined;
+    const removalActivity = removal?.activityIndex === undefined ? undefined : removalSection?.activities[removal.activityIndex];
+    const removalActivityCount = removalSection?.activities.filter(a => !a.isDeleted).length ?? 0;
 
     const handleDragEndSections = (event: DragEndEvent) => {
         const { active, over } = event;
@@ -733,11 +746,11 @@ export const MaintenancePlanForm: React.FC<MaintenancePlanFormProps> = ({ planId
                                                     sIndex={sIndex}
                                                     realIndex={realIndex}
                                                     handleSectionChange={handleSectionChange}
-                                                    handleRemoveSection={handleRemoveSection}
+                                                    handleRemoveSection={(sectionIndex) => setRemoval({ sectionIndex })}
                                                     handleDragEndActivities={handleDragEndActivities}
                                                     openActivityModal={openActivityModal}
                                                     openEditActivityModal={openEditActivityModal}
-                                                    handleRemoveActivity={handleRemoveActivity}
+                                                    handleRemoveActivity={(sectionIndex, activityIndex) => setRemoval({ sectionIndex, activityIndex })}
                                                     sensors={sensors}
                                                 />
                                             </SortableSectionItem>
@@ -964,6 +977,24 @@ export const MaintenancePlanForm: React.FC<MaintenancePlanFormProps> = ({ planId
                     </form>
                 </DialogShell>
             )}
+
+            <ConfirmDeleteModal
+                isOpen={!!removal}
+                onClose={() => setRemoval(null)}
+                onConfirm={confirmRemoval}
+                title={removalActivity ? 'Remover atividade' : 'Remover seção'}
+                description={removalActivity ? (
+                    <>A atividade <strong>{removalActivity.description || removalActivity.activityDescription}</strong> sairá da seção. A mudança só vale depois de salvar o plano.</>
+                ) : (
+                    <>
+                        A seção <strong>{removalSection?.description || 'sem nome'}</strong>
+                        {removalActivityCount > 0 && ` e ${removalActivityCount === 1 ? 'sua atividade' : `suas ${removalActivityCount} atividades`}`}
+                        {removalActivityCount > 0 ? ' sairão' : ' sairá'} do plano. A mudança só vale depois de salvar.
+                    </>
+                )}
+                confirmText="Remover"
+                cancelText="Cancelar"
+            />
         </div>
     );
 };

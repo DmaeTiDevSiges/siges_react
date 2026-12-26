@@ -9,6 +9,7 @@ import { Input } from '../../../components/ui/Input';
 import { DecimalInput } from '../../../components/ui/DecimalInput';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { IconButton } from '../../../components/ui/IconButton';
+import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { Loading } from '../../../components/ui/Loading';
 
 interface ContractEvaluationsTabProps {
@@ -22,6 +23,8 @@ export const ContractEvaluationsTab: React.FC<ContractEvaluationsTabProps> = ({ 
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(false);
     const [editingItem, setEditingItem] = useState<ContractEvaluationRequirement | null>(null);
+    const [itemToRemove, setItemToRemove] = useState<ContractEvaluationRequirement | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [newWeight, setNewWeight] = useState<number>(-1);
     const [showNewRequirementForm, setShowNewRequirementForm] = useState(false);
     const [newRequirement, setNewRequirement] = useState({ description: '', code: '' });
@@ -86,16 +89,21 @@ export const ContractEvaluationsTab: React.FC<ContractEvaluationsTabProps> = ({ 
         }
     };
 
-    const handleRemoveRequirement = async (id: string) => {
-        if (!confirm('Deseja remover este requisito do contrato?')) return;
+    const confirmRemove = async () => {
+        if (!itemToRemove || isDeleting) return;
+        setIsDeleting(true);
         try {
-            await dataService.removeEvaluationFromContract(id);
-            if (editingItem?.id === id) setEditingItem(null);
-            await loadData();
+            // O serviço devolve false quando o banco recusa.
+            if (!await dataService.removeEvaluationFromContract(itemToRemove.id)) throw new Error('Remoção recusada');
             toast.success('Requisito removido');
+            setItemToRemove(null);
+            setEditingItem(null);
+            await loadData();
         } catch (error) {
             console.error('Error removing requirement:', error);
             toast.error('Erro ao remover requisito');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -274,7 +282,7 @@ export const ContractEvaluationsTab: React.FC<ContractEvaluationsTabProps> = ({ 
                                 icon="delete"
                                 variant="danger"
                                 size="lg"
-                                onClick={() => handleRemoveRequirement(editingItem.id)}
+                                onClick={() => setItemToRemove(editingItem)}
                             />
                         </div>
 
@@ -334,6 +342,17 @@ export const ContractEvaluationsTab: React.FC<ContractEvaluationsTabProps> = ({ 
                     </Button>
                 </div>
             </Modal>
+
+            <ConfirmDeleteModal
+                isOpen={!!itemToRemove}
+                onClose={() => setItemToRemove(null)}
+                onConfirm={confirmRemove}
+                isLoading={isDeleting}
+                title="Remover requisito do contrato"
+                description={<>O requisito <strong>{itemToRemove?.evaluationDescription}</strong> será removido deste contrato.</>}
+                confirmText="Remover"
+                cancelText="Cancelar"
+            />
         </div>
     );
 };

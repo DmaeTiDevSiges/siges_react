@@ -7,6 +7,7 @@ import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { IconButton } from '../../../components/ui/IconButton';
+import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { Loading } from '../../../components/ui/Loading';
 import { EmptyState } from '../../../components/ui/EmptyState';
 
@@ -15,6 +16,8 @@ export const EvaluationRequirementsList: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [showForm, setShowForm] = useState(false);
     const [editingItem, setEditingItem] = useState<EvaluationRequirement | null>(null);
+    const [itemToDelete, setItemToDelete] = useState<EvaluationRequirement | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [formData, setFormData] = useState({ description: '', code: '' });
 
     useEffect(() => {
@@ -75,15 +78,20 @@ export const EvaluationRequirementsList: React.FC = () => {
         setShowForm(true);
     };
 
-    const handleDelete = async (id: string) => {
-        if (!confirm('Deseja excluir este requisito?')) return;
+    const confirmDelete = async () => {
+        if (!itemToDelete || isDeleting) return;
+        setIsDeleting(true);
         try {
-            await dataService.deleteEvaluationRequirement(id);
+            // O serviço devolve false quando o banco recusa.
+            if (!await dataService.deleteEvaluationRequirement(itemToDelete.id)) throw new Error('Exclusão recusada');
             toast.success('Requisito excluído');
+            setItemToDelete(null);
             await loadData();
         } catch (error) {
             console.error('Error deleting requirement:', error);
             toast.error('Erro ao excluir requisito');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -172,7 +180,7 @@ export const EvaluationRequirementsList: React.FC = () => {
                                     icon="delete"
                                     variant="danger"
                                     size="sm"
-                                    onClick={() => handleDelete(item.id)}
+                                    onClick={() => setItemToDelete(item)}
                                 />
                             </div>
                         </div>
@@ -213,6 +221,17 @@ export const EvaluationRequirementsList: React.FC = () => {
                     </Button>
                 </div>
             </Modal>
+
+            <ConfirmDeleteModal
+                isOpen={!!itemToDelete}
+                onClose={() => setItemToDelete(null)}
+                onConfirm={confirmDelete}
+                isLoading={isDeleting}
+                title="Excluir requisito"
+                description={<>O requisito <strong>{itemToDelete?.description}</strong> deixará de aparecer no cadastro.</>}
+                confirmText="Excluir"
+                cancelText="Cancelar"
+            />
         </div>
     );
 };
