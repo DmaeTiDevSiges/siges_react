@@ -17,16 +17,18 @@ import { StatusBadge, type StatusType } from '../../components/ui/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { OrderBudgetDecisionModal } from '../../components/orderBudgets/OrderBudgetDecisionModal';
 import { OrderSealButton } from '../../components/orderRequests/OrderSealButton';
-import { StatCard } from '../../components/dashboards/ordersVisitsAdmin/StatCard';
+import { AnimatedValue } from '../../components/ui/AnimatedValue';
+import { Select } from '../../components/ui/Select';
 import { formatCurrency, formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
 import { budgetDifference, budgetTotal, formatDifference } from '../../utils/orderBudgets';
 import {
-    daysWaiting, defaultBudgetFilters, filterBudgets, summarizeOverview, type BudgetFilters, type SavingsGroup,
+    daysWaiting, defaultBudgetFilters, filterBudgets, summarizeOverview, waitingLevel,
+    type BudgetFilters, type SavingsGroup, type WaitingLevel,
 } from '../../utils/orderBudgetsDashboard';
 
 /**
  * Aba Orçamentos (Gestão): o que espera aprovação e quanto se economizou.
- * Só leitura; aprovar e rejeitar continuam na aba Orçamentos da OS.
+ * Quem tem a permissão aprova ou rejeita direto na lista.
  */
 
 type StatusFilter = OrderBudgetStatus | 'all';
@@ -40,29 +42,106 @@ const STATUS: Record<OrderBudgetStatus, { label: string; badge: StatusType }> = 
 
 const CARD = 'bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm';
 
+const TITLE = 'text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400';
+
+/** Situações na ordem do filtro. */
+const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+    { value: 'waiting', label: 'Em análise' },
+    { value: 'draft', label: 'Rascunhos' },
+    { value: 'approved', label: 'Aprovados' },
+    { value: 'rejected', label: 'Rejeitados' },
+    { value: 'all', label: 'Todos' },
+];
+
+const WAITING_LEVELS: { level: WaitingLevel; label: string; text: string; bar: string }[] = [
+    { level: 'recent', label: 'Até 3 dias', text: 'text-slate-600 dark:text-slate-300', bar: 'bg-slate-400' },
+    { level: 'attention', label: '4 a 7 dias', text: 'text-amber-700 dark:text-amber-400', bar: 'bg-amber-500' },
+    { level: 'late', label: 'Mais de 7 dias', text: 'text-rose-600 dark:text-rose-400', bar: 'bg-rose-500' },
+];
+const levelText = (days: number) => WAITING_LEVELS.find(l => l.level === waitingLevel(days))!.text;
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
 const percent = (value: number | null) => (value === null ? '' : ` (${value.toFixed(1).replace('.', ',')}%)`);
 
-/** Uma grade só para cabeçalho e linhas: as colunas ficam alinhadas. */
-const GroupTable: React.FC<{ nameLabel: string; groups: SavingsGroup[] }> = ({ nameLabel, groups }) => {
-    const cell = 'py-1 border-t border-slate-100 dark:border-slate-800';
-    return (
-        <section className={`${CARD} p-4`} aria-label={`Economia por ${nameLabel.toLowerCase()}`}>
-            <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 text-[11px] sm:text-xs tabular-nums">
-                <span className="pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">{nameLabel}</span>
-                <span className="pb-1 text-right text-[10px] font-black uppercase tracking-wider text-slate-400">Aprovados</span>
-                <span className="pb-1 text-right text-[10px] font-black uppercase tracking-wider text-slate-400">Economia</span>
-                {groups.length === 0 ? (
-                    <p className={`${cell} col-span-3 text-slate-400`}>Nenhum orçamento aprovado no filtro.</p>
-                ) : groups.map(group => (
-                    <React.Fragment key={group.id}>
-                        <span className={`${cell} min-w-0 break-words text-slate-600 dark:text-slate-300`}>{group.name}</span>
-                        <span className={`${cell} text-right text-slate-600 dark:text-slate-300`}>{group.count}</span>
-                        <span className={`${cell} text-right font-bold ${group.savings > 0 ? 'text-emerald-600 dark:text-emerald-400' : group.savings < 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'}`}>
-                            {formatCurrency(group.savings)}
-                        </span>
-                    </React.Fragment>
+const savingsText = (value: number) => (value > 0 ? 'text-emerald-600 dark:text-emerald-400'
+    : value < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-white');
+
+/** Número principal com o que ajuda a lê-lo embaixo. */
+const Indicator: React.FC<{
+    title: string; value: number; memoryKey: string; suffix?: string; className?: string; valueClass?: string; children: React.ReactNode;
+}> = ({ title, value, memoryKey, suffix = '', className = '', valueClass = 'text-slate-900 dark:text-white', children }) => (
+    <section className={`${CARD} p-4 min-w-0 ${className}`} aria-label={title}>
+        <h2 className={TITLE}>{title}</h2>
+        <p className={`mt-1 text-lg sm:text-2xl font-black tabular-nums break-words ${valueClass}`}>
+            <AnimatedValue memoryKey={`orcamentos:${memoryKey}`} value={value} format={formatCurrency} />
+            {suffix && <span className="text-sm font-bold">{suffix}</span>}
+        </p>
+        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">{children}</div>
+    </section>
+);
+
+/** Quantos estão em análise em cada faixa de dias. */
+const WaitingAging: React.FC<{ aging: Record<WaitingLevel, number>; total: number }> = ({ aging, total }) => (
+    <section className={`${CARD} p-4 space-y-3`} aria-label="Tempo em análise">
+        <h2 className={TITLE}>Tempo em análise</h2>
+        {total === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">Nenhum orçamento em análise.</p>
+        ) : (
+            <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-xs tabular-nums">
+                {WAITING_LEVELS.map(({ level, label, text, bar }) => (
+                    <div key={level} className="contents">
+                        <dt className="text-slate-600 dark:text-slate-300">{label}</dt>
+                        <dd aria-hidden="true" className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div className={`h-full rounded-full ${bar}`} style={{ width: `${(aging[level] / total) * 100}%` }} />
+                        </dd>
+                        <dd className={`text-right font-bold ${text}`}>{aging[level]}</dd>
+                    </div>
                 ))}
+            </dl>
+        )}
+    </section>
+);
+
+type GroupBy = 'company' | 'contract';
+const GROUP_OPTIONS: { value: GroupBy; label: string }[] = [
+    { value: 'company', label: 'Empresa' },
+    { value: 'contract', label: 'Contrato' },
+];
+
+const SavingsPanel: React.FC<{ byCompany: SavingsGroup[]; byContract: SavingsGroup[] }> = ({ byCompany, byContract }) => {
+    const [groupBy, setGroupBy] = useState<GroupBy>('company');
+    const groups = groupBy === 'company' ? byCompany : byContract;
+    const head = 'pb-1 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400';
+    const cell = 'py-1.5 border-t border-slate-100 dark:border-slate-800';
+    return (
+        <section className={`${CARD} p-4 space-y-3`} aria-label="Economia no período por grupo">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className={TITLE}>{groups.length > 0 ? 'Economia por' : 'Economia'}</h2>
+                {groups.length > 0 && (
+                    <div className="w-36">
+                        <Select pill aria-label="Agrupar economia por" options={GROUP_OPTIONS} value={groupBy}
+                            onChange={e => setGroupBy(e.target.value as GroupBy)} />
+                    </div>
+                )}
             </div>
+            {groups.length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400">Nenhum orçamento aprovado no período.</p>
+            ) : (
+                // Uma grade só para cabeçalho e linhas: as colunas ficam alinhadas.
+                <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 text-xs tabular-nums">
+                    <span className={head}>{groupBy === 'company' ? 'Empresa' : 'Contrato'}</span>
+                    <span className={`${head} text-right`}>Aprovados</span>
+                    <span className={`${head} text-right`}>Economia</span>
+                    {groups.map(group => (
+                        <React.Fragment key={group.id}>
+                            <span className={`${cell} min-w-0 break-words text-slate-600 dark:text-slate-300`}>{group.name}</span>
+                            <span className={`${cell} text-right text-slate-600 dark:text-slate-300`}>{group.count}</span>
+                            <span className={`${cell} text-right font-bold ${savingsText(group.savings)}`}>{formatCurrency(group.savings)}</span>
+                        </React.Fragment>
+                    ))}
+                </div>
+            )}
         </section>
     );
 };
@@ -71,10 +150,13 @@ const BudgetRow: React.FC<{
     item: OrderBudgetOverview; today: string; onOpen: () => void;
     /** Presente quando o usuário pode aprovar/rejeitar e o orçamento está em análise. */
     onDecide?: (mode: 'approve' | 'reject') => void;
-}> = ({ item, today, onOpen, onDecide }) => {
+    /** Só quando a lista mistura situações. */
+    showStatus: boolean;
+}> = ({ item, today, onOpen, onDecide, showStatus }) => {
     const status = STATUS[item.status as keyof typeof STATUS];
     const initial = budgetTotal(item.initial);
     const final = item.final ? budgetTotal(item.final) : null;
+    const days = daysWaiting(item.submittedAt, today);
     const difference = final === null ? null : budgetDifference(initial, final);
     return (
         <li className={`${CARD} p-3 flex items-start gap-3`}>
@@ -88,16 +170,16 @@ const BudgetRow: React.FC<{
                             {[item.companyDescription, item.contractDescription].filter(Boolean).join(' · ')}
                         </p>
                     </div>
-                    {status && <StatusBadge status={status.badge} label={status.label} size="sm" />}
+                    {showStatus && status && <StatusBadge status={status.badge} label={status.label} size="sm" />}
                 </div>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs tabular-nums text-slate-600 dark:text-slate-300">
                     <span>
                         {`Inicial ${formatCurrency(initial)}`}
                         {final !== null && ` · Final ${formatCurrency(final)}`}
                     </span>
                     {item.status === 'waiting' ? (
-                        <span className="font-bold text-amber-600 dark:text-amber-400">
-                            {(() => { const days = daysWaiting(item.submittedAt, today); return days === 1 ? '1 dia em análise' : `${days} dias em análise`; })()}
+                        <span className={`font-bold ${levelText(days)}`}>
+                            {plural(days, 'dia em análise', 'dias em análise')}
                         </span>
                     ) : difference ? (
                         <span className={`font-bold ${difference.value < 0 ? 'text-emerald-600 dark:text-emerald-400' : difference.value > 0 ? 'text-amber-600 dark:text-amber-400' : ''}`}>
@@ -106,13 +188,13 @@ const BudgetRow: React.FC<{
                     ) : item.decidedAt ? (
                         <span>{`Decidido em ${formatDateInBrazil(item.decidedAt, 'date')}`}</span>
                     ) : null}
+                    {onDecide && (
+                        <div className="ml-auto flex gap-2">
+                            <Button type="button" size="sm" variant="secondary" onClick={() => onDecide('reject')}>Rejeitar</Button>
+                            <Button type="button" size="sm" onClick={() => onDecide('approve')}>Aprovar</Button>
+                        </div>
+                    )}
                 </div>
-                {onDecide && (
-                    <div className="flex flex-wrap justify-end gap-2 pt-1">
-                        <Button type="button" size="sm" variant="secondary" onClick={() => onDecide('reject')}>Rejeitar</Button>
-                        <Button type="button" size="sm" onClick={() => onDecide('approve')}>Aprovar</Button>
-                    </div>
-                )}
             </div>
         </li>
     );
@@ -191,7 +273,6 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
         set(start <= end ? { start, end } : { start: end, end: start });
         setEditingPeriod(null);
     };
-    const toggle = (next: StatusFilter) => setStatus(current => (current === next ? 'all' : next));
 
     if (isPending || (contractsPending && !!currentUser)) return <div className="py-16 flex justify-center"><Loading size="md" /></div>;
     if (isError) {
@@ -204,6 +285,9 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
     }
 
     const { drafts, waiting, approved, rejected } = summary;
+    const counts: Record<StatusFilter, number> = {
+        waiting: waiting.count, draft: drafts.count, approved: approved.count, rejected: rejected.count, all: filtered.length,
+    };
     return (
         <div className="p-4 space-y-4 pb-32 w-full">
             {/* Estilo Novo: mesma faixa de filtros do painel de Visitas. */}
@@ -266,52 +350,61 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                 />
             </Modal>
 
-            {/* Mesmos cards do painel de Visitas; tocar filtra a lista. */}
-            <div className="flex gap-4 overflow-x-auto no-scrollbar py-2 px-1 -mx-1 w-full">
-                <StatCard className="flex-1" icon="apps" label="Todos" color="text-slate-400"
-                    count={drafts.count + waiting.count + approved.count + rejected.count}
-                    totalValue={drafts.total + waiting.total + approved.final + rejected.total}
-                    active={status === 'all'} onClick={() => setStatus('all')} />
-                <StatCard className="flex-1" icon="edit_note" label="Rascunhos" color="text-slate-500"
-                    count={drafts.count} totalValue={drafts.total}
-                    active={status === 'draft'} onClick={() => toggle('draft')} />
-                <StatCard className="flex-1" icon="hourglass_top" label="Em análise" color="text-amber-500"
-                    count={waiting.count} totalValue={waiting.total}
-                    active={status === 'waiting'} onClick={() => toggle('waiting')} />
-                <StatCard className="flex-1" icon="task_alt" label="Aprovados" color="text-emerald-500"
-                    count={approved.count} totalValue={approved.final}
-                    active={status === 'approved'} onClick={() => toggle('approved')} />
-                <StatCard className="flex-1" icon="cancel" label="Rejeitados" color="text-rose-500"
-                    count={rejected.count} totalValue={rejected.total}
-                    active={status === 'rejected'} onClick={() => toggle('rejected')} />
-                <StatCard className="flex-1" icon="savings" label={`Economia${percent(approved.savingsPercent)}`}
-                    color={approved.savings < 0 ? 'text-amber-500' : 'text-emerald-500'}
-                    count={approved.cheaper.count} totalValue={approved.savings} />
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                <Indicator className="col-span-2 lg:col-span-1" title="Aguardando decisão" memoryKey="em-analise" value={waiting.total}>
+                    <p>{plural(waiting.count, 'orçamento', 'orçamentos')}</p>
+                    {waiting.count > 0 && (
+                        <p className={`font-bold ${levelText(waiting.oldestDays)}`}>
+                            {waiting.oldestDays === 0 ? 'Mais antigo: enviado hoje' : `Mais antigo há ${plural(waiting.oldestDays, 'dia', 'dias')}`}
+                        </p>
+                    )}
+                </Indicator>
+                <Indicator title="Aprovado no período" memoryKey="aprovado" value={approved.final}>
+                    <p>{plural(approved.count, 'aprovado', 'aprovados')}</p>
+                    <p>{plural(rejected.count, 'rejeitado', 'rejeitados')}</p>
+                </Indicator>
+                <Indicator title="Economia no período" memoryKey="economia" value={approved.savings}
+                    suffix={percent(approved.savingsPercent)} valueClass={savingsText(approved.savings)}>
+                    <p>{plural(approved.cheaper.count, 'mais barato', 'mais baratos')}</p>
+                    <p>{plural(approved.pricier.count, 'mais caro', 'mais caros')}</p>
+                </Indicator>
             </div>
 
-            <section className="space-y-2">
-                <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    {status === 'all' ? 'Todos os orçamentos' : STATUS[status].label} ({list.length})
-                </h2>
-                {list.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-slate-400">Nenhum orçamento no filtro.</p>
-                ) : (
-                    <ul className="space-y-2">
-                        {list.map(item => (
-                            <BudgetRow key={item.id} item={item} today={today} onOpen={() => onOpenOrder(item.orderId)}
-                                onDecide={canDecide && item.status === 'waiting' ? mode => setDecision({ budget: item, mode }) : undefined} />
-                        ))}
-                    </ul>
-                )}
-            </section>
+            <div role="group" aria-label="Situação" className="flex flex-wrap gap-2">
+                {STATUS_FILTERS.map(({ value, label }) => {
+                    const active = status === value;
+                    const shape = isV2
+                        ? `px-3.5 ${TOOLBAR_PILL} ${TOOLBAR_FOCUS}`
+                        : 'h-11 px-3 rounded-xl border text-xs font-bold bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
+                    return (
+                        <button key={value} type="button" aria-pressed={active} onClick={() => setStatus(value)}
+                            className={`cursor-pointer whitespace-nowrap ${shape} ${active ? '!bg-primary !text-white' : ''}`}>
+                            {label} <span className="font-black tabular-nums">{counts[value]}</span>
+                        </button>
+                    );
+                })}
+            </div>
 
-            <section className="space-y-2">
-                <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Economia</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <GroupTable nameLabel="Empresas" groups={summary.byCompany} />
-                    <GroupTable nameLabel="Contratos" groups={summary.byContract} />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                <section className="lg:col-span-2 min-w-0" aria-label="Orçamentos">
+                    {list.length === 0 ? (
+                        <p className={`${CARD} py-8 text-center text-sm text-slate-500 dark:text-slate-400`}>
+                            {status === 'waiting' ? 'Nenhum orçamento aguardando decisão.' : 'Nenhum orçamento no filtro.'}
+                        </p>
+                    ) : (
+                        <ul className="space-y-2">
+                            {list.map(item => (
+                                <BudgetRow key={item.id} item={item} today={today} showStatus={status === 'all'} onOpen={() => onOpenOrder(item.orderId)}
+                                    onDecide={canDecide && item.status === 'waiting' ? mode => setDecision({ budget: item, mode }) : undefined} />
+                            ))}
+                        </ul>
+                    )}
+                </section>
+                <div className="space-y-3 min-w-0">
+                    <WaitingAging aging={waiting.aging} total={waiting.count} />
+                    <SavingsPanel byCompany={summary.byCompany} byContract={summary.byContract} />
                 </div>
-            </section>
+            </div>
             {decision && (
                 <OrderBudgetDecisionModal
                     budget={decision.budget}
