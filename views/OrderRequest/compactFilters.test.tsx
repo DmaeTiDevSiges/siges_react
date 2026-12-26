@@ -143,15 +143,18 @@ it("OS's: voltar à tela com a lista vazia mostra as seções, não o esqueleto"
     expect(screen.queryByRole('status', { name: 'Carregando ordens de serviço' })).toBeNull();
 });
 
-it("OS's: botão de líderes sempre à vista; sem líder disponível, a faixa avisa", async () => {
-    localStorage.setItem('os_leaders_collapsed', 'true');
+it("OS's: sem líder disponível, não há botão de líderes, faixa nem aviso", async () => {
+    const users = [{ id: '13', nameShort: 'Deslogado', isTeamLeader: true, statusId: 2, isAvailable: false, companyId: '9', companyName: 'Empresa' }];
+    mockDefaults.getUsers = () => Promise.resolve(users);
+    localStorage.setItem('cachedUsers', JSON.stringify(users));
+    localStorage.setItem('os_leaders_collapsed', 'false');
     localStorage.setItem('cachedRecentRequests_v4', JSON.stringify([{ id: '70' }]));
     render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
-    const toggle = await screen.findByRole('button', { name: 'Mostrar líderes' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(toggle);
-    expect(button('Recolher líderes')).toHaveAttribute('aria-expanded', 'true');
-    expect(await screen.findByText(/^Nenhum líder disponível/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: "SS's Não Programadas" })).toBeInTheDocument();
+    expect(screen.queryByText(/líder disponível|Carregando líderes/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /(Mostrar|Recolher) líderes/ })).toBeNull();
+    expect(document.getElementById('os-leaders-strip')).toBeNull();
+    delete mockDefaults.getUsers;
 });
 
 it("OS's: a faixa mostra líder disponível ou em visita; indisponível fica fora", async () => {

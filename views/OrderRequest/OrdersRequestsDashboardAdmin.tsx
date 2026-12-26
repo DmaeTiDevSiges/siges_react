@@ -1533,8 +1533,8 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
             code: ''
         }, group.leaders.map(l => String(l.id)));
     };
-    // No estilo Novo o botão fica sempre à vista: sem líder disponível, a faixa explica por que está vazia.
-    const showLeaders = isV2 || leadersByCompany.length > 0;
+    // Sem líder disponível não há o que mostrar: somem o botão e a faixa.
+    const showLeaders = leadersByCompany.length > 0;
     const leadersToggle = showLeaders && (isV2 ? (
         <ToolbarButton
             label={leadersCollapsed ? 'Mostrar líderes' : 'Recolher líderes'}
@@ -1589,12 +1589,6 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                 onTouchStart={leadersScroll.onTouchStart}
                 onClickCapture={leadersScroll.onClickCapture}>
 
-                {leadersByCompany.length === 0 && (
-                    <p className="flex min-h-11 items-center gap-2 px-1 text-label text-fg-muted">
-                        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">person_off</span>
-                        {isLoading && users.length === 0 ? 'Carregando líderes...' : 'Nenhum líder disponível nas empresas dos contratos filtrados'}
-                    </p>
-                )}
                 {isV2 ? (
                     <LeadersLine
                         groups={leadersByCompany}
