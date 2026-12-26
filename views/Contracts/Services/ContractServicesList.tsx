@@ -10,6 +10,7 @@ import { Button } from '../../../components/ui/Button';
 import { DecimalInput } from '../../../components/ui/DecimalInput';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { IconButton } from '../../../components/ui/IconButton';
+import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { Loading } from '../../../components/ui/Loading';
 import { AddContractServiceModal } from '../../../components/contracts/AddContractServiceModal';
 
@@ -26,6 +27,8 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
     const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
     const [dirtyIds, setDirtyIds] = useState<Set<string>>(new Set());
     const [editingService, setEditingService] = useState<ContractService | null>(null);
+    const [serviceToRemove, setServiceToRemove] = useState<ContractService | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     // A/D único do contrato; o banco o impõe aos serviços incluídos.
     const [adFactor, setAdFactor] = useState(1);
@@ -133,15 +136,19 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
         }
     };
 
-    const handleRemoveService = async (id: string) => {
-        if (!confirm('Deseja remover este serviço do contrato?')) return;
+    const confirmRemoveService = async () => {
+        if (!serviceToRemove || isDeleting) return;
+        setIsDeleting(true);
         try {
-            await dataService.deleteContractService(id);
-            if (editingService?.id === id) setEditingService(null);
+            await dataService.deleteContractService(serviceToRemove.id);
+            setServiceToRemove(null);
+            setEditingService(null);
             await loadData();
         } catch (error) {
             console.error('Error removing service:', error);
             toast.error('Erro ao remover serviço');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -291,7 +298,7 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
                                 icon="delete"
                                 variant="danger"
                                 size="lg"
-                                onClick={() => handleRemoveService(editingService.id)}
+                                onClick={() => setServiceToRemove(editingService)}
                             />
                         </div>
 
@@ -344,6 +351,17 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
                     </div>
                 )}
             </Modal>
+
+            <ConfirmDeleteModal
+                isOpen={!!serviceToRemove}
+                onClose={() => setServiceToRemove(null)}
+                onConfirm={confirmRemoveService}
+                isLoading={isDeleting}
+                title="Remover serviço do contrato"
+                description={<>O serviço <strong>{serviceToRemove?.serviceDescription}</strong> será removido deste contrato.</>}
+                confirmText="Remover"
+                cancelText="Cancelar"
+            />
         </div>
     );
 };
