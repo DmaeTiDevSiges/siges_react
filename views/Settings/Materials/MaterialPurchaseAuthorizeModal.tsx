@@ -34,7 +34,9 @@ export const MaterialPurchaseAuthorizeModal: React.FC<MaterialPurchaseAuthorizeM
     onConfirm
 }) => {
     const [code, setCode] = useState('');
-    const [quantity, setQuantity] = useState(1);
+    // Texto: permite digitar fração ("2." não pode virar 0 no meio da digitação).
+    const [quantityText, setQuantityText] = useState('1');
+    const quantity = parseFloat(quantityText) || 0;
     const [unitPrice, setUnitPrice] = useState(0);
     const [justification, setJustification] = useState('');
     const [warehouseId, setWarehouseId] = useState('');
@@ -48,7 +50,7 @@ export const MaterialPurchaseAuthorizeModal: React.FC<MaterialPurchaseAuthorizeM
     useEffect(() => {
         if (isOpen && purchase) {
             setCode('');
-            setQuantity(purchase.quantity);
+            setQuantityText(String(purchase.quantity));
             setUnitPrice(purchase.unit_price);
             setJustification(purchase.justification);
             setWarehouseId(purchase.warehouse_id);
@@ -171,8 +173,9 @@ export const MaterialPurchaseAuthorizeModal: React.FC<MaterialPurchaseAuthorizeM
                         label="Quantidade *"
                         type="number"
                         placeholder="0"
-                        value={quantity.toString()}
-                        onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
+                        step="any"
+                        value={quantityText}
+                        onChange={(e) => setQuantityText(e.target.value)}
                     />
                     <div>
                         <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Valor Unitário (R$) *</label>

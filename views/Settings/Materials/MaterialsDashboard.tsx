@@ -171,6 +171,13 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
         loadDashboard();
     }, [loadDashboard]);
 
+    // O alerta só tem código e descrição: o detalhe e a solicitação precisam do preço e da unidade.
+    const openAlertMaterial = async (materialId: string) => {
+        const material = await dataService.getMaterialById(materialId).catch(() => null);
+        if (material) onSelectMaterial?.(material);
+        else toast.error('Não foi possível abrir o material.');
+    };
+
     const handleOpenAuthorize = useCallback((id: string) => {
         const purchase = allPurchases.find((p: any) => p.id === id);
         if (purchase) {
@@ -411,7 +418,7 @@ export const MaterialsDashboard: React.FC<MaterialsDashboardProps> = ({ onBack, 
                             {belowMinStock.map((item, idx) => (
                                 <div
                                     key={`${item.material_id}-${item.warehouse_description}-${idx}`}
-                                    onClick={() => onSelectMaterial?.({ id: String(item.material_id), code: item.material_code, description: item.material_description })}
+                                    onClick={() => openAlertMaterial(String(item.material_id))}
                                     className="px-4 py-3 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
                                 >
                                     <div className="flex-1 min-w-0">
