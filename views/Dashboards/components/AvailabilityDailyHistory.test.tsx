@@ -37,7 +37,7 @@ const onClose = jest.fn();
 const open = (props: Partial<React.ComponentProps<typeof AvailabilityDailyHistory>> = {}) => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <AvailabilityDailyHistory systemParentId="9" sectors={[{ id: '3', name: 'Bombeamento' }, { id: '4', name: 'Subestação' }]}
-            initialSectorId="3" unitTypeIds={[]} onClose={onClose} {...props} />
+            initialSectorId="3" unitTypeIds={[]} unitTypeLabel="" onClose={onClose} {...props} />
     </QueryClientProvider>,
 );
 const table = () => screen.findByRole('table');
@@ -147,17 +147,18 @@ it('o botão voltar fecha a tela', async () => {
 
 it('exporta PDF e Excel só com o recorte filtrado', async () => {
     mockPdf.mockReturnValue({ toBlob: async () => 'blob' });
-    open({ unitTypeIds: ['2'] });
+    open({ unitTypeIds: ['2'], unitTypeLabel: 'Água' });
     await table();
+    expect(screen.getByText('Só unidades do tipo Água')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
     await waitFor(() => expect(mockExcel).toHaveBeenCalled());
     const [rows, filename] = mockExcel.mock.calls[0];
-    expect(rows.map((r: Record<string, unknown>) => r.Unidade)).toEqual(['EBAT Sul', 'Setor']);
+    expect(rows.map((r: Record<string, unknown>) => r.Unidade)).toEqual(['EBAT Sul', 'Setor (Só unidades do tipo Água)']);
     expect(filename).toBe('Disponibilidade_Diaria_Bombeamento_2026-12');
 
     fireEvent.click(screen.getByRole('button', { name: /PDF/ }));
     await waitFor(() => expect(mockDownload).toHaveBeenCalledWith('blob', 'Disponibilidade_Diaria_Bombeamento_2026-12.pdf'));
-    expect(mockPdf.mock.calls[0][0].props).toMatchObject({ sectorName: 'Bombeamento', monthLabel: '12/2026', logoBase64: 'logo' });
+    expect(mockPdf.mock.calls[0][0].props).toMatchObject({ sectorName: 'Bombeamento', monthLabel: '12/2026', logoBase64: 'logo', scopeLabel: 'Só unidades do tipo Água' });
     expect(mockPdf.mock.calls[0][0].props.summary.units).toHaveLength(1);
 });
 
@@ -175,4 +176,16 @@ it('sem dados, não deixa exportar', async () => {
     await screen.findByText('Sem dados neste mês');
     expect(screen.getByRole('button', { name: /PDF/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Excel/ })).toBeDisabled();
+});
+
+it('usa os mesmos limites de cor do painel', async () => {
+    const units = [['1', 0.85], ['2', 0.84], ['3', 0.51], ['4', 0.5]].map(([id, rate]) => {
+        const a = asset(String(id), String(id), `U${id}`, '1', [true]);
+        return { ...a, days: a.days.map(d => ({ ...d, rate: Number(rate) })) };
+    });
+    mockData.getDailyAvailability.mockResolvedValue(units);
+    open();
+    await table();
+    const tone = (id: string) => screen.getByRole('button', { name: new RegExp(`^U${id}, 01/12`) }).className.match(/bg-(\w+)-soft/)?.[1];
+    expect(['1', '2', '3', '4'].map(tone)).toEqual(['success', 'warning', 'warning', 'danger']);
 });

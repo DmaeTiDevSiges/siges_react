@@ -30,6 +30,10 @@ CREATE INDEX IF NOT EXISTS idx_logs_units_assets_tags_rates_node
     ON public.logs_units_assets_tags_rates (unit_asset_tag_id, valid_from DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_assets_available_node_reported
     ON public.assets_available (unit_asset_tag_id, reported_at DESC, id DESC);
+-- Informes antigos, gravados antes do vínculo com o ativo.
+CREATE INDEX IF NOT EXISTS idx_assets_available_unlinked_reported
+    ON public.assets_available (unit_id, asset_tag_id, asset_tag_sub_id, reported_at DESC, id DESC)
+    WHERE unit_asset_tag_id IS NULL;
 
 ALTER TABLE public.logs_units_assets_tags_rates ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.logs_units_assets_tags_rates FROM PUBLIC, anon, authenticated;
@@ -112,33 +116,101 @@ BEGIN
           AND u.status_id = 3
           AND u.is_deleted IS NOT TRUE
     ),
-    reports AS (
-        SELECT n.id AS node_id, a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
+    -- Só os informes do mês e, de antes dele, o último de cada ativo: o custo não
+    -- cresce com os anos de histórico. is_available NULL com processing_id 3 é a
+    -- cascata devolvendo o filho a "nunca informado": encerra a parada.
+    before_month AS (
+        SELECT n.id AS node_id, b.*, ps.since AS prior_since
         FROM nodes n
-        JOIN public.assets_available a ON a.unit_asset_tag_id = n.id
-        WHERE a.is_available IS NOT NULL AND a.is_deleted IS NOT TRUE AND a.reported_at < v_last + 1
-        UNION ALL
-        SELECT n.id, a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
-        FROM nodes n
-        JOIN public.assets_available a
-          ON a.unit_asset_tag_id IS NULL
-         AND a.unit_id = n.unit_id
-         AND a.asset_tag_id = n.asset_tag_id
-         AND a.asset_tag_sub_id IS NOT DISTINCT FROM n.asset_tag_sub_id
-        WHERE n.has_unique_key
-          AND a.is_available IS NOT NULL AND a.is_deleted IS NOT TRUE AND a.reported_at < v_last + 1
+        CROSS JOIN LATERAL (
+            SELECT x.* FROM (
+                (
+                    SELECT a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
+                    FROM public.assets_available a
+                    WHERE a.unit_asset_tag_id = n.id
+                      AND (a.is_available IS NOT NULL OR a.processing_id = 3) AND a.is_deleted IS NOT TRUE
+                      AND a.reported_at < v_first
+                    ORDER BY a.reported_at DESC, a.id DESC LIMIT 1
+                ) UNION ALL (
+                    SELECT a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
+                    FROM public.assets_available a
+                    WHERE n.has_unique_key AND a.unit_asset_tag_id IS NULL AND a.unit_id = n.unit_id
+                      AND a.asset_tag_id = n.asset_tag_id AND a.asset_tag_sub_id IS NOT DISTINCT FROM n.asset_tag_sub_id
+                      AND (a.is_available IS NOT NULL OR a.processing_id = 3) AND a.is_deleted IS NOT TRUE
+                      AND a.reported_at < v_first
+                    ORDER BY a.reported_at DESC, a.id DESC LIMIT 1
+                )
+            ) x ORDER BY x.reported_at DESC, x.id DESC LIMIT 1
+        ) b
+        -- Parada que já vinha de antes: começa depois do último informe que não era "indisponível".
+        LEFT JOIN LATERAL (
+            SELECT x.reported_at, x.id FROM (
+                (
+                    SELECT a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
+                    FROM public.assets_available a
+                    WHERE a.unit_asset_tag_id = n.id
+                      AND (a.is_available IS NOT NULL OR a.processing_id = 3) AND a.is_deleted IS NOT TRUE
+                      AND a.reported_at < v_first AND a.is_available IS NOT FALSE
+                    ORDER BY a.reported_at DESC, a.id DESC LIMIT 1
+                ) UNION ALL (
+                    SELECT a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
+                    FROM public.assets_available a
+                    WHERE n.has_unique_key AND a.unit_asset_tag_id IS NULL AND a.unit_id = n.unit_id
+                      AND a.asset_tag_id = n.asset_tag_id AND a.asset_tag_sub_id IS NOT DISTINCT FROM n.asset_tag_sub_id
+                      AND (a.is_available IS NOT NULL OR a.processing_id = 3) AND a.is_deleted IS NOT TRUE
+                      AND a.reported_at < v_first AND a.is_available IS NOT FALSE
+                    ORDER BY a.reported_at DESC, a.id DESC LIMIT 1
+                )
+            ) x ORDER BY x.reported_at DESC, x.id DESC LIMIT 1
+        ) ok ON b.is_available = false
+        LEFT JOIN LATERAL (
+            SELECT min(x.reported_at) AS since FROM (
+                SELECT a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
+                FROM public.assets_available a
+                WHERE a.unit_asset_tag_id = n.id
+                  AND (a.is_available IS NOT NULL OR a.processing_id = 3) AND a.is_deleted IS NOT TRUE
+                  AND a.reported_at < v_first AND a.is_available = false AND a.reported_at >= COALESCE(ok.reported_at, a.reported_at)
+                UNION ALL
+                SELECT a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
+                FROM public.assets_available a
+                WHERE n.has_unique_key AND a.unit_asset_tag_id IS NULL AND a.unit_id = n.unit_id
+                  AND a.asset_tag_id = n.asset_tag_id AND a.asset_tag_sub_id IS NOT DISTINCT FROM n.asset_tag_sub_id
+                  AND (a.is_available IS NOT NULL OR a.processing_id = 3) AND a.is_deleted IS NOT TRUE
+                  AND a.reported_at < v_first AND a.is_available = false AND a.reported_at >= COALESCE(ok.reported_at, a.reported_at)
+            ) x WHERE ok.id IS NULL OR (x.reported_at, x.id) > (ok.reported_at, ok.id)
+        ) ps ON b.is_available = false
     ),
-    -- Cada informe vale até o próximo; "streak" numera os períodos entre disponíveis.
+    reports AS (
+        SELECT * FROM before_month
+        UNION ALL
+        SELECT n.id, x.*, NULL::timestamp
+        FROM nodes n
+        CROSS JOIN LATERAL (
+            SELECT a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
+            FROM public.assets_available a
+            WHERE a.unit_asset_tag_id = n.id
+              AND (a.is_available IS NOT NULL OR a.processing_id = 3) AND a.is_deleted IS NOT TRUE
+              AND a.reported_at >= v_first AND a.reported_at < v_last + 1
+            UNION ALL
+            SELECT a.id, a.is_available, a.reported_at, a.comments, a.asset_unavailable_reason_id
+            FROM public.assets_available a
+            WHERE n.has_unique_key AND a.unit_asset_tag_id IS NULL AND a.unit_id = n.unit_id
+              AND a.asset_tag_id = n.asset_tag_id AND a.asset_tag_sub_id IS NOT DISTINCT FROM n.asset_tag_sub_id
+              AND (a.is_available IS NOT NULL OR a.processing_id = 3) AND a.is_deleted IS NOT TRUE
+              AND a.reported_at >= v_first AND a.reported_at < v_last + 1
+        ) x
+    ),
+    -- Cada informe vale até o próximo; "streak" numera os períodos entre paradas.
     report_ranges AS (
         SELECT r.*,
                lead(r.reported_at) OVER w AS next_at,
-               count(*) FILTER (WHERE r.is_available) OVER w AS streak
+               count(*) FILTER (WHERE r.is_available IS NOT FALSE) OVER w AS streak
         FROM reports r
         WINDOW w AS (PARTITION BY r.node_id ORDER BY r.reported_at, r.id)
     ),
     states AS (
         SELECT rr.*,
-               min(rr.reported_at) FILTER (WHERE NOT rr.is_available)
+               min(COALESCE(rr.prior_since, rr.reported_at)) FILTER (WHERE rr.is_available = false)
                    OVER (PARTITION BY rr.node_id, rr.streak) AS down_since
         FROM report_ranges rr
     ),
@@ -157,11 +229,11 @@ BEGIN
                    'is_available', st.is_available,
                    'rate', COALESCE(rt.asset_available_rate, 0),
                    'is_countable', COALESCE(rt.is_countable, false),
-                   'reported_at', st.reported_at,
+                   'reported_at', CASE WHEN st.is_available IS NOT NULL THEN st.reported_at END,
                    'is_estimated', COALESCE(d.ts < rt.valid_from, true),
                    'since', CASE WHEN NOT st.is_available THEN st.down_since END,
                    'reason', CASE WHEN NOT st.is_available THEN ur.description END,
-                   'comments', st.comments
+                   'comments', CASE WHEN st.is_available IS NOT NULL THEN st.comments END
                ) ORDER BY d.day) AS days
         FROM nodes n
         CROSS JOIN days d

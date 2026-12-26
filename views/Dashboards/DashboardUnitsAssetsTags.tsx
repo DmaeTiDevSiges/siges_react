@@ -523,6 +523,7 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
                 sectors={historySectors}
                 initialSectorId={activeAssetTagId?.toString() || ''}
                 unitTypeIds={selectedUnitTypeIds}
+                unitTypeLabel={unitTypeOptions.filter(o => selectedUnitTypeIds.includes(o.value)).map(o => o.label).join(', ')}
                 onClose={() => setIsHistoryOpen(false)}
             />
         );

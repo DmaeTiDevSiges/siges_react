@@ -70,6 +70,20 @@ BEGIN
     SELECT public.fn_units_assets_tags_daily_availability(v_sys, v_tag, '2026-11-15') INTO v_res;
     PERFORM pg_temp.confere(jsonb_array_length(v_res) = 2 AND jsonb_array_length(v_res->0->'days') = 30, 'novembro deveria ter 2 ativos com 30 dias');
 
+    -- Parada iniciada antes do mês, com vários informes: o início continua sendo o primeiro
+    INSERT INTO public.assets_available (unit_asset_tag_id, unit_id, asset_tag_id, asset_tag_sub_id, is_available, created_at, reported_at) VALUES
+        (v_b, v_unit, v_tag, v_sub2, true,  now(), '2026-10-21 10:00'),
+        (v_b, v_unit, v_tag, v_sub2, false, now(), '2026-10-22 10:00'),
+        (v_b, v_unit, v_tag, v_sub2, false, now(), '2026-10-25 10:00'),
+        (v_b, v_unit, v_tag, v_sub2, false, now(), '2026-11-03 10:00'),
+        -- pai liberado: a cascata devolve o filho à situação anterior, que era "nunca informado"
+        (v_b, v_unit, v_tag, v_sub2, NULL,  now(), '2026-11-06 10:00');
+    UPDATE public.assets_available SET processing_id = 3 WHERE unit_asset_tag_id = v_b AND is_available IS NULL;
+    PERFORM pg_temp.confere(pg_temp.dia(v_sys, v_tag, v_b, '2026-11-01')->>'since' LIKE '2026-10-22%'
+        AND pg_temp.dia(v_sys, v_tag, v_b, '2026-11-04')->>'since' LIKE '2026-10-22%', 'início da parada anterior ao mês');
+    d := pg_temp.dia(v_sys, v_tag, v_b, '2026-11-07');
+    PERFORM pg_temp.confere(d->>'is_available' IS NULL AND d->>'reported_at' IS NULL AND d->>'since' IS NULL, 'filho restaurado pela cascata deveria voltar a sem dados');
+
     -- Informe atrasado corrige o passado
     INSERT INTO public.assets_available (unit_asset_tag_id, unit_id, asset_tag_id, asset_tag_sub_id, is_available, created_at, reported_at)
     VALUES (v_a, v_unit, v_tag, v_sub1, false, now(), '2026-11-02 20:00');
@@ -91,6 +105,8 @@ BEGIN
     PERFORM pg_temp.confere((pg_temp.dia(v_sys, v_tag, v_a, '2026-11-20')->>'is_countable')::boolean
         AND NOT (pg_temp.dia(v_sys, v_tag, v_a, v_hoje)->>'is_countable')::boolean, 'exclusão deveria valer só daqui para frente');
 
+    DELETE FROM public.assets_available WHERE unit_asset_tag_id = v_b;
+    PERFORM pg_temp.confere(NOT (pg_temp.dia(v_sys, v_tag, v_b, '2026-11-01')->>'is_available')::boolean, 'antes da repetição, o informe sem vínculo vale');
     -- Chave repetida: informe sem vínculo é ambíguo e não vai para ninguém
     INSERT INTO public.cfg_units_assets_tags (unit_id, asset_tag_id, asset_tag_sub_id, last_created_at, asset_available_rate)
     VALUES (v_unit, v_tag, v_sub2, now(), 0.5) RETURNING id INTO v_c;

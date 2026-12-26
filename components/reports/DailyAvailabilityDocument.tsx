@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
     footer: { position: 'absolute', bottom: 16, left: 24, right: 24, flexDirection: 'row', justifyContent: 'space-between', paddingTop: 5, borderTopWidth: 1, borderTopColor: COLORS.border, fontSize: 6, color: COLORS.muted },
 });
 
-const toneOf = (percentage: number) => (percentage < 70 ? COLORS.bad : percentage < 90 ? COLORS.warning : COLORS.good);
+const toneOf = (percentage: number) => (percentage <= 50 ? COLORS.bad : percentage < 85 ? COLORS.warning : COLORS.good);
 const cellText = (cell: DailyCell) => (cell.percentage === null
     ? '-'
     : `${cell.isEstimated ? '~' : ''}${cell.percentage}${cell.isCarried ? "'" : ''}${cell.isPartial ? '*' : ''}`);
@@ -34,10 +34,12 @@ interface DailyAvailabilityDocumentProps {
     sectorName: string;
     /** "12/2026" */
     monthLabel: string;
+    /** Filtro ativo ('' = setor inteiro). */
+    scopeLabel?: string;
     logoBase64?: string;
 }
 
-export const DailyAvailabilityDocument = ({ summary, sectorName, monthLabel, logoBase64 }: DailyAvailabilityDocumentProps) => {
+export const DailyAvailabilityDocument = ({ summary, sectorName, monthLabel, scopeLabel, logoBase64 }: DailyAvailabilityDocumentProps) => {
     const dayWidth = `${78 / Math.max(summary.days.length, 1)}%`;
     const row = (key: string, description: string, cells: DailyCell[], average: number | null, isTotal = false) => (
         <View key={key} style={isTotal ? [styles.row, styles.total] : styles.row} wrap={false}>
@@ -57,7 +59,7 @@ export const DailyAvailabilityDocument = ({ summary, sectorName, monthLabel, log
                 <View style={styles.header} fixed>
                     <View>
                         <Text style={styles.title}>Histórico diário de disponibilidade</Text>
-                        <Text style={styles.subtitle}>{sectorName} · {monthLabel}</Text>
+                        <Text style={styles.subtitle}>{sectorName} · {monthLabel}{scopeLabel ? ` · ${scopeLabel}` : ''}</Text>
                     </View>
                     {logoBase64 ? <Image src={logoBase64} style={styles.logo} /> : null}
                 </View>

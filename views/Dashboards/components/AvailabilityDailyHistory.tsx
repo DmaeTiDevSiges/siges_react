@@ -29,15 +29,18 @@ interface AvailabilityDailyHistoryProps {
     initialSectorId: string;
     /** Filtro TIPO UNIDADE do painel ([] = todos). */
     unitTypeIds: string[];
+    /** Nomes dos tipos filtrados ('' = todos). */
+    unitTypeLabel: string;
     onClose: () => void;
 }
 
 const ALL_UNITS = 'all';
 
+/** Mesmos limites de cor do painel. */
 const toneOf = (percentage: number | null) => {
     if (percentage === null) return 'text-fg-subtle';
-    if (percentage < 70) return 'bg-danger-soft text-danger-strong dark:text-fg';
-    if (percentage < 90) return 'bg-warning-soft text-warning-strong dark:text-fg';
+    if (percentage <= 50) return 'bg-danger-soft text-danger-strong dark:text-fg';
+    if (percentage < 85) return 'bg-warning-soft text-warning-strong dark:text-fg';
     return 'bg-success-soft text-success-strong dark:text-fg';
 };
 
@@ -59,7 +62,7 @@ const DayCell: React.FC<{ row: string; cell: DailyCell; onClick: () => void }> =
 );
 
 /** Histórico diário: % de disponibilidade por dia do setor e de cada unidade. */
-export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> = ({ systemParentId, sectors, initialSectorId, unitTypeIds, onClose }) => {
+export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> = ({ systemParentId, sectors, initialSectorId, unitTypeIds, unitTypeLabel, onClose }) => {
     const today = getBrazilDateInputValue();
     const currentMonth = today.slice(0, 7);
     const [month, setMonth] = useState(currentMonth);
@@ -93,16 +96,21 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
 
     const monthLabel = `${month.slice(5, 7)}/${month.slice(0, 4)}`;
     const sectorName = sectors.find(s => s.id === sectorId)?.name ?? '';
+    // Recorte ativo: aparece na tela e nos arquivos, para ninguém ler parte do setor como o todo.
+    const scopeLabel = [
+        unitTypeIds.length > 0 && `Só unidades do tipo ${unitTypeLabel}`,
+        activeUnitId !== ALL_UNITS && `Só a unidade ${unitOptions.find(o => o.value === activeUnitId)?.label}`,
+    ].filter(Boolean).join(' · ');
     const canExport = summary.average !== null && !exporting;
     const handleExport = async (format: 'pdf' | 'excel') => {
         const filename = `Disponibilidade_Diaria_${sectorName.replace(/[^\p{L}\p{N}]+/gu, '_')}_${month}`;
         setExporting(format);
         try {
             if (format === 'excel') {
-                await ExcelExportUtils.exportToExcel(buildDailyExcelRows(summary), filename, 'Disponibilidade');
+                await ExcelExportUtils.exportToExcel(buildDailyExcelRows(summary, scopeLabel), filename, 'Disponibilidade');
             } else {
                 const logoBase64 = await getLogoBase64();
-                const blob = await pdf(<DailyAvailabilityDocument summary={summary} sectorName={sectorName} monthLabel={monthLabel} logoBase64={logoBase64} />).toBlob();
+                const blob = await pdf(<DailyAvailabilityDocument summary={summary} sectorName={sectorName} monthLabel={monthLabel} scopeLabel={scopeLabel} logoBase64={logoBase64} />).toBlob();
                 await FileUtils.downloadFile(blob, `${filename}.pdf`);
             }
         } catch (error) {
@@ -196,6 +204,7 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                         <ExcelButton onClick={() => handleExport('excel')} loading={exporting === 'excel'} disabled={!canExport} />
                     </div>
                 </div>
+                {scopeLabel && <p className="text-sm text-fg-muted">{scopeLabel}</p>}
                 {content()}
             </div>
             <DailyAvailabilityDayModal day={selected?.day ?? null} unitId={selected?.unitId} assets={assets} onClose={() => setSelected(null)} />
