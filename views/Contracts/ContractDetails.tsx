@@ -12,6 +12,7 @@ import { ContractEvaluationsTab } from './Evaluations/ContractEvaluationsTab';
 import { ContractExecutionTab } from './ContractExecutionTab';
 import { Loading } from '../../components/ui/Loading';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
+import { IconButton } from '../../components/ui/IconButton';
 import { TabsBar } from '../../components/ui/TabsBar';
 import { AIContextualBar } from '../../components/ai/AIContextualBar';
 import { Select } from '../../components/ui/Select';
@@ -135,8 +136,9 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
         setRemovingManager(true);
         try {
             await dataService.removeContractManager(contract.id, managerToRemove);
-            await loadManagers();
+            // Fecha antes de recarregar, senão o nome some da janela.
             setManagerToRemove(null);
+            await loadManagers();
         } catch (error) {
             console.error('Error removing manager:', error);
             toast.error('Erro ao remover gestor');
@@ -394,12 +396,12 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
                                                     </button>
                                                 </div>
                                         </div>
-                                        <button aria-label="Remover gestor"
+                                        <IconButton
+                                            icon="delete"
+                                            variant="danger"
+                                            ariaLabel={`Remover gestor ${manager.managerName || ''}`.trim()}
                                             onClick={() => setManagerToRemove(manager.managerId)}
-                                            className="w-9 h-9 flex items-center justify-center rounded-full border border-red-500/30 text-red-500 hover:bg-red-500/10 hover:border-red-500 transition-all"
-                                        >
-                                            <span className="material-symbols-outlined text-[20px]">delete</span>
-                                        </button>
+                                        />
                                     </div>
                                 ))}
                             </div>
@@ -417,7 +419,7 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
                 onClose={() => setManagerToRemove(null)}
                 onConfirm={handleRemoveManager}
                 title="Remover gestor"
-                description="Deseja remover este gestor do contrato?"
+                description={<><strong>{managers.find(m => m.managerId === managerToRemove)?.managerName || 'Este gestor'}</strong> deixará de ser gestor deste contrato.</>}
                 confirmText="REMOVER"
                 isLoading={removingManager}
             />

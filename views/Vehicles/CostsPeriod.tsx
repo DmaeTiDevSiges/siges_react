@@ -17,6 +17,7 @@ import { SearchInput } from '../../components/ui/SearchInput';
 import { Loading } from '../../components/ui/Loading';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
+import { IconButton } from '../../components/ui/IconButton';
 import { Button } from '../../components/ui/Button';
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 import { Input } from '../../components/ui/Input';
@@ -1197,13 +1198,13 @@ export const CostsPeriod: React.FC<CostsPeriodProps> = ({ onNavigate, onSelectVi
                                                                                     >
                                                                                         <span className="material-symbols-outlined text-[15px]">edit</span>
                                                                                     </button>
-                                                                                    <button
-                                                                                        onClick={() => setExpenseToDelete(item)}
-                                                                                        className="p-1 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                                                                    <IconButton
+                                                                                        icon="delete"
+                                                                                        variant="danger"
                                                                                         title="Excluir despesa"
-                                                                                    >
-                                                                                        <span className="material-symbols-outlined text-[15px]">delete</span>
-                                                                                    </button>
+                                                                                        className="h-8! w-8!"
+                                                                                        onClick={() => setExpenseToDelete(item)}
+                                                                                    />
                                                                                 </div>
                                                                             </td>
                                                                         )}

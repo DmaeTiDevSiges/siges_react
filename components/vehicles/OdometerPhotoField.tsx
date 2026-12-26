@@ -116,7 +116,8 @@ export const OdometerPhotoField: React.FC<OdometerPhotoFieldProps> = ({
 
     if (!url && !isEditable) return null;
 
-    const actionClass = 'flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+    const actionBase = 'flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider';
+    const actionClass = `${actionBase} bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300`;
 
     return (
         <div className="mt-2">
@@ -132,7 +133,7 @@ export const OdometerPhotoField: React.FC<OdometerPhotoFieldProps> = ({
                             <button type="button" onClick={() => setSheetOpen(true)} aria-label={`Trocar foto do odômetro ${label}`} className={actionClass}>
                                 Trocar
                             </button>
-                            <button type="button" onClick={() => setConfirmingRemoval(true)} aria-label={`Excluir foto do odômetro ${label}`} className={actionClass}>
+                            <button type="button" onClick={() => setConfirmingRemoval(true)} aria-label={`Excluir foto do odômetro ${label}`} className={`${actionBase} bg-danger text-on-danger`}>
                                 Excluir
                             </button>
                         </div>
