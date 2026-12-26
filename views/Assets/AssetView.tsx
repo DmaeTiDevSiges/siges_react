@@ -453,15 +453,21 @@ const AssetDetailsContent: React.FC<AssetDetailsProps> = ({ asset, onBack, onEdi
         }
     };
 
-    const handleRemoveComponent = async (componentId: string) => {
-        if (!window.confirm('Tem certeza que deseja remover este componente?')) return;
+    const [componentToRemove, setComponentToRemove] = useState<AssetMaterial | null>(null);
+    const [isRemovingComponent, setIsRemovingComponent] = useState(false);
+    const confirmRemoveComponent = async () => {
+        if (!componentToRemove || isRemovingComponent) return;
+        setIsRemovingComponent(true);
         try {
-            await dataService.removeComponentFromAsset(componentId);
+            await dataService.removeComponentFromAsset(componentToRemove.id);
             toast.success('Componente removido.');
-            setComponents(prev => prev.filter(c => c.id !== componentId));
+            setComponents(prev => prev.filter(c => c.id !== componentToRemove.id));
+            setComponentToRemove(null);
         } catch (error) {
             console.error('Error removing component:', error);
             toast.error('Erro ao remover componente.');
+        } finally {
+            setIsRemovingComponent(false);
         }
     };
 
@@ -1529,7 +1535,7 @@ const AssetDetailsContent: React.FC<AssetDetailsProps> = ({ asset, onBack, onEdi
                                                              icon="delete"
                                                              variant="ghost"
                                                              className="text-slate-400! hover:text-red-500!"
-                                                             onClick={() => handleRemoveComponent(comp.id)}
+                                                             onClick={() => setComponentToRemove(comp)}
                                                          />
                                                      )}
                                                  </div>
@@ -1542,6 +1548,17 @@ const AssetDetailsContent: React.FC<AssetDetailsProps> = ({ asset, onBack, onEdi
                     </div>
                 </div>
             </div>
+
+            <ConfirmDeleteModal
+                isOpen={!!componentToRemove}
+                onClose={() => setComponentToRemove(null)}
+                onConfirm={confirmRemoveComponent}
+                isLoading={isRemovingComponent}
+                title="Remover componente"
+                description={<>O componente <strong>{componentToRemove?.materialDescription}</strong> será removido deste ativo.</>}
+                confirmText="Remover"
+                cancelText="Cancelar"
+            />
 
             {expandedImage && (
                 <PhotoViewer

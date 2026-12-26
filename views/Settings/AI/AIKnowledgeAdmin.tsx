@@ -3,6 +3,7 @@ import { formatDateInBrazil } from '../../../utils/formatters';
 
 import { aiService } from '../../../services/ai/aiService';
 import { Button } from '../../../components/ui/Button';
+import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { toast } from 'sonner';
 import { Select } from '../../../components/ui/Select';
 
@@ -11,6 +12,8 @@ export const AIKnowledgeAdmin: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const [sourceType, setSourceType] = useState('manual');
   const [isLoading, setIsLoading] = useState(false);
   const [knowledgeList, setKnowledgeList] = useState<any[]>([]);
+  const [itemToDelete, setItemToDelete] = useState<any>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [fetching, setFetching] = useState(false);
 
   const fetchKnowledge = async () => {
@@ -48,15 +51,18 @@ export const AIKnowledgeAdmin: React.FC<{ onBack: () => void }> = ({ onBack }) =
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Tem certeza que deseja excluir este conhecimento?")) return;
-    
+  const confirmDelete = async () => {
+    if (!itemToDelete || isDeleting) return;
+    setIsDeleting(true);
     try {
-      await aiService.deleteKnowledge(id);
+      await aiService.deleteKnowledge(itemToDelete.id);
       toast.success("Excluído com sucesso");
+      setItemToDelete(null);
       fetchKnowledge();
     } catch (error) {
       toast.error("Falha ao excluir");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -126,7 +132,7 @@ export const AIKnowledgeAdmin: React.FC<{ onBack: () => void }> = ({ onBack }) =
                     {item.source_type}
                   </span>
                   <button aria-label="Excluir item" 
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => setItemToDelete(item)}
                     className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
                   >
                     <span className="material-symbols-outlined text-sm">delete</span>
@@ -143,6 +149,17 @@ export const AIKnowledgeAdmin: React.FC<{ onBack: () => void }> = ({ onBack }) =
           </div>
         )}
       </div>
+
+      <ConfirmDeleteModal
+        isOpen={!!itemToDelete}
+        onClose={() => setItemToDelete(null)}
+        onConfirm={confirmDelete}
+        isLoading={isDeleting}
+        title="Excluir conhecimento"
+        description={<><span className="line-clamp-3 italic">{itemToDelete?.content}</span>O assistente deixará de usar este texto. Esta ação não pode ser desfeita.</>}
+        confirmText="Excluir"
+        cancelText="Cancelar"
+      />
     </div>
   );
 };

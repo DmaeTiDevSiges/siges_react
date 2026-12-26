@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui/Button';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { UserAvatar } from '../../../components/ui/UserAvatar';
 import { toast } from 'sonner';
+import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { DialogShell } from '../../../components/ui/DialogShell';
 import { Select } from '../../../components/ui/Select';
 
@@ -26,6 +27,7 @@ export const ProfilePermissionsScreen: React.FC<ProfilePermissionsScreenProps> =
     const [showNewProfileModal, setShowNewProfileModal] = useState(false);
     const [newProfileName, setNewProfileName] = useState('');
     const [creatingProfile, setCreatingProfile] = useState(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [deletingProfile, setDeletingProfile] = useState(false);
     const [companies, setCompanies] = useState<Company[]>([]);
     const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
@@ -246,11 +248,11 @@ export const ProfilePermissionsScreen: React.FC<ProfilePermissionsScreenProps> =
     };
 
     const handleDeleteProfile = async () => {
-        if (!selectedProfileId) return;
-        if (!window.confirm('Tem certeza que deseja excluir este perfil? As permissoes associadas serao removidas.')) return;
+        if (!selectedProfileId || deletingProfile) return;
         try {
             setDeletingProfile(true);
             await dataService.deleteCompanyProfile(selectedProfileId);
+            setConfirmingDelete(false);
             const companyId = isSuperAdmin ? selectedCompanyId : currentUser?.companyId;
             const profilesData = await dataService.getCompanyProfiles(companyId!);
             setProfiles(profilesData);
@@ -324,7 +326,7 @@ export const ProfilePermissionsScreen: React.FC<ProfilePermissionsScreenProps> =
                     )}
                     {selectedProfileId && (
                         <Button
-                            onClick={handleDeleteProfile}
+                            onClick={() => setConfirmingDelete(true)}
                             disabled={deletingProfile}
                             variant="ghost"
                             className="text-red-600 hover:text-red-700 hover:bg-red-50"
@@ -542,6 +544,17 @@ export const ProfilePermissionsScreen: React.FC<ProfilePermissionsScreenProps> =
                     </div>
                 </DialogShell>
             )}
+
+            <ConfirmDeleteModal
+                isOpen={confirmingDelete}
+                onClose={() => setConfirmingDelete(false)}
+                onConfirm={handleDeleteProfile}
+                isLoading={deletingProfile}
+                title="Excluir perfil"
+                description={<>O perfil <strong>{profiles.find(p => String(p.id) === String(selectedProfileId))?.description}</strong> e as permissões associadas serão removidos. Esta ação não pode ser desfeita.</>}
+                confirmText="Excluir"
+                cancelText="Cancelar"
+            />
         </div>
     );
 };

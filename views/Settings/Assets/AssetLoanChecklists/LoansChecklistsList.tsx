@@ -4,6 +4,7 @@ import { dataService } from '../../../../services/dataService';
 import { SearchInput } from '../../../../components/ui/SearchInput';
 import { IconButton } from '../../../../components/ui/IconButton';
 import { Loading } from '../../../../components/ui/Loading';
+import { ConfirmDeleteModal } from '../../../../components/ui/ConfirmDeleteModal';
 import { toast } from 'sonner';
 
 interface LoansChecklistsListProps {
@@ -17,6 +18,8 @@ export const LoansChecklistsList: React.FC<LoansChecklistsListProps> = ({ onSele
     const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
     const [itemAssetTypes, setItemAssetTypes] = useState<Record<string, string[]>>({});
     const [itemInUse, setItemInUse] = useState<Record<string, boolean>>({});
+    const [itemToDelete, setItemToDelete] = useState<LoansChecklist | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -61,20 +64,27 @@ export const LoansChecklistsList: React.FC<LoansChecklistsListProps> = ({ onSele
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (itemInUse[id]) {
+    const askDelete = (item: LoansChecklist) => {
+        if (itemInUse[item.id]) {
             toast.warning('Este item está vinculado a empréstimo(s) e não pode ser excluído');
             return;
         }
-        if (!window.confirm('Tem certeza que deseja excluir este item?')) return;
+        setItemToDelete(item);
+    };
 
+    const confirmDelete = async () => {
+        if (!itemToDelete || isDeleting) return;
+        setIsDeleting(true);
         try {
-            await dataService.deleteLoansChecklist(id);
-            setItems(items.filter(item => item.id !== id));
+            await dataService.deleteLoansChecklist(itemToDelete.id);
+            setItems(prev => prev.filter(item => item.id !== itemToDelete.id));
+            setItemToDelete(null);
             toast.success('Item excluído com sucesso');
         } catch (error) {
             console.error('Error deleting checklist:', error);
             toast.error('Erro ao excluir item');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -160,7 +170,7 @@ export const LoansChecklistsList: React.FC<LoansChecklistsListProps> = ({ onSele
                                             <div title={isInUse ? 'Vinculado a empréstimo(s)' : ''}>
                                                 <IconButton ariaLabel="Excluir checklist"
                                                     icon="delete"
-                                                    onClick={() => handleDelete(item.id)}
+                                                    onClick={() => askDelete(item)}
                                                     size="sm"
                                                     variant="danger"
                                                     disabled={isInUse}
@@ -187,6 +197,17 @@ export const LoansChecklistsList: React.FC<LoansChecklistsListProps> = ({ onSele
                     </div>
                 )}
             </div>
+
+            <ConfirmDeleteModal
+                isOpen={!!itemToDelete}
+                onClose={() => setItemToDelete(null)}
+                onConfirm={confirmDelete}
+                isLoading={isDeleting}
+                title="Excluir item de checklist"
+                description={<>O item <strong>{itemToDelete?.description}</strong> será excluído. Esta ação não pode ser desfeita.</>}
+                confirmText="Excluir"
+                cancelText="Cancelar"
+            />
         </div>
     );
 };

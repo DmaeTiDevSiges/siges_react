@@ -4,6 +4,7 @@ import { Route } from '../../../types';
 import { dataService } from '../../../services/dataService';
 import { Button } from '../../../components/ui/Button';
 import { SearchInput } from '../../../components/ui/SearchInput';
+import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { toast } from 'sonner';
 
 interface RouteManagementScreenProps {
@@ -16,6 +17,7 @@ export const RouteManagementScreen: React.FC<RouteManagementScreenProps> = ({ on
     const [routes, setRoutes] = useState<Route[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState<string | null>(null);
+    const [routeToDelete, setRouteToDelete] = useState<Route | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
@@ -69,12 +71,14 @@ export const RouteManagementScreen: React.FC<RouteManagementScreenProps> = ({ on
         }
     };
 
-    const handleDelete = async (route: Route) => {
-        if (!window.confirm(`Tem certeza que deseja excluir a rota "${route.description}"?`)) return;
+    const confirmDelete = async () => {
+        const route = routeToDelete;
+        if (!route || saving) return;
         try {
             setSaving(route.id);
             await dataService.deleteRoute(route.id);
             setRoutes(prev => prev.filter(r => r.id !== route.id));
+            setRouteToDelete(null);
             toast.success('Rota excluida com sucesso!');
         } catch (error) {
             console.error('Error deleting route:', error);
@@ -192,7 +196,7 @@ export const RouteManagementScreen: React.FC<RouteManagementScreenProps> = ({ on
                                                     <span className="material-symbols-outlined text-base">edit</span>
                                                 </button>
                                                 <button
-                                                    onClick={() => handleDelete(route)}
+                                                    onClick={() => setRouteToDelete(route)}
                                                     disabled={saving === route.id}
                                                     className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                                                     title="Excluir"
@@ -257,7 +261,7 @@ export const RouteManagementScreen: React.FC<RouteManagementScreenProps> = ({ on
                                                             <span className="material-symbols-outlined text-base">edit</span>
                                                         </button>
                                                         <button
-                                                            onClick={() => handleDelete(child)}
+                                                            onClick={() => setRouteToDelete(child)}
                                                             disabled={saving === child.id}
                                                             className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                                                             title="Excluir"
@@ -275,6 +279,17 @@ export const RouteManagementScreen: React.FC<RouteManagementScreenProps> = ({ on
                     </table>
                 </div>
             </div>
+
+            <ConfirmDeleteModal
+                isOpen={!!routeToDelete}
+                onClose={() => setRouteToDelete(null)}
+                onConfirm={confirmDelete}
+                isLoading={!!routeToDelete && saving === routeToDelete.id}
+                title="Excluir rota"
+                description={<>A rota <strong>{routeToDelete?.description}</strong> será excluída. Esta ação não pode ser desfeita.</>}
+                confirmText="Excluir"
+                cancelText="Cancelar"
+            />
         </div>
     );
 };
