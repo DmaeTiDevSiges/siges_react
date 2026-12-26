@@ -21,6 +21,7 @@ import { ManusIntegrationService, ManusImageClassification } from '../../service
 import { ManusVisit } from '../../types/manus';
 import { ManusVisitCard } from '../../components/ordersVisits/ManusVisitCard';
 import { ManusImageSelectionModal } from '../../components/ordersVisits/ManusImageSelectionModal';
+import { canStartVisit } from '../../utils/visitAccess';
 import { formatCurrency } from '../../utils/formatters';
 import { Loading } from '../../components/ui/Loading';
 import { BatchVisitReportPDFButton } from '../../components/reports/BatchVisitReportPDFButton';
@@ -572,16 +573,16 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
                     )}
 
                     {/* Determine if the "START VISIT" button should be visible */}
-                    {/* v_orders.team_leader_id = users.id AND users.is_available = true */}
+                    {/* Líder da OS, disponível, e OS autorizada, agendada, em execução ou suspensa */}
                     {(() => {
-                        const canStartVisit = currentUser?.id === order.teamLeaderId && currentUser?.isAvailable === true;
+                        const showStartVisit = canStartVisit(order, currentUser);
 
                         return (
                             <div className="z-10 mx-1">
                                 <OrderCardDetail
                                     order={order}
                                     currentUser={currentUser}
-                                    onStartVisit={canStartVisit ? () => {
+                                    onStartVisit={showStartVisit ? () => {
                                         setStartedAtInput(getBrazilDateTimeInputValue());
                                         setShowConfirmVisit(true);
                                     } : undefined}
