@@ -1423,7 +1423,7 @@ export interface OrderVisitVehicle {
 export interface OrderVisitService {
   id: string;
   ovId: string;
-  serviceId?: string; // FK to contracts_services.id
+  serviceId?: string; // cfg_services.id
   valueUnit: number;
   amount: number;
   discount: number;

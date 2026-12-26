@@ -13,8 +13,8 @@ interface ContractServicePickerProps {
     services: ContractService[] | null;
     /** Serviços que passam pelo filtro. */
     results: ContractService[];
-    /** `cfg_services.id` dos que já estão na visita. */
-    addedServiceIds: Set<string>;
+    /** Quantas vezes cada `cfg_services.id` já está na visita; repetir é permitido (ex.: dois técnicos). */
+    addedCounts: Map<string, number>;
     addingId: string | null;
     hasError: boolean;
     onRetry: () => void;
@@ -40,10 +40,10 @@ const ROW = 'flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left';
 
 /** Serviços do contrato em lista aberta: tocar na linha inclui o serviço na visita (visual novo). */
 export const ContractServicePicker: React.FC<ContractServicePickerProps> = ({
-    services, results, addedServiceIds, addingId, hasError, onRetry, filter, onFilterChange, onAdd, className = '',
+    services, results, addedCounts, addingId, hasError, onRetry, filter, onFilterChange, onAdd, className = '',
 }) => (
     <section aria-label="Serviços do contrato" className={`space-y-2 ${className}`}>
-        <h3 className="px-1 text-label font-semibold text-fg-muted">Toque para adicionar</h3>
+        <h3 className="px-1 text-label font-semibold text-fg-muted">Adicionar serviço</h3>
 
         {services && services.length >= FILTER_FROM && (
             <SearchInput
@@ -73,17 +73,7 @@ export const ContractServicePicker: React.FC<ContractServicePickerProps> = ({
         {results.length > 0 && (
             <ul className="divide-y divide-fg/10 overflow-hidden rounded-2xl border border-fg/10 bg-surface lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto">
                 {results.map(service => {
-                    if (addedServiceIds.has(service.serviceId)) {
-                        return (
-                            <li key={service.id} className={ROW}>
-                                <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand">
-                                    <span className="material-symbols-outlined text-[18px]">check</span>
-                                </span>
-                                <ServiceText service={service} />
-                                <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-label font-semibold text-fg">Na visita</span>
-                            </li>
-                        );
-                    }
+                    const added = addedCounts.get(service.serviceId) ?? 0;
                     const isAdding = addingId === service.id;
                     return (
                         <li key={service.id}>
@@ -91,13 +81,25 @@ export const ContractServicePicker: React.FC<ContractServicePickerProps> = ({
                                 type="button"
                                 onClick={() => onAdd(service)}
                                 disabled={addingId !== null}
-                                aria-label={`Adicionar ${service.serviceDescription}, ${priceLabel(service)}`}
-                                className={`${ROW} cursor-pointer transition-colors hover:bg-surface-2 active:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40 disabled:cursor-default`}
+                                aria-label={`${added ? 'Adicionar de novo' : 'Adicionar'} ${service.serviceDescription}, ${priceLabel(service)}`}
+                                className={`group/row ${ROW} cursor-pointer transition-colors duration-150 hover:bg-brand-soft active:bg-brand-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40 disabled:cursor-default`}
                             >
-                                {isAdding
-                                    ? <span aria-hidden="true" className="material-symbols-outlined w-7 shrink-0 animate-spin text-center text-[24px] text-brand">progress_activity</span>
-                                    : <span aria-hidden="true" className="h-7 w-7 shrink-0 rounded-full border-2 border-fg/30" />}
+                                <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ${added
+                                    ? 'bg-brand text-on-brand'
+                                    : 'border-2 border-brand/40 text-brand group-hover/row:border-brand'}`}>
+                                    <span className={`material-symbols-outlined text-[18px] ${isAdding ? 'animate-spin' : ''}`}>
+                                        {isAdding ? 'progress_activity' : added ? 'check' : 'add'}
+                                    </span>
+                                </span>
                                 <ServiceText service={service} />
+                                {added > 0 && (
+                                    <>
+                                        <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-label font-semibold tabular-nums text-fg group-hover/row:bg-surface">
+                                            {added > 1 ? `Na visita ${added}×` : 'Na visita'}
+                                        </span>
+                                        <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[20px] text-brand">add</span>
+                                    </>
+                                )}
                             </button>
                         </li>
                     );

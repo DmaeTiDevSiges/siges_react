@@ -59,6 +59,15 @@ describe('OrderVisitServicesList - A/D no lançamento', () => {
         await tapAdd();
         await waitFor(() => expect(svc.addServiceToOrderVisit).toHaveBeenCalledWith('9', '5', '1', 1, { discount: undefined }));
     });
+
+    it('serviço já na visita pode ser incluído de novo', async () => {
+        svc.getOrderVisitServices.mockResolvedValue([{ id: '4', serviceId: '50', amount: 1, valueUnit: 100, discount: 1, serviceDescription: 'Limpeza' }]);
+        render(<QueryClientProvider client={createQueryClient()}><OrderVisitServicesList visitId="9" contractId="7" /></QueryClientProvider>);
+        await userEvent.type(await screen.findByRole('textbox', { name: 'Buscar serviço do contrato' }), 'limp');
+        expect(await screen.findByText('Na visita')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Adicionar de novo Limpeza' }));
+        await waitFor(() => expect(svc.addServiceToOrderVisit).toHaveBeenCalledTimes(1));
+    });
 });
 
 describe('OrderVisitServicesList - aprovação financeira', () => {
@@ -88,8 +97,8 @@ describe('OrderVisitServicesList - sem permissão de custos', () => {
     it('vê os valores, não altera valor nem A/D; quantidade, inclusão e exclusão seguem', async () => {
         render(<QueryClientProvider client={createQueryClient()}><OrderVisitServicesList visitId="9" contractId="7" /></QueryClientProvider>);
         expect(await screen.findByLabelText('Vlr. unit.')).toBeDisabled();
-        expect(screen.getByLabelText('A / D (fator)')).toBeDisabled();
-        expect(screen.getByLabelText('A / D (fator)')).toHaveValue('0,9000');
+        expect(screen.getByLabelText('Ajuste')).toBeDisabled();
+        expect(screen.getByLabelText('Ajuste')).toHaveValue('0,9000');
         expect(screen.getByLabelText('Quantidade')).toBeEnabled();
         expect(screen.getByRole('button', { name: 'Remover Limpeza' })).toBeInTheDocument();
         expect(screen.getByRole('textbox', { name: /buscar|serviço/i })).toBeInTheDocument();
@@ -136,6 +145,26 @@ describe('OrderVisitServicesList - lista do contrato (visual novo)', () => {
         options.action.onClick();
         expect(await screen.findByRole('button', { name: /^Adicionar Limpeza/ })).toBeInTheDocument();
         expect(svc.removeServiceFromOrderVisit).toHaveBeenCalledWith('4');
+    });
+
+    it('repetir é permitido: mostra 2× e desfazer tira só o que acabou de entrar', async () => {
+        svc.getOrderVisitServices.mockResolvedValue([added]);
+        renderList();
+        const row = await screen.findByRole('button', { name: /^Adicionar de novo Limpeza/ });
+        svc.getOrderVisitServices.mockResolvedValue([added, { ...added, id: '8' }]);
+        await userEvent.click(row);
+        expect(await screen.findByText('Na visita 2×')).toBeInTheDocument();
+        (toast.success as jest.Mock).mock.calls[0][1].action.onClick();
+        await waitFor(() => expect(svc.removeServiceFromOrderVisit).toHaveBeenCalledWith('8'));
+        expect(svc.removeServiceFromOrderVisit).toHaveBeenCalledTimes(1);
+        expect(await screen.findByText('Na visita')).toBeInTheDocument();
+    });
+
+    it('aviso do ajuste só quando há desconto ou acréscimo', async () => {
+        svc.getOrderVisitServices.mockResolvedValue([added, { ...added, id: '8', discount: 0.9 }]);
+        renderList();
+        expect(await screen.findByText('Desconto 10%')).toBeInTheDocument();
+        expect(screen.queryByText('Sem ajuste')).toBeNull();
     });
 
     it('com muitos serviços, filtra sem acento', async () => {
