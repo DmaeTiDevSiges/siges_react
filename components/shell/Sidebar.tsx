@@ -157,7 +157,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 )}
                 {(isAdminSuper || (canView('app_notices') && canSearch('app_notices'))) && (
                     <SidebarItem
-                        icon="notifications"
+                        icon="campaign"
                         label="Avisos"
                         isActive={activeTab === 'app-notices'}
                         isCollapsed={isCollapsed}
