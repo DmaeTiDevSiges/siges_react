@@ -180,7 +180,7 @@ const SectionContent: React.FC<SectionContentProps> = ({
                                                     </span>
                                                 )}
                                             </div>
-                                            <div className="flex shrink-0 gap-1 opacity-40 sm:opacity-100 group-hover:opacity-100 transition-opacity">
+                                            <div className="flex shrink-0 gap-1">
                                                 <button 
                                                     onClick={(e) => {
                                                         e.stopPropagation();
@@ -191,16 +191,15 @@ const SectionContent: React.FC<SectionContentProps> = ({
                                                 >
                                                     <span className="material-symbols-outlined text-[18px]">edit</span>
                                                 </button>
-                                                <button 
+                                                <IconButton
+                                                    icon="delete"
+                                                    variant="danger"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         handleRemoveActivity(realIndex, realAIndex);
                                                     }}
                                                     title="Remover Atividade"
-                                                    className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-full transition-all"
-                                                >
-                                                    <span className="material-symbols-outlined text-[18px]">delete</span>
-                                                </button>
+                                                />
                                             </div>
                                         </div>
                                     </SortableActivityItem>

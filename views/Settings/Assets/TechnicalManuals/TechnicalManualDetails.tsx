@@ -10,6 +10,8 @@ import { Select } from '../../../../components/ui/Select';
 import { Loading } from '../../../../components/ui/Loading';
 import { Modal } from '../../../../components/ui/Modal';
 import { AlertModal } from '../../../../components/ui/AlertModal';
+import { ConfirmDeleteModal } from '../../../../components/ui/ConfirmDeleteModal';
+import { IconButton } from '../../../../components/ui/IconButton';
 import { TabsBar } from '../../../../components/ui/TabsBar';
 import { toast } from 'sonner';
 import { usePermissions } from '../../../../contexts/PermissionsContext';
@@ -49,6 +51,7 @@ export const TechnicalManualDetails: React.FC<TechnicalManualDetailsProps> = ({
     const [availableAssets, setAvailableAssets] = useState<{ id: string; code: string; description: string; tagDescription?: string; tagSubDescription?: string; statusDescription?: string }[]>([]);
     const [loadingAssets, setLoadingAssets] = useState(false);
     const [fileToDelete, setFileToDelete] = useState<string | null>(null);
+    const [isDeletingFile, setIsDeletingFile] = useState(false);
     const [assetToDissociate, setAssetToDissociate] = useState<string | null>(null);
     const [dissociatingAssetId, setDissociatingAssetId] = useState<string | null>(null);
     const [filterClientId, setFilterClientId] = useState('');
@@ -249,17 +252,19 @@ export const TechnicalManualDetails: React.FC<TechnicalManualDetailsProps> = ({
 
     const confirmDeleteFile = async () => {
         if (!fileToDelete) return;
+        setIsDeletingFile(true);
         try {
             // Remove também os chunks RAG do arquivo (best-effort)
             try { await manualRagService.deleteFileIndex(fileToDelete); } catch {}
             await dataService.deleteTechnicalManualFile(fileToDelete);
             toast.success('Arquivo excluído!');
+            setFileToDelete(null);
             loadData();
         } catch (error) {
             console.error('Error deleting file:', error);
             toast.error('Erro ao excluir arquivo');
         } finally {
-            setFileToDelete(null);
+            setIsDeletingFile(false);
         }
     };
 
@@ -637,12 +642,7 @@ export const TechnicalManualDetails: React.FC<TechnicalManualDetailsProps> = ({
                                                         <span className="material-symbols-outlined text-slate-500">download</span>
                                                     </a>
                                                     {canDeleteManual && (
-                                                    <button aria-label="Excluir arquivo"
-                                                        onClick={() => handleDeleteFile(file.id)}
-                                                        className="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                                                    >
-                                                        <span className="material-symbols-outlined text-red-500">delete</span>
-                                                    </button>
+                                                    <IconButton icon="delete" variant="danger" ariaLabel="Excluir arquivo" onClick={() => handleDeleteFile(file.id)} />
                                                     )}
                                                 </div>
                                             </div>
@@ -873,15 +873,15 @@ export const TechnicalManualDetails: React.FC<TechnicalManualDetailsProps> = ({
             </Modal>
 
             {/* Confirm Delete File Modal */}
-            <Modal
+            <ConfirmDeleteModal
                 isOpen={!!fileToDelete}
                 onClose={() => setFileToDelete(null)}
                 onConfirm={confirmDeleteFile}
-                title="Excluir Arquivo"
-                message="Tem certeza que deseja excluir este arquivo? Esta ação não pode ser desfeita."
-                type="error"
-                confirmLabel="Excluir"
-                cancelLabel="Cancelar"
+                title="Excluir arquivo"
+                description={<>O arquivo <strong className="break-all">{files.find(f => f.id === fileToDelete)?.docFileName}</strong> será excluído. Esta ação não pode ser desfeita.</>}
+                confirmText="Excluir"
+                cancelText="Cancelar"
+                isLoading={isDeletingFile}
             />
 
             {/* Confirm Dissociate Asset Modal */}

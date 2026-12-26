@@ -3,6 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { TypeAttributeConfig } from '../../../../types';
 import { Select } from '../../../../components/ui/Select';
+import { IconButton } from '../../../../components/ui/IconButton';
 
 interface TypeAttributeItemProps {
     config: TypeAttributeConfig;
@@ -111,13 +112,7 @@ export const TypeAttributeItem: React.FC<TypeAttributeItemProps> = ({
                     </Select>
 
                     {/* Remove Button */}
-                    <button
-                        onClick={() => onRemove(config.id, config.attributeId)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                        title="Remover atributo"
-                    >
-                        <span className="material-symbols-outlined text-lg">close</span>
-                    </button>
+                    <IconButton icon="delete" variant="danger" title="Remover atributo" className="w-8! h-8!" onClick={() => onRemove(config.id, config.attributeId)} />
                 </div>
             </div>
         </div>

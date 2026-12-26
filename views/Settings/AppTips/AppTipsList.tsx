@@ -5,7 +5,8 @@ import { AppTipForm } from '../../../components/appTips/AppTipForm';
 import { Select } from '../../../components/ui/Select';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Loading } from '../../../components/ui/Loading';
-import { Modal } from '../../../components/ui/Modal';
+import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
+import { IconButton } from '../../../components/ui/IconButton';
 import { toast } from 'sonner';
 
 interface AppTipsListProps {
@@ -23,6 +24,7 @@ export const AppTipsList: React.FC<AppTipsListProps> = ({ onBack }) => {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingTip, setEditingTip] = useState<AppTip | null>(null);
     const [deletingTip, setDeletingTip] = useState<AppTip | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [page, setPage] = useState(0);
     const pageSize = 20;
 
@@ -78,6 +80,7 @@ export const AppTipsList: React.FC<AppTipsListProps> = ({ onBack }) => {
 
     const handleDelete = async () => {
         if (!deletingTip) return;
+        setIsDeleting(true);
         try {
             await dataService.deleteAppTip(String(deletingTip.id));
             toast.success('Dica excluída com sucesso!');
@@ -85,6 +88,8 @@ export const AppTipsList: React.FC<AppTipsListProps> = ({ onBack }) => {
             fetchTips();
         } catch {
             toast.error('Erro ao excluir dica');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -226,12 +231,7 @@ export const AppTipsList: React.FC<AppTipsListProps> = ({ onBack }) => {
                                             >
                                                 <span className="material-symbols-outlined text-lg text-slate-400">edit</span>
                                             </button>
-                                            <button aria-label="Excluir dica"
-                                                onClick={() => setDeletingTip(tip)}
-                                                className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
-                                            >
-                                                <span className="material-symbols-outlined text-lg text-red-400">delete</span>
-                                            </button>
+                                            <IconButton icon="delete" variant="danger" ariaLabel="Excluir dica" onClick={() => setDeletingTip(tip)} />
                                         </div>
                                     </div>
                                 </div>
@@ -278,14 +278,15 @@ export const AppTipsList: React.FC<AppTipsListProps> = ({ onBack }) => {
                 initialTip={editingTip}
             />
 
-            <Modal
+            <ConfirmDeleteModal
                 isOpen={!!deletingTip}
                 onClose={() => setDeletingTip(null)}
                 onConfirm={handleDelete}
-                title="Excluir Dica"
-                message={`Deseja realmente excluir a dica "${deletingTip?.title}"?`}
-                type="warning"
-                confirmLabel="Excluir"
+                title="Excluir dica"
+                description={<>A dica <strong>{deletingTip?.title}</strong> será excluída. Esta ação não pode ser desfeita.</>}
+                confirmText="Excluir"
+                cancelText="Cancelar"
+                isLoading={isDeleting}
             />
         </>
     );

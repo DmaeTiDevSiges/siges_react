@@ -23,6 +23,7 @@ import { Modal } from '../../../components/ui/Modal';
 import { ButtonSave } from '../../../components/ui/ButtonSave';
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
+import { IconButton } from '../../../components/ui/IconButton';
 import { formatDateInBrazil } from '../../../utils/formatters';
 
 // APIs externas de disponibilidade de ativos (plano
@@ -82,7 +83,6 @@ const RESULT_BADGE: Record<AssetsAvailableIntegrationLog['result'], { status: St
 const fmtDateTime = (value: string | null) => (value ? formatDateInBrazil(value, 'dateTime') : '—');
 
 const iconButtonClass = 'p-2 rounded-lg text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer';
-const iconButtonDangerClass = 'p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors cursor-pointer';
 const cardClass = 'bg-white dark:bg-card-dark rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm mb-3 p-4';
 
 const IconTile: React.FC<{ icon: string; tone?: 'primary' | 'success' | 'danger' | 'muted' }> = ({ icon, tone = 'primary' }) => {
@@ -524,9 +524,7 @@ export const ExternalApiIntegrations: React.FC<ExternalApiIntegrationsProps> = (
                                                 </button>
                                             )}
                                             {allowDelete && (
-                                                <button onClick={() => setMappingToDelete(m)} className={iconButtonDangerClass} title="Excluir" aria-label="Excluir">
-                                                    <span className="material-symbols-outlined text-[20px]">delete</span>
-                                                </button>
+                                                <IconButton icon="delete" variant="danger" title="Excluir" onClick={() => setMappingToDelete(m)} />
                                             )}
                                         </div>
                                     </div>
@@ -710,11 +708,10 @@ export const ExternalApiIntegrations: React.FC<ExternalApiIntegrationsProps> = (
                             {allowDelete && (
                                 <Button
                                     type="button"
-                                    variant="ghost"
+                                    variant="danger"
                                     fullWidth
                                     disabled={saving}
                                     onClick={() => setToDelete(editingIntegration)}
-                                    className="!text-red-600 hover:!bg-red-50 dark:!text-red-400 dark:hover:!bg-red-900/20"
                                 >
                                     <span className="material-symbols-outlined text-[18px]">delete</span> Excluir
                                 </Button>

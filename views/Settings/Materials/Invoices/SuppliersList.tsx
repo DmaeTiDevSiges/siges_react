@@ -106,7 +106,7 @@ export const SuppliersList: React.FC<{ onBack?(): void; embedded?: boolean; cont
                     </div>
                     <div className="flex gap-2 shrink-0">
                         {covers(s, canEdit) && <IconButton ariaLabel="Editar fornecedor" icon="edit" size="sm" onClick={() => setEditing(s)} className="text-slate-400 hover:text-blue-500 hover:bg-blue-500/10 rounded-xl border-none" />}
-                        {covers(s, canDelete) && <IconButton ariaLabel="Excluir fornecedor" icon="delete" size="sm" onClick={() => requestDelete(s)} className="bg-red-600 text-white hover:bg-red-700 rounded-xl border-none" />}
+                        {covers(s, canDelete) && <IconButton ariaLabel="Excluir fornecedor" icon="delete" size="sm" variant="danger" onClick={() => requestDelete(s)} />}
                     </div>
                 </div>
             ))}

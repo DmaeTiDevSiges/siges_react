@@ -26,7 +26,7 @@ export const AssetAttributesBrandsScreen: React.FC = () => {
     const [search, setSearch] = useState('');
     const [form, setForm] = useState<FormState | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    const [removeTarget, setRemoveTarget] = useState<{ type: 'group' | 'option'; id: string } | null>(null);
+    const [removeTarget, setRemoveTarget] = useState<{ type: 'group' | 'option'; id: string; name: string } | null>(null);
     const [isRemoving, setIsRemoving] = useState(false);
 
     useEffect(() => {
@@ -196,7 +196,7 @@ export const AssetAttributesBrandsScreen: React.FC = () => {
                                 </div>
                                 <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                                     <IconButton ariaLabel="Editar grupo" icon="edit" variant="ghost" className="text-slate-400! w-6! h-6!" onClick={() => setForm({ type: 'group', id: group.id, name: group.group, description: group.description || '' })} />
-                                    <IconButton ariaLabel="Excluir grupo" icon="delete" variant="ghost" className="text-slate-400! hover:text-red-500! w-6! h-6!" onClick={() => setRemoveTarget({ type: 'group', id: group.id })} />
+                                    <IconButton ariaLabel="Excluir grupo" icon="delete" variant="danger" className="w-8! h-8!" onClick={() => setRemoveTarget({ type: 'group', id: group.id, name: group.group })} />
                                 </div>
                             </div>
                         ))
@@ -257,9 +257,9 @@ export const AssetAttributesBrandsScreen: React.FC = () => {
                                                 />
                                                 <IconButton ariaLabel="Excluir opção"
                                                     icon="delete"
-                                                    variant="ghost"
-                                                    className="text-slate-400! hover:text-red-500!"
-                                                    onClick={() => setRemoveTarget({ type: 'option', id: option.id })}
+                                                    variant="danger"
+                                                    className="w-8! h-8!"
+                                                    onClick={() => setRemoveTarget({ type: 'option', id: option.id, name: option.group })}
                                                 />
                                             </div>
                                         </div>
@@ -313,7 +313,9 @@ export const AssetAttributesBrandsScreen: React.FC = () => {
                 onClose={() => setRemoveTarget(null)}
                 onConfirm={handleConfirmDelete}
                 title={removeTarget?.type === 'group' ? 'Remover Grupo' : 'Remover Opção'}
-                description={removeTarget?.type === 'group' ? 'Todas as opções vinculadas também serão removidas. Tem certeza?' : 'Tem certeza que deseja remover esta opção?'}
+                description={removeTarget?.type === 'group'
+                    ? <>O grupo <strong>{removeTarget.name}</strong> e todas as suas opções serão removidos.</>
+                    : <>A opção <strong>{removeTarget?.name}</strong> será removida.</>}
                 isLoading={isRemoving}
             />
         </div>
