@@ -505,8 +505,8 @@ Disponibilidade Efetiva = 0.80 × MAX(0.00, 0.50) = 0.80 × 0.50 = 40%
 
 ### 3. Histórico Diário
 
-Botão **Histórico** no painel de Disponibilidade (mesma permissão: `dashboard_units_assets_tags`). Mostra, por mês e
-setor (todas as unidades ou só as escolhidas), o percentual de cada dia, a média, o melhor e o pior dia e a tabela
+Terceira opção de **Disponibilidade por Setores**, ao lado de Lista e Mapa (mesma permissão:
+`dashboard_units_assets_tags`). Mostra, por mês e para o setor escolhido nos cartões (todas as unidades ou só as escolhidas), o percentual de cada dia, a média, o melhor e o pior dia e a tabela
 unidade × dia, com exportação em PDF e Excel.
 
 - **Valor do dia:** situação às 23:59:59 de São Paulo; hoje é parcial. Dia sem informe repete a última situação.

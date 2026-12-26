@@ -9,7 +9,6 @@ import { useAssetModal } from '../../hooks/useAssetModal';
 import { buildPositionMarkers, hasLocatedPositions } from '../../utils/positionMarkers';
 import { computeMoExtraByUnit, computeMoExtraSummary, computeSectorsStats, computeUnitsRows, computeSectorPercentage, filterByUnitTypes } from '../../utils/unitsAssetsTagsDashboard';
 import { toast } from 'sonner';
-import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { IconButton } from '../../components/ui/IconButton';
@@ -21,6 +20,7 @@ import { useDragToScroll } from '../../hooks/useDragToScroll';
 import { useRecentlyChanged } from '../../hooks/useRecentlyChanged';
 import { AvailabilityExportModal } from './components/AvailabilityExportModal';
 import { AvailabilityDailyHistory } from './components/AvailabilityDailyHistory';
+import { AvailabilityViewSwitcher, parseViewMode, type AvailabilityViewMode } from './components/AvailabilityViewSwitcher';
 import { AssetDetailModal } from './components/AssetDetailModal';
 import { UnitsAvailabilityMap } from './components/UnitsAvailabilityMap';
 import { Capacitor } from '@capacitor/core';
@@ -168,9 +168,9 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
     const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
 
-    const [viewMode, setViewMode] = useState<'list' | 'map'>(() => {
+    const [viewMode, setViewMode] = useState<AvailabilityViewMode>(() => {
         if (isFullscreenMapMode) return 'map';
-        return (localStorage.getItem('dashboard_units_view_mode') as 'list' | 'map') || 'list';
+        return parseViewMode(localStorage.getItem('dashboard_units_view_mode'));
     });
 
     // Accordion state for mobile
@@ -185,8 +185,6 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
     useEffect(() => {
         localStorage.setItem('dashboard_units_view_mode', viewMode);
     }, [viewMode]);
-
-    const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
     // Export Modal State
     const [unitForExport, setUnitForExport] = useState<any | null>(null);
@@ -510,25 +508,6 @@ export const DashboardUnitsAssetsTags: React.FC<DashboardUnitsAssetsTagsProps> =
         setSelectedUnitTypeIds([]);
     };
 
-    const historySectors = useMemo(() =>
-        Array.from(new Map<string, string>(allData.map(r => [String(r.asset_tag_id), r.tag_description || 'Geral'])))
-            .map(([id, name]) => ({ id, name }))
-            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
-        [allData]);
-
-    if (isHistoryOpen && !isFullscreenMapMode) {
-        return (
-            <AvailabilityDailyHistory
-                systemParentId={selectedSystemId}
-                sectors={historySectors}
-                initialSectorId={activeAssetTagId?.toString() || ''}
-                unitTypeIds={selectedUnitTypeIds}
-                unitTypeLabel={unitTypeOptions.filter(o => selectedUnitTypeIds.includes(o.value)).map(o => o.label).join(', ')}
-                onClose={() => setIsHistoryOpen(false)}
-            />
-        );
-    }
-
     return (
         <div className="flex flex-col flex-1 h-full w-full overflow-y-auto no-scrollbar bg-background-light dark:bg-background-dark">
             {isFullscreenMapMode ? (
@@ -628,6 +607,8 @@ highlightedIds={recentlyChangedIds}
                             />
                         </div>
 
+                        {/* Busca e ordenação valem para a lista e o mapa; o histórico tem o filtro próprio. */}
+                        {viewMode !== 'history' && (
                         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
                             <div className="relative w-full sm:w-[240px]">
                                 <SearchInput
@@ -704,11 +685,8 @@ highlightedIds={recentlyChangedIds}
                                     Alfabética
                                 </button>
                             </div>
-                            <Button size="sm" variant="secondary" className="w-full sm:w-auto" disabled={historySectors.length === 0} onClick={() => setIsHistoryOpen(true)}>
-                                <span className="material-symbols-outlined mr-1 text-[18px]" aria-hidden="true">history</span>
-                                Histórico
-                            </Button>
                         </div>
+                        )}
                     </header>
 
                     {/* Top Cards: Disponibilidades por Setores */}
@@ -719,25 +697,7 @@ highlightedIds={recentlyChangedIds}
 
                                 {/* View Mode Switcher */}
                                 <div className="flex items-center gap-2">
-                                    <div className="flex bg-slate-200/50 dark:bg-white/5 p-0.5 rounded-full border border-slate-200/50 dark:border-white/10 backdrop-blur-sm shadow-sm scale-90 origin-left">
-                                        <button
-                                            onClick={() => setViewMode('list')}
-                                            className={`px-2.5 py-1 rounded-full text-[9px] font-black transition-all uppercase tracking-wider flex items-center gap-1.5 ${viewMode === 'list' ? 'bg-white dark:bg-slate-800 text-primary shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
-                                            title="Visualizar em lista"
-                                        >
-                                            <span className="material-symbols-outlined text-[14px]">view_list</span>
-                                            <span className="hidden sm:inline">Lista</span>
-                                        </button>
-                                        <button
-                                            onClick={() => setViewMode('map')}
-                                            className={`px-2.5 py-1 rounded-full text-[9px] font-black transition-all uppercase tracking-wider flex items-center gap-1.5 ${viewMode === 'map' ? 'bg-white dark:bg-slate-800 text-primary shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
-                                            title="Visualizar no mapa"
-                                        >
-                                            <span className="material-symbols-outlined text-[14px]">map</span>
-                                            <span className="hidden sm:inline">Mapa</span>
-                                        </button>
-                                    </div>
-
+                                    <AvailabilityViewSwitcher value={viewMode} onChange={setViewMode} />
 
                                 </div>
                             </div>
@@ -886,7 +846,16 @@ highlightedIds={recentlyChangedIds}
                     )}
 
                     <main className="pb-6 sm:pb-10">
-                        {loading ? (
+                        {viewMode === 'history' ? (
+                            <AvailabilityDailyHistory
+                                systemParentId={selectedSystemId}
+                                sectorId={activeAssetTagId?.toString() || ''}
+                                sectorName={selectedSectorName}
+                                unitTypeIds={selectedUnitTypeIds}
+                                unitTypeLabel={unitTypeOptions.filter(o => selectedUnitTypeIds.includes(o.value)).map(o => o.label).join(', ')}
+                                isLoading={loading}
+                            />
+                        ) : loading ? (
                             <div className="flex flex-col gap-2 sm:gap-3" role="status" aria-label="Carregando unidades">
                                 {Array.from({ length: 6 }).map((_, index) => (
                                     <div key={index} className="flex flex-col md:flex-row gap-2 md:gap-3">
