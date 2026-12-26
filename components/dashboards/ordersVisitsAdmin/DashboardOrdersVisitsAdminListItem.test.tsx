@@ -56,11 +56,14 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
         expect(screen.getByText('ELE/SRV')).toBeInTheDocument();
     });
 
-    it('data e hora só quebram entre uma e outra, nunca no meio', () => {
-        render(<DashboardOrdersVisitsAdminListItem visit={{ id: '1', ovMask: '1.1', ovStartedAt: '2026-11-03T09:28:00' } as any} />);
-        expect(screen.getByText('03/11/2026')).toHaveClass('whitespace-nowrap');
-        expect(screen.getByText('09:28 h')).toHaveClass('whitespace-nowrap');
-        expect(screen.getByText('N/A')).toBeInTheDocument();
+    it.each([
+        ['no mesmo dia', '2026-11-19T09:32:00', '2026-11-19T14:41:00', 5.15, '19/11/2026 · 09:32 às 14:41 · 5,2 h'],
+        ['em dias diferentes', '2026-11-19T22:00:00', '2026-11-20T02:00:00', 4, '19/11/2026 22:00 · até 20/11/2026 02:00 · 4,0 h'],
+        ['em andamento', '2026-11-19T09:32:00', null, 0, '19/11/2026 · início às 09:32'],
+        ['não iniciada', null, null, 0, 'Não iniciada'],
+    ])('período da visita %s', (_label, ovStartedAt, ovEndedAt, ovDurationHours, text) => {
+        const { container } = render(<DashboardOrdersVisitsAdminListItem visit={{ id: '1', ovMask: '1.1', ovStartedAt, ovEndedAt, ovDurationHours } as any} />);
+        expect(container).toHaveTextContent(text);
     });
 
     it('visual atual: situação da OS legível também no tema claro', () => {
@@ -170,6 +173,8 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
         ])('%s', (_label, visit, can, shown) => {
             render(<DashboardOrdersVisitsAdminListItem visit={visit} canSubmitCosts={can} currentUserId="3" />);
             expect(!!screen.queryByRole('button', { name: 'Enviar para análise' })).toBe(shown);
+            // Com o botão, o ícone da situação sai.
+            if (shown) expect(screen.queryByTestId('visit-costs-total-icon')).toBeNull();
         });
     });
 

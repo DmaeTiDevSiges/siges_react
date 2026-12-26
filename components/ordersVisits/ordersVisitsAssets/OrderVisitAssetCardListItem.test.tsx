@@ -9,12 +9,12 @@ describe('card do ativo na visita — rodapé de custos', () => {
     it('mostra serviços, materiais, transporte e o total com a situação financeira', () => {
         render(<OrderVisitAssetCardListItem asset={asset} costs={{ processingId: 5, costsStatus: 'pending' }} />);
         expect(screen.getByTestId('visit-costs-footer')).toHaveTextContent(
-            /Serviços\s*R\$\s10,00\s*Materiais\s*R\$\s189,49\s*Transporte\s*R\$\s100,50\s*TOTAL A ENVIAR\s*receipt_long\s*R\$\s299,99/);
+            /Serviços\s*R\$\s10,00\s*Materiais\s*R\$\s189,49\s*Transporte\s*R\$\s100,50\s*Total a enviar\s*receipt_long\s*R\$\s299,99/);
     });
 
     it('fora da etapa financeira o total não tem situação; parcela vazia mostra zero', () => {
         render(<OrderVisitAssetCardListItem asset={{ ...asset, servicesValue: undefined }} costs={{ processingId: 2, costsStatus: 'pending' }} />);
-        expect(screen.getByTestId('visit-costs-footer')).toHaveTextContent(/Serviços\s*R\$\s0,00.*TOTAL\s*R\$\s299,99$/);
+        expect(screen.getByTestId('visit-costs-footer')).toHaveTextContent(/Serviços\s*R\$\s0,00.*Total\s*R\$\s299,99$/);
         expect(screen.queryByText(/a enviar/i)).not.toBeInTheDocument();
     });
 
