@@ -67,8 +67,10 @@ export const OrderVisitBottomNav: React.FC<OrderVisitBottomNavProps> = ({
                 return (
                     <button
                         key={tab.id}
+                        type="button"
+                        aria-current={activeTab === tab.id ? 'page' : undefined}
                         onClick={() => onTabChange(tab.id)}
-                        className={`min-w-[60px] flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-all active:scale-90 ${activeTab === tab.id ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
+                        className={`min-w-[60px] flex-1 flex flex-col items-center justify-center p-2 gap-1 rounded-xl transition-all active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 ${activeTab === tab.id ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
                     >
                         <div className="relative">
                             <span className="material-symbols-outlined text-[24px]" style={{ fontVariationSettings: activeTab === tab.id ? '"FILL" 1' : '' }}>

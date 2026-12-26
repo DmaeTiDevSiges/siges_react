@@ -2986,23 +2986,23 @@ export const visitsService = {
             return [];
         }
 
-        // A view não traz comments: lê direto da tabela.
+        // A view não traz comments nem service_id: lê direto da tabela.
         const { data: notes, error: notesError } = await supabase
             .from('orders_visits_services')
-            .select('id, comments')
+            .select('id, comments, service_id')
             .eq('ov_id', visitId);
         if (notesError) console.warn('Error fetching visit services comments:', notesError);
-        const commentsById = new Map((notes || []).map((n: any) => [String(n.id), n.comments]));
+        const extraById = new Map<string, any>((notes || []).map((n: any) => [String(n.id), n]));
 
         return (data || []).map((item: any) => ({
             id: item.id.toString(),
             ovId: item.ov_id.toString(),
-            serviceId: item.service_id?.toString(), // cfg_services.id — used for alreadyAdded filter
+            serviceId: (item.service_id ?? extraById.get(String(item.id))?.service_id)?.toString(), // cfg_services.id: marca "Na visita"
             amount: Number(item.amount),
             valueUnit: Number(item.value_unit),
             discount: item.discount != null ? Number(item.discount) : 1, // banco: COALESCE(discount, 1)
             valueTotal: Number(item.value_total),
-            comments: commentsById.get(String(item.id)) || '',
+            comments: extraById.get(String(item.id))?.comments || '',
             versionMode: item.version_mode,
             serviceDescription: item.description,
             serviceCode: item.code,

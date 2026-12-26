@@ -6,7 +6,7 @@
  *    na largura toda; valor unitário e A/D lado a lado; total à direita;
  *  - desktop: mesma linha de descrição; quantidade, valor, A/D e total numa linha.
  * Busca no contrato sempre visível (quando editável); serviço já incluído aparece
- * como "Na visita". No visual novo a busca dá lugar à lista aberta do contrato
+ * como "Na visita" e pode ser incluído de novo (ex.: dois técnicos). No visual novo a busca dá lugar à lista aberta do contrato
  * (ContractServicePicker), abaixo dos serviços realizados. Edição com o mesmo comportamento dos materiais do ativo
  * (hooks/useCostRowEditor): grava ~1 s depois de parar de digitar e mostra o
  * total oficial do banco.
@@ -71,6 +71,14 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
         enabled: canSeeInvoices && isOnline && /^\d+$/.test(visitId),
     });
     const linkByService = new Map((linksQuery.data || []).map(l => [l.ovsId, l]));
+    // Uma busca só para todos os cartões: sem NF da prestadora, um aviso único no lugar de um por serviço.
+    const canLinkInvoices = isEditable && canEditCosts && canSeeInvoices && isOnline && linksQuery.isSuccess;
+    const invoicesQuery = useQuery({
+        queryKey: ['servicesInvoices'],
+        queryFn: () => dataService.getServiceInvoices(),
+        enabled: canLinkInvoices,
+    });
+    const providerInvoices = invoicesQuery.data?.filter(i => i.status === 'finalized' && i.providerCompanyId === String(providerCompanyId ?? ''));
     /** Abatido e saldo mudam com o serviço. */
     const refreshInvoices = () => {
         queryClient.invalidateQueries({ queryKey: ['visitServiceInvoiceLinks', visitId] });
@@ -159,7 +167,8 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
         ? (contractServices || []).filter(s => normalize(s.serviceDescription).includes(search) || normalize(s.serviceCode).includes(search))
         : isV2 ? contractServices || [] : [];
     // cfg_services.id do serviço da visita (vs.serviceId) x do serviço do contrato (s.serviceId)
-    const addedServiceIds = new Set(visitServices.map(vs => vs.serviceId));
+    const addedCounts = new Map<string, number>();
+    for (const { serviceId } of visitServices) if (serviceId) addedCounts.set(serviceId, (addedCounts.get(serviceId) ?? 0) + 1);
 
     const removeRow = async (id: string) => {
         editor.cancelRow(id);
@@ -186,12 +195,13 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
         }
         try {
             setAddingId(cs.id);
+            const previousIds = new Set(visitServices.map(vs => vs.id));
             const discount = await loadVisitAdFactor(visitId, 'services');
             await dataService.addServiceToOrderVisit(visitId, cs.id, uid, 1, { discount });
             const rows = await loadVisitServices();
             onVisitRefresh?.();
             if (isV2) {
-                const added = rows?.find(vs => vs.serviceId === cs.serviceId);
+                const added = rows?.find(vs => vs.serviceId === cs.serviceId && !previousIds.has(vs.id));
                 toast.success('Serviço adicionado', {
                     description: cs.serviceDescription,
                     action: added && { label: 'Desfazer', onClick: () => undoAdd(added.id) },
@@ -245,12 +255,15 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                     <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                         Serviços realizados ({count})
                     </h3>
+                    {canLinkInvoices && providerInvoices?.length === 0 && visitServices.some(vs => !linkByService.has(vs.id)) && (
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Nenhuma NF finalizada da prestadora desta OS para associar.</p>
+                    )}
                     {isEditable && editor.saveState !== 'idle' && <CostSaveStatus state={editor.saveState} />}
                 </div>
                 {count > 0 && (
                     <div className="text-right">
                         <span className="block text-[10px] font-black text-slate-400 uppercase tracking-widest">Total</span>
-                        <span className="text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{brl(total)}</span>
+                        <span className="text-xl font-black text-primary tabular-nums">{brl(total)}</span>
                     </div>
                 )}
             </div>
@@ -299,7 +312,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                     {search && !loadingContract && results.length > 0 && (
                         <ul className="space-y-2 max-h-80 lg:max-h-[calc(100vh-18rem)] overflow-y-auto pr-1">
                             {results.map(cs => {
-                                const added = addedServiceIds.has(cs.serviceId);
+                                const added = addedCounts.get(cs.serviceId) ?? 0;
                                 const isAdding = addingId === cs.id;
                                 return (
                                     <li
@@ -315,24 +328,23 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                                                 {[cs.serviceCode, cs.serviceUnit].filter(Boolean).join(' · ')} · {brl(cs.valueUnit)}
                                             </p>
                                         </div>
-                                        {added ? (
+                                        {added > 0 && (
                                             <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-black uppercase text-emerald-600 dark:text-emerald-400">
                                                 <span className="material-symbols-outlined text-base">check_circle</span>
-                                                Na visita
+                                                {added > 1 ? `Na visita ${added}×` : 'Na visita'}
                                             </span>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleAdd(cs)}
-                                                disabled={isAdding}
-                                                aria-label={`Adicionar ${cs.serviceDescription}`}
-                                                className="w-11 h-11 shrink-0 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 disabled:opacity-60"
-                                            >
-                                                <span className={`material-symbols-outlined ${isAdding ? 'animate-spin' : ''}`}>
-                                                    {isAdding ? 'progress_activity' : 'add'}
-                                                </span>
-                                            </button>
                                         )}
+                                        <button
+                                            type="button"
+                                            onClick={() => handleAdd(cs)}
+                                            disabled={isAdding}
+                                            aria-label={`${added ? 'Adicionar de novo' : 'Adicionar'} ${cs.serviceDescription}`}
+                                            className="w-11 h-11 shrink-0 rounded-xl bg-primary hover:bg-primary-dark text-white flex items-center justify-center shadow-md shadow-primary/20 disabled:opacity-60"
+                                        >
+                                            <span className={`material-symbols-outlined ${isAdding ? 'animate-spin' : ''}`}>
+                                                {isAdding ? 'progress_activity' : 'add'}
+                                            </span>
+                                        </button>
                                     </li>
                                 );
                             })}
@@ -353,7 +365,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                 <ul className="@container space-y-3 lg:col-start-2 lg:row-start-2 min-w-0">
                     {visitServices.map(vs => (
                         <li key={vs.id} className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                            <span className="absolute left-0 inset-y-0 w-1 bg-indigo-500" aria-hidden="true" />
+                            <span className="absolute left-0 inset-y-0 w-1 bg-primary" aria-hidden="true" />
 
                             {/* Linha 1: descrição + lixeira */}
                             <div className="flex items-center gap-3 pl-5 pr-2 py-2 border-b border-slate-100 dark:border-slate-800">
@@ -369,7 +381,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                                         onClick={() => setServiceToDelete(vs)}
                                         aria-label={`Remover ${vs.serviceDescription}`}
                                         title="Remover serviço"
-                                        className="w-11 h-11 shrink-0 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center justify-center"
+                                        className="w-11 h-11 shrink-0 rounded-xl bg-red-600 hover:bg-red-700 text-white flex items-center justify-center"
                                     >
                                         <span className="material-symbols-outlined">delete</span>
                                     </button>
@@ -377,7 +389,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                             </div>
 
                             {/* Linha 2: campos */}
-                            <div className="pl-5 pr-4 py-3 grid gap-3 grid-cols-2 @xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] @xl:items-start">
+                            <div className="pl-5 pr-4 py-2.5 grid gap-3 grid-cols-2 @xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] @xl:items-start">
                                 <div className="col-span-2 @xl:col-span-1">
                                     <span className={appLabelClass}>Quantidade</span>
                                     <QtyStepper
@@ -394,7 +406,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                                                 onClick={() => setCalculatorServiceId(vs.id)}
                                                 aria-label="Calculadora"
                                                 title="Calculadora"
-                                                className="w-12 h-12 shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e293b] text-indigo-500 shadow-sm flex items-center justify-center hover:border-primary transition-colors"
+                                                className="w-12 h-12 shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e293b] text-primary shadow-sm flex items-center justify-center hover:border-primary transition-colors"
                                             >
                                                 <span className="material-symbols-outlined">calculate</span>
                                             </button>
@@ -412,30 +424,30 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
 
                                 <div title={AD_TOOLTIP}>
                                     <NumberInput
-                                        label="A / D (fator)"
+                                        label="Ajuste"
                                         value={editor.fieldText(vs, 'discount')}
                                         disabled={!isEditable || !canEditCosts}
                                         onChange={(t) => editor.change(vs.id, 'discount', t)}
                                         onBlur={() => editor.blur(vs.id, 'discount')}
                                     />
-                                    <AdjustHint factor={vs.discount} />
+                                    {(vs.discount ?? 1) !== 1 && <AdjustHint factor={vs.discount} />}
                                 </div>
 
                                 <div className="col-span-2 @xl:col-span-1 flex items-baseline justify-end gap-2 @xl:block @xl:text-right @xl:min-w-[110px]">
                                     <span className={`${appLabelClass} !mb-0 @xl:!mb-1.5`}>Total</span>
-                                    <span className="block text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums @xl:h-12 @xl:leading-[3rem]">
+                                    <span className="block text-lg font-black text-primary tabular-nums @xl:h-12 @xl:leading-[3rem]">
                                         {brl(vs.valueTotal)}
                                     </span>
                                 </div>
                             </div>
 
                             {(canSeeInvoices || vs.comments) && (
-                                <div className="pl-5 pr-4 pb-3 space-y-2">
+                                <div className="pl-5 pr-4 pb-2.5 space-y-2 empty:hidden">
                                     {canSeeInvoices && (
                                         <VisitServiceInvoice
                                             service={vs}
                                             link={linkByService.get(vs.id)}
-                                            providerCompanyId={providerCompanyId}
+                                            invoices={providerInvoices}
                                             canLink={isEditable && canEditCosts && !linksQuery.isError}
                                             isOnline={isOnline}
                                             loaded={linksQuery.isSuccess}
@@ -461,7 +473,7 @@ export const OrderVisitServicesList: React.FC<OrderVisitServicesListProps> = ({
                 <ContractServicePicker
                     services={contractServices}
                     results={results}
-                    addedServiceIds={addedServiceIds}
+                    addedCounts={addedCounts}
                     addingId={addingId}
                     hasError={contractFailed}
                     onRetry={ensureContractServices}

@@ -24,6 +24,15 @@ describe('visitsService - observações do serviço', () => {
         expect(list.map(s => s.comments)).toEqual(['NF 123 - Prestador X', '']);
     });
 
+    it('lê service_id da tabela (a view não traz): é ele que marca "Na visita"', async () => {
+        const view = chain({ data: [{ id: 4, ov_id: 9 }] });
+        const table = chain({ data: [{ id: 4, comments: null, service_id: 50 }] });
+        mockFrom.mockImplementation((t: string) => (t.startsWith('v_') ? view : table));
+        const [item] = await visitsService.getOrderVisitServices('9');
+        expect(item.serviceId).toBe('50');
+        expect(table.select).toHaveBeenCalledWith('id, comments, service_id');
+    });
+
     it('grava só o texto, sem recalcular valores; vazio vira null', async () => {
         const table = chain({ data: { amount: 2, value_unit: 10, discount: 1 } });
         mockFrom.mockReturnValue(table);

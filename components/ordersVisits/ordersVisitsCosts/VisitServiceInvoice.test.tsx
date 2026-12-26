@@ -35,7 +35,9 @@ const renderList = (props: Record<string, unknown> = {}) => render(
     </UiVersionProvider></QueryClientProvider>,
 );
 const card = async () => (await screen.findByText('Auxiliar mecânica')).closest('li') as HTMLElement;
+const openPicker = async () => userEvent.click(await screen.findByRole('button', { name: 'Associar NF a Auxiliar mecânica' }));
 const choose = async (name: RegExp) => {
+    await openPicker();
     await userEvent.click(await screen.findByRole('combobox', { name: /NF de serviço/i }));
     await userEvent.click(await screen.findByRole('option', { name }));
 };
@@ -65,6 +67,8 @@ describe('NF de serviço no serviço da visita', () => {
         renderList();
         await card();
         expect(screen.queryByLabelText(/Observações/)).not.toBeInTheDocument();
+        expect(screen.queryByRole('combobox', { name: /NF de serviço/i })).not.toBeInTheDocument();
+        await openPicker();
         expect(await screen.findByRole('combobox', { name: /NF de serviço/i })).toBeInTheDocument();
     });
 
@@ -86,6 +90,7 @@ describe('NF de serviço no serviço da visita', () => {
 
     it('só NFs finalizadas da prestadora da OS e com saldo para o serviço', async () => {
         renderList();
+        await openPicker();
         await userEvent.click(await screen.findByRole('combobox', { name: /NF de serviço/i }));
         expect(await screen.findByRole('option', { name: /^NF 154 · Prestador X · saldo R\$\s5\.000,00$/ })).toBeInTheDocument();
         expect(screen.queryByRole('option', { name: /^NF 200/ })).not.toBeInTheDocument();
@@ -105,6 +110,7 @@ describe('NF de serviço no serviço da visita', () => {
     it('nenhuma NF com saldo: explica', async () => {
         svc.getServiceInvoices.mockResolvedValue([nf({ balance: 100 })]);
         renderList();
+        await openPicker();
         expect(await screen.findByText(/^Nenhuma NF da prestadora desta OS com saldo para R\$\s365,67\.$/)).toBeInTheDocument();
     });
 
@@ -181,13 +187,15 @@ describe('NF de serviço no serviço da visita', () => {
         renderList();
         await card();
         await new Promise(resolve => setTimeout(resolve, 50));
-        expect(screen.queryByRole('combobox', { name: /NF de serviço/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Associar NF/ })).not.toBeInTheDocument();
     });
 
-    it('prestadora sem NF finalizada: explica a lista vazia', async () => {
+    it('prestadora sem NF finalizada: avisa uma vez só e não oferece associar', async () => {
+        svc.getOrderVisitServices.mockResolvedValue([service(), service({ id: '5' })]);
         svc.getServiceInvoices.mockResolvedValue([nf({ providerCompanyId: '8' })]);
         renderList();
-        expect(await screen.findByText('Nenhuma NF finalizada da prestadora desta OS.')).toBeInTheDocument();
+        expect(await screen.findAllByText(/^Nenhuma NF finalizada da prestadora desta OS/)).toHaveLength(1);
+        expect(screen.queryByRole('button', { name: /^Associar NF/ })).not.toBeInTheDocument();
     });
 
     it('serviço ainda não sincronizado: sem associar', async () => {
@@ -195,7 +203,7 @@ describe('NF de serviço no serviço da visita', () => {
         renderList();
         await card();
         await waitFor(() => expect(svc.getVisitServiceInvoiceLinks).toHaveBeenCalled());
-        expect(screen.queryByRole('combobox', { name: /NF de serviço/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Associar NF/ })).not.toBeInTheDocument();
     });
 
     it('falha ao carregar as NFs não impede a lista', async () => {
