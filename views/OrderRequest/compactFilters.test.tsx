@@ -133,6 +133,23 @@ it("OS's: alterna entre cartões e lista e guarda a escolha", async () => {
     delete mockDefaults.getOpenOS;
 });
 
+it("OS's por período: alterna entre cartões e lista", async () => {
+    const original = mockDefaults.getOrdersFilters;
+    mockDefaults.getOrdersFilters = () => Promise.resolve({ data: [{ id: '70', orderMask: '70.1.2026', statusId: 8, statusDescription: 'CONCLUIDA', date: new Date().toISOString() }], hasMore: false, total: 1 });
+    try {
+        render(<OrdersRequestsPeriodDashboardAdmin currentUser={user} activeTab="OS" />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Remover filtro Tipo OS' })); // força a consulta
+        expect(await screen.findByText('70.1.2026')).toBeInTheDocument();
+        fireEvent.click(button('Ver em lista')!);
+        expect(within(screen.getByRole('list', { name: "OS's do período" })).getByText('70.1.2026')).toBeInTheDocument();
+        fireEvent.click(button('Ver em cartões')!);
+        expect(screen.queryByRole('list', { name: "OS's do período" })).toBeNull();
+        expect(screen.getByText('70.1.2026')).toBeInTheDocument();
+    } finally {
+        mockDefaults.getOrdersFilters = original;
+    }
+});
+
 it("OS's: voltar à tela com a lista vazia mostra as seções, não o esqueleto", async () => {
     const sections = () => screen.findByRole('heading', { name: "SS's Não Programadas" });
     const { unmount } = render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);

@@ -15,6 +15,9 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { OrderCardDetail } from '../../components/orderRequests/OrderRequestCardDetail';
 import { OrderRequestCardListItem } from '../../components/orderRequests/OrderRequestCardListItem';
+import { OrdersList } from '../../components/orderRequests/OrdersList';
+import { LayoutToggle } from '../../components/orderRequests/OrdersViewControls';
+import { useOrdersView } from '../../hooks/useOrdersView';
 import { Avatar } from '../../components/ui/Avatar';
 import { useOrderFollow } from '../../hooks/useOrderFollow';
 import { CompactFilterBar } from '../../components/filters/CompactFilterBar';
@@ -97,6 +100,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
 
     const { canCreate, canView } = usePermissions();
     const { isV2 } = useUiVersion();
+    const { isList, toggleLayout } = useOrdersView('osdash', isV2);
 
     // Escopo de cliente do filtro SISTEMA (Fase 1D): undefined = sem corte
     // (super admin); lista = clients_ids do departamento. scopeReady trava as
@@ -1194,7 +1198,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                                 requireContract
                                 period={{ label: formatPeriodLabel(dateRange.start, dateRange.end), onClick: handleDateModalOpen }}
                                 search={{ value: quickSearchValue, onChange: setQuickSearchValue, onSubmit: () => { void handleQuickSearch(); }, isBusy: isSearchingQuickly }}
-                                leading={<SearchModeToggle mode="period" onToggle={() => onNavigate?.(onlineScreenKey)} />}
+                                leading={<><LayoutToggle isList={isList} onToggle={toggleLayout} /><SearchModeToggle mode="period" onToggle={() => onNavigate?.(onlineScreenKey)} /></>}
                             />
                         </div>
                     ) : (
@@ -1356,6 +1360,17 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                                         <div key={i} className="h-[420px] rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
                                     ))}
                                 </div>
+                            ) : isList && filteredOrders.length > 0 ? (
+                                <OrdersList
+                                    label="OS's do período"
+                                    record="OS"
+                                    phase="period"
+                                    orders={filteredOrders}
+                                    currentUser={currentUser}
+                                    onSelect={onSelectOrder}
+                                    onSuccess={() => fetchData(false, true)}
+                                    onEdit={onEdit}
+                                />
                             ) : filteredOrders.length > 0 ? (
                                 <div className="flex flex-col gap-3">
                                     {filteredOrders.map((os) => (
