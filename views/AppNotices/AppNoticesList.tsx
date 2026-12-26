@@ -5,7 +5,6 @@ import { usePermissions } from '../../contexts/PermissionsContext';
 import { useAppNoticesAdmin } from '../../hooks/useAppNotices';
 import { AppNoticeForm } from '../../components/appNotices/AppNoticeForm';
 import { NoticeWhatsAppModal } from '../../components/appNotices/NoticeWhatsAppModal';
-import { FaWhatsapp } from 'react-icons/fa';
 import { isNoticeWithinVigencia } from '../../utils/appNoticeWindow';
 import {
     SystemNotice,
@@ -18,6 +17,7 @@ import { appNoticesService } from '../../services/core/appNoticesService';
 import { dataService } from '../../services/dataService';
 import { Select } from '../../components/ui/Select';
 import { IconButton } from '../../components/ui/IconButton';
+import { WhatsAppButton } from '../../components/ui/WhatsAppButton';
 import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { useUiVersion } from '../../contexts/UiVersionContext';
@@ -468,14 +468,7 @@ export const AppNoticesList: React.FC<AppNoticesListProps> = ({ onBack }) => {
 
                                             {/* Actions */}
                                             <div className="flex items-center gap-1 shrink-0">
-                                                <button
-                                                    onClick={() => setWhatsAppNotice(notice)}
-                                                    className="p-2 text-[#25D366] hover:bg-[#25D366]/10 rounded-lg transition-colors"
-                                                    title="Mensagem para o WhatsApp"
-                                                    aria-label="Mensagem para o WhatsApp"
-                                                >
-                                                    <FaWhatsapp className="text-[20px]" />
-                                                </button>
+                                                <WhatsAppButton onClick={() => setWhatsAppNotice(notice)} />
                                                 {canEdit('app_notices') && (
                                                     <button
                                                         onClick={() => handleToggleActive(notice)}

@@ -58,7 +58,7 @@ import { ScheduleOrderActionsModal, type ScheduleActionTarget } from '../../comp
 import { ScheduleMemberTeamModal, type ScheduleMemberTarget } from '../../components/orderRequests/dailySchedule/ScheduleMemberTeamModal';
 import { ScheduleUnavailableModal } from '../../components/orderRequests/dailySchedule/ScheduleUnavailableModal';
 import { ScheduleWhatsAppModal } from '../../components/orderRequests/dailySchedule/ScheduleWhatsAppModal';
-import { FaWhatsapp } from 'react-icons/fa';
+import { WhatsAppButton } from '../../components/ui/WhatsAppButton';
 import { ScheduleAvailabilityCalendarModal } from '../../components/orderRequests/dailySchedule/ScheduleAvailabilityCalendarModal';
 import { buildDailyScheduleMessage } from '../../services/orders/dailyScheduleMessage';
 import { useDailyScheduleAvailability } from '../../hooks/useDailyScheduleAvailability';
@@ -1330,16 +1330,7 @@ export const OrdersDailyScheduleScreen: React.FC<OrdersDailyScheduleScreenProps>
                         priorities={reportPriorities}
                         disabled={!board || loading}
                     />
-                    <button
-                        type="button"
-                        onClick={() => setWhatsAppOpen(true)}
-                        disabled={!board || loading}
-                        className="flex items-center justify-center w-8 h-8 shrink-0 rounded-[8px] font-bold bg-[#25D366]/10 dark:bg-[#25D366]/20 border border-[#25D366]/40 text-[#1ea952] hover:bg-[#25D366]/20 active:scale-95 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                        title="Mensagem para o WhatsApp"
-                        aria-label="Mensagem para o WhatsApp"
-                    >
-                        <FaWhatsapp className="text-[14px]" />
-                    </button>
+                    <WhatsAppButton onClick={() => setWhatsAppOpen(true)} disabled={!board || loading} />
                 </div>
             </div>
 
