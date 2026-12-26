@@ -708,7 +708,6 @@ export const OrderVisitPage: React.FC<OrderVisitPageProps> = ({
                                 visitId={visitId}
                                 visitMask={visit.ovMask}
                                 variant="action"
-                                label="PDF"
                             />
                         </Card>
                         )}

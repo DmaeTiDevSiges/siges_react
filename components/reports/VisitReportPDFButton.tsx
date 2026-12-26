@@ -26,8 +26,6 @@ interface VisitReportPDFButtonProps {
     compact?: boolean;
     /** Action style (pill, dark) */
     variant?: 'default' | 'action';
-    /** Custom label text */
-    label?: string;
 }
 
 /**
@@ -39,7 +37,6 @@ export const VisitReportPDFButton = ({
     className = '',
     compact = false,
     variant = 'default',
-    label,
 }: VisitReportPDFButtonProps) => {
     const [loading, setLoading] = useState(false);
 
@@ -414,7 +411,6 @@ export const VisitReportPDFButton = ({
         <PDFButton
             onClick={handleExport}
             loading={loading}
-            label={label || 'PDF'}
             iconOnly={iconOnly}
             title={variant === 'action' ? 'Gerar Relatório PDF' : 'Exportar Relatório PDF da Visita'}
             className={className}

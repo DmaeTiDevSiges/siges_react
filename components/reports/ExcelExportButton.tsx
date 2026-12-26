@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { ExcelExportUtils } from '../../utils/ExcelExportUtils';
-import { RiFileExcel2Fill } from 'react-icons/ri';
 import { dataService } from '../../services/dataService';
 import { OrderFilters } from '../../types';
 import { toast } from 'sonner';
-import { Loading } from '../ui/Loading';
+import { ExcelButton } from '../ui/ExcelButton';
 import { formatDateTimeCompact } from '../../utils/formatters';
 
 
@@ -25,7 +24,7 @@ export const ExcelExportButton = ({
     filters,
     searchQuery = '',
     filename,
-    title = "Exportar Excel",
+    title = "Exportar lista de OSs em Excel",
     className = "",
     totalCount,
     fetchData
@@ -93,17 +92,12 @@ export const ExcelExportButton = ({
     };
 
     return (
-        <button
+        <ExcelButton
             onClick={handleExport}
-            disabled={isExporting}
-            className={`flex items-center gap-2 px-4 py-1.5 bg-green-600/20 border border-green-600/50 text-green-500 rounded-[8px] hover:bg-green-600/30 disabled:opacity-50 transition-all text-[10px] font-bold uppercase tracking-wider shadow-sm ${className}`}
-        >
-            {isExporting ? (
-                <Loading size="xs" />
-            ) : (
-                <RiFileExcel2Fill size={14} />
-            )}
-            <span>{isExporting ? 'Processando...' : `${title} ${totalCount !== undefined ? `(${totalCount})` : ''}`}</span>
-        </button>
+            loading={isExporting}
+            count={totalCount}
+            title={title}
+            className={className}
+        />
     );
 };
