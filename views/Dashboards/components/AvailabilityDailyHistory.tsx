@@ -34,7 +34,8 @@ interface AvailabilityDailyHistoryProps {
     onClose: () => void;
 }
 
-const ALL_UNITS = 'all';
+/** Até este número, o recorte cita as unidades pelo nome; acima, só a quantidade. */
+const MAX_NAMED_UNITS = 3;
 
 /** Mesmos limites de cor do painel. */
 const toneOf = (percentage: number | null) => {
@@ -45,6 +46,9 @@ const toneOf = (percentage: number | null) => {
 };
 
 const formatPercentage = (percentage: number | null) => (percentage === null ? '–' : `${percentage}%`);
+
+/** Divisória entre o setor e as unidades: vai nas células, porque a tabela usa bordas separadas (coluna fixa). */
+const SECTOR_DIVIDER = '[&>*]:border-b [&>*]:border-fg-subtle/50 [&>*]:pb-2 [&+tr>*]:pt-2';
 
 const formatDay = (value: DailySummary['best']) => (value ? `${dayLabel(value.day)} (${value.percentage}%)` : '–');
 
@@ -83,7 +87,8 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
     const currentMonth = today.slice(0, 7);
     const [month, setMonth] = useState(currentMonth);
     const [sectorId, setSectorId] = useState(initialSectorId || sectors[0]?.id || '');
-    const [unitId, setUnitId] = useState(ALL_UNITS);
+    /** Unidades escolhidas no filtro ([] = todas). */
+    const [unitIds, setUnitIds] = useState<string[]>([]);
     const [selected, setSelected] = useState<{ day: string; unitId?: string } | null>(null);
     const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
     useBackToClose(true, onClose);
@@ -98,24 +103,30 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
         () => (data ?? []).filter(a => unitTypeIds.length === 0 || unitTypeIds.includes(a.unitTypeParentId ?? '')),
         [data, unitTypeIds],
     );
-    const unitOptions = useMemo(() => [
-        { value: ALL_UNITS, label: 'Todas as unidades' },
-        ...buildDailySummary(typeAssets, today).units.map(u => ({ value: u.unitId, label: u.description })),
-    ], [typeAssets, today]);
-    // A unidade escolhida pode não existir no setor ou no mês novo: volta para todas.
-    const activeUnitId = unitOptions.some(o => o.value === unitId) ? unitId : ALL_UNITS;
+    const unitOptions = useMemo(
+        () => buildDailySummary(typeAssets, today).units.map(u => ({ value: u.unitId, label: u.description })),
+        [typeAssets, today],
+    );
+    // Unidade escolhida pode não existir no setor ou no mês novo: sai do recorte; sem nenhuma, valem todas.
+    const activeUnits = useMemo(() => unitOptions.filter(o => unitIds.includes(o.value)), [unitOptions, unitIds]);
+    const activeUnitIds = useMemo(() => activeUnits.map(u => u.value), [activeUnits]);
     const assets = useMemo(
-        () => (activeUnitId === ALL_UNITS ? typeAssets : typeAssets.filter(a => a.unitId === activeUnitId)),
-        [typeAssets, activeUnitId],
+        () => (activeUnitIds.length === 0 ? typeAssets : typeAssets.filter(a => activeUnitIds.includes(a.unitId))),
+        [typeAssets, activeUnitIds],
     );
     const summary = useMemo(() => buildDailySummary(assets, today), [assets, today]);
 
     const monthLabel = `${month.slice(5, 7)}/${month.slice(0, 4)}`;
     const sectorName = sectors.find(s => s.id === sectorId)?.name ?? '';
+    const unitScope = () => {
+        if (activeUnits.length === 0 || activeUnits.length === unitOptions.length) return '';
+        if (activeUnits.length > MAX_NAMED_UNITS) return `Só ${activeUnits.length} de ${unitOptions.length} unidades`;
+        return `${activeUnits.length === 1 ? 'Só a unidade' : 'Só as unidades'} ${activeUnits.map(u => u.label).join(', ')}`;
+    };
     // Recorte ativo: aparece na tela e nos arquivos, para ninguém ler parte do setor como o todo.
     const scopeLabel = [
         unitTypeIds.length > 0 && `Só unidades do tipo ${unitTypeLabel}`,
-        activeUnitId !== ALL_UNITS && `Só a unidade ${unitOptions.find(o => o.value === activeUnitId)?.label}`,
+        unitScope(),
     ].filter(Boolean).join(' · ');
     const canExport = summary.average !== null && !exporting;
     const handleExport = async (format: 'pdf' | 'excel') => {
@@ -180,14 +191,14 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                                     <td />
                                 </tr>
                                 <tr className="text-xs text-fg-muted">
-                                    <th scope="col" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left">Unidade</th>
+                                    <td className="sticky left-0 z-10 bg-surface" />
                                     {summary.days.map(d => <th key={d.day} scope="col" className="px-0.5 py-2 text-center tabular-nums">{d.day.slice(8, 10)}</th>)}
                                     <th scope="col" className="px-3 py-2 text-right">Média</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {[{ unitId: undefined, description: 'Setor', cells: summary.days, average: summary.average }, ...summary.units].map(row => (
-                                    <tr key={row.unitId ?? 'sector'}>
+                                {[{ unitId: undefined, description: 'Unidades', cells: summary.days, average: summary.average }, ...summary.units].map(row => (
+                                    <tr key={row.unitId ?? 'sector'} className={row.unitId ? '' : SECTOR_DIVIDER}>
                                         <th scope="row" title={row.description} className={`sticky left-0 z-10 truncate bg-surface px-3 py-1 text-left text-sm ${row.unitId ? 'font-medium' : 'font-bold'}`}>{row.description}</th>
                                         {row.cells.map(cell => (
                                             <DayCell key={cell.day} row={row.description} cell={cell} onClick={() => setSelected({ day: cell.day, unitId: row.unitId })} />
@@ -221,7 +232,7 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                         <Select pill aria-label="Setor" value={sectorId} onChange={e => setSectorId(e.target.value)} options={sectors.map(s => ({ value: s.id, label: s.name }))} />
                     </div>
                     <div className="w-full sm:w-72">
-                        <Select pill aria-label="Unidade" value={activeUnitId} onChange={e => setUnitId(e.target.value || ALL_UNITS)} options={unitOptions} />
+                        <Select pill multiple clearable aria-label="Unidades" placeholder="Todas as unidades" value={activeUnitIds} onChange={e => setUnitIds(e.target.value)} options={unitOptions} />
                     </div>
                     <div className="flex gap-2 sm:ml-auto">
                         <PDFButton onClick={() => handleExport('pdf')} loading={exporting === 'pdf'} disabled={!canExport} />

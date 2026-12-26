@@ -50,7 +50,7 @@ beforeEach(() => {
 it('mostra média do mês, melhor e pior dia e uma linha por unidade', async () => {
     open();
     const headers = within(await table()).getAllByRole('rowheader');
-    expect(headers.map(h => h.textContent)).toEqual(['Setor', 'EBAB Norte', 'EBAT Sul']);
+    expect(headers.map(h => h.textContent)).toEqual(['Unidades', 'EBAB Norte', 'EBAT Sul']);
     expect(screen.getByText('Média do mês').parentElement).toHaveTextContent('67%');
     expect(screen.getByText('Melhor dia').parentElement).toHaveTextContent('01/12 (100%)');
     expect(screen.getByText('Pior dia').parentElement).toHaveTextContent('02/12 (50%)');
@@ -87,7 +87,7 @@ it('o toque em um dia mostra o ativo parado, desde quando e o motivo', async () 
 it('dia sem ativo parado diz isso', async () => {
     open();
     await table();
-    fireEvent.click(screen.getByRole('button', { name: /^Setor, 01\/12/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Unidades, 01\/12/ }));
     expect(await screen.findByText('Nenhum ativo indisponível neste dia')).toBeInTheDocument();
 });
 
@@ -207,4 +207,52 @@ it.each(['Média do mês', 'Melhor dia', 'Pior dia'])('%s fica em um cartão pr�
     const card = screen.getByRole('group', { name: label });
     expect(card).toHaveTextContent('%');
     expect(card).toHaveClass('border');
+});
+
+it('só a linha do setor tem a divisória embaixo', async () => {
+    open();
+    const divided = within(await table()).getAllByRole('rowheader').filter(h => h.closest('tr')!.className.includes('border-b'));
+    expect(divided.map(h => h.textContent)).toEqual(['Unidades']);
+});
+
+it('o cabeçalho não mostra o texto "Unidade" sobre a coluna dos nomes', async () => {
+    open();
+    const headers = within(await table()).getAllByRole('columnheader').map(h => h.textContent);
+    expect(headers).not.toContain('Unidade');
+    expect(headers).toContain('Média');
+});
+
+describe('mais de uma unidade no filtro', () => {
+    const units = ['EBAB Norte', 'EBAT Sul', 'ETA Leste', 'ETA Oeste', 'EBE Centro'];
+    const pick = (name: string) => fireEvent.click(screen.getByRole('option', { name: new RegExp(name) }));
+    const rows = () => screen.getAllByRole('rowheader').map(h => h.textContent);
+    const openFilter = async () => {
+        mockData.getDailyAvailability.mockResolvedValue(units.map((u, i) => asset(String(i), String(i), u, '1', [i > 0, true, true])));
+        open();
+        await table();
+        fireEvent.click(screen.getByRole('combobox', { name: 'Unidades' }));
+    };
+
+    it('soma as unidades escolhidas e limpar volta para todas', async () => {
+        await openFilter();
+        pick('EBAB Norte');
+        expect(rows()).toEqual(['Unidades', 'EBAB Norte']);
+        expect(screen.getByText('Só a unidade EBAB Norte')).toBeInTheDocument();
+        pick('EBAT Sul');
+        expect(rows()).toEqual(['Unidades', 'EBAB Norte', 'EBAT Sul']);
+        expect(screen.getByText('Só as unidades EBAB Norte, EBAT Sul')).toBeInTheDocument();
+        expect(screen.getByText('Pior dia').parentElement).toHaveTextContent('01/12 (50%)');
+        fireEvent.click(screen.getByRole('button', { name: 'Limpar seleção' }));
+        expect(rows()).toHaveLength(6);
+        expect(screen.queryByText(/^Só /)).not.toBeInTheDocument();
+    });
+
+    it('com muitas unidades o recorte mostra a quantidade; com todas, some', async () => {
+        await openFilter();
+        units.slice(0, 4).forEach(pick);
+        expect(screen.getByText('Só 4 de 5 unidades')).toBeInTheDocument();
+        pick(units[4]);
+        expect(screen.queryByText(/^Só /)).not.toBeInTheDocument();
+        expect(rows()).toHaveLength(6);
+    });
 });
