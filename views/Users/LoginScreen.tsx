@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 import { Company } from '../../types';
+import { ACCESS_SUSPENDED_MESSAGE, isUserBannedError } from '../../services/core/accessSuspension';
 
 /** O serviço devolve um placeholder externo quando a empresa não tem logo: sem ele, o avatar mostra as iniciais. */
 const companyLogoSrc = (url?: string) => (url && !url.includes('via.placeholder.com') ? url : undefined);
@@ -67,7 +68,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, onForg
             onLoginSuccess();
         } catch (err: any) {
             console.error('Login error:', err);
-            setError('Usuário ou senha inválidos.');
+            setError(isUserBannedError(err) ? ACCESS_SUSPENDED_MESSAGE : 'Usuário ou senha inválidos.');
         } finally {
             setLoading(false);
         }

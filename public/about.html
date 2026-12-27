@@ -1019,11 +1019,17 @@
     function saveSession(data) {
       var session = Object.assign({ expires_at: Math.round(Date.now() / 1000) + data.expires_in }, data);
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      localStorage.removeItem('siges_access_suspended'); // services/core/accessSuspension.ts
     }
+    var SUSPENDED = 'Seu acesso está suspenso. Fale com o administrador da sua empresa.'; // mesmo texto do app
     // Erro com o código do GoTrue; sem resposta ou 5xx vira 'server' (dá para tentar de novo).
     function fail(r) {
       if (r.status >= 500) throw new Error('server');
-      return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error_code || 'auth'); });
+      return r.json().catch(function () { return {}; }).then(function (b) {
+        var err = new Error(b.error_code || 'auth');
+        err.code = err.message;
+        throw err;
+      });
     }
     // Troca o token do link pela sessão de recuperação. O token só vale uma vez: sai da URL assim que é usado.
     var confirming = null;
@@ -1033,8 +1039,8 @@
       confirming = api('/auth/v1/verify', { method: 'POST', body: JSON.stringify({ type: 'recovery', token_hash: recoveryToken }) })
         .then(function (r) {
           if (r.status === 429) throw new Error('server');
-          if (!r.ok && r.status < 500) throw new Error('link');
-          return r.ok ? r.json() : fail(r);
+          if (r.ok) return r.json();
+          return fail(r).catch(function (e) { throw e.message === 'server' || e.message === 'user_banned' ? e : new Error('link'); });
         })
         .then(function (data) { recovery = data; cleanUrl(); return data; })
         .finally(function () { confirming = null; });
@@ -1047,6 +1053,7 @@
     function resetFailed(err) {
       if (mode !== 'reset') return;
       var code = err && err.message;
+      if (code === 'user_banned') { recovery = null; cleanUrl(); setMode('login'); error.textContent = SUSPENDED; loadCompanies(); return; }
       if (code === 'link' || code === 'session_not_found' || code === 'session_expired' || code === 'bad_jwt') {
         recovery = null;
         cleanUrl();
@@ -1125,8 +1132,7 @@
 
       api('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email, password: pass.value }) })
         .then(function (r) {
-          if (!r.ok) { var err = new Error(r.status >= 500 ? 'server' : 'auth'); throw err; }
-          return r.json();
+          return r.ok ? r.json() : fail(r);
         })
         .then(function (data) {
           saveSession(data);
@@ -1153,8 +1159,10 @@
         })
         .catch(function (err) {
           submit.disabled = false; submit.textContent = 'Entrar';
-          error.textContent = err && err.message === 'auth' ? 'Usuário ou senha inválidos.' : 'Não foi possível entrar agora. Verifique a conexão e tente de novo.';
-          if (err && err.message === 'auth') { pass.select(); pass.focus(); }
+          var code = err && err.code; // só as recusas do login têm código
+          if (code === 'user_banned') error.textContent = SUSPENDED;
+          else error.textContent = code ? 'Usuário ou senha inválidos.' : 'Não foi possível entrar agora. Verifique a conexão e tente de novo.';
+          if (code && code !== 'user_banned') { pass.select(); pass.focus(); }
         });
     });
 

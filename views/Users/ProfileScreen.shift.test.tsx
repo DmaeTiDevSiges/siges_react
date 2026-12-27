@@ -51,6 +51,19 @@ beforeAll(() => {
 });
 beforeEach(() => jest.clearAllMocks());
 
+describe('ProfileScreen — salvar recusado pelo banco', () => {
+    it.each([
+        ['visita em andamento', { code: '23514', message: 'A pessoa está com uma visita em andamento e não pode ser inativada.' }, 'A pessoa está com uma visita em andamento e não pode ser inativada.'],
+        ['outro motivo', { code: '23514', message: 'new row violates check constraint' }, 'Erro ao atualizar perfil.'],
+    ])('%s', async (_n, error, text) => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        mockUpdateProfile.mockRejectedValueOnce(error);
+        await openSchedule({ shiftStart: '08:00:00', shiftEnd: '18:00:00', workRegime: 'SEG_SEX' });
+        await save();
+        expect(await screen.findByText(text)).toBeInTheDocument();
+    });
+});
+
 describe('ProfileScreen — regime de trabalho', () => {
     it('mostra e mantém o regime e o dia de referência salvos', async () => {
         await openSchedule({ shiftStart: '19:00:00', shiftEnd: '07:00:00', workRegime: '12X36', shiftReferenceDate: '2026-12-17' });

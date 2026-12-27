@@ -7,6 +7,7 @@ import { Layout } from '../../components/shell/Layout';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { dataService } from '../../services/dataService';
+import { userStatusErrorMessage } from '../../utils/userStatusError';
 import { confirmLogoutWithOfflineQueue } from '../../services/offline/offlineLogoutGuard';
 import { toolsService } from '../../services/tools/toolsService';
 import { User, Profile, Permission, Vehicle, Company, Team, UserStatus as OrganizationStatus, UserTool, LeaderMonthlyScore, LeaderScoreBadge } from '../../types';
@@ -506,7 +507,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             setModal({
                 isOpen: true,
                 title: 'Erro',
-                message: 'Erro ao atualizar perfil.',
+                message: userStatusErrorMessage(error, 'Erro ao atualizar perfil.'),
                 type: 'error'
             });
             return false;

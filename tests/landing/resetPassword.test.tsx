@@ -120,6 +120,11 @@ describe('landing: link do e-mail abre o modal "Nova senha"', () => {
         expect(window.location.search).toBe('');
     });
 
+    it('link de usuário suspenso: diz que o acesso está suspenso, não que o link venceu', async () => {
+        await openLink({ verify: [{ status: 403, body: { error_code: 'user_banned' } }] });
+        expect(error()).toBe('Seu acesso está suspenso. Fale com o administrador da sua empresa.');
+    });
+
     it('sem conexão: não perde o link e confirma de novo ao salvar', async () => {
         const calls = await openLink({ verify: ['offline', { status: 200, body: recovery }], user: [{ status: 200 }] });
         expect(error()).toMatch(/conexão/);
