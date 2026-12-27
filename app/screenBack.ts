@@ -44,7 +44,9 @@ const SCREENS_WITHOUT_HEADER_BACK: ReadonlySet<string> = new Set([
     'services-invoices',
 ]);
 
-export const hasHeaderBack = (screen: string): boolean => !SCREENS_WITHOUT_HEADER_BACK.has(screen);
+/** A Ajuda aberta pelo menu é tela principal (sem seta); aberta pelo Perfil, volta para ele. */
+export const hasHeaderBack = (screen: string, activeTab?: string): boolean =>
+    !SCREENS_WITHOUT_HEADER_BACK.has(screen) && !(screen === 'help' && activeTab === 'help');
 
 /**
  * Destino do voltar no Perfil. `null` = é o próprio perfil (volta à aba principal).
