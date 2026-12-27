@@ -87,3 +87,15 @@ it('verificar durante a edição não descarta o que ainda não foi salvo', asyn
     // Avisar o App agora recarregaria todos os campos do formulário; o Salvar avisa depois.
     expect(onUserUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ mobile: '51999998888' }));
 });
+
+it('cancelar a edição mantém o celular que acabou de ser verificado e avisa o App', async () => {
+    await open(user, false);
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Telefone / Celular'), { target: { value: '51999998888' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', SEND)); });
+    fireEvent.change(screen.getByLabelText(/Código/), { target: { value: '482913' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirmar' })); });
+    fireEvent.click(screen.getByText('Cancelar'));
+    expect(screen.getByLabelText('Telefone / Celular')).toHaveValue('(51) 99999-8888');
+    expect(onUserUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ mobile: '51999998888' }));
+});

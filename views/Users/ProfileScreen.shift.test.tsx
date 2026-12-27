@@ -3,11 +3,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockUpdateProfile = jest.fn(async (..._args: unknown[]) => {});
+let mockCurrentUser: Record<string, unknown> = { id: '1', uuid: 'a', isAdmin: true };
 jest.mock('../../services/dataService', () => ({
     dataService: new Proxy({}, {
         get: (_t, name) => {
             if (name === 'getUserSignatureUrl') return () => '';
-            if (name === 'getCurrentUser') return async () => ({ id: '1', uuid: 'a', isAdmin: true });
+            if (name === 'getCurrentUser') return async () => mockCurrentUser;
             if (/CompanyJobs/.test(String(name))) return async () => [];
             if (name === 'updateProfile') return (...args: unknown[]) => mockUpdateProfile(...args);
             return () => new Promise(() => {});
@@ -29,8 +30,8 @@ import { ProfileScreen } from './ProfileScreen';
 const LABEL = /Dia de referência da escala 12x36/;
 const onUserUpdate = jest.fn();
 
-/** Administrador abre o perfil de outra pessoa, entra em edição e vai para a aba Jornada. */
-const openSchedule = async (shift: Record<string, unknown>) => {
+/** Alguém (administrador, por padrão) abre o perfil de outra pessoa. */
+const openProfile = async (shift: Record<string, unknown> = {}) => {
     const user = { id: '2', uuid: 'b', nameFull: 'Fulano de Tal', isAvailable: true, ...shift } as never;
     await act(async () => {
         render(
@@ -39,8 +40,10 @@ const openSchedule = async (shift: Record<string, unknown>) => {
             </QueryClientProvider>,
         );
     });
-    fireEvent.click(screen.getByTitle('Opções'));
-    fireEvent.click(screen.getByText('Editar Perfil'));
+};
+const openSchedule = async (shift: Record<string, unknown>) => {
+    await openProfile(shift);
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     fireEvent.click(screen.getByText('Jornada'));
 };
 const save = async () => { await act(async () => { fireEvent.click(screen.getByText('Salvar Perfil')); }); };
@@ -49,7 +52,72 @@ beforeAll(() => {
     (globalThis as Record<string, unknown>).__BUILD_ID__ = 'teste';
     window.matchMedia = (() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })) as never;
 });
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => { jest.clearAllMocks(); mockCurrentUser = { id: '1', uuid: 'a', isAdmin: true }; });
+
+describe('ProfileScreen — botão Editar no rodapé', () => {
+    const edit = () => screen.queryByRole('button', { name: 'Editar' });
+
+    it('sem clicar em Editar, nenhum campo das abas aceita alteração', async () => {
+        await openProfile({ workRegime: '12X36', shiftReferenceDate: '2026-12-17' });
+        expect(screen.getByLabelText(/Nome Completo/)).toBeDisabled();
+        fireEvent.click(screen.getByText('Jornada'));
+        expect(screen.getByLabelText('Início do Turno')).toBeDisabled();
+        expect(screen.getByLabelText('Término do Turno')).toBeDisabled();
+        expect(screen.getByLabelText('12x36')).toBeDisabled();
+        expect(screen.getByLabelText(LABEL)).toBeDisabled();
+        fireEvent.click(screen.getByText('Acesso'));
+        expect(screen.getByRole('combobox', { name: /Perfil de Acesso/ })).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('combobox', { name: /Situação/ })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('Editar libera os campos e dá lugar a Salvar e Cancelar; Cancelar volta', async () => {
+        await openProfile();
+        fireEvent.click(edit()!);
+        expect(edit()).toBeNull();
+        expect(screen.getByText('Salvar Perfil')).toBeInTheDocument();
+        expect(screen.getByLabelText(/Nome Completo/)).toBeEnabled();
+        fireEvent.click(screen.getByText('Jornada'));
+        expect(screen.getByLabelText('Início do Turno')).toBeEnabled();
+        fireEvent.click(screen.getByText('Cancelar'));
+        expect(edit()).toBeInTheDocument();
+        expect(screen.getByLabelText('Início do Turno')).toBeDisabled();
+    });
+
+    it('Cancelar descarta o que foi digitado, em todas as abas', async () => {
+        await openProfile({ nameShort: 'Fulano', mobile: '51911112222', shiftStart: '08:00:00', shiftEnd: '18:00:00', workRegime: '12X36', shiftReferenceDate: '2026-12-17' });
+        fireEvent.click(edit()!);
+        fireEvent.change(screen.getByLabelText(/Nome Completo/), { target: { value: 'Outro Nome' } });
+        fireEvent.change(screen.getByLabelText('Telefone / Celular'), { target: { value: '51999998888' } });
+        fireEvent.click(screen.getByText('Jornada'));
+        fireEvent.change(screen.getByLabelText('Início do Turno'), { target: { value: '05:00' } });
+        fireEvent.click(screen.getByLabelText('Segunda a sexta'));
+        fireEvent.click(screen.getByText('Cancelar'));
+
+        expect(screen.getByLabelText('Início do Turno')).toHaveValue('08:00');
+        expect(screen.getByLabelText('12x36')).toBeChecked();
+        expect(screen.getByLabelText(LABEL)).toHaveValue('2026-12-17');
+        fireEvent.click(screen.getByText('Dados'));
+        expect(screen.getByLabelText(/Nome Completo/)).toHaveValue('Fulano de Tal');
+        expect(screen.getByLabelText('Telefone / Celular')).toHaveValue('(51) 91111-2222');
+
+        // Editar de novo e salvar manda os dados de antes, não o que foi cancelado.
+        fireEvent.click(edit()!);
+        await save();
+        expect(mockUpdateProfile.mock.calls[0][1]).toMatchObject({ nameFull: 'Fulano de Tal', mobile: '51911112222', shiftStart: '08:00', workRegime: '12X36' });
+    });
+
+    it('não aparece nas abas sem formulário', async () => {
+        await openProfile();
+        fireEvent.click(screen.getByText('Ranking'));
+        expect(edit()).toBeNull();
+    });
+
+    it('colega comum não vê o botão', async () => {
+        mockCurrentUser = { id: '9', uuid: 'z' };
+        await openProfile();
+        expect(edit()).toBeNull();
+    });
+});
 
 describe('ProfileScreen — salvar recusado pelo banco', () => {
     it.each([

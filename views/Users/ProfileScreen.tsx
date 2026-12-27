@@ -17,6 +17,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { FaceDetectionCamera } from '../../components/ui/FaceDetectionCamera';
 import { UserAvatar, UserStatus as AvatarStatus } from '../../components/ui/UserAvatar';
+import { Button } from '../../components/ui/Button';
 import { ButtonSave } from '../../components/ui/ButtonSave';
 import { shiftReferenceDateToSave, SHIFT_REFERENCE_REQUIRED_MESSAGE } from '../../utils/shiftSchedule';
 import { MobileVerification } from '../../components/users/MobileVerification';
@@ -80,6 +81,15 @@ const statusConfig = {
         label: 'Em Atividade',
         description: 'Visita em andamento'
     }
+};
+
+const formatPhone = (val: string) => {
+    let clean = val.replace(/\D/g, '');
+    if (clean.length > 11) clean = clean.slice(0, 11);
+    let formatted = clean;
+    if (clean.length > 2) formatted = `(${clean.slice(0, 2)}) ${clean.slice(2)}`;
+    if (clean.length > 7) formatted = `(${clean.slice(0, 2)}) ${clean.slice(2, 7)}-${clean.slice(7)}`;
+    return formatted;
 };
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange, viewingOtherUser = false, onOpenHelp, openCamera = false, onCameraOpened }) => {
@@ -181,7 +191,29 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
     // Tab navigation state
+
+    /** Campos do formulário a partir do cadastro (a foto não entra: ela grava na hora). */
+    const fillForm = (u: User) => {
+        setName(u.nameFull || '');
+        setNameShort(u.nameShort || '');
+        setEmail(u.email || '');
+        setMobile(formatPhone(u.mobile || ''));
+        setProfileId(u.profileId || '');
+        setTeamId(u.teamId || '');
+        setCompanyId(u.companyId || '');
+        setIsTeamLeader(!!u.isTeamLeader);
+        setShiftStart(u.shiftStart?.slice(0, 5) || '08:00');
+        setShiftEnd(u.shiftEnd?.slice(0, 5) || '18:00');
+        setWorkRegime(u.workRegime || null);
+        setShiftReferenceDate(u.shiftReferenceDate || '');
+        setStatusId(u.statusId?.toString() || '');
+    };
+
     const [activeTab, setActiveTab] = useState<'personal' | 'org' | 'schedule' | 'access' | 'tools' | 'signature' | 'ranking'>('personal');
+    // Botão "Editar" só nas abas com campos que a pessoa pode alterar.
+    const canEditActiveTab = activeTab === 'personal' || activeTab === 'schedule'
+        ? isOwner || isAdmin
+        : activeTab === 'org' ? canEditTeamAndVehicle : activeTab === 'access' && isAdmin;
     const [userTools, setUserTools] = useState<UserTool[]>([]);
     const [toolsLoading, setToolsLoading] = useState(false);
     const [toolsLoaded, setToolsLoaded] = useState(false);
@@ -236,20 +268,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
 
         if (initialUser) {
             setUser(initialUser);
-            setName(initialUser.nameFull || '');
-            setNameShort(initialUser.nameShort || '');
-            setEmail(initialUser.email || '');
-            setMobile(formatPhone(initialUser.mobile || ''));
             setAvatarUrl(initialUser.avatarUrl);
-            setProfileId(initialUser.profileId || '');
-            setTeamId(initialUser.teamId || '');
-            setCompanyId(initialUser.companyId || '');
-            setIsTeamLeader(!!initialUser.isTeamLeader);
-            setShiftStart(initialUser.shiftStart?.slice(0, 5) || '08:00');
-            setShiftEnd(initialUser.shiftEnd?.slice(0, 5) || '18:00');
-            setWorkRegime(initialUser.workRegime || null);
-            setShiftReferenceDate(initialUser.shiftReferenceDate || '');
-            setStatusId(initialUser.statusId?.toString() || '');
+            fillForm(initialUser);
 
             // Load profiles and teams for current user's company
             if (initialUser.companyId) {
@@ -271,22 +291,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                     const currentUserToEdit = await dataService.getCurrentUser();
                     if (currentUserToEdit) {
                         setUser(currentUserToEdit);
-                        setName(currentUserToEdit.nameFull || '');
-                        setNameShort(currentUserToEdit.nameShort || '');
-                        setEmail(currentUserToEdit.email || '');
-                        setMobile(formatPhone(currentUserToEdit.mobile || ''));
                         setAvatarUrl(currentUserToEdit.avatarUrl);
-                        setProfileId(currentUserToEdit.profileId || '');
-                        setTeamId(currentUserToEdit.teamId || '');
-                        setIsTeamLeader(!!currentUserToEdit.isTeamLeader);
-                        setShiftStart(currentUserToEdit.shiftStart?.slice(0, 5) || '08:00');
-                        setShiftEnd(currentUserToEdit.shiftEnd?.slice(0, 5) || '18:00');
-                        setWorkRegime(currentUserToEdit.workRegime || null);
-                        setShiftReferenceDate(currentUserToEdit.shiftReferenceDate || '');
-                        setStatusId(currentUserToEdit.statusId?.toString() || '');
+                        fillForm(currentUserToEdit);
 
                         if (currentUserToEdit.companyId) {
-                            setCompanyId(currentUserToEdit.companyId);
                             const [profilesData, teamsData] = await Promise.all([
                                 dataService.getCompanyProfiles(currentUserToEdit.companyId),
                                 dataService.getTeamsByCompany(currentUserToEdit.companyId)
@@ -356,15 +364,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
         };
     }, [user?.vehicleId, vehicleChanged]);
 
-    const formatPhone = (val: string) => {
-        let clean = val.replace(/\D/g, '');
-        if (clean.length > 11) clean = clean.slice(0, 11);
-        let formatted = clean;
-        if (clean.length > 2) formatted = `(${clean.slice(0, 2)}) ${clean.slice(2)}`;
-        if (clean.length > 7) formatted = `(${clean.slice(0, 2)}) ${clean.slice(2, 7)}-${clean.slice(7)}`;
-        return formatted;
-    };
-
     const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setMobile(formatPhone(e.target.value));
     };
@@ -389,6 +388,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             setProfiles([]);
             setTeams([]);
         }
+    };
+
+    /** Descarta o que foi digitado e volta ao cadastro. */
+    const handleCancelEdit = () => {
+        setIsEditing(false);
+        setVehicleChanged(false);
+        if (user) {
+            // Perfis e equipes da lista são os da empresa escolhida: voltam junto com ela.
+            if (companyId !== (user.companyId || '')) handleCompanyChange(user.companyId || '');
+            fillForm(user);
+            // Celular verificado durante a edição já está gravado, e o App ainda não sabe.
+            if (initialUser && user.mobile !== initialUser.mobile) onUserUpdate?.(user);
+        }
+        setJobSelection(undefined);
     };
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1326,7 +1339,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         leftIcon={<span className="material-symbols-outlined text-amber-500 text-[20px]">wb_twilight</span>}
                                         value={shiftStart}
                                         onChange={(e) => setShiftStart(e.target.value)}
-                                        disabled={!isOwner && !isAdmin}
+                                        disabled={!isEditing || (!isOwner && !isAdmin)}
                                     />
                                     <Input
                                         label="Término do Turno"
@@ -1334,14 +1347,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         leftIcon={<span className="material-symbols-outlined text-indigo-500 text-[20px]">bedtime</span>}
                                         value={shiftEnd}
                                         onChange={(e) => setShiftEnd(e.target.value)}
-                                        disabled={!isOwner && !isAdmin}
+                                        disabled={!isEditing || (!isOwner && !isAdmin)}
                                     />
                                     <WorkRegimeFields
                                         regime={workRegime}
                                         onRegimeChange={setWorkRegime}
                                         referenceDate={shiftReferenceDate}
                                         onReferenceDateChange={setShiftReferenceDate}
-                                        disabled={!isOwner && !isAdmin}
+                                        disabled={!isEditing || (!isOwner && !isAdmin)}
                                     />
                                 </div>
                             </div>
@@ -1355,14 +1368,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         label="Perfil de Acesso"
                                         value={profileId}
                                         onChange={(e) => setProfileId(e.target.value)}
-                                        disabled={!isAdmin}
+                                        disabled={!isEditing || !isAdmin}
                                         options={profiles.map(p => ({ value: p.id, label: p.description }))}
                                     />
                                     <Select
                                         label="Situação"
                                         value={statusId}
                                         onChange={(e) => setStatusId(e.target.value)}
-                                        disabled={!isAdmin}
+                                        disabled={!isEditing || !isAdmin}
                                         options={userStatuses.map(s => ({ value: s.id.toString(), label: s.description }))}
                                     />
                                 </div>
@@ -1398,9 +1411,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         )}
 
                     </div>
+
+                    {canEditActiveTab && !isEditing && (
+                        <Button fullWidth type="button" className="mt-6 gap-2" onClick={() => setIsEditing(true)}>
+                            <span className="material-symbols-outlined text-[20px]" aria-hidden>edit</span>
+                            Editar
+                        </Button>
+                    )}
                 </div>
             </div>
-
 
             {!viewingOtherUser && onOpenHelp && (
                 <div className="mx-4 my-4 overflow-hidden rounded-2xl bg-surface">
@@ -1424,11 +1443,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         onSave={async () => {
                             if (await handleSave()) setIsEditing(false);
                         }}
-                        onCancel={() => {
-                            setVehicleChanged(false);
-                            setJobSelection(undefined);
-                            setIsEditing(false);
-                        }}
+                        onCancel={handleCancelEdit}
                         isSaving={saving}
                         saveLabel="Salvar Perfil"
                     />
