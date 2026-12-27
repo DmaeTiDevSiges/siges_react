@@ -7,7 +7,7 @@ export const reviewTeam = (id: string, over: Partial<ReviewTeam> = {}): ReviewTe
 export const reviewPerson = (id: string, name: string, over: Partial<ReviewPerson> = {}): ReviewPerson => ({
     id, uuid: `uuid-${id}`, name, statusId: 2, isTeamLeader: false, isAdmin: false, isSelf: false, inVisit: false,
     teamId: '1', homeTeamId: null, homeTeamName: null, vehicleId: null, vehicleLabel: null, vehicleSharedWith: [],
-    hasNoVehicle: false, mobile: '51999998888', workRegime: 'SEG_SEX', shiftReferenceDate: null,
+    hasNoVehicle: false, hasNoMobile: false, mobile: '51999998888', workRegime: 'SEG_SEX', shiftReferenceDate: null,
     shiftStart: '08:00:00', shiftEnd: '18:00:00', missing: [], isConfirmed: false, confirmedAt: null, confirmedByName: null, version: `v${id}`,
     ...over,
 });

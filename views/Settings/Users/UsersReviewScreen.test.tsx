@@ -127,3 +127,9 @@ it('o super administrador escolhe a empresa antes de carregar', async () => {
     await settle();
     expect(mockBoard).toHaveBeenCalledWith('20');
 });
+
+it('o cartão mostra quem não tem celular', async () => {
+    mockBoard.mockResolvedValue(reviewBoard([reviewPerson('1', 'Ana', { hasNoMobile: true, mobile: '' })]));
+    await open();
+    expect(within(card('Ana')).getByText('sem celular')).toBeInTheDocument();
+});

@@ -39,6 +39,7 @@ export const ReviewPersonSheet: React.FC<ReviewPersonSheetProps> = ({ person, pe
             teamId: teams.some(t => t.id === teamId) ? teamId : '',
             vehicleId: person.vehicleId,
             hasNoVehicle: person.hasNoVehicle && !person.vehicleId,
+            hasNoMobile: person.hasNoMobile,
             workRegime: person.workRegime,
             referenceDate: person.shiftReferenceDate ?? '',
             shiftStart: person.shiftStart?.slice(0, 5) ?? '',
@@ -62,7 +63,9 @@ export const ReviewPersonSheet: React.FC<ReviewPersonSheetProps> = ({ person, pe
     });
 
     const isActive = person.statusId === 2;
-    const mobileChanged = onlyDigits(mobile) !== onlyDigits(savedMobile);
+    // Líder recebe os avisos pelo WhatsApp; quem já verificou o número tem celular.
+    const canHaveNoMobile = !person.isTeamLeader && (draft.hasNoMobile || person.hasNoMobile || person.missing.includes('MOBILE'));
+    const mobileChanged = !draft.hasNoMobile && onlyDigits(mobile) !== onlyDigits(savedMobile);
     const isDirty = mobileChanged || JSON.stringify(draft) !== JSON.stringify(saved);
 
     const save = useMutation({
@@ -72,6 +75,7 @@ export const ReviewPersonSheet: React.FC<ReviewPersonSheetProps> = ({ person, pe
                 teamId: draft.teamId,
                 vehicleId: draft.vehicleId,
                 hasNoVehicle: draft.hasNoVehicle,
+                hasNoMobile: draft.hasNoMobile,
                 workRegime: draft.workRegime,
                 shiftReferenceDate: shiftReferenceDateToSave(draft.workRegime, draft.referenceDate),
                 shiftStart: draft.shiftStart,
@@ -79,6 +83,7 @@ export const ReviewPersonSheet: React.FC<ReviewPersonSheetProps> = ({ person, pe
             };
             setVersion(await dataService.saveUserReview(person.id, input, version));
             setSaved(draft);
+            if (draft.hasNoMobile) { setSavedMobile(''); setMobile(''); }
             if (!confirm) return '';
             if (!isActive) {
                 const missing = await dataService.activateUserReview(person.id);
@@ -146,14 +151,38 @@ export const ReviewPersonSheet: React.FC<ReviewPersonSheetProps> = ({ person, pe
                     </div>
 
                     <div className="space-y-3">
-                        <Input label="Celular" type="tel" inputMode="tel" value={mobile} onChange={e => setMobile(maskPhone(e.target.value))} />
-                        {mobileChanged && <p className="text-caption text-fg-muted">O novo número só passa a valer depois de verificado.</p>}
-                        <MobileVerification
-                            userId={person.id}
-                            mobile={mobile}
-                            savedMobile={savedMobile}
-                            onVerified={digits => { setSavedMobile(digits); setMobile(maskPhone(digits)); onSaved(); }}
-                        />
+                        {!draft.hasNoMobile && (
+                            <>
+                                <Input label="Celular" type="tel" inputMode="tel" value={mobile} onChange={e => setMobile(maskPhone(e.target.value))} />
+                                {mobileChanged && <p className="text-caption text-fg-muted">O novo número só passa a valer depois de verificado.</p>}
+                                <MobileVerification
+                                    userId={person.id}
+                                    mobile={mobile}
+                                    savedMobile={savedMobile}
+                                    onVerified={digits => {
+                                        setSavedMobile(digits);
+                                        setMobile(maskPhone(digits));
+                                        // O banco desfaz a dispensa sozinho quando há número.
+                                        setSaved(s => ({ ...s, hasNoMobile: false }));
+                                        onSaved();
+                                    }}
+                                />
+                            </>
+                        )}
+                        {canHaveNoMobile && (
+                            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-label text-fg">
+                                <input
+                                    type="checkbox"
+                                    className="h-5 w-5 rounded text-brand focus:ring-brand"
+                                    checked={draft.hasNoMobile}
+                                    onChange={e => { change({ hasNoMobile: e.target.checked }); setMobile(maskPhone(savedMobile)); }}
+                                />
+                                Não possui celular
+                            </label>
+                        )}
+                        {draft.hasNoMobile && savedMobile && (
+                            <p className="text-caption text-fg-muted">{`O número ${maskPhone(savedMobile)} sai do cadastro ao salvar.`}</p>
+                        )}
                     </div>
 
                     <WorkRegimeFields

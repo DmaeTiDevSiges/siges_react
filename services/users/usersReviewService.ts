@@ -3,7 +3,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import type { WorkRegime } from '../../types';
 
 /**
- * Revisão da equipe pelo administrador (migration 20261292). As regras (empresa, visita em
+ * Revisão da equipe pelo administrador (migrations 20261292 e 20261293). As regras (empresa, visita em
  * andamento, o que falta para confirmar) ficam no banco; os erros já vêm com a mensagem pronta.
  */
 
@@ -35,6 +35,8 @@ export interface ReviewPerson {
     vehicleLabel: string | null;
     vehicleSharedWith: string[];
     hasNoVehicle: boolean;
+    /** Dispensado da verificação do celular (nunca o líder). */
+    hasNoMobile: boolean;
     mobile: string;
     workRegime: WorkRegime | null;
     shiftReferenceDate: string | null;
@@ -57,6 +59,7 @@ export interface ReviewPersonInput {
     teamId: string;
     vehicleId: string | null;
     hasNoVehicle: boolean;
+    hasNoMobile: boolean;
     workRegime: WorkRegime | null;
     shiftReferenceDate: string | null;
     shiftStart: string;
@@ -100,6 +103,7 @@ export const usersReviewService = {
                 vehicleLabel: p.vehicle_label || null,
                 vehicleSharedWith: p.vehicle_shared_with || [],
                 hasNoVehicle: p.has_no_vehicle,
+                hasNoMobile: p.has_no_mobile,
                 mobile: p.mobile || '',
                 workRegime: p.work_regime,
                 shiftReferenceDate: p.shift_reference_date,
@@ -130,6 +134,7 @@ export const usersReviewService = {
             p_shift_reference_date: input.shiftReferenceDate,
             p_shift_start: input.shiftStart || null,
             p_shift_end: input.shiftEnd || null,
+            p_has_no_mobile: input.hasNoMobile,
             p_version: version,
         });
     },

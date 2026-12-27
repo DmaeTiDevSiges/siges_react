@@ -40,7 +40,7 @@ const choose = (field: string, option: string | RegExp) => {
     fireEvent.click(screen.getByRole('option', { name: option }));
 };
 const SAVED = {
-    teamId: '1', vehicleId: '6', hasNoVehicle: false, workRegime: 'SEG_SEX', shiftReferenceDate: null, shiftStart: '08:00', shiftEnd: '18:00',
+    teamId: '1', vehicleId: '6', hasNoVehicle: false, hasNoMobile: false, workRegime: 'SEG_SEX', shiftReferenceDate: null, shiftStart: '08:00', shiftEnd: '18:00',
 };
 
 beforeEach(() => {
@@ -226,4 +226,34 @@ it('não anuncia confirmação que não aconteceu', async () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Dados salvos, mas não confirmados: a situação mudou, confira no quadro.');
     expect(mockToast.success).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+});
+
+describe('Não possui celular', () => {
+    const CAIO = reviewPerson('1', 'Caio', { missing: ['MOBILE'] });
+
+    it('marcar esconde o número e a verificação, avisa que o número sai e grava a dispensa', async () => {
+        await open(CAIO);
+        fireEvent.click(screen.getByLabelText('Não possui celular'));
+        expect(screen.queryByLabelText('Celular')).toBeNull();
+        expect(screen.queryByLabelText('Código de 6 dígitos')).toBeNull();
+        expect(screen.getByText('O número (51) 99999-8888 sai do cadastro ao salvar.')).toBeInTheDocument();
+        await click('Salvar e confirmar');
+        expect(mockData.saveUserReview).toHaveBeenCalledWith('1', expect.objectContaining({ hasNoMobile: true }), 'v1');
+        expect(onClose).toHaveBeenCalled();
+    });
+
+    it('já marcado abre assim, e desmarcar devolve o campo do número', async () => {
+        await open({ ...CAIO, missing: [], hasNoMobile: true, mobile: '' });
+        expect(screen.getByLabelText('Não possui celular')).toBeChecked();
+        expect(screen.queryByText(/sai do cadastro/)).toBeNull();
+        fireEvent.click(screen.getByLabelText('Não possui celular'));
+        expect(screen.getByLabelText('Celular')).toHaveValue('');
+        await click('Salvar');
+        expect(mockData.saveUserReview).toHaveBeenCalledWith('1', expect.objectContaining({ hasNoMobile: false }), 'v1');
+    });
+
+    it.each([['líder', { isTeamLeader: true }], ['celular já verificado', { missing: [] }]])('não aparece para %s', async (_label, over) => {
+        await open({ ...CAIO, ...over });
+        expect(screen.queryByLabelText('Não possui celular')).toBeNull();
+    });
 });

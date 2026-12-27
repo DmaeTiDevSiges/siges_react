@@ -64,7 +64,7 @@ Revisão da equipe     32 de 40 confirmados     vence em 6 dias
 - **Ficha da pessoa:** celular, regime, dia de referência do 12x36, expediente, equipe, veículo favorito e situação. Botões "Salvar" e "Confirmar".
 - **Confirmar equipe:** confirma quem está completo e lista quem ficou de fora, com o motivo.
 
-**Completo** = equipe, regime, expediente válido, dia de referência se 12x36, e celular verificado. Para o líder, também o veículo favorito ou a opção "Não usa veículo"; para os demais, o veículo é opcional. Um favorito excluído ou indisponível conta como não definido. Só o completo pode ser confirmado.
+**Completo** = equipe, regime, expediente válido, dia de referência se 12x36, e celular verificado. Para o líder, também o veículo favorito ou a opção "Não usa veículo"; para os demais, o veículo é opcional. Quem não é líder pode ser marcado como "Não possui celular", o que dispensa a verificação enquanto não houver número no cadastro. Um favorito excluído ou indisponível conta como não definido. Só o completo pode ser confirmado.
 
 A tela exige internet; sem conexão, mostra o aviso padrão e não permite alterações.
 

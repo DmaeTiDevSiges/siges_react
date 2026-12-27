@@ -76,10 +76,11 @@ export const ReviewPersonCard: React.FC<ReviewPersonCardProps> = ({ person, onOp
                 </button>
             </div>
 
-            {(person.homeTeamId || person.inVisit || person.isAdmin) && (
+            {(person.homeTeamId || person.inVisit || person.isAdmin || person.hasNoMobile) && (
                 <div className="mt-2 flex flex-wrap gap-1">
                     {person.homeTeamId && <Tag>{`emprestado de ${person.homeTeamName || 'outra equipe'}`}</Tag>}
                     {person.inVisit && <Tag>em visita</Tag>}
+                    {person.hasNoMobile && <Tag>sem celular</Tag>}
                     {person.isAdmin && <Tag>administrador</Tag>}
                 </div>
             )}

@@ -4,7 +4,7 @@ import { applyMove, buildReviewColumns, missingText, leftOutText, resolveDrop, r
 const person = (id: string, over: Partial<ReviewPerson> = {}): ReviewPerson => ({
     id, uuid: `u${id}`, name: `Pessoa ${id}`, avatarUrl: undefined, statusId: 2, isTeamLeader: false, isAdmin: false,
     isSelf: false, inVisit: false, teamId: '1', homeTeamId: null, homeTeamName: null, vehicleId: null, vehicleLabel: null,
-    vehicleSharedWith: [], hasNoVehicle: false, mobile: '51999998888', workRegime: 'SEG_SEX', shiftReferenceDate: null,
+    vehicleSharedWith: [], hasNoVehicle: false, hasNoMobile: false, mobile: '51999998888', workRegime: 'SEG_SEX', shiftReferenceDate: null,
     shiftStart: '08:00:00', shiftEnd: '18:00:00', missing: [], isConfirmed: false, confirmedAt: null, confirmedByName: null, version: `v${id}`, ...over,
 });
 const team = (id: string, code: string, isAvailable = true) => ({ id, code, name: `Equipe ${code}`, isAvailable });
