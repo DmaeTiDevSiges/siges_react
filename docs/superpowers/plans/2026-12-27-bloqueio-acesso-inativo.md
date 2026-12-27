@@ -74,7 +74,7 @@ Todas `SECURITY DEFINER`, `search_path = public, pg_temp`, sem EXECUTE para PUBL
 
 **Interfaces — produz:**
 ```ts
-// accessSuspension.ts — marca guardada em localStorage ('siges_access_suspended')
+// accessSuspension.ts
 export const ACCESS_SUSPENDED_MESSAGE: string;
 export const markAccessSuspended: () => void;
 export const clearAccessSuspended: () => void;
@@ -88,7 +88,7 @@ getMyStatusId(): Promise<number | null>; // null = não foi possível saber
 export const useAccessCheck: (p: { userUuid?: string; statusId?: number; onChange: () => void }) => void;
 ```
 
-Regras:
+Regras (ajustadas na revisão final: marca só em memória; `useSuspensionHold` segura a tela até o início de visita feito sem internet chegar ao servidor):
 - `withSuspensionDetection` marca só quando `/auth/v1/token?grant_type=refresh_token` responde `error_code = user_banned`, lendo um `clone()` da resposta. Resposta 2xx de `/auth/v1/token` limpa a marca.
 - `shouldShowSuspended`: falso ao entrar na conta de outro (`isImpersonating`). Com usuário carregado, `statusId === 3 && !hasOpenVisit`. Sem usuário, vale `isMarked`.
 - `getMyStatusId` usa `readStoredSessionUserId()` e lê só `status_id` de `users`.

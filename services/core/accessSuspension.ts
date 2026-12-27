@@ -3,32 +3,21 @@
  *
  * Com a sessão aberta, a situação vem do cadastro (statusId 3). Quando o login
  * recusa renovar a sessão de um inativo, ela some do aparelho e não há mais
- * cadastro para ler: a marca guardada aqui explica por que o app parou.
+ * cadastro para ler: a marca daqui explica por que o app parou.
  */
 export const ACCESS_SUSPENDED_MESSAGE = 'Seu acesso está suspenso. Fale com o administrador da sua empresa.';
 
 const INACTIVE_STATUS_ID = 3;
-/** A landing (public/about.html) também apaga esta chave ao entrar. */
-const STORAGE_KEY = 'siges_access_suspended';
 
 const listeners = new Set<() => void>();
+/** Só em memória: reaberto o app, quem explica é o login — e ninguém herda a tela de outra pessoa. */
+let isMarkedNow = false;
 
-export const isAccessSuspended = (): boolean => {
-    try {
-        return localStorage.getItem(STORAGE_KEY) === '1';
-    } catch {
-        return false;
-    }
-};
+export const isAccessSuspended = (): boolean => isMarkedNow;
 
 const setMark = (isMarked: boolean): void => {
-    if (isAccessSuspended() === isMarked) return;
-    try {
-        if (isMarked) localStorage.setItem(STORAGE_KEY, '1');
-        else localStorage.removeItem(STORAGE_KEY);
-    } catch {
-        /* sem armazenamento: a pessoa cai no login, que também explica */
-    }
+    if (isMarkedNow === isMarked) return;
+    isMarkedNow = isMarked;
     listeners.forEach(l => l());
 };
 
@@ -69,11 +58,13 @@ export const withSuspensionDetection = (baseFetch: typeof fetch): typeof fetch =
 export const shouldShowSuspended = (i: {
     statusId?: number;
     hasOpenVisit: boolean;
+    /** Início de visita ainda por enviar (useSuspensionHold). */
+    isHeld: boolean;
     hasUser: boolean;
     isMarked: boolean;
     isImpersonating: boolean;
 }): boolean => {
     if (i.isImpersonating) return false;
     if (!i.hasUser) return i.isMarked;
-    return i.statusId === INACTIVE_STATUS_ID && !i.hasOpenVisit;
+    return i.statusId === INACTIVE_STATUS_ID && !i.hasOpenVisit && !i.isHeld;
 };

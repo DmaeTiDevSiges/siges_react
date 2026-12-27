@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ACCESS_SUSPENDED_MESSAGE, isAccessSuspended, markAccessSuspended } from '../../services/core/accessSuspension';
+import { ACCESS_SUSPENDED_MESSAGE } from '../../services/core/accessSuspension';
 
 const html = fs.readFileSync(path.join(__dirname, '../../public/about.html'), 'utf8');
 const body = html.match(/<body[^>]*>([\s\S]*?)<script>/)![1];
@@ -30,7 +30,6 @@ describe('landing: login de usuário suspenso', () => {
         localStorage.clear();
         HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
         HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
-        jest.spyOn(console, 'error').mockImplementation(() => {}); // jsdom não navega
     });
     afterEach(() => { jest.clearAllTimers(); jest.useRealTimers(); jest.restoreAllMocks(); });
 
@@ -45,11 +44,5 @@ describe('landing: login de usuário suspenso', () => {
         expect($('login-error').textContent).toBe('Usuário ou senha inválidos.');
         await login(503, {});
         expect($('login-error').textContent).toBe('Não foi possível entrar agora. Verifique a conexão e tente de novo.');
-    });
-
-    it('entrar limpa a suspensão deixada por outra pessoa no aparelho', async () => {
-        markAccessSuspended();
-        await login(200, { access_token: 't', refresh_token: 'r', expires_in: 3600, user: { id: 'u1' } });
-        expect(isAccessSuspended()).toBe(false);
     });
 });

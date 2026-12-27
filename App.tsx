@@ -27,6 +27,7 @@ import { getCachedCurrentUser } from './services/offline/offlineAuth';
 import { AccessSuspendedScreen } from './views/System/AccessSuspendedScreen';
 import { isAccessSuspended, shouldShowSuspended, subscribeAccessSuspension } from './services/core/accessSuspension';
 import { useAccessCheck } from './hooks/useAccessCheck';
+import { useSuspensionHold } from './hooks/useSuspensionHold';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
 import { armInvoiceReturn, armPendingsReturn, rememberInvoice } from './utils/invoiceReturn';
 import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
@@ -1156,7 +1157,9 @@ const AppContent: React.FC = () => {
 
   // Usuário inativo: o app dá lugar à tela de acesso suspenso (e não rastreia nem baixa dados).
   const isSuspensionMarked = React.useSyncExternalStore(subscribeAccessSuspension, isAccessSuspended);
+  const isSuspensionHeld = useSuspensionHold(currentUser?.uuid, () => loadUserRef.current?.());
   const isSuspended = shouldShowSuspended({
+    isHeld: isSuspensionHeld,
     statusId: currentUser?.statusId,
     hasOpenVisit,
     hasUser: !!currentUser,

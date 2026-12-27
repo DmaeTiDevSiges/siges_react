@@ -1019,7 +1019,6 @@
     function saveSession(data) {
       var session = Object.assign({ expires_at: Math.round(Date.now() / 1000) + data.expires_in }, data);
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-      localStorage.removeItem('siges_access_suspended'); // services/core/accessSuspension.ts
     }
     var SUSPENDED = 'Seu acesso está suspenso. Fale com o administrador da sua empresa.'; // mesmo texto do app
     // Erro com o código do GoTrue; sem resposta ou 5xx vira 'server' (dá para tentar de novo).

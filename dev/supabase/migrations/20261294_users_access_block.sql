@@ -65,10 +65,8 @@ BEGIN
         UPDATE auth.users a
            SET banned_until = c_block
          WHERE a.id = NEW.uuid
-           AND (a.banned_until IS NULL OR a.banned_until <= now())
-           -- Outro cadastro não inativo com o mesmo login: a pessoa continua entrando por ele.
-           AND NOT EXISTS (SELECT 1 FROM public.users o
-                            WHERE o.uuid = NEW.uuid AND o.id <> NEW.id AND o.status_id IS DISTINCT FROM 3);
+           -- Sem exceção para outro cadastro com o mesmo login: criar um seria a saída do bloqueio.
+           AND (a.banned_until IS NULL OR a.banned_until <= now());
     ELSIF TG_OP = 'UPDATE' AND OLD.status_id = 3 THEN
         UPDATE auth.users a
            SET banned_until = NULL
@@ -115,9 +113,7 @@ BEGIN
       JOIN auth.users a ON a.id = u.uuid
      WHERE u.status_id = 3
        AND (a.banned_until IS NULL OR a.banned_until <= now())
-       AND NOT COALESCE(u.is_ov_in_progress, false) AND COALESCE(u.ov_id_in_progress, 0) = 0
-       AND NOT EXISTS (SELECT 1 FROM public.users o
-                        WHERE o.uuid = u.uuid AND o.id <> u.id AND o.status_id IS DISTINCT FROM 3);
+       AND NOT COALESCE(u.is_ov_in_progress, false) AND COALESCE(u.ov_id_in_progress, 0) = 0;
 
     RETURN QUERY
     SELECT u.id,
@@ -131,8 +127,7 @@ BEGIN
                WHEN u.id = ANY (COALESCE(v_ids, '{}'::bigint[])) THEN 'BLOQUEAR'
                WHEN a.id IS NULL THEN 'SEM LOGIN'
                WHEN a.banned_until > now() THEN 'JÁ BLOQUEADO'
-               WHEN COALESCE(u.is_ov_in_progress, false) OR COALESCE(u.ov_id_in_progress, 0) > 0 THEN 'EM VISITA'
-               ELSE 'OUTRO CADASTRO ATIVO'
+               ELSE 'EM VISITA'
            END
       FROM public.users u
       LEFT JOIN auth.users a ON a.id = u.uuid

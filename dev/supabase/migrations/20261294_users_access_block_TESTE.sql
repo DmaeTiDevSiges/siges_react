@@ -82,14 +82,15 @@ BEGIN
     UPDATE public.users SET uuid = v_login_d WHERE id = d;
     PERFORM pg_temp.check('uuid trocado bloqueia o novo login', pg_temp.ban(d) = c_block);
 
-    -- 5) Dois cadastros com o mesmo login: um deles ativo, o login não é bloqueado
+    -- 5) Um segundo cadastro com o mesmo login não serve para escapar do bloqueio
     SELECT uuid INTO v_login_a FROM public.users WHERE id = a;
     UPDATE public.users SET status_id = 2 WHERE id = a;
     BEGIN
         UPDATE public.users SET uuid = v_login_a WHERE id = c;
         UPDATE public.users SET status_id = 3 WHERE id = c;
-        PERFORM pg_temp.check('login com outro cadastro ativo', pg_temp.ban(a) IS NULL);
-        PERFORM pg_temp.check('aparece na lista', pg_temp.act(c, true) = 'OUTRO CADASTRO ATIVO');
+        PERFORM pg_temp.check('segundo cadastro não evita o bloqueio', pg_temp.ban(a) = c_block);
+        UPDATE auth.users SET banned_until = NULL WHERE id = v_login_a;
+        PERFORM pg_temp.check('segundo cadastro não evita a lista', pg_temp.act(c, true) = 'BLOQUEAR');
         RAISE EXCEPTION 'desfaz' USING ERRCODE = 'ZZ001';
     EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
               WHEN unique_violation THEN NULL; -- banco não permite repetir: nada a testar

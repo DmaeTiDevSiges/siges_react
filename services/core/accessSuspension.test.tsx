@@ -65,12 +65,18 @@ describe('accessSuspension', () => {
         expect(cb).toHaveBeenCalledTimes(2);
     });
 
-    const base = { statusId: 2, hasOpenVisit: false, hasUser: true, isMarked: false, isImpersonating: false };
+    it('a marca não fica no aparelho: ao reabrir, quem explica é o login', () => {
+        markAccessSuspended();
+        expect(localStorage).toHaveLength(0);
+    });
+
+    const base = { isHeld: false, statusId: 2, hasOpenVisit: false, hasUser: true, isMarked: false, isImpersonating: false };
     it.each([
         ['ativo', {}, false],
         ['inativo', { statusId: 3 }, true],
         ['em análise', { statusId: 1 }, false],
         ['inativo em visita', { statusId: 3, hasOpenVisit: true }, false],
+        ['inativo com início de visita ainda por enviar', { statusId: 3, isHeld: true }, false],
         ['ativo com marca antiga', { isMarked: true }, false],
         ['sem usuário e com marca', { hasUser: false, statusId: undefined, isMarked: true }, true],
         ['sem usuário e sem marca', { hasUser: false, statusId: undefined }, false],
