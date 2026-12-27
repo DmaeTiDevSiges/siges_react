@@ -63,9 +63,11 @@ it('a própria pessoa verifica, e a tela passa a mostrar o número confirmado', 
     expect(onUserUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ id: '2', mobile: '51911112222' }));
 });
 
-it('o administrador verifica o celular de outra pessoa', async () => {
+it('o administrador não verifica o celular de outra pessoa aqui, só na Revisão da equipe', async () => {
     await open({ id: '1', uuid: 'a', isAdmin: true }, true);
-    expect(screen.getByRole('button', SEND)).toBeInTheDocument();
+    expect(screen.getByLabelText('Telefone / Celular')).toBeInTheDocument();
+    expect(screen.queryByRole('button', SEND)).toBeNull();
+    expect(mockStatus).not.toHaveBeenCalled();
 });
 
 it('colega comum não vê a verificação', async () => {

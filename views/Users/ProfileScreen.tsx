@@ -1114,7 +1114,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         disabled={!isEditing}
                                         placeholder="(00) 00000-0000"
                                     />
-                                    {user?.id && (isOwner || isAdmin) && (
+                                    {user?.id && isOwner && (
+                                        // O celular dos outros é verificado na Revisão da equipe.
                                         // Na tela larga, embaixo do telefone (segunda coluna).
                                         <div className="sm:col-start-2">
                                             <MobileVerification
