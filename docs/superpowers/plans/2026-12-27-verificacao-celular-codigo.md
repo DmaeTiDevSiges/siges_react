@@ -44,7 +44,7 @@
 - Para o app (`authenticated`):
   - `fn_mobile_verification_request(p_user_id bigint, p_mobile text) RETURNS uuid`. Erros com mensagem em português: `42501` sem permissão, `22023` número inválido, `P0001` limite atingido.
   - `fn_mobile_verification_confirm(p_request_id uuid, p_code text) RETURNS text`: `OK`, `WRONG`, `EXPIRED`, `LOCKED`. Pedido inexistente ou de quem não pode: `42501`.
-  - `fn_mobile_verification_status(p_user_id bigint) RETURNS TABLE(is_verified boolean, verified_at timestamp, is_self boolean, shared_with text[], pending_request_id uuid, pending_mobile_end text, pending_expires_at timestamp)`. `shared_with` = nomes de usuários ativos com o mesmo número verificado, só para administradores; `pending_mobile_end` = 4 últimos dígitos.
+  - `fn_mobile_verification_status(p_user_id bigint) RETURNS TABLE(is_verified boolean, verified_at timestamp, is_self boolean, shared_with text[], pending_request_id uuid, pending_mobile text, pending_expires_at timestamp)`. `shared_with` = nomes de usuários ativos com o mesmo número verificado, só para administradores; `pending_mobile` = número que recebeu o código.
 - Para o n8n (só `service_role` e dono):
   - `fn_mobile_verification_claim(p_request_id uuid) RETURNS TABLE(request_id uuid, number text, msg text)`
   - `fn_mobile_verification_finish(p_request_id uuid, p_status text, p_jid text) RETURNS TABLE(status text)`

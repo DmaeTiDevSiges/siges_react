@@ -16,12 +16,12 @@ Manter confiáveis equipe e seus integrantes, veículo favorito, celular, regime
 ## O que não pode acontecer
 - Uma empresa inteira perder o acesso sem aviso prévio.
 - Alguém ser bloqueado no meio de uma visita ou perder dados ainda não sincronizados.
-- Administrador ou super administrador ser inativado pela rotina.
+- Administrador ser inativado por falta de confirmação, ou super administrador ser inativado pela rotina por qualquer motivo.
 
 ## Quem participa
 | Papel | Revisa | Pode ser inativado pela rotina |
 |---|---|---|
-| Administrador (`is_admin`) | Usuários da própria empresa | Não |
+| Administrador (`is_admin`) | Usuários da própria empresa | Só por falta de uso |
 | Super administrador (`is_admin_super`) | Não é cobrado; vê a situação de todas as empresas | Não |
 | Demais usuários ativos (`status_id = 2`) | — | Sim |
 | Em análise (`status_id = 1`) | — | Não; aparecem para o admin ativar |
@@ -96,12 +96,15 @@ A tela exige internet; sem conexão, mostra o aviso padrão e não permite alter
 - Usuário novo ou ativado: 30 dias a partir da ativação.
 - Avisos por WhatsApp aos administradores da empresa faltando 7, 3 e 1 dia, com a quantidade de pendentes. Um por dia de aviso e por administrador.
 - Rotina diária às 06:00 (São Paulo): inativa os vencidos. Quem está em visita fica para a primeira rotina depois de encerrá-la.
-- Empresa sem administrador ativo não entra na inativação e aparece para o super administrador.
+- Empresa sem administrador ativo não entra na inativação por falta de confirmação e aparece para o super administrador.
 - **Inativação por falta de uso** (pedido do usuário em 27/12/2026): quem passa mais de 30 dias corridos sem usar o SIGES é inativado, mesmo que o administrador o tenha confirmado.
   - Conta o último uso do app, registrado enquanto ele está aberto e com internet (`users_tracker.last_online_at`), e não a última digitação de senha: a sessão fica aberta por semanas, e contar só o login inativaria quem usa todo dia.
   - Quem nunca entrou conta a partir da criação ou da última ativação. Reativar reinicia a contagem.
   - Uso só sem internet conta quando o aparelho reconectar.
-  - Valem as mesmas proteções: administradores e super administradores não são inativados, e quem está em visita espera o encerramento.
+  - **Vale também para administradores** (decisão do usuário em 27/12/2026). Só o super administrador é preservado, para sempre haver quem reative.
+  - Administrador inativado é reativado por outro administrador da empresa ou pelo super administrador.
+  - Se era o último administrador ativo da empresa, o super administrador é avisado por WhatsApp. A empresa deixa de sofrer inativação por falta de confirmação até ter outro, mas a por falta de uso continua.
+  - Quem está em visita espera o encerramento.
   - A pessoa recebe um WhatsApp 7 e 1 dia antes; a tela de revisão mostra "sem uso há N dias" a partir de 20 dias.
   - O motivo ("falta de uso" ou "não confirmado") fica no histórico e aparece ao administrador.
 - **Primeiro ciclo:** só avisa. A inativação só passa a valer a partir de uma data definida pelo usuário.
@@ -168,5 +171,5 @@ Nomes de tabelas e funções, componentes internos e forma de agrupar os avisos,
 - Quantos usuários ativos, por empresa, estão sem celular ou regime, e quais empresas não têm administrador ativo.
 
 ## Testes
-- **Banco:** sem uso há 30 dias não inativa e há mais de 30 inativa; reativado não é inativado de novo no dia seguinte; quem nunca entrou conta da ativação; líder sem veículo e sem "Não usa veículo" não confirma; empréstimo tornado definitivo e devolvido; admin de outra empresa barrado; incompleto não confirma; vencimento no dia exato; em visita não é inativado; administradores preservados; empresa sem admin preservada; código vencido, errado cinco vezes e reutilizado; número compartilhado por duas pessoas, com o código de uma recusado para a outra; dupla execução da rotina.
+- **Banco:** sem uso há 30 dias não inativa e há mais de 30 inativa; reativado não é inativado de novo no dia seguinte; quem nunca entrou conta da ativação; líder sem veículo e sem "Não usa veículo" não confirma; empréstimo tornado definitivo e devolvido; admin de outra empresa barrado; incompleto não confirma; vencimento no dia exato; em visita não é inativado; administrador preservado sem confirmação, mas inativado sem uso; super preservado nos dois casos; último administrador inativado avisa o super; empresa sem admin preservada; código vencido, errado cinco vezes e reutilizado; número compartilhado por duas pessoas, com o código de uma recusado para a outra; dupla execução da rotina.
 - **App:** integrante incluído e retirado; aviso de veículo repetido; arrastar e "Mover" dão o mesmo resultado; falha ao salvar devolve a pessoa à equipe; "Confirmar equipe" com incompletos; tela de acesso suspenso preserva os dados pendentes.
