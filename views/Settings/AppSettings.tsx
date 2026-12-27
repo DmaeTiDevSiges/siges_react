@@ -261,6 +261,17 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                         subtitle="Gerenciar lista de todos os usuários"
                         onClick={() => onNavigate?.('all-users')}
                     />
+                    {(currentUser?.isAdmin || isSuperAdmin) && (
+                        <>
+                            <div className="h-px bg-line mx-4" />
+                            <SettingItem
+                                icon="fact_check"
+                                title="Revisão da equipe"
+                                subtitle="Conferir equipes, celulares, regime e veículos"
+                                onClick={() => onNavigate?.('users-review')}
+                            />
+                        </>
+                    )}
                     {canView('profile_permissions') && (
                         <>
                             <div className="h-px bg-slate-100 dark:bg-slate-800 mx-4" />

@@ -3,6 +3,7 @@ import { UserJobCode } from '../../../components/ui/UserJobCode';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveInvalidation } from '../../../hooks/useLiveInvalidation';
 import { User } from '../../../types';
+import { userStatusErrorMessage } from '../../../utils/userStatusError';
 import { dataService } from '../../../services/dataService';
 import { supabase } from '../../../services/core/supabase';
 import { toast } from 'sonner';
@@ -119,7 +120,7 @@ export const AllUsersList: React.FC<AllUsersListProps> = ({ onAddUser, onSelectU
             ));
         } catch (error) {
             console.error("Failed to update status", error);
-            toast.error('Erro ao atualizar status.');
+            toast.error(userStatusErrorMessage(error, 'Erro ao atualizar status.'));
         }
     };
 

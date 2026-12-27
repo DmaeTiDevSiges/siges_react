@@ -19,10 +19,15 @@ import { useSeason } from './utils/season';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import UpdateNotifier from './components/shell/UpdateNotifier';
 import { LegacyAppMigrationScreen } from './components/shell/LegacyAppMigrationScreen';
+import { MobileCodeNotice } from './components/users/MobileCodeNotice';
 import { ProfilePhotoReminder } from './components/users/ProfilePhotoReminder';
 import { LocationDisclosureModal } from './components/permissions/LocationDisclosureModal';
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
+import { AccessSuspendedScreen } from './views/System/AccessSuspendedScreen';
+import { isAccessSuspended, shouldShowSuspended, subscribeAccessSuspension } from './services/core/accessSuspension';
+import { useAccessCheck } from './hooks/useAccessCheck';
+import { useSuspensionHold } from './hooks/useSuspensionHold';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
 import { armInvoiceReturn, armPendingsReturn, rememberInvoice } from './utils/invoiceReturn';
 import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
@@ -127,7 +132,7 @@ import { GamificationBadge } from './components/ui/GamificationBadge';
 import { GamificationHistoryModal } from './components/ui/GamificationHistoryModal';
 
 
-type Screen = 'ss-dashboard' | 'budgets-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contracts-dashboard' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-details' | 'activities'
+type Screen = 'ss-dashboard' | 'budgets-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'users-review' | 'profile' | 'notifications' | 'contracts' | 'contracts-dashboard' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-details' | 'activities'
   | 'asset-loan-checklist-types' | 'asset-loan-checklist-type-form' | 'asset-loan-checklist-type-edit'
   | 'loans-checklists' | 'loans-checklist-form' | 'loans-checklist-edit'
   | 'help' | 'help-guides' | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'material-suppliers' | 'services-invoices' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-locations' | 'asset-tag-sub-location-form' | 'asset-tag-sub-location-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'company-jobs' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
@@ -1149,6 +1154,24 @@ const AppContent: React.FC = () => {
 
   // Background location tracker — grava a posição e o heartbeat em users_tracker
   const hasOpenVisit = !!currentUser?.isOvInProgress || (!!currentUser?.ovIdInProgress && Number(currentUser.ovIdInProgress) > 0);
+
+  // Usuário inativo: o app dá lugar à tela de acesso suspenso (e não rastreia nem baixa dados).
+  const isSuspensionMarked = React.useSyncExternalStore(subscribeAccessSuspension, isAccessSuspended);
+  const isSuspensionHeld = useSuspensionHold(currentUser?.uuid, () => loadUserRef.current?.());
+  const isSuspended = shouldShowSuspended({
+    isHeld: isSuspensionHeld,
+    statusId: currentUser?.statusId,
+    hasOpenVisit,
+    hasUser: !!currentUser,
+    isMarked: isSuspensionMarked,
+    isImpersonating: sessionStorage.getItem('is_impersonating') === 'true',
+  });
+  useAccessCheck({
+    userUuid: currentUser?.uuid,
+    statusId: currentUser?.statusId,
+    onChange: () => { loadUserRef.current?.(); },
+  });
+
   const { isLocationBlocked, blockReason } = useLocationTracker(
     currentUser?.id,
     currentUser?.trackerIntervalSeconds,
@@ -1158,7 +1181,7 @@ const AppContent: React.FC = () => {
     currentUser?.shiftStart,
     currentUser?.shiftEnd,
     // Só líderes de equipe são rastreados (os demais: serviço desligado).
-    !!currentUser?.isTeamLeader
+    !!currentUser?.isTeamLeader && !isSuspended
   );
 
   // Realtime da PRÓPRIA linha em users (filtro no servidor). Antes o app ouvia
@@ -1207,7 +1230,7 @@ const AppContent: React.FC = () => {
   // F5: antes, lê a chave do banco (fn_offline_enabled) — offline só para quem foi liberado.
   useEffect(() => {
     let cancelled = false;
-    const user = currentUser ? { id: currentUser.id, companyId: currentUser.companyId } : null;
+    const user = currentUser && !isSuspended ? { id: currentUser.id, companyId: currentUser.companyId } : null;
     refreshOfflineGate(currentUser?.uuid)
       .catch(() => undefined)
       .finally(() => {
@@ -1224,7 +1247,7 @@ const AppContent: React.FC = () => {
       cancelled = true;
       unsubscribeGate();
     };
-  }, [currentUser?.id, currentUser?.companyId, currentUser?.uuid]);
+  }, [currentUser?.id, currentUser?.companyId, currentUser?.uuid, isSuspended]);
 
   // Atualização automática dos dados offline só no "Meu Painel" (de onde se iniciam as visitas).
   useEffect(() => {
@@ -1562,7 +1585,7 @@ const AppContent: React.FC = () => {
       setCurrentScreen('settings');
     } else if (currentScreen === 'audit-config' || currentScreen === 'settings-api-guaibaflow') {
       setCurrentScreen('settings');
-    } else if (currentScreen === 'company-jobs') {
+    } else if (currentScreen === 'company-jobs' || currentScreen === 'users-review') {
       setCurrentScreen('settings');
     } else if (currentScreen === 'help-guides') {
       setCurrentScreen('settings');
@@ -3366,6 +3389,7 @@ const AppContent: React.FC = () => {
       case 'department-edit': return 'Editar Departamento';
       case 'user-form': return 'Novo Usuário';
       case 'all-users': return 'Usuários';
+      case 'users-review': return 'Revisão da equipe';
       case 'profile': return 'Perfil';
       case 'settings': return 'Ajustes';
       case 'systems': return 'Sistemas / Sub-sistemas';
@@ -3653,7 +3677,7 @@ const AppContent: React.FC = () => {
         return route ? { screen: route.screen as Screen, selection: route.selection } : null;
       },
     },
-    enabled: !!currentUser && !authLoading && authScreen !== 'reset-password'
+    enabled: !!currentUser && !isSuspended && !authLoading && authScreen !== 'reset-password'
       && new URLSearchParams(window.location.search).get('fullscreenMap') !== 'true',
     homeScreen: 'dashboard',
     canEnter: canEnterScreen,
@@ -3696,6 +3720,8 @@ const AppContent: React.FC = () => {
       onBack={() => setAuthScreen('forgot-password')}
     />;
   }
+
+  if (isSuspended) return <AccessSuspendedScreen userUuid={currentUser?.uuid} />;
 
   if (!currentUser) {
     if (authScreen === 'forgot-password') {
@@ -3968,6 +3994,16 @@ const AppContent: React.FC = () => {
 
           {/* Aviso em destaque antes do pedido de localização (Play Store) */}
           <LocationDisclosureModal />
+
+          {/* Código de verificação do celular enviado ao WhatsApp: só no Meu Painel e nunca durante uma visita */}
+          <MobileCodeNotice
+            user={currentUser}
+            blocked={showSplash || showShiftAlert.show || hasOpenVisit || currentScreen !== 'dashboard'}
+            onVerified={mobile => {
+              setCurrentUser(prev => (prev ? { ...prev, mobile } : prev));
+              toast.success('Celular verificado.');
+            }}
+          />
 
           {/* Convite para pôr ou trocar a foto: só no Meu Painel e nunca durante uma visita */}
           <ProfilePhotoReminder

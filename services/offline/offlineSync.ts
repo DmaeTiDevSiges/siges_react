@@ -85,6 +85,8 @@ export interface OfflineSyncState {
     lastSyncAt?: number;
     /** ovaIds com operações ainda não enviadas (pendente/erro/conflito). */
     unsentOvaIds: string[];
+    /** Quem tem início de visita (feito sem internet) ainda por enviar. */
+    pendingVisitStarters: string[];
 }
 
 type AnyFn = (...args: any[]) => any;
@@ -95,6 +97,7 @@ let state: OfflineSyncState = {
     summary: { pending: 0, errors: 0, conflicts: 0, total: 0 },
     syncing: false,
     unsentOvaIds: [],
+    pendingVisitStarters: [],
 };
 let unsentKeys = new Set<string>();
 let unsentScopes = new Set<string>();
@@ -261,6 +264,10 @@ export const initOfflineSync = (originalMethods: Record<string, AnyFn>): void =>
         emit({
             summary,
             unsentOvaIds: Array.from(new Set(ops.map(o => o.ovaId).filter(Boolean) as string[])),
+            pendingVisitStarters: ops
+                .filter(o => o.method === 'startOrderVisit' && o.status === 'pending')
+                .map(o => o.userUuid)
+                .filter(Boolean) as string[],
         });
     });
 };

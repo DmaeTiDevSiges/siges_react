@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { createTrackingFetch } from '../offline/networkFailures';
+import { withSuspensionDetection } from './accessSuspension';
 import { createNativeLoginHandoff } from './nativeLoginHandoff';
 import { isOfflineSupported, OFFLINE_READ_TIMEOUT_MS } from '../offline/offlineConfig';
 
@@ -83,9 +84,10 @@ export const supabase = globalForSupabase.supabase ?? createClient(
             // Modo offline: conta falhas de rede (o cache de leitura não grava
             // por cima com o [] de uma queda) e, com o modo ligado, limita as
             // leituras REST a 30 s (sinal "conectado" sem internet real).
-            fetch: createTrackingFetch((input, init) => fetch(input, init), {
+            // Por fora, percebe a renovação recusada de um usuário inativo.
+            fetch: withSuspensionDetection(createTrackingFetch((input, init) => fetch(input, init), {
                 readTimeoutMs: () => (isOfflineSupported() ? OFFLINE_READ_TIMEOUT_MS : null),
-            }),
+            })),
         }
     }
 );
