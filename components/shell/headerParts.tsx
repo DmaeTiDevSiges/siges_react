@@ -5,6 +5,7 @@ import { dataQualityService, type DataQualityStatus } from '../../services/core/
 import { DataQualityIndicator } from '../ui/DataQualityIndicator';
 import { SigesLogo } from '../ui/SigesLogo';
 import { UserAvatar, type UserStatus } from '../ui/UserAvatar';
+import { photoNeed } from '../../utils/profilePhotoReminder';
 
 /** Peças comuns aos topos do visual novo (HeroHeader e InnerHeader). */
 
@@ -106,8 +107,8 @@ export const ProfileButton: React.FC<ProfileButtonProps> = ({ user, compact, onC
     <button
         type="button"
         onClick={onClick}
-        aria-label="Abrir perfil"
-        className={`shrink-0 min-w-11 h-11 flex items-center justify-center rounded-full cursor-pointer active:scale-95 transition-transform motion-reduce:transition-none focus:outline-none focus-visible:ring-2 ${ON_HERO_BUTTON}`}
+        aria-label={photoNeed(user) ? 'Abrir perfil. Falta a sua foto' : 'Abrir perfil'}
+        className={`relative shrink-0 min-w-11 h-11 flex items-center justify-center rounded-full cursor-pointer active:scale-95 transition-transform motion-reduce:transition-none focus:outline-none focus-visible:ring-2 ${ON_HERO_BUTTON}`}
     >
         <UserAvatar
             src={user.avatarUrl}
@@ -118,6 +119,11 @@ export const ProfileButton: React.FC<ProfileButtonProps> = ({ user, compact, onC
             // Só medidas em colchetes substituem o tamanho padrão do UserAvatar.
             className={compact ? 'w-[36px] h-[36px]' : 'w-[44px] h-[44px]'}
         />
+        {photoNeed(user) && (
+            <span aria-hidden="true" className="absolute bottom-0 right-0 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-surface text-brand shadow-sm">
+                <span className="material-symbols-outlined text-[13px]">add_a_photo</span>
+            </span>
+        )}
     </button>
 );
 

@@ -19,6 +19,7 @@ import { useSeason } from './utils/season';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import UpdateNotifier from './components/shell/UpdateNotifier';
 import { LegacyAppMigrationScreen } from './components/shell/LegacyAppMigrationScreen';
+import { ProfilePhotoReminder } from './components/users/ProfilePhotoReminder';
 import { LocationDisclosureModal } from './components/permissions/LocationDisclosureModal';
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
@@ -419,6 +420,9 @@ const AppContent: React.FC = () => {
   }, [currentScreen]);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  /** O lembrete da foto pediu para o Perfil abrir já com a câmera. */
+  const [openProfileCamera, setOpenProfileCamera] = useState(false);
+  const profileCameraOpened = useCallback(() => setOpenProfileCamera(false), []);
   const numericCompanyId = Number(currentUser?.companyId);
   const providerCompanyId = currentUser?.companyId && Number.isFinite(numericCompanyId) && numericCompanyId !== 1
     ? currentUser.companyId
@@ -2807,6 +2811,8 @@ const AppContent: React.FC = () => {
           onStatusChange={handleUserStatusChange}
           viewingOtherUser={isViewingOtherUser(selectedUser, currentUser)}
           onOpenHelp={() => setCurrentScreen('help')}
+          openCamera={openProfileCamera}
+          onCameraOpened={profileCameraOpened}
         />;
       case 'help':
         return <HelpScreen />;
@@ -3962,6 +3968,13 @@ const AppContent: React.FC = () => {
 
           {/* Aviso em destaque antes do pedido de localização (Play Store) */}
           <LocationDisclosureModal />
+
+          {/* Convite para pôr ou trocar a foto: só no Meu Painel e nunca durante uma visita */}
+          <ProfilePhotoReminder
+            user={currentUser}
+            blocked={showSplash || showShiftAlert.show || hasOpenVisit || currentScreen !== 'dashboard'}
+            onTakePhoto={() => { setSelectedUser(null); setOpenProfileCamera(true); handleMainTabChange('profile'); }}
+          />
 
           <Modal
             isOpen={showShiftAlert.show}
