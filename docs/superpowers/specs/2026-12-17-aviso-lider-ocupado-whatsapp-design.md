@@ -1,5 +1,7 @@
 # Aviso por WhatsApp ao líder com visita aberta além da jornada
 
+> **Atualização de 27/12/2026:** o aviso passou a ser só por WhatsApp (migration 20261290). A função devolve número e texto, e o próprio fluxo `SigesLeaderBusyAlert` envia; nada é criado em `users_notifications`. Líder sem WhatsApp não é avisado. Onde o texto abaixo divergir, vale esta nota.
+
 ## Intenção
 Avisar o líder por WhatsApp quando uma visita dele ficar aberta além da jornada: 10h para quem trabalha de segunda a sexta (08:00–18:00), 12h para quem faz 12x36. Motivo presumido: visitas esquecidas abertas mantêm o líder ocupado e distorcem as horas.
 
