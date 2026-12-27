@@ -46,6 +46,14 @@ describe('visual atual (chave desligada)', () => {
         expect(screen.queryByRole('button', { name: /^Notificações/ })).toBeNull();
     });
 
+    it('título só encolhe no celular quando há ação ao lado', () => {
+        const { rerender } = render(layout({ title: 'Meu Painel' }));
+        expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('max-[429px]:text-lg');
+        rerender(layout({ title: 'Meu Painel', rightAction: <button>Ajuda</button> }));
+        expect(screen.getByRole('heading', { level: 1 })).toHaveClass('max-[429px]:text-lg');
+        expect(screen.getByRole('button', { name: 'Ajuda' })).toBeInTheDocument();
+    });
+
     it('Gestão: continua com as abas', () => {
         render(layout({ title: '', currentScreen: 'visits-dashboard', tabNavigation: <span>abas atuais</span>, management: management('visits') }));
         expect(screen.getByText('abas atuais')).toBeInTheDocument();

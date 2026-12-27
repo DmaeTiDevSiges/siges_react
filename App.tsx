@@ -7,6 +7,8 @@ import { announceNotificationArrival } from './hooks/useNotificationArrival';
 import { useNetworkStatus, useNetworkAndQuality, useQualityNotifications } from './hooks/useNetworkStatus';
 import { useNetworkAndQuality as useCombinedNetwork } from './hooks/useNetworkAndQuality';
 import { AppLayout } from './components/shell/AppLayout';
+import { HelpButton } from './components/help/HelpButton';
+import { screenHasGuide } from './utils/helpGuides';
 import { getActiveManagementId, isManagementScreen, type ManagementItem } from './components/shell/managementNav';
 import { useUiVersion } from './contexts/UiVersionContext';
 import { BottomNav } from './components/shell/BottomNav';
@@ -87,6 +89,7 @@ import {
   OrdersRequestsPeriodDashboardAdmin,
   NotificationsList,
   AppNoticesList,
+  HelpScreen,
   ExtraWorkersList,
   ServiceRequestDetail,
   ServiceRequestPage,
@@ -127,7 +130,7 @@ import { GamificationHistoryModal } from './components/ui/GamificationHistoryMod
 type Screen = 'ss-dashboard' | 'budgets-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'profile' | 'notifications' | 'contracts' | 'contracts-dashboard' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-details' | 'activities'
   | 'asset-loan-checklist-types' | 'asset-loan-checklist-type-form' | 'asset-loan-checklist-type-edit'
   | 'loans-checklists' | 'loans-checklist-form' | 'loans-checklist-edit'
-  | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'material-suppliers' | 'services-invoices' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-locations' | 'asset-tag-sub-location-form' | 'asset-tag-sub-location-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'company-jobs' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
+  | 'help' | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'material-suppliers' | 'services-invoices' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-locations' | 'asset-tag-sub-location-form' | 'asset-tag-sub-location-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'company-jobs' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
 
 import { ActionIcon } from './components/ui/ActionIcon';
 import { imgproxyService } from './services/media/imgproxyService';
@@ -1550,6 +1553,8 @@ const AppContent: React.FC = () => {
       setCurrentScreen('settings');
     } else if (currentScreen === 'loans-checklist-form' || currentScreen === 'loans-checklist-edit') {
       setCurrentScreen('loans-checklists');
+    } else if (currentScreen === 'help') {
+      setCurrentScreen('profile');
     } else if (currentScreen === 'app-notices') {
       const lastTab = localStorage.getItem('last_main_tab') || 'dashboard';
       handleMainTabChange(lastTab);
@@ -2808,7 +2813,10 @@ const AppContent: React.FC = () => {
           }}
           onStatusChange={handleUserStatusChange}
           viewingOtherUser={isViewingOtherUser(selectedUser, currentUser)}
+          onOpenHelp={() => setCurrentScreen('help')}
         />;
+      case 'help':
+        return <HelpScreen />;
       case 'app-notices':
         return <AppNoticesList onBack={handleBack} />;
       case 'extra-workers':
@@ -3471,6 +3479,7 @@ const AppContent: React.FC = () => {
       case 'maintenance-plan-details': return 'Detalhes do Plano';
       case 'unit-asset-tag-details': return 'Disponibilidade do Setor';
       case 'services-history': return 'Histórico de SS';
+      case 'help': return 'Ajuda';
       case 'app-notices': return 'Avisos';
       case 'extra-workers': return 'MO Extra';
       case 'audit-log': return 'Auditoria';
@@ -3874,6 +3883,7 @@ const AppContent: React.FC = () => {
               onStatusChange={handleUserStatusChange}
               sidebar={!hideMainNavigation ? sidebarContent : undefined}
               onMenuClick={undefined}
+              rightAction={screenHasGuide(currentScreen) ? <HelpButton screen={currentScreen} /> : undefined}
               tabNavigation={getTabNavigation()}
               managementNav={isUiV2 && isManagementScreen(currentScreen) ? {
                 activeId: getActiveManagementId(currentScreen, ordersDashboardTab),
