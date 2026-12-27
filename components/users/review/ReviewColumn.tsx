@@ -1,6 +1,7 @@
 import React from 'react';
+import { useDroppable } from '@dnd-kit/core';
 import type { ReviewPerson } from '../../../services/users/usersReviewService';
-import type { ReviewColumn as ReviewColumnData } from '../../../utils/usersReview';
+import type { ReviewColumn as ReviewColumnData, ReviewDrop } from '../../../utils/usersReview';
 import { Button } from '../../ui/Button';
 import { ReviewPersonCard } from './ReviewPersonCard';
 
@@ -13,6 +14,10 @@ interface ReviewColumnProps {
     /** Ausentes = a coluna não oferece a ação. */
     onConfirmTeam?: (column: ReviewColumnData) => void;
     onAddMember?: (column: ReviewColumnData) => void;
+    /** Há alguém pendente na equipe (mesmo fora da busca). */
+    canConfirm?: boolean;
+    /** Durante um arraste: o que soltar aqui faria. */
+    drop?: ReviewDrop;
     disabled?: boolean;
 }
 
@@ -20,15 +25,19 @@ export const columnTitle = (column: ReviewColumnData): string =>
     column.kind === 'team' ? column.team!.code || column.team!.name : TITLE[column.kind];
 
 /** Uma equipe (ou Sem equipe, Em análise, Inativos) da revisão. No celular ocupa a largura da tela. */
-export const ReviewColumn: React.FC<ReviewColumnProps> = ({ column, onOpenPerson, onMovePerson, onConfirmTeam, onAddMember, disabled }) => {
+export const ReviewColumn: React.FC<ReviewColumnProps> = ({ column, onOpenPerson, onMovePerson, onConfirmTeam, onAddMember, canConfirm, drop, disabled }) => {
+    const { setNodeRef, isOver } = useDroppable({ id: column.id });
     const { team, people } = column;
     const title = columnTitle(column);
     const count = `${people.length} ${people.length === 1 ? 'pessoa' : 'pessoas'}`;
 
+    const stateClass = drop === 'blocked' ? 'opacity-40' : isOver && drop && drop !== 'none' ? 'ring-2 ring-brand' : '';
+
     return (
         <section
+            ref={setNodeRef}
             aria-label={title}
-            className="flex max-h-full w-[calc(100vw-3rem)] max-w-[320px] shrink-0 snap-center flex-col rounded-card border border-line bg-surface-2/60 sm:snap-align-none"
+            className={`flex max-h-full w-[calc(100vw-3rem)] max-w-[320px] shrink-0 snap-center flex-col rounded-card border border-line bg-surface-2/60 sm:snap-align-none ${stateClass}`}
         >
             <header className="border-b border-line p-3">
                 <div className="flex items-baseline justify-between gap-2">
@@ -60,7 +69,7 @@ export const ReviewColumn: React.FC<ReviewColumnProps> = ({ column, onOpenPerson
                         </Button>
                     )}
                     {onConfirmTeam && (
-                        <Button type="button" size="sm" className="flex-1 whitespace-nowrap" disabled={disabled} onClick={() => onConfirmTeam(column)}>
+                        <Button type="button" size="sm" className="flex-1 whitespace-nowrap" disabled={disabled || !canConfirm} onClick={() => onConfirmTeam(column)}>
                             Confirmar equipe
                         </Button>
                     )}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDraggable } from '@dnd-kit/core';
 import type { ReviewPerson } from '../../../services/users/usersReviewService';
 import { missingText, shiftText } from '../../../utils/usersReview';
 import { Button } from '../../ui/Button';
@@ -26,9 +27,28 @@ const ReviewStatus: React.FC<{ person: ReviewPerson }> = ({ person }) => {
 
 export const ReviewPersonCard: React.FC<ReviewPersonCardProps> = ({ person, onOpen, onMove, disabled }) => {
     const isActive = person.statusId === 2;
+    const canDrag = !disabled && !person.inVisit;
+    // Sem `attributes`: no teclado, o caminho é o botão "Mover".
+    const { listeners, setNodeRef, isDragging } = useDraggable({ id: person.id, disabled: !canDrag });
     return (
-        <li aria-label={person.name} className="rounded-card border border-line bg-surface p-3">
+        <li
+            ref={setNodeRef}
+            aria-label={person.name}
+            // Mouse arrasta pelo cartão todo; toque, só pela alça, para a lista rolar.
+            onMouseDown={canDrag ? listeners?.onMouseDown as React.MouseEventHandler : undefined}
+            className={`rounded-card border border-line bg-surface p-3 ${canDrag ? 'sm:cursor-grab' : ''} ${isDragging ? 'opacity-40' : ''}`}
+        >
             <div className="flex items-start gap-2">
+                {canDrag && (
+                    <span
+                        aria-hidden="true"
+                        data-testid="drag-handle"
+                        onTouchStart={listeners?.onTouchStart as React.TouchEventHandler}
+                        className="material-symbols-outlined -ml-2 flex h-11 w-8 shrink-0 cursor-grab touch-none select-none items-center justify-center text-[20px] text-fg-subtle"
+                    >
+                        drag_indicator
+                    </span>
+                )}
                 <button
                     type="button"
                     onClick={() => onOpen(person)}

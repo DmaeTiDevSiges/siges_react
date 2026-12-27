@@ -36,12 +36,14 @@ export const shiftText = ({ workRegime, shiftStart, shiftEnd }: Pick<ReviewPerso
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
+/** Busca pelo nome, sem acento nem maiúscula. */
+export const matchesName = (person: ReviewPerson, search: string): boolean => plain(person.name).includes(plain(search.trim()));
+
 const byLeaderThenName = (a: ReviewPerson, b: ReviewPerson) =>
     Number(b.isTeamLeader) - Number(a.isTeamLeader) || a.name.localeCompare(b.name, 'pt-BR');
 
 export const buildReviewColumns = (board: ReviewBoard, filter: ReviewFilter, search: string): ReviewColumn[] => {
-    const query = plain(search.trim());
-    const found = board.people.filter(p => !query || plain(p.name).includes(query)).sort(byLeaderThenName);
+    const found = board.people.filter(p => matchesName(p, search)).sort(byLeaderThenName);
     const active = found.filter(p => p.statusId === 2
         && (filter === 'all' || (!p.isAdmin && p.isConfirmed === (filter === 'confirmed'))));
     const hasPeople = new Set(board.people.filter(p => p.statusId === 2).map(p => p.teamId));
@@ -71,6 +73,15 @@ export const applyMove = (board: ReviewBoard, userId: string, teamId: string): R
     ...board,
     people: board.people.map(p => p.id === userId ? { ...p, teamId, homeTeamId: null, homeTeamName: null } : p),
 });
+
+/** Tirar a pessoa da equipe atual deixa a equipe sem líder? */
+export const leavesTeamWithoutLeader = (board: ReviewBoard, person: ReviewPerson): boolean =>
+    person.statusId === 2 && person.isTeamLeader && !!person.teamId
+    && !board.people.some(p => p.id !== person.id && p.statusId === 2 && p.isTeamLeader && p.teamId === person.teamId);
+
+/** Quem "Confirmar equipe" envia: todos os pendentes da equipe, mesmo escondidos pela busca. */
+export const pendingOfTeam = (board: ReviewBoard, teamId: string): ReviewPerson[] =>
+    board.people.filter(p => p.statusId === 2 && !p.isAdmin && !p.isConfirmed && p.teamId === teamId);
 
 /** O que acontece ao soltar a pessoa na coluna. */
 export const resolveDrop = (person: ReviewPerson, target: ReviewColumn): ReviewDrop => {
