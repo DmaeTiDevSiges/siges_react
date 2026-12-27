@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../../services/dataService';
-import type { ReviewMissing, ReviewPerson, ReviewPersonInput, ReviewTeam } from '../../../services/users/usersReviewService';
+import type { ReviewPerson, ReviewPersonInput, ReviewTeam } from '../../../services/users/usersReviewService';
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus';
 import { maskPhone } from '../../../utils/masks';
 import { SHIFT_REFERENCE_REQUIRED_MESSAGE, shiftReferenceDateToSave } from '../../../utils/shiftSchedule';
-import { leavesTeamWithoutLeader, missingText } from '../../../utils/usersReview';
+import { leavesTeamWithoutLeader, leftOutText, missingText } from '../../../utils/usersReview';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
 import { Modal } from '../../ui/Modal';
@@ -47,6 +47,8 @@ export const ReviewPersonSheet: React.FC<ReviewPersonSheetProps> = ({ person, pe
     });
     const [draft, setDraft] = useState(initial);
     const [saved, setSaved] = useState(initial);
+    /** De quando a ficha abriu: se outra tela mudou a pessoa, o banco recusa em vez de desfazer. */
+    const [version, setVersion] = useState(person.version);
     const [savedMobile, setSavedMobile] = useState(person.mobile);
     const [mobile, setMobile] = useState(() => maskPhone(person.mobile));
     const [error, setError] = useState('');
@@ -64,7 +66,8 @@ export const ReviewPersonSheet: React.FC<ReviewPersonSheetProps> = ({ person, pe
     const isDirty = mobileChanged || JSON.stringify(draft) !== JSON.stringify(saved);
 
     const save = useMutation({
-        mutationFn: async (confirm: boolean): Promise<ReviewMissing[]> => {
+        /** Devolve por que não foi confirmada; vazio = tudo certo. */
+        mutationFn: async (confirm: boolean): Promise<string> => {
             const input: ReviewPersonInput = {
                 teamId: draft.teamId,
                 vehicleId: draft.vehicleId,
@@ -74,17 +77,20 @@ export const ReviewPersonSheet: React.FC<ReviewPersonSheetProps> = ({ person, pe
                 shiftStart: draft.shiftStart,
                 shiftEnd: draft.shiftEnd,
             };
-            await dataService.saveUserReview(person.id, input);
+            setVersion(await dataService.saveUserReview(person.id, input, version));
             setSaved(draft);
-            if (!confirm) return [];
-            if (!isActive) return dataService.activateUserReview(person.id);
+            if (!confirm) return '';
+            if (!isActive) {
+                const missing = await dataService.activateUserReview(person.id);
+                return missing.length ? leftOutText(missing) : '';
+            }
             const [result] = await dataService.confirmUsersReview([person.id]);
-            return result?.missing ?? [];
+            return result?.isConfirmed ? '' : leftOutText(result?.missing ?? []);
         },
         onMutate: () => setError(''),
-        onSuccess: (missing, confirm) => {
-            if (missing.length) {
-                setError(`Dados salvos. Para confirmar, falta: ${missingText(missing)}.`);
+        onSuccess: (reason, confirm) => {
+            if (reason) {
+                setError(`Dados salvos, mas não confirmados: ${reason}.`);
                 return;
             }
             toast.success(confirm ? 'Cadastro confirmado' : 'Ficha salva');

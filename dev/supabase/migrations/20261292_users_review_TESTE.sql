@@ -39,8 +39,9 @@ DECLARE
     a bigint; b bigint; c bigint; d bigint; adm bigint; ext bigint; sup bigint;
     t1 bigint; t2 bigint; t_off bigint; t_ext bigint; v1 bigint; v_off bigint; v_ext bigint;
     r record; u record; v_n int; v_txt text[]; v_dept bigint;
+    v_ver text; v_new text;
     v_now timestamp := timezone('America/Sao_Paulo', now());
-    c_save constant text := 'SELECT public.fn_users_review_save(%s, %s, %s, %s, %L, %L, %L, %L)';
+    c_save constant text := 'SELECT public.fn_users_review_save(%1$s, %2$s, %3$s, %4$s, %5$L, %6$L, %7$L, %8$L, public.fn_users_review_version(%1$s))';
 BEGIN
     PERFORM pg_temp.login(NULL);
 
@@ -106,10 +107,10 @@ BEGIN
     DELETE FROM public.users_reviews_events WHERE user_id IN (a, b, c, d, adm);
 
     -- 2) Mover
-    PERFORM pg_temp.expect('comum move', b, format('SELECT public.fn_users_review_move(%s, %s)', c, t2), '42501');
-    PERFORM pg_temp.expect('admin de outra empresa move', ext, format('SELECT public.fn_users_review_move(%s, %s)', c, t2), '42501');
-    PERFORM pg_temp.expect('mover super', adm, format('SELECT public.fn_users_review_move(%s, %s)', sup, t2), '42501');
-    PERFORM pg_temp.expect('mover', adm, format('SELECT public.fn_users_review_move(%s, %s)', b, t2), 'OK');
+    PERFORM pg_temp.expect('comum move', b, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', c, t2), '42501');
+    PERFORM pg_temp.expect('admin de outra empresa move', ext, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', c, t2), '42501');
+    PERFORM pg_temp.expect('mover super', adm, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', sup, t2), '42501');
+    PERFORM pg_temp.expect('mover', adm, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', b, t2), 'OK');
     SELECT * INTO u FROM public.users WHERE id = b;
     PERFORM pg_temp.check('movido em definitivo', u.team_id = t2 AND u.team_id_previous IS NULL);
     PERFORM pg_temp.check('evento da troca', EXISTS (SELECT 1 FROM public.users_reviews_events e
@@ -117,20 +118,20 @@ BEGIN
     UPDATE public.users SET team_id = t2, team_id_previous = t1 WHERE id = b;
     PERFORM pg_temp.login(adm);
     PERFORM pg_temp.check('empréstimo no quadro', (SELECT x.home_team_id = t1 AND x.home_team_name = 'Teste 1' FROM public.fn_users_review_board() x WHERE x.user_id = b));
-    PERFORM pg_temp.expect('tornar definitivo', adm, format('SELECT public.fn_users_review_move(%s, %s)', b, t2), 'OK');
+    PERFORM pg_temp.expect('tornar definitivo', adm, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', b, t2), 'OK');
     SELECT * INTO u FROM public.users WHERE id = b;
     PERFORM pg_temp.check('tornar definitivo zera a origem', u.team_id = t2 AND u.team_id_previous IS NULL);
     UPDATE public.users SET team_id = t2, team_id_previous = t1 WHERE id = b;
-    PERFORM pg_temp.expect('devolver', adm, format('SELECT public.fn_users_review_move(%s, %s)', b, t1), 'OK');
+    PERFORM pg_temp.expect('devolver', adm, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', b, t1), 'OK');
     SELECT * INTO u FROM public.users WHERE id = b;
     PERFORM pg_temp.check('devolvido', u.team_id = t1 AND u.team_id_previous IS NULL);
-    PERFORM pg_temp.expect('equipe de outra empresa', adm, format('SELECT public.fn_users_review_move(%s, %s)', b, t_ext), '22023');
-    PERFORM pg_temp.expect('equipe inativa', adm, format('SELECT public.fn_users_review_move(%s, %s)', b, t_off), '22023');
-    PERFORM pg_temp.expect('sem equipe', adm, format('SELECT public.fn_users_review_move(%s, NULL)', b), '22023');
+    PERFORM pg_temp.expect('equipe de outra empresa', adm, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', b, t_ext), '22023');
+    PERFORM pg_temp.expect('equipe inativa', adm, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', b, t_off), '22023');
+    PERFORM pg_temp.expect('sem equipe', adm, format('SELECT public.fn_users_review_move(%1$s, NULL, public.fn_users_review_version(%1$s))', b), '22023');
     UPDATE public.users SET status_id = 3 WHERE id = b;
-    PERFORM pg_temp.expect('mover inativo', adm, format('SELECT public.fn_users_review_move(%s, %s)', b, t2), '22023');
+    PERFORM pg_temp.expect('mover inativo', adm, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', b, t2), '22023');
     UPDATE public.users SET status_id = 2, is_ov_in_progress = true WHERE id = b;
-    PERFORM pg_temp.expect('mover em visita', adm, format('SELECT public.fn_users_review_move(%s, %s)', b, t2), '23514');
+    PERFORM pg_temp.expect('mover em visita', adm, format('SELECT public.fn_users_review_move(%1$s, %2$s, public.fn_users_review_version(%1$s))', b, t2), '23514');
     PERFORM pg_temp.expect('inativar em visita', adm, format('SELECT public.fn_users_review_inactivate(%s)', b), '23514');
 
     -- 3) Salvar a ficha (b ainda em visita)
@@ -157,6 +158,27 @@ BEGIN
     SELECT * INTO r FROM public.fn_users_review_board() x WHERE x.user_id = a;
     PERFORM pg_temp.check('veículo no quadro', r.vehicle_label = 'ZZT1A11 - Teste' AND r.vehicle_shared_with =
         ARRAY[(SELECT COALESCE(NULLIF(name_short, ''), name_full)::text FROM public.users WHERE id = c)]);
+    PERFORM pg_temp.login(NULL);
+
+    -- 3b) Tela desatualizada: recusa e não desfaz o que outra pessoa mudou
+    UPDATE public.users SET team_id = t1, team_id_previous = NULL WHERE id = d;
+    PERFORM pg_temp.login(adm);
+    SELECT x.version INTO v_ver FROM public.fn_users_review_board() x WHERE x.user_id = d;
+    PERFORM pg_temp.check('versão do quadro', v_ver = public.fn_users_review_version(d));
+    PERFORM pg_temp.login(NULL);
+    UPDATE public.users SET team_id = t2, team_id_previous = t1 WHERE id = d;
+    PERFORM pg_temp.expect('mover com quadro velho', adm, format('SELECT public.fn_users_review_move(%s, %s, %L)', d, t1, v_ver), '22023');
+    PERFORM pg_temp.expect('mover sem versão', adm, format('SELECT public.fn_users_review_move(%s, %s, NULL)', d, t1), '22023');
+    PERFORM pg_temp.expect('salvar com ficha velha', adm,
+        format('SELECT public.fn_users_review_save(%s, %s, NULL, false, ''SEG_SEX'', NULL, ''08:00'', ''17:00'', %L)', d, t1, v_ver), '22023');
+    PERFORM pg_temp.check('empréstimo preservado', (SELECT team_id = t2 AND team_id_previous = t1 AND shift_end = '18:00' FROM public.users WHERE id = d));
+    PERFORM pg_temp.login(adm);
+    v_ver := public.fn_users_review_version(d);
+    v_new := public.fn_users_review_move(d, t1, v_ver);
+    PERFORM pg_temp.check('mover devolve a versão nova', v_new <> v_ver AND v_new = public.fn_users_review_version(d));
+    v_new := public.fn_users_review_save(d, t1, NULL, false, 'SEG_SEX', NULL, '08:00', '17:00', v_new);
+    v_new := public.fn_users_review_save(d, t1, NULL, false, 'SEG_SEX', NULL, '08:00', '18:00', v_new);
+    PERFORM pg_temp.check('salvar de novo com a versão devolvida', v_new = public.fn_users_review_version(d));
     PERFORM pg_temp.login(NULL);
 
     -- 4) O que falta

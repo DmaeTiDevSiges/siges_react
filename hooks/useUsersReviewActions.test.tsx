@@ -29,31 +29,35 @@ const setup = () => {
     const { result } = renderHook(() => useUsersReviewActions('10'), {
         wrapper: ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
     });
-    const teamOf = (id: string) => client.getQueryData<ReviewBoard>(usersReviewKey('10'))!.people.find(p => p.id === id)!.teamId;
-    return { result, invalidate, teamOf };
+    const find = (id: string) => client.getQueryData<ReviewBoard>(usersReviewKey('10'))!.people.find(p => p.id === id)!;
+    return { result, invalidate, teamOf: (id: string) => find(id).teamId, versionOf: (id: string) => find(id).version };
 };
 beforeEach(() => jest.clearAllMocks());
 
 it('mover muda a coluna na hora e recarrega o quadro ao terminar', async () => {
-    let finish!: () => void;
-    mockMove.mockReturnValue(new Promise<void>(resolve => { finish = resolve; }));
-    const { result, invalidate, teamOf } = setup();
+    let finish!: (version: string) => void;
+    mockMove.mockReturnValue(new Promise<string>(resolve => { finish = resolve; }));
+    const { result, invalidate, teamOf, versionOf } = setup();
     await act(async () => { void result.current.move(ana, '2'); });
-    expect(mockMove).toHaveBeenCalledWith('1', '2');
+    expect(mockMove).toHaveBeenCalledWith('1', '2', 'v1');
     expect(teamOf('1')).toBe('2');
+    // Sem versão = gravando: o cartão espera a resposta para poder mudar de novo.
+    expect(versionOf('1')).toBe('');
     expect(invalidate).not.toHaveBeenCalled();
-    await act(async () => { finish(); });
+    await act(async () => { finish('v1b'); });
+    expect(versionOf('1')).toBe('v1b');
     expect(invalidate).toHaveBeenCalledWith({ queryKey: usersReviewKey('10') });
 });
 
 it('recusa do banco: só a pessoa recusada volta, com a mensagem, e o quadro é recarregado', async () => {
     let refuse!: (e: Error) => void;
-    mockMove.mockReturnValueOnce(new Promise<void>((_, reject) => { refuse = reject; })).mockResolvedValueOnce(undefined);
-    const { result, invalidate, teamOf } = setup();
+    mockMove.mockReturnValueOnce(new Promise<void>((_, reject) => { refuse = reject; })).mockResolvedValueOnce('v2b');
+    const { result, invalidate, teamOf, versionOf } = setup();
     await act(async () => { void result.current.move(ana, '2'); });
     await act(async () => { void result.current.move(bia, '2'); });
     await act(async () => { refuse(new Error('A pessoa está com uma visita em andamento e não pode mudar de equipe.')); });
     expect(teamOf('1')).toBe('1');
+    expect(versionOf('1')).toBe('v1');
     expect(teamOf('2')).toBe('2');
     expect(mockToast.error).toHaveBeenCalledWith('A pessoa está com uma visita em andamento e não pode mudar de equipe.');
     expect(invalidate).toHaveBeenCalled();

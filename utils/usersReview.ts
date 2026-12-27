@@ -34,6 +34,10 @@ export const shiftText = ({ workRegime, shiftStart, shiftEnd }: Pick<ReviewPerso
     return shiftStart && shiftEnd ? `${regime} ${shortTime(shiftStart)}–${shortTime(shiftEnd)}` : regime;
 };
 
+/** Por que a pessoa não foi confirmada. Sem pendência = outra tela mudou a situação dela. */
+export const leftOutText = (missing: ReviewMissing[]): string =>
+    missing.length ? `falta ${missingText(missing)}` : 'a situação mudou, confira no quadro';
+
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /** Busca pelo nome, sem acento nem maiúscula. */
@@ -69,9 +73,10 @@ export const reviewProgress = (people: ReviewPerson[]): { confirmed: number; tot
     return { confirmed: counted.filter(p => p.isConfirmed).length, total: counted.length };
 };
 
+/** Muda a coluna enquanto o banco grava; sem versão, a pessoa não aceita outra mudança. */
 export const applyMove = (board: ReviewBoard, userId: string, teamId: string): ReviewBoard => ({
     ...board,
-    people: board.people.map(p => p.id === userId ? { ...p, teamId, homeTeamId: null, homeTeamName: null } : p),
+    people: board.people.map(p => p.id === userId ? { ...p, teamId, homeTeamId: null, homeTeamName: null, version: '' } : p),
 });
 
 /** Tirar a pessoa da equipe atual deixa a equipe sem líder? */

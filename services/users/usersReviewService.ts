@@ -44,6 +44,8 @@ export interface ReviewPerson {
     isConfirmed: boolean;
     confirmedAt: string | null;
     confirmedByName: string | null;
+    /** Marca dos dados mostrados: o banco recusa a gravação se algo mudou desde então. Vazia = mudança sendo gravada. */
+    version: string;
 }
 
 export interface ReviewBoard {
@@ -107,17 +109,19 @@ export const usersReviewService = {
                 isConfirmed: p.is_confirmed,
                 confirmedAt: p.confirmed_at,
                 confirmedByName: p.confirmed_by_name,
+                version: p.version,
             })),
         };
     },
 
-    /** Transferência definitiva. Para a equipe atual, torna definitivo um empréstimo. */
-    async move(userId: string, teamId: string): Promise<void> {
-        await call('fn_users_review_move', { p_user_id: Number(userId), p_team_id: Number(teamId) });
+    /** Transferência definitiva. Para a equipe atual, torna definitivo um empréstimo. Devolve a versão nova. */
+    async move(userId: string, teamId: string, version: string): Promise<string> {
+        return call('fn_users_review_move', { p_user_id: Number(userId), p_team_id: Number(teamId), p_version: version });
     },
 
-    async save(userId: string, input: ReviewPersonInput): Promise<void> {
-        await call('fn_users_review_save', {
+    /** Devolve a versão nova. */
+    async save(userId: string, input: ReviewPersonInput, version: string): Promise<string> {
+        return call('fn_users_review_save', {
             p_user_id: Number(userId),
             p_team_id: Number(input.teamId),
             p_vehicle_id: input.vehicleId ? Number(input.vehicleId) : null,
@@ -126,6 +130,7 @@ export const usersReviewService = {
             p_shift_reference_date: input.shiftReferenceDate,
             p_shift_start: input.shiftStart || null,
             p_shift_end: input.shiftEnd || null,
+            p_version: version,
         });
     },
 

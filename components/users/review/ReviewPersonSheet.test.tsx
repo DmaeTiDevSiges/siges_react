@@ -48,7 +48,7 @@ beforeEach(() => {
     __resetBackHandlers();
     mockOnline = true;
     mockData.searchVehicles.mockResolvedValue([{ id: '5', plates: 'ABC1D23', description: 'Gol' }, { id: '6', plates: 'XYZ', description: 'Moto' }]);
-    mockData.saveUserReview.mockResolvedValue(undefined);
+    mockData.saveUserReview.mockResolvedValue('v1b');
     mockData.confirmUsersReview.mockResolvedValue([{ userId: '1', isConfirmed: true, missing: [] }]);
     mockData.activateUserReview.mockResolvedValue([]);
     mockData.getMobileVerificationStatus.mockResolvedValue({ isVerified: false, verifiedAt: null, isSelf: false, sharedWith: [], pendingRequestId: 'req-1', pendingMobile: '51911112222' });
@@ -59,7 +59,7 @@ it('"Salvar" grava só a ficha', async () => {
     await open();
     fireEvent.change(screen.getByLabelText('Fim do expediente'), { target: { value: '17:00' } });
     await click('Salvar');
-    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', { ...SAVED, shiftEnd: '17:00' });
+    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', { ...SAVED, shiftEnd: '17:00' }, 'v1');
     expect(mockData.confirmUsersReview).not.toHaveBeenCalled();
     expect(onSaved).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
@@ -68,7 +68,7 @@ it('"Salvar" grava só a ficha', async () => {
 it('"Salvar e confirmar" grava e depois confirma', async () => {
     await open();
     await click('Salvar e confirmar');
-    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', SAVED);
+    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', SAVED, 'v1');
     expect(mockData.confirmUsersReview).toHaveBeenCalledWith(['1']);
     expect(onClose).toHaveBeenCalled();
 });
@@ -77,7 +77,7 @@ it('faltando algo, a ficha continua aberta e diz o quê', async () => {
     mockData.confirmUsersReview.mockResolvedValue([{ userId: '1', isConfirmed: false, missing: ['MOBILE', 'VEHICLE'] }]);
     await open();
     await click('Salvar e confirmar');
-    expect(screen.getByRole('alert')).toHaveTextContent('Dados salvos. Para confirmar, falta: celular verificado, veículo favorito.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Dados salvos, mas não confirmados: falta celular verificado, veículo favorito.');
     expect(onSaved).toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
 });
@@ -86,7 +86,7 @@ it('inativo: "Ativar e confirmar", já na equipe em que foi solto', async () => 
     await open(reviewPerson('1', 'Bruno', { statusId: 3 }), { initialTeamId: '2' });
     expect(screen.queryByRole('button', { name: 'Salvar e confirmar' })).toBeNull();
     await click('Ativar e confirmar');
-    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', expect.objectContaining({ teamId: '2' }));
+    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', expect.objectContaining({ teamId: '2' }), 'v1');
     expect(mockData.activateUserReview).toHaveBeenCalledWith('1');
     expect(mockData.confirmUsersReview).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
@@ -121,7 +121,7 @@ it('"Não usa veículo" limpa o veículo, e escolher um desmarca', async () => {
     expect(screen.getByLabelText('Não usa veículo')).not.toBeChecked();
     fireEvent.click(screen.getByLabelText('Não usa veículo'));
     await click('Salvar');
-    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', { ...SAVED, vehicleId: null, hasNoVehicle: true });
+    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', { ...SAVED, vehicleId: null, hasNoVehicle: true }, 'v1');
 });
 
 it('veículo repetido avisa, sem impedir', async () => {
@@ -129,7 +129,7 @@ it('veículo repetido avisa, sem impedir', async () => {
     choose('Veículo favorito', /ABC1D23/);
     expect(screen.getByText('Também é o favorito de Ana')).toBeInTheDocument();
     await click('Salvar');
-    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', { ...SAVED, vehicleId: '5' });
+    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', { ...SAVED, vehicleId: '5' }, 'v1');
 });
 
 it('veículo que ficou indisponível aparece como pendência e não impede salvar o resto', async () => {
@@ -139,7 +139,7 @@ it('veículo que ficou indisponível aparece como pendência e não impede salva
     expect(screen.getByRole('combobox', { name: 'Veículo favorito' })).toHaveTextContent('XYZ - Moto (indisponível)');
     fireEvent.change(screen.getByLabelText('Fim do expediente'), { target: { value: '17:00' } });
     await click('Salvar');
-    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', { ...SAVED, shiftEnd: '17:00' });
+    expect(mockData.saveUserReview).toHaveBeenCalledWith('1', { ...SAVED, shiftEnd: '17:00' }, 'v1');
 });
 
 it('verificar o celular no meio mantém o que foi alterado', async () => {
@@ -209,4 +209,21 @@ it('sem internet não deixa salvar', async () => {
     await open();
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Salvar e confirmar' })).toBeDisabled();
+});
+
+it('salvar de novo depois de faltar algo usa a versão devolvida', async () => {
+    mockData.confirmUsersReview.mockResolvedValue([{ userId: '1', isConfirmed: false, missing: ['MOBILE'] }]);
+    await open();
+    await click('Salvar e confirmar');
+    await click('Salvar');
+    expect(mockData.saveUserReview.mock.calls.map(c => c[2])).toEqual(['v1', 'v1b']);
+});
+
+it('não anuncia confirmação que não aconteceu', async () => {
+    mockData.confirmUsersReview.mockResolvedValue([{ userId: '1', isConfirmed: false, missing: [] }]);
+    await open();
+    await click('Salvar e confirmar');
+    expect(screen.getByRole('alert')).toHaveTextContent('Dados salvos, mas não confirmados: a situação mudou, confira no quadro.');
+    expect(mockToast.success).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
 });

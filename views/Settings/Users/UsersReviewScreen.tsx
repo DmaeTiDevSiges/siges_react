@@ -8,7 +8,7 @@ import { useNetworkStatus } from '../../../hooks/useNetworkStatus';
 import { useUsersReviewActions, usersReviewKey, type ReviewLeftOut } from '../../../hooks/useUsersReviewActions';
 import type { ReviewPerson } from '../../../services/users/usersReviewService';
 import {
-    buildReviewColumns, leavesTeamWithoutLeader, missingText, pendingOfTeam, resolveDrop, reviewProgress,
+    buildReviewColumns, leavesTeamWithoutLeader, leftOutText, pendingOfTeam, resolveDrop, reviewProgress,
     type ReviewColumn as ReviewColumnData, type ReviewFilter,
 } from '../../../utils/usersReview';
 import { AddMemberModal } from '../../../components/users/review/AddMemberModal';
@@ -57,8 +57,7 @@ export const UsersReviewScreen: React.FC<{ currentUser: User }> = ({ currentUser
     /** Mudança que deixa a equipe sem líder, à espera de confirmação. */
     const [leaderMove, setLeaderMove] = useState<{ person: ReviewPerson; teamId: string } | null>(null);
     const [inactivating, setInactivating] = useState<ReviewPerson | null>(null);
-    /** Pelo id: a ficha acompanha o quadro recarregado. */
-    const [sheet, setSheet] = useState<{ personId: string; teamId?: string } | null>(null);
+    const [sheet, setSheet] = useState<{ person: ReviewPerson; teamId?: string } | null>(null);
     const [leftOut, setLeftOut] = useState<ReviewLeftOut[]>([]);
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -79,8 +78,9 @@ export const UsersReviewScreen: React.FC<{ currentUser: User }> = ({ currentUser
     const dragging = board?.people.find(p => p.id === draggingId) ?? null;
     const teamCode = (teamId: string | null) => board?.teams.find(t => t.id === teamId)?.code ?? '';
 
-    const openPerson = (person: ReviewPerson, teamId?: string) => setSheet({ personId: person.id, teamId });
-    const sheetPerson = sheet && board?.people.find(p => p.id === sheet.personId);
+    const openPerson = (person: ReviewPerson, teamId?: string) => setSheet({ person, teamId });
+    // Acompanha o quadro recarregado; quem saiu da empresa mantém a ficha, com a mensagem do banco.
+    const sheetPerson = sheet && (board?.people.find(p => p.id === sheet.person.id) ?? sheet.person);
     /** Arraste, "Mover" e "+ Integrante" passam por aqui. */
     const moveTo = (person: ReviewPerson, teamId: string) => {
         setMoving(null);
@@ -211,7 +211,7 @@ export const UsersReviewScreen: React.FC<{ currentUser: User }> = ({ currentUser
             )}
             {sheet && sheetPerson && board && (
                 <ReviewPersonSheet
-                    key={sheet.personId}
+                    key={sheet.person.id}
                     person={sheetPerson}
                     people={board.people}
                     teams={board.teams}
@@ -245,7 +245,7 @@ export const UsersReviewScreen: React.FC<{ currentUser: User }> = ({ currentUser
             {leftOut.length > 0 && (
                 <Modal isOpen onClose={() => setLeftOut([])} title="Ainda não confirmados" maxWidth="md" compact>
                     <ul className="space-y-2 text-body text-fg">
-                        {leftOut.map(({ person, missing }) => <li key={person.id}>{`${person.name}: falta ${missingText(missing)}`}</li>)}
+                        {leftOut.map(({ person, missing }) => <li key={person.id}>{`${person.name}: ${leftOutText(missing)}`}</li>)}
                     </ul>
                 </Modal>
             )}

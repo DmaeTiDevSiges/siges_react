@@ -99,6 +99,35 @@ BEGIN
 END;
 $$;
 
+-- Marca do que a tela mostrou. Quem grava devolve a marca recebida; se algo mudou, a gravação é recusada.
+CREATE OR REPLACE FUNCTION public.fn_users_review_version(p_user_id bigint)
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT md5(ROW(u.status_id, u.team_id, u.team_id_previous, u.vehicle_id, u.work_regime, u.shift_reference_date,
+                   u.shift_start, u.shift_end, COALESCE(r.has_no_vehicle, false))::text)
+      FROM public.users u
+      LEFT JOIN public.users_reviews r ON r.user_id = u.id
+     WHERE u.id = p_user_id;
+$$;
+
+-- Chamar depois de fn_users_review_lock.
+CREATE OR REPLACE FUNCTION public.fn_users_review_check_version(p_user_id bigint, p_version text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+    IF p_version IS DISTINCT FROM public.fn_users_review_version(p_user_id) THEN
+        RAISE EXCEPTION 'Os dados desta pessoa mudaram em outra tela. Confira os dados atuais e refaça a alteração.' USING ERRCODE = '22023';
+    END IF;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.fn_users_review_log(p_user_id bigint, p_event text, p_from text, p_to text)
 RETURNS void
 LANGUAGE sql
@@ -192,7 +221,8 @@ RETURNS TABLE(
     vehicle_id bigint, vehicle_label text, vehicle_shared_with text[], has_no_vehicle boolean,
     mobile text, work_regime text, shift_reference_date date,
     shift_start time without time zone, shift_end time without time zone,
-    missing text[], is_confirmed boolean, confirmed_at timestamp without time zone, confirmed_by_name text
+    missing text[], is_confirmed boolean, confirmed_at timestamp without time zone, confirmed_by_name text,
+    version text
 )
 LANGUAGE plpgsql
 STABLE
@@ -224,7 +254,8 @@ BEGIN
            p.mobile::text, p.work_regime::text, p.shift_reference_date, p.shift_start, p.shift_end,
            public.fn_users_review_missing(p.id),
            p.status_id = 2 AND COALESCE(r.confirmed_at >= v_since, false),
-           r.confirmed_at, COALESCE(NULLIF(cb.name_short, ''), cb.name_full)::text
+           r.confirmed_at, COALESCE(NULLIF(cb.name_short, ''), cb.name_full)::text,
+           public.fn_users_review_version(p.id)
       FROM people p
       LEFT JOIN public.cfg_teams h ON h.id = p.team_id_previous AND h.id <> p.team_id
       LEFT JOIN public.vehicles v ON v.id = p.vehicle_id
@@ -234,9 +265,9 @@ END;
 $$;
 
 -- ── 4) Mudanças (app) ────────────────────────────────────────────────────────
--- Transferência definitiva. Mover para a equipe atual torna definitivo um empréstimo.
-CREATE OR REPLACE FUNCTION public.fn_users_review_move(p_user_id bigint, p_team_id bigint)
-RETURNS void
+-- Transferência definitiva. Mover para a equipe atual torna definitivo um empréstimo. Devolve a versão nova.
+CREATE OR REPLACE FUNCTION public.fn_users_review_move(p_user_id bigint, p_team_id bigint, p_version text)
+RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
@@ -244,6 +275,7 @@ AS $$
 DECLARE
     v_user public.users%ROWTYPE := public.fn_users_review_lock(p_user_id);
 BEGIN
+    PERFORM public.fn_users_review_check_version(p_user_id, p_version);
     IF v_user.status_id IS DISTINCT FROM 2 THEN
         RAISE EXCEPTION 'Ative a pessoa para colocá-la em uma equipe.' USING ERRCODE = '22023';
     END IF;
@@ -253,15 +285,17 @@ BEGIN
     IF p_team_id IS DISTINCT FROM v_user.team_id THEN
         PERFORM public.fn_users_review_log(p_user_id, 'TEAM', v_user.team_id::text, p_team_id::text);
     END IF;
+    RETURN public.fn_users_review_version(p_user_id);
 END;
 $$;
 
+-- Grava a ficha e devolve a versão nova.
 CREATE OR REPLACE FUNCTION public.fn_users_review_save(
     p_user_id bigint, p_team_id bigint, p_vehicle_id bigint, p_has_no_vehicle boolean,
     p_work_regime text, p_shift_reference_date date,
-    p_shift_start time without time zone, p_shift_end time without time zone
+    p_shift_start time without time zone, p_shift_end time without time zone, p_version text
 )
-RETURNS void
+RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
@@ -270,6 +304,7 @@ DECLARE
     v_user         public.users%ROWTYPE := public.fn_users_review_lock(p_user_id);
     v_team_changed boolean := p_team_id IS DISTINCT FROM v_user.team_id;
 BEGIN
+    PERFORM public.fn_users_review_check_version(p_user_id, p_version);
     IF p_work_regime IS NOT NULL AND p_work_regime NOT IN ('SEG_SEX', '12X36') THEN
         RAISE EXCEPTION 'Regime de trabalho inválido.' USING ERRCODE = '22023';
     END IF;
@@ -306,6 +341,7 @@ BEGIN
     IF p_vehicle_id IS DISTINCT FROM v_user.vehicle_id THEN
         PERFORM public.fn_users_review_log(p_user_id, 'VEHICLE', v_user.vehicle_id::text, p_vehicle_id::text);
     END IF;
+    RETURN public.fn_users_review_version(p_user_id);
 END;
 $$;
 
@@ -419,8 +455,8 @@ BEGIN
 END $$;
 GRANT EXECUTE ON FUNCTION public.fn_users_review_teams(bigint) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.fn_users_review_board(bigint) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.fn_users_review_move(bigint, bigint) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.fn_users_review_save(bigint, bigint, bigint, boolean, text, date, time, time) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_users_review_move(bigint, bigint, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_users_review_save(bigint, bigint, bigint, boolean, text, date, time, time, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.fn_users_review_confirm(bigint[]) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.fn_users_review_activate(bigint) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.fn_users_review_inactivate(bigint) TO authenticated;

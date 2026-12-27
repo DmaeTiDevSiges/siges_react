@@ -28,10 +28,13 @@ export const useUsersReviewActions = (companyId?: string) => {
 
     const move = useMutation({
         mutationKey,
-        mutationFn: ({ person, teamId }: { person: ReviewPerson; teamId: string }) => dataService.moveUserReview(person.id, teamId),
+        mutationFn: ({ person, teamId }: { person: ReviewPerson; teamId: string }) => dataService.moveUserReview(person.id, teamId, person.version),
         onMutate: async ({ person, teamId }) => {
             await queryClient.cancelQueries({ queryKey });
             updateBoard(board => applyMove(board, person.id, teamId));
+        },
+        onSuccess: (version, { person }) => {
+            updateBoard(board => ({ ...board, people: board.people.map(p => (p.id === person.id ? { ...p, version } : p)) }));
         },
         // Só a pessoa recusada volta: outra mudança feita no meio continua valendo.
         onError: (error, { person }) => {

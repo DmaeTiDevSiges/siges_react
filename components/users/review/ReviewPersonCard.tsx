@@ -25,7 +25,9 @@ const ReviewStatus: React.FC<{ person: ReviewPerson }> = ({ person }) => {
         : <p className="text-caption text-info-strong">pronto para confirmar</p>;
 };
 
-export const ReviewPersonCard: React.FC<ReviewPersonCardProps> = ({ person, onOpen, onMove, disabled }) => {
+export const ReviewPersonCard: React.FC<ReviewPersonCardProps> = ({ person, onOpen, onMove, disabled: isOff }) => {
+    // Sem versão, uma mudança da pessoa ainda está sendo gravada.
+    const disabled = isOff || !person.version;
     const isActive = person.statusId === 2;
     const canDrag = !disabled && !person.inVisit;
     // Sem `attributes`: no teclado, o caminho é o botão "Mover".
@@ -51,6 +53,7 @@ export const ReviewPersonCard: React.FC<ReviewPersonCardProps> = ({ person, onOp
                 )}
                 <button
                     type="button"
+                    disabled={!person.version}
                     onClick={() => onOpen(person)}
                     aria-label={`Abrir ficha de ${person.name}`}
                     className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"

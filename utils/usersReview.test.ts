@@ -1,11 +1,11 @@
 import type { ReviewBoard, ReviewPerson } from '../services/users/usersReviewService';
-import { applyMove, buildReviewColumns, missingText, resolveDrop, reviewProgress, shiftText } from './usersReview';
+import { applyMove, buildReviewColumns, missingText, leftOutText, resolveDrop, reviewProgress, shiftText } from './usersReview';
 
 const person = (id: string, over: Partial<ReviewPerson> = {}): ReviewPerson => ({
     id, uuid: `u${id}`, name: `Pessoa ${id}`, avatarUrl: undefined, statusId: 2, isTeamLeader: false, isAdmin: false,
     isSelf: false, inVisit: false, teamId: '1', homeTeamId: null, homeTeamName: null, vehicleId: null, vehicleLabel: null,
     vehicleSharedWith: [], hasNoVehicle: false, mobile: '51999998888', workRegime: 'SEG_SEX', shiftReferenceDate: null,
-    shiftStart: '08:00:00', shiftEnd: '18:00:00', missing: [], isConfirmed: false, confirmedAt: null, confirmedByName: null, ...over,
+    shiftStart: '08:00:00', shiftEnd: '18:00:00', missing: [], isConfirmed: false, confirmedAt: null, confirmedByName: null, version: `v${id}`, ...over,
 });
 const team = (id: string, code: string, isAvailable = true) => ({ id, code, name: `Equipe ${code}`, isAvailable });
 const board = (people: ReviewPerson[], teams = [team('2', 'B'), team('1', 'A')]): ReviewBoard => ({ teams, people });
@@ -87,4 +87,9 @@ describe('shiftText', () => {
         [{ shiftStart: null }, 'Seg–Sex'],
         [{ workRegime: null, shiftStart: null, shiftEnd: null }, 'Regime: definir'],
     ])('%j → %s', (over, text) => expect(shiftText(person('1', over))).toBe(text));
+});
+
+it('leftOutText diz o que falta ou que a situação mudou', () => {
+    expect(leftOutText(['MOBILE'])).toBe('falta celular verificado');
+    expect(leftOutText([])).toBe('a situação mudou, confira no quadro');
 });

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockData = {
     getUsersReviewBoard: jest.fn(), moveUserReview: jest.fn(), inactivateUserReview: jest.fn(), confirmUsersReview: jest.fn(),
-    searchVehicles: jest.fn(async () => []), getMobileVerificationStatus: jest.fn(async () => null),
+    saveUserReview: jest.fn(), searchVehicles: jest.fn(async () => []), getMobileVerificationStatus: jest.fn(async () => null),
 };
 const mockToast = { success: jest.fn(), error: jest.fn() };
 let mockDragEnd: (event: any) => void;
@@ -55,7 +55,7 @@ const dialog = () => within(screen.getByRole('dialog'));
 
 beforeEach(() => {
     jest.clearAllMocks();
-    mockData.moveUserReview.mockResolvedValue(undefined);
+    mockData.moveUserReview.mockResolvedValue('nova');
     mockData.inactivateUserReview.mockResolvedValue(undefined);
 });
 
@@ -64,7 +64,7 @@ it('arrastar e "Mover" gravam do mesmo jeito', async () => {
     await drop('2', '2');
     await click('Mover Bruno');
     await click(/^EQ-2/, dialog());
-    expect(mockData.moveUserReview.mock.calls).toEqual([['2', '2'], ['2', '2']]);
+    expect(mockData.moveUserReview.mock.calls).toEqual([['2', '2', 'v2'], ['2', '2', 'v2']]);
     expect(screen.queryByRole('dialog')).toBeNull();
 });
 
@@ -91,13 +91,13 @@ it('mover o único líder pede confirmação', async () => {
     expect(dialog().getByText(/EQ-1 ficará sem líder\./)).toBeInTheDocument();
     expect(mockData.moveUserReview).not.toHaveBeenCalled();
     await click('Mover mesmo assim', dialog());
-    expect(mockData.moveUserReview).toHaveBeenCalledWith('1', '2');
+    expect(mockData.moveUserReview).toHaveBeenCalledWith('1', '2', 'v1');
 });
 
 it('havendo outro líder, move sem perguntar', async () => {
     await open([...PEOPLE, reviewPerson('8', 'Hugo', { isTeamLeader: true })]);
     await drop('1', '2');
-    expect(mockData.moveUserReview).toHaveBeenCalledWith('1', '2');
+    expect(mockData.moveUserReview).toHaveBeenCalledWith('1', '2', 'v1');
 });
 
 it('arrastar para Inativos só inativa depois de confirmar', async () => {
@@ -127,7 +127,7 @@ it('emprestado: tornar definitivo ou devolver à origem', async () => {
     await click(/^Tornar definitivo em EQ-1/, dialog());
     await click('Mover Bruno');
     await click(/^Devolver a Equipe 2/, dialog());
-    expect(mockData.moveUserReview.mock.calls).toEqual([['2', '1'], ['2', '2']]);
+    expect(mockData.moveUserReview.mock.calls).toEqual([['2', '1', 'v2'], ['2', '2', 'v2']]);
 });
 
 it('"+ Integrante" busca quem está fora da equipe e transfere', async () => {
@@ -140,7 +140,7 @@ it('"+ Integrante" busca quem está fora da equipe e transfere', async () => {
     await click(/Caio/, dialog());
     // Caio é o único líder da EQ-2.
     await click('Mover mesmo assim', dialog());
-    expect(mockData.moveUserReview).toHaveBeenCalledWith('3', '1');
+    expect(mockData.moveUserReview).toHaveBeenCalledWith('3', '1', 'v3');
 });
 
 it('"Confirmar equipe" envia todos os pendentes, mesmo com a busca, e lista quem ficou de fora', async () => {
@@ -175,4 +175,31 @@ it('tocar na pessoa abre a ficha', async () => {
     await open();
     await click('Abrir ficha de Bruno');
     expect(dialog().getByRole('button', { name: 'Salvar e confirmar' })).toBeInTheDocument();
+});
+
+it('confirmar quem mudou de situação em outra tela explica, sem "falta" vazia', async () => {
+    mockData.confirmUsersReview.mockResolvedValue([{ userId: '1', isConfirmed: false, missing: [] }, { userId: '2', isConfirmed: true, missing: [] }]);
+    await open();
+    await click('Confirmar equipe', within(screen.getByRole('region', { name: 'EQ-1' })));
+    expect(dialog().getByText('Ana: a situação mudou, confira no quadro')).toBeInTheDocument();
+});
+
+it('pessoa que saiu da empresa com a ficha aberta: a mensagem do banco continua na tela', async () => {
+    mockData.saveUserReview.mockRejectedValue(new Error('Esta pessoa não é da sua empresa. Atualize a tela.'));
+    await open();
+    await click('Abrir ficha de Bruno');
+    mockData.getUsersReviewBoard.mockResolvedValue(reviewBoard(PEOPLE.filter(p => p.id !== '2')));
+    await click('Salvar', dialog());
+    expect(dialog().getByRole('alert')).toHaveTextContent('Esta pessoa não é da sua empresa. Atualize a tela.');
+});
+
+it('ficha aberta usa a versão de quando abriu, mesmo com o quadro recarregado', async () => {
+    mockData.saveUserReview.mockRejectedValue(new Error('Os dados desta pessoa mudaram em outra tela.'));
+    mockData.confirmUsersReview.mockResolvedValue([]);
+    await open();
+    await click('Abrir ficha de Bruno');
+    mockData.getUsersReviewBoard.mockResolvedValue(reviewBoard(PEOPLE.map(p => (p.id === '2' ? { ...p, version: 'outra', teamId: '2' } : p))));
+    await click('Salvar', dialog());
+    await click('Salvar', dialog());
+    expect(mockData.saveUserReview.mock.calls.map(c => c[2])).toEqual(['v2', 'v2']);
 });
