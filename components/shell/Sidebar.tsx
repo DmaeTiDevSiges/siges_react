@@ -1,11 +1,13 @@
 import React from 'react';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { useUiVersion } from '../../contexts/UiVersionContext';
-import { getManagementEntryTab } from './managementNav';
+import { getLastManagementItem, getManagementEntryTab, isManagementTab, type ManagementItem } from './managementNav';
 import { SidebarFooter } from './SidebarFooter';
 
 interface SidebarProps {
     onNavigate: (screen: string) => void;
+    /** Botão "Gestão": reabre a última tela usada. */
+    onManagementSelect: (item: ManagementItem) => void;
     isAdminSuper?: boolean;
     isAdmin?: boolean;
     activeTab: 'help' | 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'rental-apportionment' | 'rental-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'budgets-dashboard';
@@ -16,6 +18,7 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({
     onNavigate,
+    onManagementSelect,
     isAdminSuper,
     isAdmin,
     activeTab,
@@ -76,9 +79,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <SidebarItem
                         icon="assignment_add"
                         label="Gestão"
-                    isActive={activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts' || (activeTab as string) === 'budgets-dashboard'}
+                        isActive={isManagementTab(activeTab)}
                         isCollapsed={isCollapsed}
-                        onClick={() => onNavigate(getManagementEntryTab(canView) ?? 'grant-dashboard')}
+                        onClick={() => {
+                            const last = getLastManagementItem(canView, !!isAdminSuper);
+                            if (last) onManagementSelect(last);
+                            else onNavigate(getManagementEntryTab(canView) ?? 'grant-dashboard');
+                        }}
                     />
                 )}
                 {(isAdminSuper || canView('units')) && (

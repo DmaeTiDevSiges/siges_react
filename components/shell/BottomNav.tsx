@@ -2,18 +2,20 @@ import React, { useRef } from 'react';
 import { useBottomNavHeight } from './useBottomNavHeight';
 
 import { usePermissions } from '../../contexts/PermissionsContext';
-import { getManagementEntryTab } from './managementNav';
+import { getLastManagementItem, getManagementEntryTab, isManagementTab, type ManagementItem } from './managementNav';
 import { useSuppliersMenu } from './useSuppliersMenu';
 
 interface BottomNavProps {
   activeTab: 'help' | 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'tools' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'grant-dashboard' | 'team-shifts' | 'budgets-dashboard';
   setActiveTab: (tab: any) => void;
+  /** Botão "Gestão": reabre a última tela usada. */
+  onManagementSelect: (item: ManagementItem) => void;
   isAdminSuper?: boolean;
   isAdmin?: boolean;
   currentUser?: any;
 }
 
-export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, isAdminSuper, isAdmin, currentUser }) => {
+export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, onManagementSelect, isAdminSuper, isAdmin, currentUser }) => {
   const { canView, canSearch, permissions } = usePermissions();
 
   // Definir visibilidade para cada aba
@@ -71,12 +73,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
       {showGestao && (
         <button
           onClick={() => {
+            const last = getLastManagementItem(canView, !!isAdminSuper);
+            if (last) return onManagementSelect(last);
             const tab = getManagementEntryTab(canView);
             if (tab) setActiveTab(tab);
           }}
-          className={`flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-colors ${activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || (activeTab as string) === 'budgets-dashboard' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts' ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
+          className={`flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-colors ${isManagementTab(activeTab) ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
         >
-          <span className="material-symbols-outlined" style={{ fontVariationSettings: (activeTab === 'ss' || activeTab === 'orders' || activeTab === 'visits' || activeTab === 'dashboard-units-assets-tags' || activeTab === 'dashboard-units-power-electric' || activeTab === 'dashboard-contracts-evaluations' || activeTab === 'contracts-dashboard' || activeTab === 'leader-ranking' || (activeTab as string) === 'budgets-dashboard' || activeTab === 'grant-dashboard' || activeTab === 'team-shifts') ? '"FILL" 1' : '' }}>
+          <span className="material-symbols-outlined" style={{ fontVariationSettings: isManagementTab(activeTab) ? '"FILL" 1' : '' }}>
             assignment
           </span>
           <span className="text-[10px] font-bold uppercase tracking-widest text-center truncate w-full">Gestão</span>

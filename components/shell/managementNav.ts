@@ -87,7 +87,29 @@ export const getActiveManagementId = (screen: string, ordersTab: OrdersTab): str
     return ACTIVE_BY_SCREEN[screen] ?? null;
 };
 
-/** Aba que o botão "Gestão" abre: OS's; sem acesso a ela, a primeira permitida desta ordem. */
+/** Aba principal de cada item; os demais usam o próprio nome da tela. */
+const TAB_BY_ITEM: Record<string, string> = { orders: 'orders', requests: 'ss', visits: 'visits' };
+
+export const getManagementTab = ({ id, target }: ManagementItem): string => TAB_BY_ITEM[id] ?? target.screen;
+
+/** Abas que deixam o botão "Gestão" destacado. */
+export const isManagementTab = (tab: string): boolean =>
+    tab === 'leader-ranking' || Object.values(TAB_BY_ITEM).includes(tab) || isManagementScreen(tab);
+
+const LAST_ITEM_KEY = 'last_management_item';
+
+export const saveLastManagementItem = (id: string): void => {
+    try { localStorage.setItem(LAST_ITEM_KEY, id); } catch { /* sem armazenamento: abre na tela padrão */ }
+};
+
+/** Última tela de Gestão aberta, se o usuário ainda tem acesso a ela. O logout apaga a memória. */
+export const getLastManagementItem = (canView: CanView, isAdminSuper: boolean): ManagementItem | null => {
+    let id: string | null = null;
+    try { id = localStorage.getItem(LAST_ITEM_KEY); } catch { /* idem */ }
+    return getManagementItems(canView, isAdminSuper).find(item => item.id === id) ?? null;
+};
+
+/** Sem última tela guardada, aba que o botão "Gestão" abre: OS's; sem acesso a ela, a primeira permitida desta ordem. */
 const ENTRY_TABS: [permission: string, tab: string][] = [
     ['dashboard_orders', 'orders'],
     ['dashboard_services', 'ss'],

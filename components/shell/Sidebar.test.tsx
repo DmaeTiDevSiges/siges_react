@@ -15,7 +15,7 @@ afterEach(() => act(() => setAvailableUpdate(null)));
 const renderBar = (isCollapsed = false) => {
     const onNavigate = jest.fn();
     const onToggleCollapse = jest.fn();
-    const { container } = render(<Sidebar onNavigate={onNavigate} activeTab="units" isCollapsed={isCollapsed} onToggleCollapse={onToggleCollapse} />);
+    const { container } = render(<Sidebar onManagementSelect={jest.fn()} onNavigate={onNavigate} activeTab="units" isCollapsed={isCollapsed} onToggleCollapse={onToggleCollapse} />);
     return { bar: container.firstElementChild!, onNavigate, onToggleCollapse };
 };
 

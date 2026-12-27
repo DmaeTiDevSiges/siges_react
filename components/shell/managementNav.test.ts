@@ -1,4 +1,4 @@
-import { getActiveManagementId, getManagementItems, isManagementScreen } from './managementNav';
+import { getActiveManagementId, getManagementItems, getManagementTab, isManagementScreen, isManagementTab } from './managementNav';
 
 const all = () => true;
 
@@ -37,4 +37,10 @@ describe('tela atual', () => {
         expect(isManagementScreen('dashboard')).toBe(false);
         expect(isManagementScreen('services-history')).toBe(true);
     });
+});
+
+it('toda tela do menu deixa o botão "Gestão" destacado', () => {
+    const tabs = getManagementItems(all, true).map(getManagementTab);
+    expect(tabs.filter(tab => !isManagementTab(tab))).toEqual([]);
+    expect(['dashboard', 'materials', 'units', 'settings'].filter(isManagementTab)).toEqual([]);
 });

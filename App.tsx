@@ -10,7 +10,7 @@ import { AppLayout } from './components/shell/AppLayout';
 import { HelpButton } from './components/help/HelpButton';
 import { HelpGuidesSync } from './components/help/HelpGuidesSync';
 import { useHelpGuides } from './hooks/useHelpGuides';
-import { getActiveManagementId, isManagementScreen, type ManagementItem } from './components/shell/managementNav';
+import { getActiveManagementId, getManagementTab, isManagementScreen, saveLastManagementItem, type ManagementItem } from './components/shell/managementNav';
 import { BottomNav } from './components/shell/BottomNav';
 import { isOfflineSupported, isOnline } from './services/offline/offlineConfig';
 import { Button } from './components/ui/Button';
@@ -381,6 +381,8 @@ const AppContent: React.FC = () => {
       setCurrentScreen('orders-daily-schedule');
     } else if (normalizedTab === 'fuel-expense') {
       setCurrentScreen('fuel-expense');
+    } else if (isManagementScreen(normalizedTab)) {
+      setCurrentScreen(normalizedTab as Screen);
     }
   };
   const [currentScreen, setCurrentScreen] = useState<Screen>(() => {
@@ -416,6 +418,7 @@ const AppContent: React.FC = () => {
     if (savedTab === 'help') return 'help';
     if (savedTab === 'extra-workers') return 'extra-workers';
     if (savedTab === 'budgets-dashboard') return 'budgets-dashboard';
+    if (savedTab && isManagementScreen(savedTab)) return savedTab as Screen;
     return 'dashboard';
   });
 
@@ -750,11 +753,21 @@ const AppContent: React.FC = () => {
   };
 
   // Visual novo: atalhos redondos no lugar das abas de Gestão.
-  const handleManagementSelect = ({ target }: ManagementItem) => {
+  const handleManagementSelect = (item: ManagementItem) => {
+    const { target } = item;
+    const tab = getManagementTab(item);
     if (target.ordersTab) setOrdersDashboardTab(target.ordersTab);
     setCurrentScreen(target.screen as any);
-    if (target.activeTab) setActiveTab(target.activeTab as any);
+    setActiveTab(tab as any);
+    localStorage.setItem('app_active_tab', tab);
+    localStorage.setItem('last_main_tab', tab);
   };
+
+  // O botão "Gestão" (menu lateral e barra do celular) reabre a última tela usada.
+  const activeManagementId = getActiveManagementId(currentScreen, ordersDashboardTab);
+  useEffect(() => {
+    if (currentUser?.id && activeManagementId) saveLastManagementItem(activeManagementId);
+  }, [currentUser?.id, activeManagementId]);
 
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
 
@@ -3826,6 +3839,7 @@ const AppContent: React.FC = () => {
       onNavigate={(path) => {
         handleNavigate(path);
       }}
+      onManagementSelect={handleManagementSelect}
       isAdminSuper={currentUser?.isAdminSuper}
       isAdmin={currentUser?.isAdmin}
       activeTab={activeTab}
@@ -3924,7 +3938,7 @@ const AppContent: React.FC = () => {
               rightAction={helpGuides?.some(g => g.isAvailable && g.screens.includes(currentScreen)) ? <HelpButton screen={currentScreen} /> : undefined}
               tabNavigation={getTabNavigation()}
               managementNav={isManagementScreen(currentScreen) ? {
-                activeId: getActiveManagementId(currentScreen, ordersDashboardTab),
+                activeId: activeManagementId,
                 isAdminSuper: currentUser?.isAdminSuper === true,
                 onSelect: handleManagementSelect,
               } : undefined}
@@ -3983,9 +3997,10 @@ const AppContent: React.FC = () => {
                 isAdminSuper={currentUser?.isAdminSuper}
                 isAdmin={currentUser?.isAdmin}
                 currentUser={currentUser}
+                onManagementSelect={handleManagementSelect}
                 setActiveTab={(tab) => {
                   if (tab === 'profile') setSelectedUser(null);
-                  // A mesma tela mostra OS's ou Visitas: "Gestão" abre sempre em OS's.
+                  // A mesma tela mostra OS's ou Visitas: a aba "orders" abre sempre em OS's.
                   if (tab === 'orders') setOrdersDashboardTab('OS');
                   handleMainTabChange(tab);
                 }}

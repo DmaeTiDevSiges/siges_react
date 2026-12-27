@@ -58,7 +58,7 @@ beforeEach(() => {
 
 describe('menus', () => {
     const sidebar = (onNavigate = jest.fn()) => {
-        wrap(<Sidebar onNavigate={onNavigate} activeTab="dashboard" isCollapsed={false} onToggleCollapse={jest.fn()} />);
+        wrap(<Sidebar onManagementSelect={jest.fn()} onNavigate={onNavigate} activeTab="dashboard" isCollapsed={false} onToggleCollapse={jest.fn()} />);
         return onNavigate;
     };
     it('aparece nos dois menus, mesmo em empresa com compra autorizada', async () => {
@@ -66,14 +66,14 @@ describe('menus', () => {
         await userEvent.click(screen.getByText('Serviços Terceiros'));
         expect(onNavigate).toHaveBeenCalledWith('services-invoices');
         const setActiveTab = jest.fn();
-        const mobile = wrap(<BottomNav activeTab="dashboard" setActiveTab={setActiveTab} />);
+        const mobile = wrap(<BottomNav onManagementSelect={jest.fn()} activeTab="dashboard" setActiveTab={setActiveTab} />);
         await userEvent.click(within(mobile.container).getByText('Serviços Terceiros'));
         expect(setActiveTab).toHaveBeenCalledWith('services-invoices');
     });
     it('sem permissão: fora dos menus, e a tela não consulta dados', () => {
         mockAllowed = false;
         sidebar();
-        wrap(<BottomNav activeTab="dashboard" setActiveTab={jest.fn()} />);
+        wrap(<BottomNav onManagementSelect={jest.fn()} activeTab="dashboard" setActiveTab={jest.fn()} />);
         expect(screen.queryByText(/^NFs/)).not.toBeInTheDocument();
         wrap(<ServicesInvoicesScreen />);
         expect(screen.getByText(/sem permissão/i)).toBeInTheDocument();

@@ -14,7 +14,7 @@ const help = () => screen.getByRole('button', { name: /Ajuda/ });
 
 it('menu lateral: Ajuda para qualquer perfil, por último', () => {
     const onNavigate = jest.fn();
-    render(<Sidebar onNavigate={onNavigate} activeTab="help" isAdmin />);
+    render(<Sidebar onManagementSelect={jest.fn()} onNavigate={onNavigate} activeTab="help" isAdmin />);
     fireEvent.click(help());
     expect(onNavigate).toHaveBeenCalledWith('help');
     expect(help()).toHaveAttribute('aria-current', 'page');
@@ -23,18 +23,18 @@ it('menu lateral: Ajuda para qualquer perfil, por último', () => {
 
 it('menu inferior: Ajuda para qualquer perfil, por último', () => {
     const setActiveTab = jest.fn();
-    const { rerender } = render(<BottomNav activeTab="dashboard" setActiveTab={setActiveTab} isAdmin />);
+    const { rerender } = render(<BottomNav onManagementSelect={jest.fn()} activeTab="dashboard" setActiveTab={setActiveTab} isAdmin />);
     expect(screen.getAllByRole('button').pop()).toBe(help());
     expect(help()).not.toHaveClass('text-primary');
     fireEvent.click(help());
     expect(setActiveTab).toHaveBeenCalledWith('help');
-    rerender(<BottomNav activeTab="help" setActiveTab={setActiveTab} isAdmin />);
+    rerender(<BottomNav onManagementSelect={jest.fn()} activeTab="help" setActiveTab={setActiveTab} isAdmin />);
     expect(help()).toHaveClass('text-primary');
 });
 
 it('menu inferior: Ajustes continua abrindo Ajustes', () => {
     const setActiveTab = jest.fn();
-    render(<BottomNav activeTab="settings" setActiveTab={setActiveTab} isAdmin />);
+    render(<BottomNav onManagementSelect={jest.fn()} activeTab="settings" setActiveTab={setActiveTab} isAdmin />);
     const settings = screen.getByRole('button', { name: /Ajustes/ });
     expect(settings).toHaveClass('text-primary');
     fireEvent.click(settings);
