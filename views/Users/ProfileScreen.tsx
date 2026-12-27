@@ -83,6 +83,15 @@ const statusConfig = {
     }
 };
 
+const formatPhone = (val: string) => {
+    let clean = val.replace(/\D/g, '');
+    if (clean.length > 11) clean = clean.slice(0, 11);
+    let formatted = clean;
+    if (clean.length > 2) formatted = `(${clean.slice(0, 2)}) ${clean.slice(2)}`;
+    if (clean.length > 7) formatted = `(${clean.slice(0, 2)}) ${clean.slice(2, 7)}-${clean.slice(7)}`;
+    return formatted;
+};
+
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange, viewingOtherUser = false, onOpenHelp, openCamera = false, onCameraOpened }) => {
     const title = viewingOtherUser ? 'Detalhe Usuário' : 'Perfil';
     const { refreshPermissions } = usePermissions();
@@ -182,6 +191,24 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
     // Tab navigation state
+
+    /** Campos do formulário a partir do cadastro (a foto não entra: ela grava na hora). */
+    const fillForm = (u: User) => {
+        setName(u.nameFull || '');
+        setNameShort(u.nameShort || '');
+        setEmail(u.email || '');
+        setMobile(formatPhone(u.mobile || ''));
+        setProfileId(u.profileId || '');
+        setTeamId(u.teamId || '');
+        setCompanyId(u.companyId || '');
+        setIsTeamLeader(!!u.isTeamLeader);
+        setShiftStart(u.shiftStart?.slice(0, 5) || '08:00');
+        setShiftEnd(u.shiftEnd?.slice(0, 5) || '18:00');
+        setWorkRegime(u.workRegime || null);
+        setShiftReferenceDate(u.shiftReferenceDate || '');
+        setStatusId(u.statusId?.toString() || '');
+    };
+
     const [activeTab, setActiveTab] = useState<'personal' | 'org' | 'schedule' | 'access' | 'tools' | 'signature' | 'ranking'>('personal');
     // Botão "Editar" só nas abas com campos que a pessoa pode alterar.
     const canEditActiveTab = activeTab === 'personal' || activeTab === 'schedule'
@@ -241,20 +268,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
 
         if (initialUser) {
             setUser(initialUser);
-            setName(initialUser.nameFull || '');
-            setNameShort(initialUser.nameShort || '');
-            setEmail(initialUser.email || '');
-            setMobile(formatPhone(initialUser.mobile || ''));
             setAvatarUrl(initialUser.avatarUrl);
-            setProfileId(initialUser.profileId || '');
-            setTeamId(initialUser.teamId || '');
-            setCompanyId(initialUser.companyId || '');
-            setIsTeamLeader(!!initialUser.isTeamLeader);
-            setShiftStart(initialUser.shiftStart?.slice(0, 5) || '08:00');
-            setShiftEnd(initialUser.shiftEnd?.slice(0, 5) || '18:00');
-            setWorkRegime(initialUser.workRegime || null);
-            setShiftReferenceDate(initialUser.shiftReferenceDate || '');
-            setStatusId(initialUser.statusId?.toString() || '');
+            fillForm(initialUser);
 
             // Load profiles and teams for current user's company
             if (initialUser.companyId) {
@@ -276,22 +291,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                     const currentUserToEdit = await dataService.getCurrentUser();
                     if (currentUserToEdit) {
                         setUser(currentUserToEdit);
-                        setName(currentUserToEdit.nameFull || '');
-                        setNameShort(currentUserToEdit.nameShort || '');
-                        setEmail(currentUserToEdit.email || '');
-                        setMobile(formatPhone(currentUserToEdit.mobile || ''));
                         setAvatarUrl(currentUserToEdit.avatarUrl);
-                        setProfileId(currentUserToEdit.profileId || '');
-                        setTeamId(currentUserToEdit.teamId || '');
-                        setIsTeamLeader(!!currentUserToEdit.isTeamLeader);
-                        setShiftStart(currentUserToEdit.shiftStart?.slice(0, 5) || '08:00');
-                        setShiftEnd(currentUserToEdit.shiftEnd?.slice(0, 5) || '18:00');
-                        setWorkRegime(currentUserToEdit.workRegime || null);
-                        setShiftReferenceDate(currentUserToEdit.shiftReferenceDate || '');
-                        setStatusId(currentUserToEdit.statusId?.toString() || '');
+                        fillForm(currentUserToEdit);
 
                         if (currentUserToEdit.companyId) {
-                            setCompanyId(currentUserToEdit.companyId);
                             const [profilesData, teamsData] = await Promise.all([
                                 dataService.getCompanyProfiles(currentUserToEdit.companyId),
                                 dataService.getTeamsByCompany(currentUserToEdit.companyId)
@@ -361,15 +364,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
         };
     }, [user?.vehicleId, vehicleChanged]);
 
-    const formatPhone = (val: string) => {
-        let clean = val.replace(/\D/g, '');
-        if (clean.length > 11) clean = clean.slice(0, 11);
-        let formatted = clean;
-        if (clean.length > 2) formatted = `(${clean.slice(0, 2)}) ${clean.slice(2)}`;
-        if (clean.length > 7) formatted = `(${clean.slice(0, 2)}) ${clean.slice(2, 7)}-${clean.slice(7)}`;
-        return formatted;
-    };
-
     const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setMobile(formatPhone(e.target.value));
     };
@@ -394,6 +388,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             setProfiles([]);
             setTeams([]);
         }
+    };
+
+    /** Descarta o que foi digitado e volta ao cadastro. */
+    const handleCancelEdit = () => {
+        setIsEditing(false);
+        setVehicleChanged(false);
+        if (user) {
+            // Perfis e equipes da lista são os da empresa escolhida: voltam junto com ela.
+            if (companyId !== (user.companyId || '')) handleCompanyChange(user.companyId || '');
+            fillForm(user);
+            // Celular verificado durante a edição já está gravado, e o App ainda não sabe.
+            if (initialUser && user.mobile !== initialUser.mobile) onUserUpdate?.(user);
+        }
+        setJobSelection(undefined);
     };
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1435,11 +1443,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         onSave={async () => {
                             if (await handleSave()) setIsEditing(false);
                         }}
-                        onCancel={() => {
-                            setVehicleChanged(false);
-                            setJobSelection(undefined);
-                            setIsEditing(false);
-                        }}
+                        onCancel={handleCancelEdit}
                         isSaving={saving}
                         saveLabel="Salvar Perfil"
                     />

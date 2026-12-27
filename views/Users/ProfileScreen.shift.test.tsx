@@ -83,6 +83,29 @@ describe('ProfileScreen — botão Editar no rodapé', () => {
         expect(screen.getByLabelText('Início do Turno')).toBeDisabled();
     });
 
+    it('Cancelar descarta o que foi digitado, em todas as abas', async () => {
+        await openProfile({ nameShort: 'Fulano', mobile: '51911112222', shiftStart: '08:00:00', shiftEnd: '18:00:00', workRegime: '12X36', shiftReferenceDate: '2026-12-17' });
+        fireEvent.click(edit()!);
+        fireEvent.change(screen.getByLabelText(/Nome Completo/), { target: { value: 'Outro Nome' } });
+        fireEvent.change(screen.getByLabelText('Telefone / Celular'), { target: { value: '51999998888' } });
+        fireEvent.click(screen.getByText('Jornada'));
+        fireEvent.change(screen.getByLabelText('Início do Turno'), { target: { value: '05:00' } });
+        fireEvent.click(screen.getByLabelText('Segunda a sexta'));
+        fireEvent.click(screen.getByText('Cancelar'));
+
+        expect(screen.getByLabelText('Início do Turno')).toHaveValue('08:00');
+        expect(screen.getByLabelText('12x36')).toBeChecked();
+        expect(screen.getByLabelText(LABEL)).toHaveValue('2026-12-17');
+        fireEvent.click(screen.getByText('Dados'));
+        expect(screen.getByLabelText(/Nome Completo/)).toHaveValue('Fulano de Tal');
+        expect(screen.getByLabelText('Telefone / Celular')).toHaveValue('(51) 91111-2222');
+
+        // Editar de novo e salvar manda os dados de antes, não o que foi cancelado.
+        fireEvent.click(edit()!);
+        await save();
+        expect(mockUpdateProfile.mock.calls[0][1]).toMatchObject({ nameFull: 'Fulano de Tal', mobile: '51911112222', shiftStart: '08:00', workRegime: '12X36' });
+    });
+
     it('não aparece nas abas sem formulário', async () => {
         await openProfile();
         fireEvent.click(screen.getByText('Ranking'));
