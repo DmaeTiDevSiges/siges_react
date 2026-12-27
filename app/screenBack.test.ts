@@ -55,3 +55,15 @@ describe('isViewingOtherUser', () => {
         expect(isViewingOtherUser({ uuid: 'b' }, null)).toBe(true);
     });
 });
+
+describe('hasHeaderBack na Ajuda', () => {
+    it('aberta pelo menu é tela principal, sem seta; pelo Perfil, tem seta', () => {
+        expect(hasHeaderBack('help', 'help')).toBe(false);
+        expect(hasHeaderBack('help', 'profile')).toBe(true);
+    });
+
+    it('a aba não muda as outras telas', () => {
+        expect(hasHeaderBack('unit-details', 'help')).toBe(true);
+        expect(hasHeaderBack('dashboard', 'help')).toBe(false);
+    });
+});

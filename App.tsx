@@ -304,7 +304,7 @@ const AppContent: React.FC = () => {
 
 
 
-  const [activeTab, setActiveTab] = useState<'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'contracts-dashboard' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'team-shifts' | 'budgets-dashboard'>(() => {
+  const [activeTab, setActiveTab] = useState<'help' | 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'contracts-dashboard' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'team-shifts' | 'budgets-dashboard'>(() => {
     const saved = localStorage.getItem('app_active_tab');
     // Aba removida de Gestão (a tela foi para Ajustes > APIs externas).
     if (saved === 'dashboard-assets-available-integrations') return 'dashboard';
@@ -362,6 +362,8 @@ const AppContent: React.FC = () => {
       setCurrentScreen('services-invoices');
     } else if (normalizedTab === 'manuals') {
       setCurrentScreen('technical-manuals');
+    } else if (normalizedTab === 'help') {
+      setCurrentScreen('help');
     } else if (normalizedTab === 'app-notices') {
       setCurrentScreen('app-notices');
     } else if (normalizedTab === 'extra-workers') {
@@ -406,6 +408,7 @@ const AppContent: React.FC = () => {
     if (savedTab === 'dashboard-contracts-evaluations') return 'dashboard-contracts-evaluations';
     if (savedTab === 'contracts-dashboard') return 'contracts-dashboard';
     if (savedTab === 'app-notices') return 'app-notices';
+    if (savedTab === 'help') return 'help';
     if (savedTab === 'extra-workers') return 'extra-workers';
     if (savedTab === 'budgets-dashboard') return 'budgets-dashboard';
     return 'dashboard';
@@ -3658,7 +3661,7 @@ const AppContent: React.FC = () => {
     canEnter: canEnterScreen,
     // Mesmo voltar da seta do cabeçalho; telas sem seta (abas, "Voltar" no rodapé) caem no histórico.
     logicalBack: () => {
-      if (!hasHeaderBack(currentScreen)) return false;
+      if (!hasHeaderBack(currentScreen, activeTab)) return false;
       handleBack();
       return true;
     },
@@ -3852,7 +3855,7 @@ const AppContent: React.FC = () => {
           ) : (
             <AppLayout
               title={getTitle()}
-              showBackButton={hasHeaderBack(currentScreen)}
+              showBackButton={hasHeaderBack(currentScreen, activeTab)}
               onBackClick={handleBack}
               currentUser={currentUser}
               showUserHeader={currentScreen !== 'settings'}

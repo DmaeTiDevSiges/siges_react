@@ -6,7 +6,7 @@ import { getManagementEntryTab } from './managementNav';
 import { useSuppliersMenu } from './useSuppliersMenu';
 
 interface BottomNavProps {
-  activeTab: 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'tools' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'grant-dashboard' | 'team-shifts' | 'budgets-dashboard';
+  activeTab: 'help' | 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'tools' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'grant-dashboard' | 'team-shifts' | 'budgets-dashboard';
   setActiveTab: (tab: any) => void;
   isAdminSuper?: boolean;
   isAdmin?: boolean;
@@ -204,16 +204,23 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, i
       )}
 
       {showSettings && (
-        <button
-          onClick={() => setActiveTab('settings')}
-          className={`flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-colors ${activeTab === 'settings' ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
-        >
-          <span className="material-symbols-outlined" style={{ fontVariationSettings: activeTab === 'settings' ? '"FILL" 1' : '' }}>
-            settings
-          </span>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-center truncate w-full">Ajustes</span>
-        </button>
+        <NavItem icon="settings" label="Ajustes" isActive={activeTab === 'settings'} onClick={() => setActiveTab('settings')} />
       )}
+
+      {/* Manuais de uso do SIGES: para todos os perfis. */}
+      <NavItem icon="help" label="Ajuda" isActive={activeTab === 'help'} onClick={() => setActiveTab('help')} />
     </div>
   );
 };
+
+const NavItem: React.FC<{ icon: string; label: string; isActive: boolean; onClick: () => void }> = ({ icon, label, isActive, onClick }) => (
+  <button
+    onClick={onClick}
+    className={`flex-1 flex flex-col items-center justify-center p-2 gap-1 transition-colors ${isActive ? 'text-primary' : 'text-slate-500 dark:text-slate-400'}`}
+  >
+    <span className="material-symbols-outlined" aria-hidden="true" style={{ fontVariationSettings: isActive ? '"FILL" 1' : '' }}>
+      {icon}
+    </span>
+    <span className="text-[10px] font-bold uppercase tracking-widest text-center truncate w-full">{label}</span>
+  </button>
+);
