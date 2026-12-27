@@ -2,7 +2,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 
 // <workflow-map>
 // Workflow : SigesLeaderPositionAlert
-// Nodes   : 4  |  Connections: 3
+// Nodes   : 5  |  Connections: 5
 //
 // NODE INDEX
 // ──────────────────────────────────────────────────────────────────
@@ -10,6 +10,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // ScheduleTrigger                    scheduleTrigger
 // RunAlerts                          postgres                   [creds]
 // HasNumber                          filter
+// OneByOne                           splitInBatches
 // SendWhatsapp                       evolutionApi               [onError→regular] [creds] [retry]
 //
 // ROUTING MAP
@@ -17,7 +18,9 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // ScheduleTrigger
 //    → RunAlerts
 //      → HasNumber
-//        → SendWhatsapp
+//        → OneByOne
+//          .out(1) → SendWhatsapp
+//            → OneByOne (↩ loop)
 // </workflow-map>
 
 // WhatsApp ao líder em visita sem posição há mais de 15 min, no expediente dele.
@@ -93,13 +96,27 @@ export class SigesLeaderPositionAlertWorkflow {
         options: {},
     };
 
-    // Um número inválido não impede o envio aos demais.
+    // Um líder por vez: a nova tentativa reexecuta o nó inteiro e, em lote,
+    // a falha de um reenviaria a mensagem aos demais.
+    @node({
+        id: '8d2e5b71-3c4f-4a6b-8e19-5f7a9c0d2b05',
+        name: 'One By One',
+        type: 'n8n-nodes-base.splitInBatches',
+        version: 3,
+        position: [720, 0],
+    })
+    OneByOne = {
+        batchSize: 1,
+        options: {},
+    };
+
+    // Um número inválido não impede o envio aos demais: após as tentativas, segue.
     @node({
         id: '8d2e5b71-3c4f-4a6b-8e19-5f7a9c0d2b04',
         name: 'Send WhatsApp',
         type: 'n8n-nodes-evolution-api.evolutionApi',
         version: 1,
-        position: [720, 0],
+        position: [960, 0],
         credentials: { evolutionApi: { id: 'L9NGnOBfKW7Jkuq8', name: 'Evolution account' } },
         onError: 'continueRegularOutput',
         retryOnFail: true,
@@ -116,6 +133,8 @@ export class SigesLeaderPositionAlertWorkflow {
     defineRouting() {
         this.ScheduleTrigger.out(0).to(this.RunAlerts.in(0));
         this.RunAlerts.out(0).to(this.HasNumber.in(0));
-        this.HasNumber.out(0).to(this.SendWhatsapp.in(0));
+        this.HasNumber.out(0).to(this.OneByOne.in(0));
+        this.OneByOne.out(1).to(this.SendWhatsapp.in(0));
+        this.SendWhatsapp.out(0).to(this.OneByOne.in(0));
     }
 }

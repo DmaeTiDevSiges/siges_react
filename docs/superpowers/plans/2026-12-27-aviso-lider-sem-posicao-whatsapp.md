@@ -98,11 +98,12 @@
 
 **Consome:** `fn_leader_position_alerts_run(p_user_id, p_now)` → itens `{ number, msg }`.
 
-- [ ] **Passo 1: criar o fluxo** `SigesLeaderPositionAlert`, `active: false`, fuso `America/Sao_Paulo`, com quatro nós em sequência:
+- [ ] **Passo 1: criar o fluxo** `SigesLeaderPositionAlert`, `active: false`, fuso `America/Sao_Paulo`, com cinco nós:
   1. **Schedule Trigger**: cron `*/5 * * * *`.
   2. **Run Alerts** (Postgres, credencial `SIGES Postgres`): `SELECT * FROM public.fn_leader_position_alerts_run();`
   3. **Has Number** (Filter): segue só com `number` preenchido.
-  4. **Send WhatsApp** (Evolution, credencial `Evolution account`, instância `SIGES`): `remoteJid` = `={{ $json.number }}`, `messageText` = `={{ $json.msg }}`, `retryOnFail: true`, `onError: 'continueRegularOutput'`.
+  4. **One By One** (Loop Over Items, lote 1): envia a um líder por vez, para a nova tentativa de um não reenviar aos demais. O envio volta a este nó.
+  5. **Send WhatsApp** (Evolution, credencial `Evolution account`, instância `SIGES`): `remoteJid` = `={{ $json.number }}`, `messageText` = `={{ $json.msg }}`, `retryOnFail: true`, `onError: 'continueRegularOutput'`.
 
 - [ ] **Passo 2: validar localmente** com `npx --yes n8nac skills validate <caminho completo do arquivo>`. Esperado: sem erros. Confirmar no esquema a versão e os parâmetros do nó Filter.
 

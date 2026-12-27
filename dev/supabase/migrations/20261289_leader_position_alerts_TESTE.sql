@@ -1,4 +1,5 @@
 -- Teste da 20261289. NÃO grava nem envia nada: tudo é desfeito. Sucesso = nenhum erro.
+-- Rode o arquivo INTEIRO de uma vez: um trecho sem o BEGIN alteraria dados reais.
 -- Precisa de pelo menos uma visita aberta com líder ativo.
 BEGIN;
 DO $$
