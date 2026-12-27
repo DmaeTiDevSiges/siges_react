@@ -308,19 +308,29 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                 </div>
             </div>
 
-            {/* ── Tipos de documento de unidade (rota units_documents_types) ── */}
-            {canView('units_documents_types') && (
+            {/* ── Documentos: tipos das unidades e manuais de uso ── */}
+            {(canView('units_documents_types') || canView('help_guides')) && (
                 <div className="space-y-1 mt-6">
                     <h3 className="px-1 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
                         Documentos
                     </h3>
                     <div className="bg-white dark:bg-surface-dark rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
-                        <SettingItem
-                            icon="description"
-                            title="Documentos de Unidade"
-                            subtitle="Tipos de documento"
-                            onClick={() => onNavigate?.('unit-document-types')}
-                        />
+                        {canView('units_documents_types') && (
+                            <SettingItem
+                                icon="description"
+                                title="Documentos de Unidade"
+                                subtitle="Tipos de documento"
+                                onClick={() => onNavigate?.('unit-document-types')}
+                            />
+                        )}
+                        {canView('help_guides') && (
+                            <SettingItem
+                                icon="help"
+                                title="Manuais de uso"
+                                subtitle="PDFs da tela Ajuda e do botão “?”"
+                                onClick={() => onNavigate?.('help-guides')}
+                            />
+                        )}
                     </div>
                 </div>
             )}

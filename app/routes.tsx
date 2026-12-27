@@ -184,6 +184,7 @@ export const AppTipsList = lazyWithRetry(() => import('../views/Settings/AppTips
 export const AuditLogList = lazyWithRetry(() => import('../views/Settings/Audit/AuditLogList').then(m => ({ default: m.AuditLogList })));
 export const AuditTablesConfig = lazyWithRetry(() => import('../views/Settings/Audit/AuditTablesConfig').then(m => ({ default: m.AuditTablesConfig })));
 export const CompanyJobsList = lazyWithRetry(() => import('../views/Settings/Companies/CompanyJobsList').then(m => ({ default: m.CompanyJobsList })));
+export const HelpGuidesList = lazyWithRetry(() => import('../views/Settings/HelpGuides/HelpGuidesList').then(m => ({ default: m.HelpGuidesList })));
 export const VehicleCostTypesList = lazyWithRetry(() => import('../views/Settings/VehicleCostTypes/VehicleCostTypesList').then(m => ({ default: m.VehicleCostTypesList })));
 export const ServiceRequestDetail = lazyWithRetry(() => import('../views/ServiceRequest/ServiceRequestDetail').then(m => ({ default: m.ServiceRequestDetail })));
 export const ServiceRequestPage = lazyWithRetry(() => import('../views/ServiceRequest/ServiceRequestScreen').then(m => ({ default: m.ServiceRequestPage })));
