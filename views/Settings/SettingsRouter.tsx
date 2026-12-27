@@ -43,6 +43,7 @@ import {
   CompanyJobsList,
   AIKnowledgeAdmin,
   AllUsersList,
+  UsersReviewScreen,
   ProfilePermissionsScreen,
   RouteManagementScreen, RouteFormScreen,
   MaintenancePlansScreen,
@@ -91,20 +92,21 @@ const ProfilePermissionsGate: React.FC<ProfilePermissionsGateProps> = ({ childre
   return <>{children}</>;
 };
 
-/** Gate de super admin (auditoria de tabelas e cargos). */
+/** Gate de super admin (auditoria de tabelas e cargos); `allowCompanyAdmin` aceita também o administrador da empresa. */
 interface AuditTablesConfigGateProps {
   currentUser: User | null;
   children: React.ReactNode;
   onForbidden: () => void;
+  allowCompanyAdmin?: boolean;
 }
-const AuditTablesConfigGate: React.FC<AuditTablesConfigGateProps> = ({ currentUser, children, onForbidden }) => {
-  const isSuperAdmin = currentUser?.isAdminSuper === true;
+const AuditTablesConfigGate: React.FC<AuditTablesConfigGateProps> = ({ currentUser, children, onForbidden, allowCompanyAdmin }) => {
+  const isAllowed = currentUser?.isAdminSuper === true || (!!allowCompanyAdmin && currentUser?.isAdmin === true);
 
   React.useEffect(() => {
-    if (!isSuperAdmin) onForbidden();
-  }, [isSuperAdmin, onForbidden]);
+    if (!isAllowed) onForbidden();
+  }, [isAllowed, onForbidden]);
 
-  if (!isSuperAdmin) {
+  if (!isAllowed) {
     return (
       <div className="flex h-full min-h-[60vh] items-center justify-center">
         <Loading size="md" />
@@ -313,6 +315,7 @@ export const SETTINGS_SCREENS = new Set([
   'vehicle-cost-types',
   'company-jobs',
   'all-users',
+  'users-review',
   'profile-permissions',
   'route-management', 'route-form', 'route-edit',
   'maintenance-plans', 'maintenance-plan-form', 'maintenance-plan-edit', 'maintenance-plan-details',
@@ -700,6 +703,12 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
       return <VehicleCostTypesList onBack={handleBack} />;
 
     // ── Usuários e Acesso ─────────────────────────────────────────────────────
+    case 'users-review':
+      return (
+        <AuditTablesConfigGate allowCompanyAdmin currentUser={currentUser} onForbidden={() => nav('settings')}>
+          <UsersReviewScreen currentUser={currentUser!} />
+        </AuditTablesConfigGate>
+      );
     case 'all-users':
       return (
         <AllUsersList

@@ -1,5 +1,5 @@
 import type { ReviewBoard, ReviewPerson } from '../services/users/usersReviewService';
-import { applyMove, buildReviewColumns, missingText, resolveDrop, reviewProgress } from './usersReview';
+import { applyMove, buildReviewColumns, missingText, resolveDrop, reviewProgress, shiftText } from './usersReview';
 
 const person = (id: string, over: Partial<ReviewPerson> = {}): ReviewPerson => ({
     id, uuid: `u${id}`, name: `Pessoa ${id}`, avatarUrl: undefined, statusId: 2, isTeamLeader: false, isAdmin: false,
@@ -78,4 +78,13 @@ describe('resolveDrop', () => {
     ])('%s', (_name, who, to, expected) => expect(resolveDrop(who, target(to))).toBe(expected));
     it('equipe que não recebe', () =>
         expect(resolveDrop(person('1'), { id: '8', kind: 'team', people: [], acceptsDrop: false })).toBe('blocked'));
+});
+
+describe('shiftText', () => {
+    it.each([
+        [{}, 'Seg–Sex 08–18'],
+        [{ workRegime: '12X36' as const, shiftStart: '07:30:00', shiftEnd: '19:30:00' }, '12x36 07:30–19:30'],
+        [{ shiftStart: null }, 'Seg–Sex'],
+        [{ workRegime: null, shiftStart: null, shiftEnd: null }, 'Regime: definir'],
+    ])('%j → %s', (over, text) => expect(shiftText(person('1', over))).toBe(text));
 });

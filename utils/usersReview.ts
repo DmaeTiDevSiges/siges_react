@@ -25,6 +25,15 @@ export const MISSING_LABEL: Record<ReviewMissing, string> = {
 
 export const missingText = (missing: ReviewMissing[]): string => missing.map(m => MISSING_LABEL[m]).join(', ');
 
+/** "08:00:00" vira "08"; "07:30:00" vira "07:30". */
+const shortTime = (time: string) => time.slice(0, 5).replace(/:00$/, '');
+
+/** Regime e expediente do cartão: "Seg–Sex 08–18". */
+export const shiftText = ({ workRegime, shiftStart, shiftEnd }: Pick<ReviewPerson, 'workRegime' | 'shiftStart' | 'shiftEnd'>): string => {
+    const regime = workRegime === '12X36' ? '12x36' : workRegime === 'SEG_SEX' ? 'Seg–Sex' : 'Regime: definir';
+    return shiftStart && shiftEnd ? `${regime} ${shortTime(shiftStart)}–${shortTime(shiftEnd)}` : regime;
+};
+
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 const byLeaderThenName = (a: ReviewPerson, b: ReviewPerson) =>
