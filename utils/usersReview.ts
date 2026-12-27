@@ -1,0 +1,76 @@
+import type { ReviewBoard, ReviewMissing, ReviewPerson, ReviewTeam } from '../services/users/usersReviewService';
+
+/** Regras de exibição da revisão da equipe. O que pode ou não é decidido no banco (20261292). */
+
+export type ReviewFilter = 'pending' | 'confirmed' | 'all';
+export type ReviewDrop = 'none' | 'move' | 'inactivate' | 'activate' | 'blocked';
+
+export interface ReviewColumn {
+    /** cfg_teams.id, ou 'no-team', 'analysis' e 'inactive'. */
+    id: string;
+    kind: 'team' | 'no-team' | 'analysis' | 'inactive';
+    team?: ReviewTeam;
+    people: ReviewPerson[];
+    acceptsDrop: boolean;
+}
+
+export const MISSING_LABEL: Record<ReviewMissing, string> = {
+    TEAM: 'equipe',
+    REGIME: 'regime de trabalho',
+    REFERENCE: 'dia de referência do 12x36',
+    SHIFT: 'expediente',
+    MOBILE: 'celular verificado',
+    VEHICLE: 'veículo favorito',
+};
+
+export const missingText = (missing: ReviewMissing[]): string => missing.map(m => MISSING_LABEL[m]).join(', ');
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+const byLeaderThenName = (a: ReviewPerson, b: ReviewPerson) =>
+    Number(b.isTeamLeader) - Number(a.isTeamLeader) || a.name.localeCompare(b.name, 'pt-BR');
+
+export const buildReviewColumns = (board: ReviewBoard, filter: ReviewFilter, search: string): ReviewColumn[] => {
+    const query = plain(search.trim());
+    const found = board.people.filter(p => !query || plain(p.name).includes(query)).sort(byLeaderThenName);
+    const active = found.filter(p => p.statusId === 2
+        && (filter === 'all' || (!p.isAdmin && p.isConfirmed === (filter === 'confirmed'))));
+    const hasPeople = new Set(board.people.filter(p => p.statusId === 2).map(p => p.teamId));
+    const known = new Set(board.teams.map(t => t.id));
+
+    const columns: ReviewColumn[] = [...board.teams]
+        .filter(t => t.isAvailable || hasPeople.has(t.id))
+        .sort((a, b) => a.code.localeCompare(b.code, 'pt-BR', { numeric: true }))
+        .map(team => ({ id: team.id, kind: 'team', team, people: active.filter(p => p.teamId === team.id), acceptsDrop: team.isAvailable }));
+
+    const noTeam = active.filter(p => !p.teamId || !known.has(p.teamId));
+    if (noTeam.length) columns.unshift({ id: 'no-team', kind: 'no-team', people: noTeam, acceptsDrop: false });
+
+    const analysis = found.filter(p => p.statusId === 1);
+    if (analysis.length) columns.push({ id: 'analysis', kind: 'analysis', people: analysis, acceptsDrop: false });
+    columns.push({ id: 'inactive', kind: 'inactive', people: found.filter(p => p.statusId === 3), acceptsDrop: true });
+    return columns;
+};
+
+/** Administradores não precisam de confirmação e ficam fora da conta. */
+export const reviewProgress = (people: ReviewPerson[]): { confirmed: number; total: number } => {
+    const counted = people.filter(p => p.statusId === 2 && !p.isAdmin);
+    return { confirmed: counted.filter(p => p.isConfirmed).length, total: counted.length };
+};
+
+export const applyMove = (board: ReviewBoard, userId: string, teamId: string): ReviewBoard => ({
+    ...board,
+    people: board.people.map(p => p.id === userId ? { ...p, teamId, homeTeamId: null, homeTeamName: null } : p),
+});
+
+/** O que acontece ao soltar a pessoa na coluna. */
+export const resolveDrop = (person: ReviewPerson, target: ReviewColumn): ReviewDrop => {
+    if (target.kind === 'inactive') {
+        if (person.statusId === 3) return 'none';
+        return person.isSelf || person.inVisit ? 'blocked' : 'inactivate';
+    }
+    if (target.kind !== 'team') return 'blocked';
+    if (person.statusId === 2 && person.teamId === target.id) return 'none';
+    if (!target.acceptsDrop || person.inVisit) return 'blocked';
+    return person.statusId === 2 ? 'move' : 'activate';
+};

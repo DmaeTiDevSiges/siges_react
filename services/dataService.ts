@@ -73,6 +73,7 @@ import { assetAttributesService } from './assets/assetAttributesService';
 import { assetAttributeGroupsService } from './assets/assetAttributeGroupsService';
 import { usersService } from './users/usersService';
 import { mobileVerificationService } from './users/mobileVerificationService';
+import { usersReviewService } from './users/usersReviewService';
 import { accountDeletionService, AccountDeletionRequest } from './users/accountDeletionService';
 import { trackerService } from './users/trackerService';
 import { getTrackerPositions } from './users/userTrackerService';
@@ -580,6 +581,18 @@ export const dataService = {
     requestMobileVerification: (...args: Parameters<typeof mobileVerificationService.requestCode>): ReturnType<typeof mobileVerificationService.requestCode> => mobileVerificationService.requestCode(...args),
 
     confirmMobileVerification: (...args: Parameters<typeof mobileVerificationService.confirmCode>): ReturnType<typeof mobileVerificationService.confirmCode> => mobileVerificationService.confirmCode(...args),
+
+    getUsersReviewBoard: (...args: Parameters<typeof usersReviewService.getBoard>): ReturnType<typeof usersReviewService.getBoard> => usersReviewService.getBoard(...args),
+
+    moveUserReview: (...args: Parameters<typeof usersReviewService.move>): ReturnType<typeof usersReviewService.move> => usersReviewService.move(...args),
+
+    saveUserReview: (...args: Parameters<typeof usersReviewService.save>): ReturnType<typeof usersReviewService.save> => usersReviewService.save(...args),
+
+    confirmUsersReview: (...args: Parameters<typeof usersReviewService.confirm>): ReturnType<typeof usersReviewService.confirm> => usersReviewService.confirm(...args),
+
+    activateUserReview: (...args: Parameters<typeof usersReviewService.activate>): ReturnType<typeof usersReviewService.activate> => usersReviewService.activate(...args),
+
+    inactivateUserReview: (...args: Parameters<typeof usersReviewService.inactivate>): ReturnType<typeof usersReviewService.inactivate> => usersReviewService.inactivate(...args),
 
     getMyPendingAccountDeletion: (...args: Parameters<typeof accountDeletionService.getMyPendingAccountDeletion>): ReturnType<typeof accountDeletionService.getMyPendingAccountDeletion> => accountDeletionService.getMyPendingAccountDeletion(...args),
 
