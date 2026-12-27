@@ -12,8 +12,7 @@ import { useUiVersion } from '../../contexts/UiVersionContext';
 
 /**
  * Vitrine do kit de componentes (docs/PLANO_DESIGN_ESTILO_NUBANK.md, F1).
- * Abre por cima do Perfil quando VITE_FEATURE_UI_V2=true. Para revisar os 4 modos:
- * v1/v2 (chave no topo) × claro/escuro (tema do app).
+ * Abre por cima do Perfil (só em `npm run dev`). Revisar em claro e escuro (tema do app).
  */
 
 const SWATCHES = ['brand', 'brand-soft', 'bg', 'surface', 'surface-2', 'line', 'fg', 'fg-muted', 'fg-subtle', 'success', 'warning', 'danger'];
@@ -26,7 +25,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
 );
 
 export const DesignKitScreen: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-    const { isV2, setUiVersion, toggleHideValues, hideValues } = useUiVersion();
+    const { toggleHideValues, hideValues } = useUiVersion();
     const [showFlow, setShowFlow] = useState(false);
     const [unit, setUnit] = useState('');
     const [problem, setProblem] = useState('');
@@ -86,13 +85,6 @@ export const DesignKitScreen: React.FC<{ onClose: () => void }> = ({ onClose }) 
                             <span className="material-symbols-outlined">close</span>
                         </button>
                         <h1 className="flex-1 text-headline text-fg">Kit de componentes</h1>
-                        <button
-                            type="button"
-                            onClick={() => setUiVersion(isV2 ? 'v1' : 'v2')}
-                            className="h-9 px-3 rounded-full bg-surface-2 text-label text-fg cursor-pointer"
-                        >
-                            {isV2 ? 'v2 (novo)' : 'v1 (atual)'}
-                        </button>
                     </header>
 
                     <div className="flex-1 overflow-y-auto no-scrollbar pb-12">

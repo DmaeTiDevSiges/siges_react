@@ -676,9 +676,8 @@
     height: auto !important;
 }
 /* ═══════════════════════════════════════════════════════════════════════════
-   Tokens por tema e "Visual novo (beta)" — docs/PLANO_DESIGN_ESTILO_NUBANK.md
-   Tudo abaixo de .ui-v2 só vale com a chave ligada (contexts/UiVersionContext).
-   Para reverter o visual novo: desligar a chave ou VITE_FEATURE_UI_V2=false.
+   Tokens por tema — docs/PLANO_DESIGN_ESTILO_NUBANK.md
+   .ui-v2 é o estilo do app: a classe vem fixa no <html> (index.html). Os blocos v1 são só a base.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* v1 escuro — tokens semânticos equivalentes ao visual atual */

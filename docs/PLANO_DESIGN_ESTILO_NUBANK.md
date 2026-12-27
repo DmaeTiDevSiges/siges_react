@@ -17,6 +17,8 @@
 > sem atalhos nem cartões-resumo; todas as telas usam o topo no padrão de Gestão, em uma linha.
 > **25/12/2026 — estilo Novo liberado a todos os perfis:** a escolha "Estilo do app" aparece no Perfil de todo usuário logado;
 > o padrão continua sendo o Atual. Todos veem uma vez por aparelho o aviso `components/shell/NewStyleModal.tsx` ao abrir o app, inclusive quem já tinha um estilo guardado. Substitui a restrição a `isAdminSuper` de 14/11/2026 descrita abaixo.
+> **26/12/2026 — estilo Novo é o único, a pedido do usuário:** saíram a escolha no Perfil, o aviso `NewStyleModal` e a chave
+> `VITE_FEATURE_UI_V2`. O Atual ficou inacessível; falta remover das telas os ramos `!isV2` (F6). Substitui o que está abaixo sobre a chave.
 > **14/11/2026 — PILOTO APROVADO pelo usuário → F4 liberada.**
 >
 > ## ⏸ F4 PAUSADA em 14/11/2026 (a pedido do usuário) — onde parou e como retomar

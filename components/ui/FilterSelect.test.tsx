@@ -4,8 +4,8 @@ import { FilterSelect } from './FilterSelect';
 import { TreeFilterSelect } from './TreeFilterSelect';
 
 const options = Array.from({ length: 15 }, (_, i) => ({ value: String(i + 1), label: `Opção ${i + 1}` }));
-const hover = (label: string) => fireEvent.pointerEnter(screen.getByText(label).closest('.relative')!);
-const leave = (label: string) => fireEvent.pointerLeave(screen.getByText(label).closest('.relative')!);
+const hover = (label: string) => fireEvent.pointerEnter(screen.getByText(`${label}:`).closest('.relative')!);
+const leave = (label: string) => fireEvent.pointerLeave(screen.getByText(`${label}:`).closest('.relative')!);
 
 describe('FilterSelect — opções selecionadas ao passar o mouse', () => {
     it('mostra os nomes selecionados e some ao sair', () => {

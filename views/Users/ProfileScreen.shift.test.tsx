@@ -21,7 +21,7 @@ jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ refreshPermissions: () => Promise.resolve(), can: () => false }),
 }));
 jest.mock('../../contexts/UiVersionContext', () => ({
-    useUiVersion: () => ({ available: true, isV2: false, setUiVersion: () => {} }),
+    useUiVersion: () => ({ isV2: true }),
 }));
 
 import { ProfileScreen } from './ProfileScreen';

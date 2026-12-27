@@ -19,7 +19,7 @@ const renderModal = (value: string[], onConfirm = jest.fn()) => {
 
 const confirm = () => {
     jest.useFakeTimers();
-    fireEvent.click(screen.getByText('CONFIRMAR'));
+    fireEvent.click(screen.getByText('Confirmar'));
     act(() => { jest.advanceTimersByTime(500); });
     jest.useRealTimers();
 };

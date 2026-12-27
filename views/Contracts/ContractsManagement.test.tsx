@@ -69,7 +69,7 @@ describe('ContractsManagement', () => {
         getContractsManagement.mockResolvedValue([row('1'), row('2', { dateEnd: inDays(10) })]);
         renderScreen();
         await screen.findByTestId('contract-row-1');
-        await userEvent.click(screen.getByText('PRAZO'));
+        await userEvent.click(screen.getByText('PRAZO:'));
         await userEvent.click(within(await screen.findByRole('dialog')).getByText('Até 30 dias'));
         expect(screen.queryByTestId('contract-row-1')).toBeNull();
         expect(screen.getByTestId('contract-row-2')).toBeInTheDocument();
@@ -80,8 +80,8 @@ describe('ContractsManagement', () => {
         renderScreen();
         await screen.findByTestId('contract-row-1');
         const filters = screen.getByTestId('contracts-filters');
-        expect(within(filters).getByText('SITUAÇÃO')).toBeInTheDocument();
-        expect(within(filters).getByText('PRAZO')).toBeInTheDocument();
+        expect(within(filters).getByText('SITUAÇÃO:')).toBeInTheDocument();
+        expect(within(filters).getByText('PRAZO:')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Qualquer prazo' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Vencidos' })).toBeNull();
     });
@@ -91,7 +91,7 @@ describe('ContractsManagement', () => {
         renderScreen();
         await screen.findByTestId('contract-row-1');
         expect(screen.queryByTestId('contract-row-2')).toBeNull();
-        await userEvent.click(screen.getByText('SITUAÇÃO'));
+        await userEvent.click(screen.getByText('SITUAÇÃO:'));
         await userEvent.click(within(await screen.findByRole('dialog')).getByText('Todos'));
         expect(screen.getByTestId('contract-row-2')).toBeInTheDocument();
     });
@@ -236,7 +236,7 @@ describe('ContractsManagement', () => {
             ]);
             renderScreen();
             await screen.findByTestId('contract-row-d10');
-            await userEvent.click(screen.getByText('SITUAÇÃO'));
+            await userEvent.click(screen.getByText('SITUAÇÃO:'));
             await userEvent.click(within(await screen.findByRole('dialog')).getByText('Todos'));
             expect(screen.getByTestId('contract-row-off')).toBeInTheDocument();
             await userEvent.click(card(30));

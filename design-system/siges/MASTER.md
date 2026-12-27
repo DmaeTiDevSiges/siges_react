@@ -9,16 +9,13 @@ Plano do redesign: [`docs/PLANO_DESIGN_ESTILO_NUBANK.md`](../../docs/PLANO_DESIG
 
 ---
 
-## Dois visuais em paralelo (beta)
+## Um visual só (desde 26/12/2026)
 
-| | Visual atual (v1) | Visual novo (v2) |
-|---|---|---|
-| Ativação | padrão | `VITE_FEATURE_UI_V2=true` + escolha "Estilo do app: Novo" no Perfil (todos os perfis) |
-| Classe na raiz | — | `ui-v2` em `<html>` |
-| Em código | `useUiVersion().isV2 === false` | `useUiVersion().isV2 === true` (`contexts/UiVersionContext.tsx`) |
+O estilo Novo (v2) é o único: a classe `ui-v2` vem fixa no `<html>` de `index.html`. Não há escolha no Perfil
+nem chave de build. O desenho antigo (v1) ficou inacessível; o código dele ainda existe nos ramos
+`!useUiVersion().isV2` das telas e nas colunas "v1" abaixo, e será removido aos poucos.
 
-Os tokens semânticos abaixo existem nos dois visuais, com valores diferentes. **UI nova deve usar
-os tokens** — assim funciona nos dois sem `if`. Só use `isV2` quando a *estrutura* muda.
+**UI nova usa os tokens e não consulta `isV2`.**
 
 ---
 
@@ -128,4 +125,4 @@ Testes e `components/reports` (PDF) ficam de fora.
 - ✅ `cursor-pointer` e foco visível (`focus-visible:ring-2 ring-brand/40`) em clicáveis.
 - ✅ Transições 150–250ms; press com `active:scale-[0.98]` (sem deslocar layout).
 - ✅ Contraste mínimo 4.5:1 nos dois temas — o app é usado ao sol.
-- ✅ Testar nos 4 modos: v1/v2 × claro/escuro.
+- ✅ Testar no claro e no escuro.

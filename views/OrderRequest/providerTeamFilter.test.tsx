@@ -1,4 +1,4 @@
-import { render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as rtlRender, screen, waitFor, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '../../services/core/queryClient';
 
@@ -74,8 +74,10 @@ describe.each([
 
     it('a aba de OS mostra o filtro EQ.RESPONSAVEL e mantém a equipe', async () => {
         const view = open('OS');
-        expect(await screen.findByText('EQ.RESPONSAVEL')).toBeInTheDocument();
-        expect(screen.queryByText('EQ.SOLICITANTE')).not.toBeInTheDocument();
+        fireEvent.click(await screen.findByRole('button', { name: /^Filtros/ }));
+        const panel = within(screen.getByRole('dialog', { name: 'Filtros' }));
+        expect(panel.getByRole('button', { name: /^Eq\. responsável/ })).toBeInTheDocument();
+        expect(panel.queryByRole('button', { name: /^Eq\. solicitante/ })).not.toBeInTheDocument();
         view.unmount();
         expect(saved('appliedOrdersFilters').responsibleTeamId).toEqual(['7']);
         expect(saved('advancedOrdersFilters').responsibleTeamId).toEqual(['7']);

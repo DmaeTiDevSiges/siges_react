@@ -11,7 +11,6 @@ import { HelpButton } from './components/help/HelpButton';
 import { HelpGuidesSync } from './components/help/HelpGuidesSync';
 import { useHelpGuides } from './hooks/useHelpGuides';
 import { getActiveManagementId, isManagementScreen, type ManagementItem } from './components/shell/managementNav';
-import { useUiVersion } from './contexts/UiVersionContext';
 import { BottomNav } from './components/shell/BottomNav';
 import { isOfflineSupported, isOnline } from './services/offline/offlineConfig';
 import { Button } from './components/ui/Button';
@@ -21,7 +20,6 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import UpdateNotifier from './components/shell/UpdateNotifier';
 import { LegacyAppMigrationScreen } from './components/shell/LegacyAppMigrationScreen';
 import { LocationDisclosureModal } from './components/permissions/LocationDisclosureModal';
-import { NewStyleModal } from './components/shell/NewStyleModal';
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
@@ -448,7 +446,6 @@ const AppContent: React.FC = () => {
     }
   }, [currentScreen]);
   const showSplash = !minTimePassed || authLoading;
-  const { isV2: isUiV2 } = useUiVersion();
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return (localStorage.getItem('app_theme') as 'light' | 'dark') || 'dark';
   });
@@ -919,29 +916,19 @@ const AppContent: React.FC = () => {
       if (themeHydrationRef.current === 'done') {
         Preferences.set({ key: 'app_theme', value: theme }).catch(() => {});
       }
-      import('@capacitor/status-bar').then(({ StatusBar, Style }) => {
-        if (theme === 'dark') {
-          StatusBar.setStyle({ style: Style.Dark });
-          StatusBar.setBackgroundColor({ color: '#101922' });
-        } else {
-          StatusBar.setStyle({ style: Style.Light });
-          StatusBar.setBackgroundColor({ color: '#ffffff' });
-        }
+      import('@capacitor/status-bar').then(({ StatusBar }) => {
         StatusBar.setOverlaysWebView({ overlay: false });
       }).catch(() => {});
     }
   }, [theme]);
 
-  // Visual novo (beta): barra de status acompanha o topo — cor da marca em todas as telas com topo,
-  // superfície neutra no rastreamento, que não tem. Ao desligar a chave, volta às cores do efeito acima.
-  const isHeroScreen = isUiV2 && currentScreen !== 'users-tracker';
+  // Barra de status acompanha o topo — cor da marca em todas as telas com topo,
+  // superfície neutra no rastreamento e antes do login, que não têm.
+  const isHeroScreen = !!currentUser && currentScreen !== 'users-tracker';
   const season = useSeason(); // muda --color-hero
-  const uiV2StatusBarInit = useRef(false);
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    if (!isUiV2 && !uiV2StatusBarInit.current) return; // v1 puro: nada muda
-    uiV2StatusBarInit.current = true;
-    // Espera o provider aplicar .ui-v2 no <html> antes de ler os tokens.
+    // Espera o tema ser aplicado no <html> antes de ler os tokens.
     const raf = requestAnimationFrame(() => {
       const css = getComputedStyle(document.documentElement);
       const token = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
@@ -951,7 +938,7 @@ const AppContent: React.FC = () => {
           StatusBar.setBackgroundColor({ color: token('--color-hero', '#1a6fd1') });
         } else if (theme === 'dark') {
           StatusBar.setStyle({ style: Style.Dark });
-          StatusBar.setBackgroundColor({ color: isUiV2 ? token('--color-surface', '#18181b') : '#101922' });
+          StatusBar.setBackgroundColor({ color: token('--color-surface', '#18181b') });
         } else {
           StatusBar.setStyle({ style: Style.Light });
           StatusBar.setBackgroundColor({ color: '#ffffff' });
@@ -959,7 +946,7 @@ const AppContent: React.FC = () => {
       }).catch(() => {});
     });
     return () => cancelAnimationFrame(raf);
-  }, [theme, isUiV2, isHeroScreen, season]);
+  }, [theme, isHeroScreen, season]);
 
   // Request native permissions on startup
   useEffect(() => {
@@ -3894,7 +3881,7 @@ const AppContent: React.FC = () => {
               onMenuClick={undefined}
               rightAction={helpGuides?.some(g => g.isAvailable && g.screens.includes(currentScreen)) ? <HelpButton screen={currentScreen} /> : undefined}
               tabNavigation={getTabNavigation()}
-              managementNav={isUiV2 && isManagementScreen(currentScreen) ? {
+              managementNav={isManagementScreen(currentScreen) ? {
                 activeId: getActiveManagementId(currentScreen, ordersDashboardTab),
                 isAdminSuper: currentUser?.isAdminSuper === true,
                 onSelect: handleManagementSelect,
@@ -3975,9 +3962,6 @@ const AppContent: React.FC = () => {
 
           {/* Aviso em destaque antes do pedido de localização (Play Store) */}
           <LocationDisclosureModal />
-
-          {/* Aviso do estilo novo: uma vez por aparelho, depois do splash e do alerta de turno */}
-          <NewStyleModal blocked={showSplash || showShiftAlert.show} />
 
           <Modal
             isOpen={showShiftAlert.show}
