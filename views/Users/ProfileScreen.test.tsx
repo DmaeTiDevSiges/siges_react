@@ -19,8 +19,7 @@ jest.mock('../../hooks/useNetworkStatus', () => ({
 jest.mock('../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ refreshPermissions: () => Promise.resolve(), can: () => false }),
 }));
-const mockUi = { available: true, isV2: false, setUiVersion: jest.fn() };
-jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => mockUi }));
+jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: true }) }));
 
 jest.mock('../../components/users/AccountDeletionSection', () => ({ AccountDeletionSection: () => <div>Excluir conta</div> }));
 
@@ -45,7 +44,6 @@ describe('ProfileScreen — outra pessoa', () => {
         expect(screen.getByText('Detalhe Usuário')).toBeInTheDocument();
         expect(screen.queryByTitle('Sair')).not.toBeInTheDocument();
         expect(screen.queryByTitle('Alternar Tema')).not.toBeInTheDocument();
-        expect(screen.queryByRole('radiogroup', { name: 'Estilo do app' })).not.toBeInTheDocument();
         expect(availabilityButton()).toBeDisabled();
         expect(screen.getByText('Está')).toBeInTheDocument();
     });
@@ -63,45 +61,16 @@ describe('ProfileScreen — outra pessoa', () => {
     });
 });
 
-describe('ProfileScreen — estilo do app', () => {
-    beforeEach(() => { Object.assign(mockUi, { available: true, isV2: false }); mockUi.setUiVersion.mockClear(); });
-    afterAll(() => { Object.assign(mockUi, { available: true, isV2: false }); });
-
-    const option = (name: string) => screen.getByRole('radio', { name });
-
-    it('no estilo Atual, tocar em Novo troca; a versão não aparece no fim', () => {
-        renderScreen();
-        expect(option('Atual')).toBeChecked();
-        expect(option('Novo')).not.toBeChecked();
-        fireEvent.click(option('Novo'));
-        expect(mockUi.setUiVersion).toHaveBeenCalledWith('v2');
-        expect(screen.queryByTestId('app-version')).toBeNull();
-    });
-
-    it('no estilo Novo, tocar em Atual volta; a versão aparece no fim', () => {
-        mockUi.isV2 = true;
-        renderScreen();
-        expect(option('Novo')).toBeChecked();
-        fireEvent.click(option('Atual'));
-        expect(mockUi.setUiVersion).toHaveBeenCalledWith('v1');
-        expect(screen.getByTestId('app-version')).toHaveTextContent('SIGES vteste');
-    });
-
-    it('com o estilo novo indisponível, a escolha não aparece', () => {
-        mockUi.available = false;
-        renderScreen();
-        expect(screen.queryByRole('radiogroup', { name: 'Estilo do app' })).toBeNull();
-    });
-
-    it('a escolha vem antes de "Excluir conta"; a versão fica por último', async () => {
-        mockUi.isV2 = true;
+describe('ProfileScreen — fim da tela', () => {
+    it('não há escolha de estilo; a versão fica por último, depois de "Excluir conta"', async () => {
         mockLogged = { id: '2', uuid: 'b' };
         renderScreen({ onUserUpdate: () => {} });
-        const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
         const deletion = await screen.findByText('Excluir conta');
         mockLogged = null;
-        expect(follows(screen.getByRole('radiogroup', { name: 'Estilo do app' }), deletion)).toBe(true);
-        expect(follows(deletion, screen.getByTestId('app-version'))).toBe(true);
+        expect(screen.queryByText('Estilo do app')).toBeNull();
+        const version = screen.getByTestId('app-version');
+        expect(version).toHaveTextContent('SIGES vteste');
+        expect(Boolean(deletion.compareDocumentPosition(version) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     });
 });
 
@@ -136,9 +105,8 @@ describe('ProfileScreen — kit de componentes', () => {
         expect(screen.getByTitle('Ver kit de componentes')).toBeInTheDocument();
     });
 
-    it('os demais perfis não veem o ícone, mas continuam com a escolha de estilo', async () => {
+    it('os demais perfis não veem o ícone', async () => {
         await open(false);
         expect(screen.queryByTitle('Ver kit de componentes')).toBeNull();
-        expect(screen.getByRole('radiogroup', { name: 'Estilo do app' })).toBeInTheDocument();
     });
 });

@@ -31,7 +31,7 @@ it.each([
             unitSubTypes={[]} assetTagSubOptions={[]} orderSubTypes={[]} {...config}
         />
     );
-    const inBar = Object.entries(KEY_BY_BAR_LABEL).filter(([label]) => screen.queryByText(label)).map(([, key]) => key);
+    const inBar = Object.entries(KEY_BY_BAR_LABEL).filter(([label]) => screen.queryByText(`${label}:`)).map(([, key]) => key);
     const inPanel = buildFilterFields({ filterSelectOptions: options, unitSubTypes: [], assetTagSubOptions: [], orderSubTypes: [], responsibleTeamOptions: [], ...config }, parents).map(f => f.key);
     expect(inBar.length).toBeGreaterThan(5);
     expect([...inPanel].sort()).toEqual([...inBar].sort());

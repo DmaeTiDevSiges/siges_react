@@ -27,7 +27,7 @@ import { ListRow } from '../../components/ui/ListRow';
 import { AccountDeletionSection } from '../../components/users/AccountDeletionSection';
 import { verifyHumanFaceInImage } from '../../services/ai/faceDetectionService';
 import { usePermissions } from '../../contexts/PermissionsContext';
-import { useUiVersion, type UiVersion } from '../../contexts/UiVersionContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 
 // Vitrine do kit do visual novo — carregada só quando aberta.
 import { ProfileRankingTab } from './components/ProfileRankingTab';
@@ -79,7 +79,7 @@ const statusConfig = {
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange, viewingOtherUser = false, onOpenHelp }) => {
     const title = viewingOtherUser ? 'Detalhe Usuário' : 'Perfil';
     const { refreshPermissions } = usePermissions();
-    const { available: uiV2Available, isV2, setUiVersion } = useUiVersion();
+    const { isV2 } = useUiVersion();
     const [showDesignKit, setShowDesignKit] = useState(false);
     const [user, setUser] = useState<User | null>(initialUser || null);
     const [isEditing, setIsEditing] = useState(false);
@@ -809,7 +809,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             rightAction={viewingOtherUser ? undefined : (
                 <div className="flex items-center gap-2">
                     {/* Kit de componentes: ferramenta de desenvolvimento, só para o super admin */}
-                    {import.meta.env.DEV && uiV2Available && currentUser?.isAdminSuper === true && (
+                    {import.meta.env.DEV && currentUser?.isAdminSuper === true && (
                         <button
                             onClick={() => setShowDesignKit(true)}
                             className="w-[34px] h-[34px] flex items-center justify-center rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
@@ -1372,7 +1372,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 </div>
             </div>
 
-            {!viewingOtherUser && uiV2Available && <UiStyleSection isV2={isV2} onChange={setUiVersion} />}
 
             {!viewingOtherUser && onOpenHelp && (
                 <div className="mx-4 my-4 overflow-hidden rounded-2xl bg-surface">
@@ -1599,38 +1598,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                 )}
             </Modal>
         </Layout>
-    );
-};
-
-const UI_STYLES: { value: UiVersion; label: string }[] = [
-    { value: 'v1', label: 'Atual' },
-    { value: 'v2', label: 'Novo' },
-];
-
-/** Escolha do estilo do app — só admin super (ver UiVersionContext). */
-const UiStyleSection: React.FC<{ isV2: boolean; onChange: (v: UiVersion) => void }> = ({ isV2, onChange }) => {
-    const current: UiVersion = isV2 ? 'v2' : 'v1';
-    return (
-        <section className="mx-4 rounded-2xl bg-surface p-4">
-            <h3 className="text-label text-fg">Estilo do app</h3>
-            <div role="radiogroup" aria-label="Estilo do app" className="mt-3 grid grid-cols-2 gap-2">
-                {UI_STYLES.map(({ value, label }) => (
-                    <label
-                        key={value}
-                        className={`flex h-11 items-center justify-center rounded-full text-label cursor-pointer transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand/40 ${value === current ? 'bg-brand text-on-brand' : 'bg-surface-2 text-fg'}`}
-                    >
-                        <input
-                            type="radio"
-                            name="ui-style"
-                            className="sr-only"
-                            checked={value === current}
-                            onChange={() => onChange(value)}
-                        />
-                        {label}
-                    </label>
-                ))}
-            </div>
-        </section>
     );
 };
 

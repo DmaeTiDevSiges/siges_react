@@ -23,12 +23,12 @@ const baseProps = {
 describe('FilterBarResponsive — filtro Documento', () => {
     it('não exibe o filtro por padrão', () => {
         render(<FilterBarResponsive {...baseProps} />);
-        expect(screen.queryByText('DOCUMENTO')).toBeNull();
+        expect(screen.queryByText('DOCUMENTO:')).toBeNull();
     });
 
     it('mostra "Todos" quando vazio e o valor quando preenchido', () => {
         const { rerender } = render(<FilterBarResponsive {...baseProps} showDocumentFilter />);
-        expect(screen.getByText('DOCUMENTO')).toBeTruthy();
+        expect(screen.getByText('DOCUMENTO:')).toBeTruthy();
         rerender(<FilterBarResponsive {...baseProps} showDocumentFilter advancedFilters={{ requestedServicesDoc: '123/2026' }} />);
         expect(screen.getByText('123/2026')).toBeTruthy();
     });
@@ -36,7 +36,7 @@ describe('FilterBarResponsive — filtro Documento', () => {
     it('abre o modal padrão com input e confirma o texto digitado', () => {
         const setAdvancedFilters = jest.fn();
         render(<FilterBarResponsive {...baseProps} setAdvancedFilters={setAdvancedFilters} showDocumentFilter />);
-        fireEvent.click(screen.getByText('DOCUMENTO'));
+        fireEvent.click(screen.getByText('DOCUMENTO:'));
         fireEvent.change(screen.getByLabelText('Documento'), { target: { value: '  123/2026 ' } });
         fireEvent.click(screen.getByText('Confirmar'));
         const updater = setAdvancedFilters.mock.calls[0][0];

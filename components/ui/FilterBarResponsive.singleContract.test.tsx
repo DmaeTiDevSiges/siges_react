@@ -21,7 +21,7 @@ const baseProps = {
     orderSubTypes: [],
 };
 
-const openContractModal = () => fireEvent.click(screen.getByText('CONTRATO'));
+const openContractModal = () => fireEvent.click(screen.getByText('CONTRATO:'));
 const applied = (set: jest.Mock) => set.mock.calls[0][0]({ contractId: ['1'], unitId: ['9'] });
 
 beforeEach(() => jest.clearAllMocks());
@@ -31,21 +31,21 @@ describe('FilterBarResponsive — singleContract', () => {
         const set = jest.fn();
         render(<FilterBarResponsive {...baseProps} setAdvancedFilters={set} singleContract />);
         openContractModal();
-        expect(screen.queryByText('CONFIRMAR')).toBeNull(); // modo único confirma ao escolher
+        expect(screen.queryByText('Confirmar')).toBeNull(); // modo único confirma ao escolher
         fireEvent.click(screen.getByText('Contrato B'));
         expect(applied(set)).toEqual({ contractId: ['2'], unitId: ['9'] });
     });
 
     it('não oferece botão de limpar no filtro Contrato (obrigatório)', () => {
         const { rerender } = render(<FilterBarResponsive {...baseProps} />);
-        expect(screen.getAllByLabelText('Limpar filtro').length).toBe(1);
+        expect(screen.getAllByLabelText(/^Limpar filtro/).length).toBe(1);
         rerender(<FilterBarResponsive {...baseProps} singleContract />);
-        expect(screen.queryByLabelText('Limpar filtro')).toBeNull();
+        expect(screen.queryByLabelText(/^Limpar filtro/)).toBeNull();
     });
 
-    it('sem a prop, continua multisseleção com CONFIRMAR', () => {
+    it('sem a prop, continua multisseleção com Confirmar', () => {
         render(<FilterBarResponsive {...baseProps} />);
         openContractModal();
-        expect(screen.getByText('CONFIRMAR')).toBeTruthy();
+        expect(screen.getByText('Confirmar')).toBeTruthy();
     });
 });

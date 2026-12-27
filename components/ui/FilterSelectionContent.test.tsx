@@ -11,14 +11,14 @@ describe('FilterSelectionContent — confirmar com todas marcadas', () => {
     it('devolve [] por padrão ("nada = todos")', () => {
         const onConfirm = jest.fn();
         render(<FilterSelectionContent label="CONTRATO" options={options} initialValue={[]} onConfirm={onConfirm} />);
-        fireEvent.click(screen.getByText('CONFIRMAR'));
+        fireEvent.click(screen.getByText('Confirmar'));
         expect(onConfirm).toHaveBeenCalledWith([]);
     });
 
     it('com keepFullSelection devolve a lista completa de ids', () => {
         const onConfirm = jest.fn();
         render(<FilterSelectionContent label="CONTRATO" options={options} initialValue={[]} onConfirm={onConfirm} keepFullSelection />);
-        fireEvent.click(screen.getByText('CONFIRMAR'));
+        fireEvent.click(screen.getByText('Confirmar'));
         expect(onConfirm).toHaveBeenCalledWith(['1', '2']);
     });
 
@@ -26,7 +26,7 @@ describe('FilterSelectionContent — confirmar com todas marcadas', () => {
         const onConfirm = jest.fn();
         render(<FilterSelectionContent label="CONTRATO" options={options} initialValue={[]} onConfirm={onConfirm} keepFullSelection />);
         fireEvent.click(screen.getByLabelText(/Selecionar ou desmarcar todas/i));
-        fireEvent.click(screen.getByText('CONFIRMAR'));
+        fireEvent.click(screen.getByText('Confirmar'));
         expect(onConfirm).toHaveBeenCalledWith([]);
     });
 });

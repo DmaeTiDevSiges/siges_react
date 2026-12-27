@@ -22,22 +22,20 @@ describe('ArrowScrollArea', () => {
         expect(screen.queryByRole('button')).toBeNull();
     });
 
-    it('rola ao clicar e desabilita a seta na ponta da lista', () => {
+    it('rola ao clicar e só mostra a seta do lado que ainda tem itens', () => {
         mockHeights(500, 100);
         render(<ArrowScrollArea>itens</ArrowScrollArea>);
         const area = screen.getByText('itens');
         const scrollBy = jest.fn();
         area.scrollBy = scrollBy;
-        const up = screen.getByLabelText('Rolar para cima') as HTMLButtonElement;
-        const down = screen.getByLabelText('Rolar para baixo') as HTMLButtonElement;
-        expect(up.disabled).toBe(true);
+        expect(screen.queryByLabelText('Rolar para cima')).toBeNull();
 
-        fireEvent.click(down);
+        fireEvent.click(screen.getByLabelText('Rolar para baixo'));
         expect(scrollBy).toHaveBeenCalledWith({ top: 80, behavior: 'smooth' });
 
         area.scrollTop = 400;
         fireEvent.scroll(area);
-        expect(up.disabled).toBe(false);
-        expect(down.disabled).toBe(true);
+        expect(screen.getByLabelText('Rolar para cima')).toBeTruthy();
+        expect(screen.queryByLabelText('Rolar para baixo')).toBeNull();
     });
 });

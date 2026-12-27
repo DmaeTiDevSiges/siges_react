@@ -71,7 +71,7 @@ const pickOnly = (dialogName: string, name: string) => {
     if (!(all as HTMLInputElement).checked) fireEvent.click(all);
     fireEvent.click(all);
     fireEvent.click(within(dialog).getByText(name));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'CONFIRMAR' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
 };
 const base = { contractId: ['1'], orderTypeId: ['10'], orderTypeSubId: ['100'] };
 
@@ -120,7 +120,7 @@ describe('etiquetas', () => {
         click('Contrato: Contrato A');
         const dialog = screen.getByRole('dialog', { name: 'Filtrar por Contrato' });
         fireEvent.click(within(dialog).getByText('Contrato A'));
-        fireEvent.click(within(dialog).getByRole('button', { name: 'CONFIRMAR' }));
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
         expect(applied.contractId).toEqual(['1']);
         expect(draft.contractId).toEqual(['1']);
     });
