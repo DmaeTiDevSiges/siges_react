@@ -64,6 +64,7 @@ import { companyJobsService } from './companies/companyJobsService';
 import { evaluationService } from './companies/evaluationService';
 import { unitsService } from './core/unitsService';
 import { unitDocumentsService } from './units/unitDocumentsService';
+import { helpGuidesService } from './help/helpGuidesService';
 import { orderBudgetsService } from './orders/orderBudgetsService';
 import { visitChatService } from './orders/visitChatService';
 import { assetsService } from './assets/assetsService';
@@ -1136,6 +1137,14 @@ export const dataService = {
         }
         return data || [];
     },
+
+    getHelpGuides: (...args: Parameters<typeof helpGuidesService.getHelpGuides>): ReturnType<typeof helpGuidesService.getHelpGuides> => helpGuidesService.getHelpGuides(...args),
+
+    createHelpGuide: (...args: Parameters<typeof helpGuidesService.createHelpGuide>): ReturnType<typeof helpGuidesService.createHelpGuide> => helpGuidesService.createHelpGuide(...args),
+
+    updateHelpGuide: (...args: Parameters<typeof helpGuidesService.updateHelpGuide>): ReturnType<typeof helpGuidesService.updateHelpGuide> => helpGuidesService.updateHelpGuide(...args),
+
+    deleteHelpGuide: (...args: Parameters<typeof helpGuidesService.deleteHelpGuide>): ReturnType<typeof helpGuidesService.deleteHelpGuide> => helpGuidesService.deleteHelpGuide(...args),
 
     getUnitDocumentTypes: (...args: Parameters<typeof unitDocumentsService.getUnitDocumentTypes>): ReturnType<typeof unitDocumentsService.getUnitDocumentTypes> => unitDocumentsService.getUnitDocumentTypes(...args),
 

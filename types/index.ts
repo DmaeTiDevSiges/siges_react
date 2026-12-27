@@ -378,6 +378,27 @@ export interface UnitDocument extends UnitDocumentFields {
   createdAt: string;
 }
 
+/** Manual de uso do SIGES (tela Ajuda). Não é o manual de equipamento (TechnicalManual). */
+export interface HelpGuideFields {
+  title: string;
+  description: string;
+  topic: string;
+  /** Telas em que o "?" do topo abre este manual. */
+  screens: string[];
+  /** route_key: só vê quem pode criar nesta rota. `null` = todos. */
+  permissionKey: string | null;
+  isAvailable: boolean;
+}
+
+export interface HelpGuide extends HelpGuideFields {
+  id: string;
+  /** Pasta no R2; o caminho completo é `filePath/fileName`. */
+  filePath: string;
+  fileName: string;
+  originalFileName: string;
+  fileSizeBytes: number;
+}
+
 export type OrderBudgetStatus = 'draft' | 'waiting' | 'approved' | 'rejected';
 
 /** O que foi aprovado: o orçamento enviado ou um novo, anexado na aprovação. */

@@ -39,6 +39,7 @@ import {
   AuditLogList,
   AuditTablesConfig,
   VehicleCostTypesList,
+  HelpGuidesList,
   CompanyJobsList,
   AIKnowledgeAdmin,
   AllUsersList,
@@ -305,6 +306,7 @@ export const SETTINGS_SCREENS = new Set([
   'asset-loan-checklist-types', 'asset-loan-checklist-type-form', 'asset-loan-checklist-type-edit',
   'loans-checklists', 'loans-checklist-form', 'loans-checklist-edit',
   'app-tips',
+  'help-guides',
   'settings-api-guaibaflow',
   'audit-log',
   'audit-config',
@@ -691,6 +693,9 @@ export const SettingsRouter: React.FC<SettingsRouterProps> = ({ currentScreen, o
           <CompanyJobsList />
         </AuditTablesConfigGate>
       );
+    case 'help-guides':
+      return <HelpGuidesList />;
+
     case 'vehicle-cost-types':
       return <VehicleCostTypesList onBack={handleBack} />;
 

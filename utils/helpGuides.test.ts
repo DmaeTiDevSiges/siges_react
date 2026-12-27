@@ -1,84 +1,42 @@
-import * as fs from 'fs';
-import * as path from 'path';
-import { HELP_GUIDES, HELP_TOPICS, groupGuides, guideForScreen, screenHasGuide, searchGuides, visibleGuides } from './helpGuides';
+import { groupGuides, guidesForScreen, searchGuides, topicIcon, visibleGuides } from './helpGuides';
+import { HELP_GUIDES_FIXTURE as GUIDES } from './helpGuides.fixture';
 
-const DIR = path.join(__dirname, '../public/guides');
 const all = () => true;
 const none = () => false;
-
-describe('catálogo da Ajuda', () => {
-    it('todo manual tem o arquivo, e todo arquivo está no catálogo', () => {
-        const files = fs.readdirSync(DIR).sort();
-        expect(HELP_GUIDES.map(g => `${g.id}.pdf`).sort()).toEqual(files);
-        for (const file of files) {
-            expect(fs.readFileSync(path.join(DIR, file)).subarray(0, 5).toString()).toBe('%PDF-');
-        }
-    });
-
-    it('os manuais somam menos de 10 MB (vão dentro do APK)', () => {
-        const total = fs.readdirSync(DIR).reduce((sum, f) => sum + fs.statSync(path.join(DIR, f)).size, 0);
-        expect(total).toBeLessThan(10 * 1024 * 1024);
-    });
-
-    it('todo assunto tem manual', () => {
-        for (const topic of HELP_TOPICS) expect(HELP_GUIDES.some(g => g.topic === topic)).toBe(true);
-    });
-});
+const ids = (guides: { id: string }[]) => guides.map(g => g.id);
 
 describe('quem vê cada manual', () => {
-    it('manual de cadastro só aparece para quem pode cadastrar', () => {
-        expect(visibleGuides(none).map(g => g.id)).not.toContain('unit-sector-and-position');
-        expect(visibleGuides(none)).toHaveLength(HELP_GUIDES.length - 1);
-        expect(visibleGuides(key => key === 'units_assets_tags')).toHaveLength(HELP_GUIDES.length);
+    it('restrito só para quem pode cadastrar; oculto para ninguém', () => {
+        expect(ids(visibleGuides(GUIDES, none))).toEqual(['1', '2', '3']);
+        expect(ids(visibleGuides(GUIDES, key => key === 'units_assets_tags'))).toEqual(['1', '2', '3', '4']);
     });
 });
 
-describe('manual de cada tela', () => {
-    it.each([
-        ['dashboard', 'start-and-finish-visit'],
-        ['order-visit-execute', 'start-and-finish-visit'],
-        ['service-request-create', 'service-request-to-order'],
-        ['unit-details', 'unit-sector-and-position'],
-    ])('%s abre %s', (screen, id) => {
-        expect(guideForScreen(screen, all)?.id).toBe(id);
+describe('manuais de cada tela', () => {
+    it('acha pela tela, respeitando permissão e situação', () => {
+        expect(ids(guidesForScreen(GUIDES, 'dashboard', all))).toEqual(['3']);
+        expect(ids(guidesForScreen(GUIDES, 'unit-details', all))).toEqual(['4']);
+        expect(guidesForScreen(GUIDES, 'unit-details', none)).toEqual([]);
+        expect(guidesForScreen(GUIDES, 'settings', all)).toEqual([]);
     });
-
-    it('sem permissão ou sem manual, não há o que abrir', () => {
-        expect(guideForScreen('unit-details', none)).toBeUndefined();
-        expect(guideForScreen('settings', all)).toBeUndefined();
-    });
-});
-
-it('screenHasGuide: só as telas com manual', () => {
-    expect(['dashboard', 'unit-details'].map(screenHasGuide)).toEqual([true, true]);
-    expect(['settings', 'orders-dashboard', 'help'].map(screenHasGuide)).toEqual([false, false, false]);
 });
 
 describe('busca', () => {
-    const ids = (term: string) => searchGuides(HELP_GUIDES, term).map(g => g.id);
-
-    it('ignora acento e maiúsculas', () => {
-        expect(ids('ORCAMENTOS')).toContain('budgets');
-        expect(ids('posicao')).toContain('unit-sector-and-position');
+    it.each([['ORCAMENTOS', ['2']], ['posicao', ['4']], ['rascunho', ['2']], ['visitas', ['3', '5']], ['visita encerrar', ['3']], ['xyz', []]])('%s', (term, expected) => {
+        expect(ids(searchGuides(GUIDES, term))).toEqual(expected);
     });
 
-    it('acha pela descrição e pelo assunto', () => {
-        expect(ids('nota fiscal')).toContain('direct-purchase');
-        expect(ids('compras')).toContain('purchase-with-authorization');
-    });
-
-    it('acha com as palavras em qualquer ordem', () => {
-        expect(ids('visita encerrar')).toContain('start-and-finish-visit');
-    });
-
-    it('vazia mostra tudo; sem resultado, nada', () => {
-        expect(ids('  ')).toHaveLength(HELP_GUIDES.length);
-        expect(ids('xyz')).toEqual([]);
-    });
+    it('vazia mostra tudo', () => expect(searchGuides(GUIDES, '  ')).toHaveLength(GUIDES.length));
 });
 
-it('groupGuides separa por assunto, sem assunto vazio', () => {
-    const groups = groupGuides(HELP_GUIDES.filter(g => g.topic === 'Compras e serviços'));
-    expect(groups.map(g => g.topic)).toEqual(['Compras e serviços']);
-    expect(groups[0].guides).toHaveLength(3);
+it('separa por assunto na ordem da lista, inclusive assunto novo', () => {
+    const extra = { ...GUIDES[0], id: '9', topic: 'Segurança' };
+    const groups = groupGuides([...GUIDES, extra]);
+    expect(groups.map(g => g.topic)).toEqual(['SS e OS', 'Visitas', 'Unidades', 'Segurança']);
+    expect(ids(groups[1].guides)).toEqual(['3', '5']);
+});
+
+it('assunto novo tem ícone padrão', () => {
+    expect(topicIcon('Visitas')).toBe('engineering');
+    expect(topicIcon('Segurança')).toBe('menu_book');
 });
