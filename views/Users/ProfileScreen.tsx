@@ -18,6 +18,7 @@ import { FaceDetectionCamera } from '../../components/ui/FaceDetectionCamera';
 import { UserAvatar, UserStatus as AvatarStatus } from '../../components/ui/UserAvatar';
 import { ButtonSave } from '../../components/ui/ButtonSave';
 import { shiftReferenceDateToSave, SHIFT_REFERENCE_REQUIRED_MESSAGE } from '../../utils/shiftSchedule';
+import { MobileVerification } from '../../components/users/MobileVerification';
 import { WorkRegimeFields } from '../../components/users/WorkRegimeFields';
 import { Card } from '../../components/ui/Card';
 import { ImageEditorModal } from '../../components/ui/ImageEditorModal';
@@ -1133,6 +1134,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         disabled={!isEditing}
                                         placeholder="(00) 00000-0000"
                                     />
+                                    {user?.id && (isOwner || isAdmin) && (
+                                        <MobileVerification
+                                            userId={user.id}
+                                            mobile={mobile}
+                                            savedMobile={user.mobile}
+                                            onVerified={digits => {
+                                                // O banco já gravou o número confirmado no cadastro.
+                                                const updated = { ...user, mobile: digits } as User;
+                                                setMobile(formatPhone(digits));
+                                                setUser(updated);
+                                                // Em edição, avisar o App recarregaria os campos ainda não salvos; o Salvar avisa.
+                                                if (!isEditing) onUserUpdate?.(updated);
+                                                setModal({ isOpen: true, title: 'Sucesso', message: 'Celular verificado.', type: 'success' });
+                                            }}
+                                        />
+                                    )}
                                 </div>
                             </div>
                         )}

@@ -19,6 +19,7 @@ import { useSeason } from './utils/season';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import UpdateNotifier from './components/shell/UpdateNotifier';
 import { LegacyAppMigrationScreen } from './components/shell/LegacyAppMigrationScreen';
+import { MobileCodeNotice } from './components/users/MobileCodeNotice';
 import { ProfilePhotoReminder } from './components/users/ProfilePhotoReminder';
 import { LocationDisclosureModal } from './components/permissions/LocationDisclosureModal';
 import { dataService } from './services/dataService';
@@ -3968,6 +3969,16 @@ const AppContent: React.FC = () => {
 
           {/* Aviso em destaque antes do pedido de localização (Play Store) */}
           <LocationDisclosureModal />
+
+          {/* Código de verificação do celular enviado ao WhatsApp: só no Meu Painel e nunca durante uma visita */}
+          <MobileCodeNotice
+            user={currentUser}
+            blocked={showSplash || showShiftAlert.show || hasOpenVisit || currentScreen !== 'dashboard'}
+            onVerified={mobile => {
+              setCurrentUser(prev => (prev ? { ...prev, mobile } : prev));
+              toast.success('Celular verificado.');
+            }}
+          />
 
           {/* Convite para pôr ou trocar a foto: só no Meu Painel e nunca durante uma visita */}
           <ProfilePhotoReminder
