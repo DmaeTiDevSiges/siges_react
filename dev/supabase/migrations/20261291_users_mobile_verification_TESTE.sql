@@ -90,7 +90,7 @@ BEGIN
     -- 3) Pendente visível só para quem pode; número antigo ainda vale
     PERFORM pg_temp.login(a);
     SELECT * INTO s FROM public.fn_mobile_verification_status(a);
-    IF s.is_verified OR s.pending_request_id IS DISTINCT FROM v_req OR s.pending_mobile_end IS DISTINCT FROM '8888' THEN
+    IF s.is_verified OR s.pending_request_id IS DISTINCT FROM v_req OR s.pending_mobile IS DISTINCT FROM c_dig THEN
         RAISE EXCEPTION 'TESTE falhou: situação pendente: %', s;
     END IF;
     IF (SELECT mobile FROM public.users WHERE id = a) <> '51911112222' THEN RAISE EXCEPTION 'TESTE falhou: trocou o número antes da hora'; END IF;

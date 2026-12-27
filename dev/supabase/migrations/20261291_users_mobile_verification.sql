@@ -257,7 +257,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.fn_mobile_verification_status(p_user_id bigint)
 RETURNS TABLE(
     is_verified boolean, verified_at timestamp without time zone, is_self boolean, shared_with text[],
-    pending_request_id uuid, pending_mobile_end text, pending_expires_at timestamp without time zone
+    pending_request_id uuid, pending_mobile text, pending_expires_at timestamp without time zone
 )
 LANGUAGE plpgsql
 STABLE
@@ -282,7 +282,7 @@ BEGIN
                       WHERE v_is_admin AND ov.user_id <> u.id AND o.status_id = 2
                         AND ov.mobile_digits = public.fn_mobile_digits(u.mobile)
                         AND ov.mobile_digits = public.fn_mobile_digits(o.mobile)), '{}'::text[]),
-           p.id, right(p.mobile_digits, 4), p.expires_at
+           p.id, p.mobile_digits, p.expires_at
       FROM public.users u
       LEFT JOIN public.users_mobile_verifications v
              ON v.user_id = u.id AND v.mobile_digits = public.fn_mobile_digits(u.mobile)

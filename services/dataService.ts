@@ -72,6 +72,7 @@ import { assetConfigService } from './assets/assetConfigService';
 import { assetAttributesService } from './assets/assetAttributesService';
 import { assetAttributeGroupsService } from './assets/assetAttributeGroupsService';
 import { usersService } from './users/usersService';
+import { mobileVerificationService } from './users/mobileVerificationService';
 import { accountDeletionService, AccountDeletionRequest } from './users/accountDeletionService';
 import { trackerService } from './users/trackerService';
 import { getTrackerPositions } from './users/userTrackerService';
@@ -573,6 +574,12 @@ export const dataService = {
     updateProfile: (...args: Parameters<typeof usersService.updateProfile>): ReturnType<typeof usersService.updateProfile> => usersService.updateProfile(...args),
 
     updatePhoneNumber: (...args: Parameters<typeof usersService.updatePhoneNumber>): ReturnType<typeof usersService.updatePhoneNumber> => usersService.updatePhoneNumber(...args),
+
+    getMobileVerificationStatus: (...args: Parameters<typeof mobileVerificationService.getStatus>): ReturnType<typeof mobileVerificationService.getStatus> => mobileVerificationService.getStatus(...args),
+
+    requestMobileVerification: (...args: Parameters<typeof mobileVerificationService.requestCode>): ReturnType<typeof mobileVerificationService.requestCode> => mobileVerificationService.requestCode(...args),
+
+    confirmMobileVerification: (...args: Parameters<typeof mobileVerificationService.confirmCode>): ReturnType<typeof mobileVerificationService.confirmCode> => mobileVerificationService.confirmCode(...args),
 
     getMyPendingAccountDeletion: (...args: Parameters<typeof accountDeletionService.getMyPendingAccountDeletion>): ReturnType<typeof accountDeletionService.getMyPendingAccountDeletion> => accountDeletionService.getMyPendingAccountDeletion(...args),
 

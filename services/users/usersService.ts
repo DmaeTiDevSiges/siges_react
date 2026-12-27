@@ -1,3 +1,4 @@
+import { buildMobileFields } from '../../utils/mobileFields';
 import { clearLocalStorageKeepingDevicePrefs } from '../../utils/devicePreferences';
 import { supabase } from '../core/supabase';
 import { resolveCurrentUserOffline, clearOfflineData } from '../offline/offlineAuth';
@@ -937,12 +938,7 @@ export const usersService = {
             shift_reference_date: user.shiftReferenceDate || null
         };
 
-        const mobileClean = user.mobile?.replace(/\D/g, '') || '';
-        if (mobileClean.length >= 10 && mobileClean.length <= 11) {
-            (updateData as any).mobile_full = '55' + mobileClean;
-            (updateData as any).mobile_mask = user.phone || user.mobile || null;
-            (updateData as any).mobile_whatsapp = ('55' + mobileClean).slice(0, 4) + ('55' + mobileClean).slice(5) + '@s.whatsapp.net';
-        }
+        Object.assign(updateData, buildMobileFields(user.mobile || '', user.phone));
 
         const { error: updateError } = await supabase
             .from('users')
@@ -1194,17 +1190,6 @@ export const usersService = {
     },
 
     async updateProfile(userUuid: string, user: Partial<User>, onProgress?: (progress: number) => void): Promise<void> {
-        const mobileClean = user.mobile?.replace(/\D/g, '') || '';
-        let mobileFull: string | null = null;
-        let mobileMask: string | null = null;
-        let mobileWhatsapp: string | null = null;
-
-        if (mobileClean.length >= 10 && mobileClean.length <= 11) {
-            mobileFull = '55' + mobileClean;
-            mobileMask = user.phone || user.mobile || null;
-            mobileWhatsapp = mobileFull.slice(0, 4) + mobileFull.slice(5) + '@s.whatsapp.net';
-        }
-
         const updateData: any = {
             name_full: user.nameFull,
             name_short: user.nameShort,
@@ -1219,9 +1204,7 @@ export const usersService = {
             shift_reference_date: user.shiftReferenceDate
         };
 
-        if (mobileFull) updateData.mobile_full = mobileFull;
-        if (mobileMask) updateData.mobile_mask = mobileMask;
-        if (mobileWhatsapp) updateData.mobile_whatsapp = mobileWhatsapp;
+        Object.assign(updateData, buildMobileFields(user.mobile || '', user.phone));
 
         if (user.statusId !== undefined) {
             updateData.status_id = user.statusId;
@@ -1363,12 +1346,7 @@ export const usersService = {
             phone: phone || mobile,
         };
 
-        if (mobileClean.length >= 10 && mobileClean.length <= 11) {
-            const mobileFull = '55' + mobileClean;
-            updateData.mobile_full = mobileFull;
-            updateData.mobile_mask = phone || mobile;
-            updateData.mobile_whatsapp = mobileFull.slice(0, 4) + mobileFull.slice(5) + '@s.whatsapp.net';
-        }
+        Object.assign(updateData, buildMobileFields(mobile, phone));
 
         const { error } = await supabase
             .from('users')
