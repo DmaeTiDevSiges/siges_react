@@ -14,6 +14,7 @@ import {
 import { AddMemberModal } from '../../../components/users/review/AddMemberModal';
 import { MovePersonModal } from '../../../components/users/review/MovePersonModal';
 import { ReviewColumn } from '../../../components/users/review/ReviewColumn';
+import { ReviewPersonSheet } from '../../../components/users/review/ReviewPersonSheet';
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { CountFilterChip } from '../../../components/ui/CountFilterChip';
@@ -56,6 +57,8 @@ export const UsersReviewScreen: React.FC<{ currentUser: User }> = ({ currentUser
     /** Mudança que deixa a equipe sem líder, à espera de confirmação. */
     const [leaderMove, setLeaderMove] = useState<{ person: ReviewPerson; teamId: string } | null>(null);
     const [inactivating, setInactivating] = useState<ReviewPerson | null>(null);
+    /** Pelo id: a ficha acompanha o quadro recarregado. */
+    const [sheet, setSheet] = useState<{ personId: string; teamId?: string } | null>(null);
     const [leftOut, setLeftOut] = useState<ReviewLeftOut[]>([]);
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -76,7 +79,8 @@ export const UsersReviewScreen: React.FC<{ currentUser: User }> = ({ currentUser
     const dragging = board?.people.find(p => p.id === draggingId) ?? null;
     const teamCode = (teamId: string | null) => board?.teams.find(t => t.id === teamId)?.code ?? '';
 
-    const openPerson = (_person: ReviewPerson, _teamId?: string) => undefined;
+    const openPerson = (person: ReviewPerson, teamId?: string) => setSheet({ personId: person.id, teamId });
+    const sheetPerson = sheet && board?.people.find(p => p.id === sheet.personId);
     /** Arraste, "Mover" e "+ Integrante" passam por aqui. */
     const moveTo = (person: ReviewPerson, teamId: string) => {
         setMoving(null);
@@ -203,6 +207,18 @@ export const UsersReviewScreen: React.FC<{ currentUser: User }> = ({ currentUser
                     people={board.people}
                     onClose={() => setAddingTo(null)}
                     onSelect={person => moveTo(person, addingTo.id)}
+                />
+            )}
+            {sheet && sheetPerson && board && (
+                <ReviewPersonSheet
+                    key={sheet.personId}
+                    person={sheetPerson}
+                    people={board.people}
+                    teams={board.teams}
+                    companyId={isSuper ? selectedCompanyId : currentUser.companyId}
+                    initialTeamId={sheet.teamId}
+                    onClose={() => setSheet(null)}
+                    onSaved={actions.reload}
                 />
             )}
             {leaderMove && (

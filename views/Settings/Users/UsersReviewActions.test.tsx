@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockData = {
     getUsersReviewBoard: jest.fn(), moveUserReview: jest.fn(), inactivateUserReview: jest.fn(), confirmUsersReview: jest.fn(),
+    searchVehicles: jest.fn(async () => []), getMobileVerificationStatus: jest.fn(async () => null),
 };
 const mockToast = { success: jest.fn(), error: jest.fn() };
 let mockDragEnd: (event: any) => void;
@@ -157,4 +158,21 @@ it('"Confirmar equipe" envia todos os pendentes, mesmo com a busca, e lista quem
 it('equipe sem ninguém pendente não oferece confirmar', async () => {
     await open([reviewPerson('1', 'Ana', { isConfirmed: true })]);
     expect(within(screen.getByRole('region', { name: 'EQ-1' })).getByRole('button', { name: 'Confirmar equipe' })).toBeDisabled();
+});
+
+it.each([['arrastar', () => drop('5', '2')], ['"+ Integrante"', async () => {
+    await click('Integrante', within(screen.getByRole('region', { name: 'EQ-2' })));
+    await click(/Edu/, dialog());
+}]])('%s um inativo abre a ficha com a equipe escolhida, sem ativar', async (_label, act_) => {
+    await open([...PEOPLE, reviewPerson('5', 'Edu', { statusId: 3 })]);
+    await act_();
+    expect(dialog().getByRole('button', { name: 'Ativar e confirmar' })).toBeInTheDocument();
+    expect(dialog().getByRole('combobox', { name: 'Equipe' })).toHaveTextContent('EQ-2');
+    expect(mockData.moveUserReview).not.toHaveBeenCalled();
+});
+
+it('tocar na pessoa abre a ficha', async () => {
+    await open();
+    await click('Abrir ficha de Bruno');
+    expect(dialog().getByRole('button', { name: 'Salvar e confirmar' })).toBeInTheDocument();
 });

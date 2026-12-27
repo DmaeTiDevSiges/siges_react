@@ -59,6 +59,8 @@ export const useUsersReviewActions = (companyId?: string) => {
     });
 
     return {
+        /** Recarrega o quadro (depois de gravar pela ficha). */
+        reload: () => { void queryClient.invalidateQueries({ queryKey }); },
         /** Falso quando o banco recusou (a mensagem já foi mostrada). */
         move: (person: ReviewPerson, teamId: string): Promise<boolean> =>
             move.mutateAsync({ person, teamId }).then(() => true, () => false),
