@@ -1,16 +1,16 @@
 -- ============================================================================
--- Migration: 20261288_cfg_help_guides.sql
+-- Migration: 20261288_cfg_app_help_guides.sql
 -- Manuais de uso do SIGES (tela Ajuda e botão "?"): o cadastro sai do código.
 -- O PDF fica no R2, em companies/0/help-guides/ (0 = todas as empresas).
 -- ANTES de aplicar: os 16 PDFs iniciais já devem estar nessa pasta do R2.
 -- Exclusão é lógica (is_deleted): o app não tem DELETE nesta tabela.
 -- Aplicar no SQL Editor. Idempotente.
--- Reverter: 20261288_cfg_help_guides_DOWN.sql
+-- Reverter: 20261288_cfg_app_help_guides_DOWN.sql
 -- ============================================================================
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS public.cfg_help_guides (
+CREATE TABLE IF NOT EXISTS public.cfg_app_help_guides (
     id                 bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     title              varchar(120) NOT NULL CHECK (btrim(title) <> ''),
     description        varchar(200) NOT NULL DEFAULT '',
@@ -30,8 +30,8 @@ CREATE TABLE IF NOT EXISTS public.cfg_help_guides (
     updated_user_id    bigint
 );
 
-COMMENT ON COLUMN public.cfg_help_guides.screens IS 'Telas em que o "?" do topo abre este manual';
-COMMENT ON COLUMN public.cfg_help_guides.permission_key IS 'route_key: só vê quem pode criar nesta rota. NULL = todos. Filtro do app, não da RLS';
+COMMENT ON COLUMN public.cfg_app_help_guides.screens IS 'Telas em que o "?" do topo abre este manual';
+COMMENT ON COLUMN public.cfg_app_help_guides.permission_key IS 'route_key: só vê quem pode criar nesta rota. NULL = todos. Filtro do app, não da RLS';
 
 -- ── Rota de permissão do cadastro ──────────────────────────────────────────
 SELECT setval(
@@ -96,30 +96,30 @@ $$;
 
 REVOKE ALL ON FUNCTION public.fc_help_guides_guard() FROM PUBLIC, anon, authenticated;
 
-DROP TRIGGER IF EXISTS trg_help_guides_guard ON public.cfg_help_guides;
+DROP TRIGGER IF EXISTS trg_help_guides_guard ON public.cfg_app_help_guides;
 CREATE TRIGGER trg_help_guides_guard
-    BEFORE INSERT OR UPDATE ON public.cfg_help_guides
+    BEFORE INSERT OR UPDATE ON public.cfg_app_help_guides
     FOR EACH ROW EXECUTE FUNCTION public.fc_help_guides_guard();
 
 -- ── RLS e privilégios (sem DELETE) ─────────────────────────────────────────
-ALTER TABLE public.cfg_help_guides ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cfg_app_help_guides ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON TABLE public.cfg_help_guides FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT, UPDATE ON TABLE public.cfg_help_guides TO authenticated;
-GRANT ALL ON TABLE public.cfg_help_guides TO service_role;
+REVOKE ALL ON TABLE public.cfg_app_help_guides FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.cfg_app_help_guides TO authenticated;
+GRANT ALL ON TABLE public.cfg_app_help_guides TO service_role;
 
-DROP POLICY IF EXISTS help_guides_select ON public.cfg_help_guides;
-CREATE POLICY help_guides_select ON public.cfg_help_guides
+DROP POLICY IF EXISTS help_guides_select ON public.cfg_app_help_guides;
+CREATE POLICY help_guides_select ON public.cfg_app_help_guides
     FOR SELECT TO authenticated
     USING (true);
 
-DROP POLICY IF EXISTS help_guides_insert ON public.cfg_help_guides;
-CREATE POLICY help_guides_insert ON public.cfg_help_guides
+DROP POLICY IF EXISTS help_guides_insert ON public.cfg_app_help_guides;
+CREATE POLICY help_guides_insert ON public.cfg_app_help_guides
     FOR INSERT TO authenticated
     WITH CHECK ((SELECT public.fc_has_route_permission('help_guides', 'create')) AND is_deleted = false);
 
-DROP POLICY IF EXISTS help_guides_update ON public.cfg_help_guides;
-CREATE POLICY help_guides_update ON public.cfg_help_guides
+DROP POLICY IF EXISTS help_guides_update ON public.cfg_app_help_guides;
+CREATE POLICY help_guides_update ON public.cfg_app_help_guides
     FOR UPDATE TO authenticated
     USING ((SELECT public.fc_has_route_permission('help_guides', 'edit'))
            OR (SELECT public.fc_has_route_permission('help_guides', 'delete')))
@@ -127,7 +127,7 @@ CREATE POLICY help_guides_update ON public.cfg_help_guides
                 OR (SELECT public.fc_has_route_permission('help_guides', 'delete')));
 
 -- ── Carga inicial: só com a tabela vazia (não recria o que for excluído) ───
-INSERT INTO public.cfg_help_guides
+INSERT INTO public.cfg_app_help_guides
        (title, description, topic, screens, permission_key, file_path, file_name, original_file_name, file_size_bytes, order_index)
 SELECT g.title, g.description, g.topic, g.screens::text[], g.permission_key,
        'companies/0/help-guides', g.file_name, g.file_name, g.file_size_bytes, g.order_index
@@ -149,15 +149,15 @@ SELECT g.title, g.description, g.topic, g.screens::text[], g.permission_key,
     ('Painel de Visitas', 'Etapas, valores e gráficos', 'Painéis', '{}', NULL, 'visits-dashboard.pdf', 624344, 150),
     ('Avisos', 'Publicar, repetir e enviar ao WhatsApp', 'Avisos', '{}', NULL, 'app-notices.pdf', 458109, 160)
   ) AS g (title, description, topic, screens, permission_key, file_name, file_size_bytes, order_index)
- WHERE NOT EXISTS (SELECT 1 FROM public.cfg_help_guides);
+ WHERE NOT EXISTS (SELECT 1 FROM public.cfg_app_help_guides);
 
 NOTIFY pgrst, 'reload schema';
 
 COMMIT;
 
 -- Conferência: manuais = 16, com_tela = 3, restritos = 1, rota = 1, regras = 3
-SELECT (SELECT count(*) FROM public.cfg_help_guides WHERE NOT is_deleted)                          AS manuais,
-       (SELECT count(*) FROM public.cfg_help_guides WHERE screens <> '{}' AND NOT is_deleted)      AS com_tela,
-       (SELECT count(*) FROM public.cfg_help_guides WHERE permission_key IS NOT NULL AND NOT is_deleted) AS restritos,
+SELECT (SELECT count(*) FROM public.cfg_app_help_guides WHERE NOT is_deleted)                          AS manuais,
+       (SELECT count(*) FROM public.cfg_app_help_guides WHERE screens <> '{}' AND NOT is_deleted)      AS com_tela,
+       (SELECT count(*) FROM public.cfg_app_help_guides WHERE permission_key IS NOT NULL AND NOT is_deleted) AS restritos,
        (SELECT count(*) FROM public.cfg_routes WHERE route_key = 'help_guides')                    AS rota,
-       (SELECT count(*) FROM pg_policies WHERE tablename = 'cfg_help_guides')                      AS regras;
+       (SELECT count(*) FROM pg_policies WHERE tablename = 'cfg_app_help_guides')                      AS regras;

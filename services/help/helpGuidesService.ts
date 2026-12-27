@@ -7,7 +7,7 @@ import { r2Service } from '../media/r2Service';
  * um nome novo: é assim que o celular percebe que precisa baixar de novo.
  */
 
-const TABLE = 'cfg_help_guides';
+const TABLE = 'cfg_app_help_guides';
 /** Empresa 0 = de todas: o worker r2-files só aceita pastas com o número da empresa. */
 const FOLDER = 'companies/0/help-guides';
 
