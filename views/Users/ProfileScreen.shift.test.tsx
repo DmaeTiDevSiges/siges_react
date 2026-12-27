@@ -106,6 +106,12 @@ describe('ProfileScreen — botão Editar no rodapé', () => {
         expect(mockUpdateProfile.mock.calls[0][1]).toMatchObject({ nameFull: 'Fulano de Tal', mobile: '51911112222', shiftStart: '08:00', workRegime: '12X36' });
     });
 
+    it('é o único caminho para editar: não há menu de opções', async () => {
+        await openProfile();
+        expect(edit()).toBeInTheDocument();
+        expect(screen.queryByTitle('Opções')).toBeNull();
+    });
+
     it('não aparece nas abas sem formulário', async () => {
         await openProfile();
         fireEvent.click(screen.getByText('Ranking'));

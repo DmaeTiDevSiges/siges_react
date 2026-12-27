@@ -217,7 +217,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
     const [userTools, setUserTools] = useState<UserTool[]>([]);
     const [toolsLoading, setToolsLoading] = useState(false);
     const [toolsLoaded, setToolsLoaded] = useState(false);
-    const [showContextMenu, setShowContextMenu] = useState(false);
 
     // Ranking tab state
     const [rankingHistory, setRankingHistory] = useState<LeaderMonthlyScore[]>([]);
@@ -876,39 +875,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                     </div>
                 )}
                 <div className="relative bg-white dark:bg-card-dark pb-8 pt-10 px-5 rounded-b-4xl shadow-sm border-b border-slate-200 dark:border-slate-800">
-                    {(isOwner || isAdmin) && !isEditing && (
-                        <div className="absolute top-4 right-4 z-20">
-                            <button
-                                onClick={() => setShowContextMenu(!showContextMenu)}
-                                className="w-[34px] h-[34px] flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
-                                title="Opções"
-                            >
-                                <span className="material-symbols-outlined text-[24px]">more_vert</span>
-                            </button>
-
-                            {showContextMenu && (
-                                <>
-                                    <div
-                                        className="fixed inset-0 z-10"
-                                        onClick={() => setShowContextMenu(false)}
-                                    />
-                                    <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-card-dark rounded-xl shadow-lg border border-slate-100 dark:border-slate-800 z-20 py-1">
-                                        <button
-                                            onClick={() => {
-                                                setShowContextMenu(false);
-                                                setIsEditing(true);
-                                            }}
-                                            className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center gap-2 transition-colors"
-                                        >
-                                            <span className="material-symbols-outlined text-[18px]">edit</span>
-                                            Editar Perfil
-                                        </button>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    )}
-
                     <div className="flex flex-col items-center text-center">
                         <div className="relative mb-4">
                             <div className={`w-28 h-28 rounded-full p-1 bg-white dark:bg-card-dark shadow-lg ring-1 ring-slate-100 dark:ring-slate-700 aspect-square flex items-center justify-center`}>

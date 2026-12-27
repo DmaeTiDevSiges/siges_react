@@ -76,8 +76,7 @@ it('colega comum não vê a verificação', async () => {
 
 it('verificar durante a edição não descarta o que ainda não foi salvo', async () => {
     await open(user, false);
-    fireEvent.click(screen.getByTitle('Opções'));
-    fireEvent.click(screen.getByText('Editar Perfil'));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByLabelText('Telefone / Celular'), { target: { value: '51999998888' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', SEND)); });
     expect(mockRequest).toHaveBeenCalledWith('2', '(51) 99999-8888');
