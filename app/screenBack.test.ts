@@ -1,4 +1,4 @@
-import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './screenBack';
+import { fixedBackTarget, hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './screenBack';
 
 describe('hasHeaderBack', () => {
     it('abas principais não têm seta', () => {
@@ -65,5 +65,23 @@ describe('hasHeaderBack na Ajuda', () => {
     it('a aba não muda as outras telas', () => {
         expect(hasHeaderBack('unit-details', 'help')).toBe(true);
         expect(hasHeaderBack('dashboard', 'help')).toBe(false);
+    });
+});
+
+describe('fixedBackTarget', () => {
+    it.each(['all-users', 'clients', 'ai-admin', 'asset-type-attributes', 'asset-attributes-brands', 'route-management'])(
+        '%s volta para Ajustes', s => expect(fixedBackTarget(s)).toBe('settings'));
+
+    it('formulário de rota volta para a lista de rotas', () => {
+        expect(fixedBackTarget('route-form')).toBe('route-management');
+        expect(fixedBackTarget('route-edit')).toBe('route-management');
+    });
+
+    it('nova unidade volta para a busca de unidades', () => {
+        expect(fixedBackTarget('unit-create')).toBe('units-search');
+    });
+
+    it('tela sem destino fixo devolve null', () => {
+        expect(fixedBackTarget('order-detail')).toBeNull();
     });
 });
