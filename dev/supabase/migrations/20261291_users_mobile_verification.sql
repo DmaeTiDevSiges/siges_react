@@ -161,7 +161,25 @@ DECLARE
     v_now  timestamp := timezone('America/Sao_Paulo', now());
     -- 32 bits aleatórios do início de um uuid v4.
     v_code text := lpad(((('x' || left(gen_random_uuid()::text, 8))::bit(32)::bigint) % 1000000)::text, 6, '0');
+    v_user   bigint;
+    v_digits text;
 BEGIN
+    SELECT q.user_id, q.mobile_digits INTO v_user, v_digits
+      FROM public.users_mobile_verification_requests q WHERE q.id = p_request_id;
+    IF NOT FOUND THEN
+        RETURN;
+    END IF;
+
+    -- Mesmas travas do pedido: o limite por número vale também para pedidos acumulados.
+    PERFORM pg_advisory_xact_lock(hashtextextended('mobile_verification:user:' || v_user, 0));
+    PERFORM pg_advisory_xact_lock(hashtextextended('mobile_verification:mobile:' || v_digits, 0));
+    IF (SELECT count(*) FROM public.users_mobile_verification_requests q
+         WHERE q.mobile_digits = v_digits AND q.claimed_at >= date_trunc('day', v_now) AND q.status <> 'FAILED') >= 20 THEN
+        UPDATE public.users_mobile_verification_requests q SET status = 'FAILED'
+         WHERE q.id = p_request_id AND q.status = 'PENDING';
+        RETURN;
+    END IF;
+
     RETURN QUERY
     WITH taken AS (
         UPDATE public.users_mobile_verification_requests q
@@ -295,7 +313,7 @@ BEGIN
 END;
 $$;
 
--- ── 7) Salvar o perfil reenvia o endereço calculado: vale o verificado ────────
+-- ── 7) Cadastro salvo: endereço verificado vale sobre o calculado; número trocado desfaz
 CREATE OR REPLACE FUNCTION public.fn_users_keep_verified_whatsapp()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -305,6 +323,11 @@ AS $$
 DECLARE
     v_jid text;
 BEGIN
+    -- Número trocado perde a verificação de vez: voltar ao antigo pede código novo.
+    -- Na confirmação a linha já tem o número novo e fica.
+    DELETE FROM public.users_mobile_verifications v
+     WHERE v.user_id = NEW.id AND v.mobile_digits <> public.fn_mobile_digits(NEW.mobile);
+
     SELECT v.whatsapp_jid INTO v_jid
       FROM public.users_mobile_verifications v
      WHERE v.user_id = NEW.id AND v.mobile_digits = public.fn_mobile_digits(NEW.mobile);

@@ -39,10 +39,11 @@ export const MobileVerification: React.FC<MobileVerificationProps> = ({ userId, 
     const [error, setError] = useState('');
     const [wait, setWait] = useState(0);
 
-    const { data: status, isError, isPending } = useQuery({
+    const { data: status } = useQuery({
         queryKey: mobileVerificationKey(userId),
         queryFn: () => dataService.getMobileVerificationStatus(userId),
-        enabled: !!userId,
+        // Ao voltar a internet, consulta de novo.
+        enabled: !!userId && isOnline,
         retry: 1,
     });
 
@@ -97,7 +98,8 @@ export const MobileVerification: React.FC<MobileVerificationProps> = ({ userId, 
     });
 
     // Sem permissão (administrador de outra empresa) ou banco sem a verificação: nada a oferecer.
-    if (isOnline && (isError || isPending)) return null;
+    // Falha ao reconsultar mantém a última situação: o campo do código não pode sumir.
+    if (isOnline && !status) return null;
 
     const sendLabel = wait > 0 ? `Reenviar em ${wait} s` : requestId ? 'Reenviar código' : 'Enviar código';
 

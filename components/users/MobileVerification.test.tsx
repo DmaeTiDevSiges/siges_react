@@ -141,3 +141,38 @@ it('celular incompleto: não oferece o envio', async () => {
     await open({ mobile: '(51) 999' });
     expect((screen.getByRole('button', { name: /Enviar código/ }) as HTMLButtonElement).disabled).toBe(true);
 });
+
+it('falha ao reconsultar: o campo do código continua na tela', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 1 } } });
+    mockStatus.mockResolvedValue({ ...NONE, pendingRequestId: 'req-9', pendingMobile: '51933334444' });
+    render(
+        <QueryClientProvider client={client}>
+            <MobileVerification userId="7" mobile="51999998888" savedMobile="51999998888" />
+        </QueryClientProvider>,
+    );
+    expect(await screen.findByLabelText(/Código/)).toBeTruthy();
+    mockStatus.mockRejectedValue(new Error('rede'));
+    await act(async () => { await client.refetchQueries(); });
+    // O React Query avisa a tela no ciclo seguinte.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    expect(client.getQueryState(['mobile-verification', '7'])?.status).toBe('error');
+    expect(screen.queryByLabelText(/Código/)).toBeTruthy();
+});
+
+it('aberto sem internet: ao reconectar, consulta e oferece o envio', async () => {
+    mockOnline = false;
+    mockStatus.mockRejectedValue(new Error('rede'));
+    const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 1, networkMode: 'always' } } });
+    const tree = () => (
+        <QueryClientProvider client={client}>
+            <MobileVerification userId="7" mobile="51999998888" savedMobile="51999998888" />
+        </QueryClientProvider>
+    );
+    const { rerender } = render(tree());
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); });
+    mockOnline = true;
+    mockStatus.mockResolvedValue(NONE);
+    await act(async () => { rerender(tree()); });
+    const button = await screen.findByRole('button', { name: /Enviar código/ });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+});

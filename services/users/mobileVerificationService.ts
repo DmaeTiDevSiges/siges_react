@@ -1,5 +1,6 @@
 import { supabase } from '../core/supabase';
 import { apiN8nService } from '../core/apiN8nService';
+import { invalidateCurrentUserCache } from './usersService';
 
 /**
  * Verificação do celular por código no WhatsApp (migration 20261291).
@@ -64,6 +65,8 @@ export const mobileVerificationService = {
             p_code: code.replace(/\D/g, ''),
         });
         if (error) throw new Error(error.message);
+        // O banco gravou o número novo: o cadastro em cache traria o antigo de volta à tela.
+        if (data === 'OK') invalidateCurrentUserCache();
         return data as MobileCodeResult;
     },
 };

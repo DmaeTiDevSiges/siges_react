@@ -123,7 +123,11 @@ BEGIN
     IF s.is_verified OR (SELECT mobile_whatsapp FROM public.users WHERE id = a) <> 'novo@s.whatsapp.net' THEN
         RAISE EXCEPTION 'TESTE falhou: número novo continuou verificado';
     END IF;
-    UPDATE public.users SET mobile = c_dig WHERE id = a;
+    UPDATE public.users SET mobile = c_dig, mobile_whatsapp = 'estimado@s.whatsapp.net' WHERE id = a;
+    SELECT * INTO s FROM public.fn_mobile_verification_status(a);
+    IF s.is_verified OR (SELECT mobile_whatsapp FROM public.users WHERE id = a) <> 'estimado@s.whatsapp.net' THEN
+        RAISE EXCEPTION 'TESTE falhou: voltar ao número antigo recuperou a verificação sem código novo';
+    END IF;
 
     -- 6) Celular compartilhado: o código de uma pessoa não serve para a outra
     PERFORM pg_temp.login(adm);
@@ -184,6 +188,13 @@ BEGIN
     INSERT INTO public.users_mobile_verification_requests (user_id, requested_by, mobile_digits, status, created_at, claimed_at)
     SELECT col, col, c_dig, 'SENT', v_now - interval '5 minutes', v_now - interval '5 minutes' FROM generate_series(1, 20);
     IF pg_temp.try_request(a, a, c_mob) <> 'P0001' THEN RAISE EXCEPTION 'TESTE falhou: passou de 20 por número'; END IF;
+    -- Pedido feito antes de o limite encher também não é enviado
+    INSERT INTO public.users_mobile_verification_requests (user_id, requested_by, mobile_digits)
+    VALUES (a, a, c_dig) RETURNING id INTO v_req;
+    IF EXISTS (SELECT 1 FROM public.fn_mobile_verification_claim(v_req)) THEN RAISE EXCEPTION 'TESTE falhou: envio passou de 20 por número'; END IF;
+    IF (SELECT q.status FROM public.users_mobile_verification_requests q WHERE q.id = v_req) <> 'FAILED' THEN
+        RAISE EXCEPTION 'TESTE falhou: pedido barrado no envio não ficou como falha';
+    END IF;
 
     -- 10) O app não lê as tabelas nem executa as funções do n8n
     IF has_table_privilege('authenticated', 'public.users_mobile_verifications', 'SELECT')

@@ -3,9 +3,12 @@ const mockTrigger = jest.fn();
 jest.mock('../core/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock('../core/apiN8nService', () => ({ apiN8nService: { triggerWebhook: (...a: unknown[]) => mockTrigger(...a) } }));
 
+const mockInvalidate = jest.fn();
+jest.mock('./usersService', () => ({ invalidateCurrentUserCache: () => mockInvalidate() }));
+
 import { mobileVerificationService as service } from './mobileVerificationService';
 
-beforeEach(() => { mockRpc.mockReset(); mockTrigger.mockReset(); });
+beforeEach(() => { mockRpc.mockReset(); mockTrigger.mockReset(); mockInvalidate.mockReset(); });
 
 describe('requestCode', () => {
     it('pede ao banco e aciona o envio só com o identificador', async () => {
@@ -43,6 +46,12 @@ it('confirmCode aceita o código colado com espaço ou hífen', async () => {
     mockRpc.mockResolvedValue({ data: 'OK', error: null });
     await expect(service.confirmCode('req-1', ' 482-913 ')).resolves.toBe('OK');
     expect(mockRpc).toHaveBeenCalledWith('fn_mobile_verification_confirm', { p_request_id: 'req-1', p_code: '482913' });
+});
+
+it.each([['OK', 1], ['WRONG', 0]])('confirmCode %s: descarta o cadastro em cache só quando o número mudou', async (result, times) => {
+    mockRpc.mockResolvedValue({ data: result, error: null });
+    await service.confirmCode('req-1', '482913');
+    expect(mockInvalidate).toHaveBeenCalledTimes(times);
 });
 
 it('getStatus traduz a linha do banco', async () => {
