@@ -1135,20 +1135,23 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         placeholder="(00) 00000-0000"
                                     />
                                     {user?.id && (isOwner || isAdmin) && (
-                                        <MobileVerification
-                                            userId={user.id}
-                                            mobile={mobile}
-                                            savedMobile={user.mobile}
-                                            onVerified={digits => {
-                                                // O banco já gravou o número confirmado no cadastro.
-                                                const updated = { ...user, mobile: digits } as User;
-                                                setMobile(formatPhone(digits));
-                                                setUser(updated);
-                                                // Em edição, avisar o App recarregaria os campos ainda não salvos; o Salvar avisa.
-                                                if (!isEditing) onUserUpdate?.(updated);
-                                                setModal({ isOpen: true, title: 'Sucesso', message: 'Celular verificado.', type: 'success' });
-                                            }}
-                                        />
+                                        // Na tela larga, embaixo do telefone (segunda coluna).
+                                        <div className="sm:col-start-2">
+                                            <MobileVerification
+                                                userId={user.id}
+                                                mobile={mobile}
+                                                savedMobile={user.mobile}
+                                                onVerified={digits => {
+                                                    // O banco já gravou o número confirmado no cadastro.
+                                                    const updated = { ...user, mobile: digits } as User;
+                                                    setMobile(formatPhone(digits));
+                                                    setUser(updated);
+                                                    // Em edição, avisar o App recarregaria os campos ainda não salvos; o Salvar avisa.
+                                                    if (!isEditing) onUserUpdate?.(updated);
+                                                    setModal({ isOpen: true, title: 'Sucesso', message: 'Celular verificado.', type: 'success' });
+                                                }}
+                                            />
+                                        </div>
                                     )}
                                 </div>
                             </div>
