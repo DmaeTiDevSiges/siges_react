@@ -36,6 +36,7 @@ import { ProfileToolsTab } from './components/ProfileToolsTab';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProfileJobField } from './ProfileJobField';
 import { jobIdToSave } from '../../utils/companyJobs';
+import { firstNameOf, photoNeed } from '../../utils/profilePhotoReminder';
 
 const DesignKitScreen = React.lazy(() => import('../Dev/DesignKitScreen').then(m => ({ default: m.DesignKitScreen })));
 
@@ -54,6 +55,9 @@ interface ProfileScreenProps {
     viewingOtherUser?: boolean;
     /** Abre a tela Ajuda (manuais de uso). */
     onOpenHelp?: () => void;
+    /** Abre já com a câmera (lembrete da foto); `onCameraOpened` avisa que o pedido foi atendido. */
+    openCamera?: boolean;
+    onCameraOpened?: () => void;
 }
 
 type UserStatus = 'available' | 'unavailable' | 'busy';
@@ -76,7 +80,7 @@ const statusConfig = {
     }
 };
 
-export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange, viewingOtherUser = false, onOpenHelp }) => {
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange, viewingOtherUser = false, onOpenHelp, openCamera = false, onCameraOpened }) => {
     const title = viewingOtherUser ? 'Detalhe Usuário' : 'Perfil';
     const { refreshPermissions } = usePermissions();
     const { isV2 } = useUiVersion();
@@ -130,7 +134,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
     const [memberToRemove, setMemberToRemove] = useState<User | null>(null);
     const [isRemovingMember, setIsRemovingMember] = useState(false);
     const [avatarUrl, setAvatarUrl] = useState<string | undefined>(initialUser?.avatarUrl || user?.avatarUrl);
-    const [showCamera, setShowCamera] = useState(false);
+    const [showCamera, setShowCamera] = useState(openCamera);
+    useEffect(() => { if (openCamera) onCameraOpened?.(); }, [openCamera, onCameraOpened]);
     const [isEditorOpen, setIsEditorOpen] = useState(false);
     const [editingImage, setEditingImage] = useState<File | string | null>(null);
 
@@ -900,7 +905,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                     className="w-full h-full"
                                 />
                             </div>
-                            {isEditing && (
+                            {(isEditing || (!viewingOtherUser && photoNeed(user))) && (
                                 <button
                                     onClick={() => setShowCamera(true)}
                                     className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-lg cursor-pointer hover:bg-primary-dark transition-colors border-2 border-white dark:border-card-dark"
@@ -971,14 +976,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                             if (onUserUpdate) {
                                                 onUserUpdate({
                                                     ...user,
-                                                    avatarUrl: imgData
+                                                    avatarUrl: imgData,
+                                                    hasPhoto: true,
+                                                    imgFaceVerified: true,
+                                                    imgFaceReason: 'ok'
                                                 } as User);
                                             }
 
                                             setModal({
                                                 isOpen: true,
-                                                title: 'Sucesso',
-                                                message: 'Avatar atualizado com sucesso!',
+                                                title: 'Ficou ótima!',
+                                                message: viewingOtherUser ? 'Foto atualizada.' : `Obrigado${firstNameOf(user) ? `, ${firstNameOf(user)}` : ''}! Sua foto já está atualizada.`,
                                                 type: 'success'
                                             });
                                         } catch (error) {

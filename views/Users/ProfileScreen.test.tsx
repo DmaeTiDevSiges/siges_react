@@ -21,6 +21,7 @@ jest.mock('../../contexts/PermissionsContext', () => ({
 }));
 jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: true }) }));
 
+jest.mock('../../components/ui/FaceDetectionCamera', () => ({ FaceDetectionCamera: () => <div>câmera aberta</div> }));
 jest.mock('../../components/users/AccountDeletionSection', () => ({ AccountDeletionSection: () => <div>Excluir conta</div> }));
 
 const user = { id: '2', uuid: 'b', nameFull: 'Fulano de Tal', isAvailable: true } as never;
@@ -71,6 +72,34 @@ describe('ProfileScreen — fim da tela', () => {
         const version = screen.getByTestId('app-version');
         expect(version).toHaveTextContent('SIGES vteste');
         expect(Boolean(deletion.compareDocumentPosition(version) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    });
+});
+
+describe('ProfileScreen — foto', () => {
+    const camera = () => screen.queryByTitle('Capturar Selfie');
+    const withUser = (extra: Record<string, unknown>) => ({ user: { ...(user as object), ...extra } as never });
+
+    it('sem foto ou com a foto recusada, a câmera fica à mão sem precisar editar o perfil', () => {
+        const { unmount } = renderScreen(withUser({ hasPhoto: false }));
+        expect(camera()).toBeInTheDocument();
+        unmount();
+        renderScreen(withUser({ hasPhoto: true, imgFaceVerified: false }));
+        expect(camera()).toBeInTheDocument();
+    });
+
+    it('com a foto em ordem ou no perfil de outra pessoa, não aparece', () => {
+        const { unmount } = renderScreen(withUser({ hasPhoto: true, imgFaceVerified: true }));
+        expect(camera()).toBeNull();
+        unmount();
+        renderScreen({ ...withUser({ hasPhoto: false }), viewingOtherUser: true });
+        expect(camera()).toBeNull();
+    });
+
+    it('vindo do lembrete, já abre a câmera e avisa que atendeu o pedido', () => {
+        const onCameraOpened = jest.fn();
+        renderScreen({ ...withUser({ hasPhoto: false }), openCamera: true, onCameraOpened });
+        expect(screen.getByText('câmera aberta')).toBeInTheDocument();
+        expect(onCameraOpened).toHaveBeenCalledTimes(1);
     });
 });
 

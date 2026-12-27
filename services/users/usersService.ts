@@ -8,6 +8,7 @@ import { r2Service } from '../media/r2Service';
 import { compressPng } from '../media/imageCompressionService';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { applyTrackerPositions, reportSessionLocation } from './userTrackerService';
+import { photoFieldsFromRow } from '../../utils/profilePhotoReminder';
 
 let currentUserPromise: Promise<User | null> | null = null;
 
@@ -82,12 +83,10 @@ export const usersService = {
             mobileMask: item.mobile_mask,
             phone: item.phone,
             avatarUrl: getPublicImageUrl(item.img_file_path, item.img_file_name || 'noImageUser.png', { width: 70, height: 70, resize: 'cover' }),
-            hasPhoto: !!item.img_file_name && item.img_file_name !== 'noImageUser.png',
+            ...photoFieldsFromRow(item),
             avatarCheckUrl: item.img_file_name && item.img_file_name !== 'noImageUser.png'
                 ? getPublicImageUrl(item.img_file_path, item.img_file_name, { width: 480, height: 480, resize: 'contain' })
                 : undefined,
-            imgFaceVerified: item.img_face_verified ?? null,
-            imgFaceReason: item.img_face_reason ?? null,
 
             companyId: item.cfg_teams?.company_id?.toString(),
             departmentId: item.cfg_teams?.department_id?.toString(),
@@ -1123,6 +1122,7 @@ export const usersService = {
                     avatarUrl: data.img_file_name
                         ? getPublicImageUrl(data.img_file_path, data.img_file_name, { width: 400, height: 400, resize: 'cover' })
                         : undefined,
+                    ...photoFieldsFromRow(data),
 
                     companyId: teamCompanyId?.toString(),
                     companyName: company?.description,

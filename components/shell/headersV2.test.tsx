@@ -14,7 +14,7 @@ jest.mock('../ui/UserJobCode', () => ({ UserJobCode: () => null }));
 
 import { HeroHeader } from './HeroHeader';
 import { InnerHeader } from './InnerHeader';
-import { NotificationBell, QualityWarning, hasQualityProblem } from './headerParts';
+import { NotificationBell, ProfileButton, QualityWarning, hasQualityProblem } from './headerParts';
 
 const user = { id: '1', nameFull: 'Ana Souza', isAvailable: true, notificationsAmount: 0 };
 const quality = (overallScore: number, latency = 50) =>
@@ -160,5 +160,17 @@ describe('InnerHeader', () => {
         rerender(<InnerHeader title="Ativos" collapsed titleRightElement={extra} />);
         expect(screen.getByLabelText('complemento')).toBe(before);
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    });
+});
+
+describe('selo da foto no avatar', () => {
+    it.each([
+        ['sem foto', { hasPhoto: false }, 'Abrir perfil. Falta a sua foto'],
+        ['foto recusada', { hasPhoto: true, imgFaceVerified: false }, 'Abrir perfil. Falta a sua foto'],
+        ['foto em ordem', { hasPhoto: true, imgFaceVerified: true }, 'Abrir perfil'],
+        ['perfil antigo, sem a informação', {}, 'Abrir perfil'],
+    ])('%s', (_name, extra, label) => {
+        render(<ProfileButton user={{ ...user, ...extra }} compact={false} />);
+        expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     });
 });
