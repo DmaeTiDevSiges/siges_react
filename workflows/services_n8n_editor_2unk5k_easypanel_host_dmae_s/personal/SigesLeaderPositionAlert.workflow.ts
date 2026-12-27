@@ -61,7 +61,7 @@ export class SigesLeaderPositionAlertWorkflow {
         id: '8d2e5b71-3c4f-4a6b-8e19-5f7a9c0d2b02',
         name: 'Run Alerts',
         type: 'n8n-nodes-base.postgres',
-        version: 2.7,
+        version: 2.4, // a 2.7 não é reconhecida pelo n8n instalado
         position: [240, 0],
         credentials: { postgres: { id: 'saGmJEgCsB02w78r', name: 'SIGES Postgres' } },
     })
