@@ -24,6 +24,9 @@ import { ProfilePhotoReminder } from './components/users/ProfilePhotoReminder';
 import { LocationDisclosureModal } from './components/permissions/LocationDisclosureModal';
 import { dataService } from './services/dataService';
 import { getCachedCurrentUser } from './services/offline/offlineAuth';
+import { AccessSuspendedScreen } from './views/System/AccessSuspendedScreen';
+import { isAccessSuspended, shouldShowSuspended, subscribeAccessSuspension } from './services/core/accessSuspension';
+import { useAccessCheck } from './hooks/useAccessCheck';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
 import { armInvoiceReturn, armPendingsReturn, rememberInvoice } from './utils/invoiceReturn';
 import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
@@ -1150,6 +1153,22 @@ const AppContent: React.FC = () => {
 
   // Background location tracker — grava a posição e o heartbeat em users_tracker
   const hasOpenVisit = !!currentUser?.isOvInProgress || (!!currentUser?.ovIdInProgress && Number(currentUser.ovIdInProgress) > 0);
+
+  // Usuário inativo: o app dá lugar à tela de acesso suspenso (e não rastreia nem baixa dados).
+  const isSuspensionMarked = React.useSyncExternalStore(subscribeAccessSuspension, isAccessSuspended);
+  const isSuspended = shouldShowSuspended({
+    statusId: currentUser?.statusId,
+    hasOpenVisit,
+    hasUser: !!currentUser,
+    isMarked: isSuspensionMarked,
+    isImpersonating: sessionStorage.getItem('is_impersonating') === 'true',
+  });
+  useAccessCheck({
+    userUuid: currentUser?.uuid,
+    statusId: currentUser?.statusId,
+    onChange: () => { loadUserRef.current?.(); },
+  });
+
   const { isLocationBlocked, blockReason } = useLocationTracker(
     currentUser?.id,
     currentUser?.trackerIntervalSeconds,
@@ -1159,7 +1178,7 @@ const AppContent: React.FC = () => {
     currentUser?.shiftStart,
     currentUser?.shiftEnd,
     // Só líderes de equipe são rastreados (os demais: serviço desligado).
-    !!currentUser?.isTeamLeader
+    !!currentUser?.isTeamLeader && !isSuspended
   );
 
   // Realtime da PRÓPRIA linha em users (filtro no servidor). Antes o app ouvia
@@ -1208,7 +1227,7 @@ const AppContent: React.FC = () => {
   // F5: antes, lê a chave do banco (fn_offline_enabled) — offline só para quem foi liberado.
   useEffect(() => {
     let cancelled = false;
-    const user = currentUser ? { id: currentUser.id, companyId: currentUser.companyId } : null;
+    const user = currentUser && !isSuspended ? { id: currentUser.id, companyId: currentUser.companyId } : null;
     refreshOfflineGate(currentUser?.uuid)
       .catch(() => undefined)
       .finally(() => {
@@ -1225,7 +1244,7 @@ const AppContent: React.FC = () => {
       cancelled = true;
       unsubscribeGate();
     };
-  }, [currentUser?.id, currentUser?.companyId, currentUser?.uuid]);
+  }, [currentUser?.id, currentUser?.companyId, currentUser?.uuid, isSuspended]);
 
   // Atualização automática dos dados offline só no "Meu Painel" (de onde se iniciam as visitas).
   useEffect(() => {
@@ -3655,7 +3674,7 @@ const AppContent: React.FC = () => {
         return route ? { screen: route.screen as Screen, selection: route.selection } : null;
       },
     },
-    enabled: !!currentUser && !authLoading && authScreen !== 'reset-password'
+    enabled: !!currentUser && !isSuspended && !authLoading && authScreen !== 'reset-password'
       && new URLSearchParams(window.location.search).get('fullscreenMap') !== 'true',
     homeScreen: 'dashboard',
     canEnter: canEnterScreen,
@@ -3698,6 +3717,8 @@ const AppContent: React.FC = () => {
       onBack={() => setAuthScreen('forgot-password')}
     />;
   }
+
+  if (isSuspended) return <AccessSuspendedScreen userUuid={currentUser?.uuid} />;
 
   if (!currentUser) {
     if (authScreen === 'forgot-password') {
