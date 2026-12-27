@@ -188,11 +188,11 @@ export const ReviewPersonSheet: React.FC<ReviewPersonSheetProps> = ({ person, pe
 
                     <div className="flex flex-col gap-3 sm:flex-row-reverse">
                         {!(person.isAdmin && isActive) && (
-                            <Button type="button" className="flex-1" disabled={disabled} onClick={() => submit(true)}>
+                            <Button type="button" className="sm:flex-1" disabled={disabled} onClick={() => submit(true)}>
                                 {isActive ? 'Salvar e confirmar' : 'Ativar e confirmar'}
                             </Button>
                         )}
-                        <Button type="button" variant="secondary" className="flex-1" disabled={disabled} onClick={() => submit(false)}>Salvar</Button>
+                        <Button type="button" variant="secondary" className="sm:flex-1" disabled={disabled} onClick={() => submit(false)}>Salvar</Button>
                     </div>
                 </div>
             </Modal>
