@@ -88,3 +88,7 @@ const FIXED_BACK_TARGETS: ReadonlyMap<string, FixedBackTarget> = new Map([
 
 /** Destino fixo do voltar. `null` = o App decide pela seleção atual. */
 export const fixedBackTarget = (screen: string): FixedBackTarget | null => FIXED_BACK_TARGETS.get(screen) ?? null;
+
+/** A Revisão da equipe volta para onde foi aberta: o aviso do Meu Painel ou Ajustes. */
+export const usersReviewBackTarget = (openedFromDashboard: boolean): 'dashboard' | 'settings' =>
+    openedFromDashboard ? 'dashboard' : 'settings';

@@ -30,7 +30,7 @@ import { useAccessCheck } from './hooks/useAccessCheck';
 import { useSuspensionHold } from './hooks/useSuspensionHold';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
 import { armInvoiceReturn, armPendingsReturn, rememberInvoice } from './utils/invoiceReturn';
-import { fixedBackTarget, hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
+import { fixedBackTarget, hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget, usersReviewBackTarget } from './app/screenBack';
 import { fromLocation, showIdsInUrl, toPath, toUrl, type Selection } from './app/screenRoutes';
 import { useRouteEntity } from './hooks/useRouteEntity';
 import { useScreenHistory } from './hooks/useScreenHistory';
@@ -530,6 +530,7 @@ const AppContent: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   // Perfil aberto pela aba Usuários da empresa (o voltar retorna para ela).
   const [profileFromCompany, setProfileFromCompany] = useState(false);
+  const [reviewFromDashboard, setReviewFromDashboard] = useState(false);
   const [selectedSystem, setSelectedSystem] = useState<import('./types').System | null>(null);
   const [selectedUnitType, setSelectedUnitType] = useState<import('./types').UnitType | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<import('./types').Route | null>(null);
@@ -760,6 +761,7 @@ const AppContent: React.FC = () => {
   // Passou pela lista geral de usuários: o Perfil deixa de ter vindo da empresa.
   useEffect(() => {
     if (currentScreen === 'all-users') setProfileFromCompany(false);
+    if (currentScreen === 'settings') setReviewFromDashboard(false);
   }, [currentScreen]);
 
   const handleCompanySelect = (company: Company) => {
@@ -1588,7 +1590,9 @@ const AppContent: React.FC = () => {
       setCurrentScreen('settings');
     } else if (currentScreen === 'audit-config' || currentScreen === 'settings-api-guaibaflow') {
       setCurrentScreen('settings');
-    } else if (currentScreen === 'company-jobs' || currentScreen === 'users-review') {
+    } else if (currentScreen === 'users-review') {
+      setCurrentScreen(usersReviewBackTarget(reviewFromDashboard));
+    } else if (currentScreen === 'company-jobs') {
       setCurrentScreen('settings');
     } else if (currentScreen === 'help-guides') {
       setCurrentScreen('settings');
@@ -2462,7 +2466,10 @@ const AppContent: React.FC = () => {
               setSelectedOrder(order);
               setCurrentScreen('order-create');
             }}
-            onNavigate={(screen) => setCurrentScreen(screen as any)}
+            onNavigate={(screen) => {
+              if (screen === 'users-review') setReviewFromDashboard(true);
+              setCurrentScreen(screen as any);
+            }}
           />
         );
         return dashboardScreen;

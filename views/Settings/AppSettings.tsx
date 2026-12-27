@@ -3,6 +3,7 @@ import React from 'react';
 import { User } from '../../types';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { isVehicleRentalEnabled } from '../../features';
+import { ReviewPendingBadge } from '../../components/users/review/ReviewPendingNotice';
 
 interface AppSettingsProps {
     currentUser?: User | null;
@@ -269,6 +270,7 @@ export const AppSettings: React.FC<AppSettingsProps> = ({ currentUser, onNavigat
                                 title="Revisão da equipe"
                                 subtitle="Conferir equipes, celulares, regime e veículos"
                                 onClick={() => onNavigate?.('users-review')}
+                                trailing={<ReviewPendingBadge currentUser={currentUser} />}
                             />
                         </>
                     )}
@@ -405,9 +407,11 @@ interface SettingItemProps {
     subtitle?: string;
     onClick: () => void;
     variant?: 'default' | 'danger';
+    /** Antes da seta (ex.: quantidade de pendências). */
+    trailing?: React.ReactNode;
 }
 
-const SettingItem: React.FC<SettingItemProps> = ({ icon, title, subtitle, onClick, variant = 'default' }) => (
+const SettingItem: React.FC<SettingItemProps> = ({ icon, title, subtitle, onClick, variant = 'default', trailing }) => (
     <button
         onClick={onClick}
         className="w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group"
@@ -427,6 +431,9 @@ const SettingItem: React.FC<SettingItemProps> = ({ icon, title, subtitle, onClic
                 {subtitle && <span className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">{subtitle}</span>}
             </div>
         </div>
-        <span className="material-symbols-outlined text-slate-400 group-hover:translate-x-1 transition-transform">chevron_right</span>
+        <span className="flex shrink-0 items-center gap-2">
+            {trailing}
+            <span className="material-symbols-outlined text-slate-400 group-hover:translate-x-1 transition-transform">chevron_right</span>
+        </span>
     </button>
 );

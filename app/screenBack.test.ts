@@ -1,4 +1,4 @@
-import { fixedBackTarget, hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './screenBack';
+import { fixedBackTarget, hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget, usersReviewBackTarget } from './screenBack';
 
 describe('hasHeaderBack', () => {
     it('abas principais não têm seta', () => {
@@ -65,6 +65,13 @@ describe('hasHeaderBack na Ajuda', () => {
     it('a aba não muda as outras telas', () => {
         expect(hasHeaderBack('unit-details', 'help')).toBe(true);
         expect(hasHeaderBack('dashboard', 'help')).toBe(false);
+    });
+});
+
+describe('usersReviewBackTarget', () => {
+    it('volta para onde foi aberta: aviso do Meu Painel ou Ajustes', () => {
+        expect(usersReviewBackTarget(true)).toBe('dashboard');
+        expect(usersReviewBackTarget(false)).toBe('settings');
     });
 });
 

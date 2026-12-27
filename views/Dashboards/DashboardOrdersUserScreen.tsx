@@ -23,6 +23,7 @@ import type { MyDayScheduleItem } from '../../services/orders/dailyScheduleServi
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { MonthStepper } from '../../components/ui/MonthStepper';
+import { ReviewPendingNotice } from '../../components/users/review/ReviewPendingNotice';
 
 type DashboardTab = 'services' | 'visits' | 'fuel';
 
@@ -354,6 +355,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
 
     return (
         <div className="flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-500 bg-background-light dark:bg-background-dark safe-area-bottom pt-4">
+            <ReviewPendingNotice currentUser={currentUser} onOpen={() => onNavigate?.('users-review')} />
             {/* Navigation Tabs */}
             <TabsBar
                 tabs={[
