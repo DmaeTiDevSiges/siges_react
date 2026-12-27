@@ -105,6 +105,20 @@ describe('ProfileScreen — estilo do app', () => {
     });
 });
 
+describe('ProfileScreen — ajuda', () => {
+    it('no próprio perfil, o item Ajuda abre os manuais', () => {
+        const onOpenHelp = jest.fn();
+        renderScreen({ onOpenHelp });
+        fireEvent.click(screen.getByRole('button', { name: /^.*Ajuda.*Manuais/ }));
+        expect(onOpenHelp).toHaveBeenCalledTimes(1);
+    });
+
+    it('no perfil de outra pessoa, não aparece', () => {
+        renderScreen({ onOpenHelp: jest.fn(), viewingOtherUser: true });
+        expect(screen.queryByText('Ajuda')).toBeNull();
+    });
+});
+
 describe('ProfileScreen — kit de componentes', () => {
     const env = process.env as Record<string, string | undefined>;
     beforeEach(() => { env.DEV = 'true'; });

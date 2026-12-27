@@ -177,6 +177,7 @@ export const AssetsAlertsHeaderWidget = lazyWithRetry(() => import('../component
 export const OrdersRequestsDashboardAdmin = lazyWithRetry(() => import('../views/OrderRequest/OrdersRequestsDashboardAdmin').then(m => ({ default: m.OrdersRequestsDashboardAdmin })));
 export const OrdersRequestsPeriodDashboardAdmin = lazyWithRetry(() => import('../views/OrderRequest/OrdersRequestsPeriodDashboardAdmin').then(m => ({ default: m.OrdersRequestsPeriodDashboardAdmin })));
 export const NotificationsList = lazyWithRetry(() => import('../views/Notifications/NotificationsList').then(m => ({ default: m.NotificationsList })));
+export const HelpScreen = lazyWithRetry(() => import('../views/Help/HelpScreen').then(m => ({ default: m.HelpScreen })));
 export const AppNoticesList = lazyWithRetry(() => import('../views/AppNotices/AppNoticesList').then(m => ({ default: m.AppNoticesList })));
 export const ExtraWorkersList = lazyWithRetry(() => import('../views/AppNotices/ExtraWorkersList').then(m => ({ default: m.ExtraWorkersList })));
 export const AppTipsList = lazyWithRetry(() => import('../views/Settings/AppTips/AppTipsList').then(m => ({ default: m.AppTipsList })));

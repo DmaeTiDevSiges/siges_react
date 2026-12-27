@@ -23,6 +23,7 @@ import { Card } from '../../components/ui/Card';
 import { ImageEditorModal } from '../../components/ui/ImageEditorModal';
 import { SignaturePad } from '../../components/ui/SignaturePad';
 import { Loading } from '../../components/ui/Loading';
+import { ListRow } from '../../components/ui/ListRow';
 import { AccountDeletionSection } from '../../components/users/AccountDeletionSection';
 import { verifyHumanFaceInImage } from '../../services/ai/faceDetectionService';
 import { usePermissions } from '../../contexts/PermissionsContext';
@@ -51,6 +52,8 @@ interface ProfileScreenProps {
     onStatusChange?: (isAvailable: boolean, ovIdInProgress: string) => Promise<void>;
     /** Consultando outra pessoa: sem ações de sessão e disponibilidade só para leitura. */
     viewingOtherUser?: boolean;
+    /** Abre a tela Ajuda (manuais de uso). */
+    onOpenHelp?: () => void;
 }
 
 type UserStatus = 'available' | 'unavailable' | 'busy';
@@ -73,7 +76,7 @@ const statusConfig = {
     }
 };
 
-export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange, viewingOtherUser = false }) => {
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser, onBack, onMenuClick, onThemeToggle, isDarkMode, onUserUpdate, onStatusChange, viewingOtherUser = false, onOpenHelp }) => {
     const title = viewingOtherUser ? 'Detalhe Usuário' : 'Perfil';
     const { refreshPermissions } = usePermissions();
     const { available: uiV2Available, isV2, setUiVersion } = useUiVersion();
@@ -1370,6 +1373,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
             </div>
 
             {!viewingOtherUser && uiV2Available && <UiStyleSection isV2={isV2} onChange={setUiVersion} />}
+
+            {!viewingOtherUser && onOpenHelp && (
+                <div className="mx-4 my-4 overflow-hidden rounded-2xl bg-surface">
+                    <ListRow icon="help" title="Ajuda" subtitle="Manuais de uso do SIGES" onClick={onOpenHelp} />
+                </div>
+            )}
 
             {/* Exclusão de conta: só no próprio perfil (exigência da Play Store) */}
             {isOwner && !isEditing && <AccountDeletionSection />}

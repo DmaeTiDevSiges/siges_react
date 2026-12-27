@@ -14,6 +14,9 @@ import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import type { ArrivalShow } from '../../hooks/useNotificationArrival';
 import { ConnectionStrip } from '../offline/ConnectionStrip';
 
+/** Daqui em diante o título não cabe no celular ao lado de uma ação (ex.: "Meu Painel" com o "?"). */
+const LONG_TITLE = 7;
+
 interface HeaderProps {
     title: string;
     onMenuClick?: () => void;
@@ -97,7 +100,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {!tabNavigation ? (
                         <>
                             <div className="flex items-center gap-2">
-                                <h1 className="text-slate-900 dark:text-white text-2xl font-bold leading-tight tracking-tight truncate">
+                                <h1 className={`text-slate-900 dark:text-white text-2xl ${rightAction && title.length >= LONG_TITLE ? 'max-[429px]:text-lg' : ''} font-bold leading-tight tracking-tight truncate`}>
                                     {title}
                                 </h1>
                                 {titleRightElement}
