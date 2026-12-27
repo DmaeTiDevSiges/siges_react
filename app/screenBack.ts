@@ -70,3 +70,21 @@ export const userFormBackTarget = (company: { name?: string } | null): 'company-
 export const isViewingOtherUser = (
     selected: { uuid?: string } | null, current: { uuid?: string } | null,
 ): boolean => !!selected && selected.uuid !== current?.uuid;
+
+type FixedBackTarget = 'settings' | 'route-management' | 'units-search';
+
+/** Telas abertas sempre do mesmo lugar: o voltar não depende de seleção. */
+const FIXED_BACK_TARGETS: ReadonlyMap<string, FixedBackTarget> = new Map([
+    ['all-users', 'settings'],
+    ['clients', 'settings'],
+    ['ai-admin', 'settings'],
+    ['asset-type-attributes', 'settings'],
+    ['asset-attributes-brands', 'settings'],
+    ['route-management', 'settings'],
+    ['route-form', 'route-management'],
+    ['route-edit', 'route-management'],
+    ['unit-create', 'units-search'],
+]);
+
+/** Destino fixo do voltar. `null` = o App decide pela seleção atual. */
+export const fixedBackTarget = (screen: string): FixedBackTarget | null => FIXED_BACK_TARGETS.get(screen) ?? null;

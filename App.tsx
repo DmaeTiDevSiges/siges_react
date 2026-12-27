@@ -30,7 +30,7 @@ import { useAccessCheck } from './hooks/useAccessCheck';
 import { useSuspensionHold } from './hooks/useSuspensionHold';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
 import { armInvoiceReturn, armPendingsReturn, rememberInvoice } from './utils/invoiceReturn';
-import { hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
+import { fixedBackTarget, hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget } from './app/screenBack';
 import { fromLocation, showIdsInUrl, toPath, toUrl, type Selection } from './app/screenRoutes';
 import { useRouteEntity } from './hooks/useRouteEntity';
 import { useScreenHistory } from './hooks/useScreenHistory';
@@ -1509,7 +1509,10 @@ const AppContent: React.FC = () => {
   };
 
   const handleBack = () => {
-    if (currentScreen === 'company-details' || currentScreen === 'company-form') {
+    const fixedTarget = fixedBackTarget(currentScreen);
+    if (fixedTarget) {
+      setCurrentScreen(fixedTarget);
+    } else if (currentScreen === 'company-details' || currentScreen === 'company-form') {
       setCurrentScreen('companies');
     } else if (currentScreen === 'company-edit') {
       setCurrentScreen('company-details');
