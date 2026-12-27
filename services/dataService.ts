@@ -570,6 +570,7 @@ export const dataService = {
     createUser: (...args: Parameters<typeof usersService.createUser>): ReturnType<typeof usersService.createUser> => usersService.createUser(...args),
 
     /** Usuário logado com cache de 30 s; { force: true } busca do servidor. */
+    getMyStatusId: (...args: Parameters<typeof usersService.getMyStatusId>): ReturnType<typeof usersService.getMyStatusId> => usersService.getMyStatusId(...args),
     getCurrentUser: (...args: Parameters<typeof usersService.getCurrentUser>): ReturnType<typeof usersService.getCurrentUser> => usersService.getCurrentUser(...args),
 
     updateProfile: (...args: Parameters<typeof usersService.updateProfile>): ReturnType<typeof usersService.updateProfile> => usersService.updateProfile(...args),

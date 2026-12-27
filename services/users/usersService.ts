@@ -1,6 +1,6 @@
 import { buildMobileFields } from '../../utils/mobileFields';
 import { clearLocalStorageKeepingDevicePrefs } from '../../utils/devicePreferences';
-import { supabase } from '../core/supabase';
+import { supabase, readStoredSessionUserId } from '../core/supabase';
 import { resolveCurrentUserOffline, clearOfflineData } from '../offline/offlineAuth';
 import { apiN8nService } from '../core/apiN8nService';
 import { User, UserStatus, Permission, Team, Department, Vehicle, VehicleCompanyInfo } from '../../types';
@@ -1354,6 +1354,15 @@ export const usersService = {
             .eq('uuid', userUuid);
 
         if (error) throw error;
+    },
+
+    /** Situação de quem está na sessão. null = não foi possível saber (sem rede, sem sessão). */
+    async getMyStatusId(): Promise<number | null> {
+        const uuid = await readStoredSessionUserId();
+        if (!uuid) return null;
+        const { data, error } = await supabase.from('users').select('status_id').eq('uuid', uuid).maybeSingle();
+        if (error) return null;
+        return data?.status_id ?? null;
     },
 
     async updateUserStatus(userId: string, statusId: number): Promise<string> {
