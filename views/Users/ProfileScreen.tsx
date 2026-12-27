@@ -17,6 +17,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
 import { FaceDetectionCamera } from '../../components/ui/FaceDetectionCamera';
 import { UserAvatar, UserStatus as AvatarStatus } from '../../components/ui/UserAvatar';
+import { Button } from '../../components/ui/Button';
 import { ButtonSave } from '../../components/ui/ButtonSave';
 import { shiftReferenceDateToSave, SHIFT_REFERENCE_REQUIRED_MESSAGE } from '../../utils/shiftSchedule';
 import { MobileVerification } from '../../components/users/MobileVerification';
@@ -182,6 +183,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
 
     // Tab navigation state
     const [activeTab, setActiveTab] = useState<'personal' | 'org' | 'schedule' | 'access' | 'tools' | 'signature' | 'ranking'>('personal');
+    // Botão "Editar" só nas abas com campos que a pessoa pode alterar.
+    const canEditActiveTab = activeTab === 'personal' || activeTab === 'schedule'
+        ? isOwner || isAdmin
+        : activeTab === 'org' ? canEditTeamAndVehicle : activeTab === 'access' && isAdmin;
     const [userTools, setUserTools] = useState<UserTool[]>([]);
     const [toolsLoading, setToolsLoading] = useState(false);
     const [toolsLoaded, setToolsLoaded] = useState(false);
@@ -1326,7 +1331,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         leftIcon={<span className="material-symbols-outlined text-amber-500 text-[20px]">wb_twilight</span>}
                                         value={shiftStart}
                                         onChange={(e) => setShiftStart(e.target.value)}
-                                        disabled={!isOwner && !isAdmin}
+                                        disabled={!isEditing || (!isOwner && !isAdmin)}
                                     />
                                     <Input
                                         label="Término do Turno"
@@ -1334,14 +1339,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         leftIcon={<span className="material-symbols-outlined text-indigo-500 text-[20px]">bedtime</span>}
                                         value={shiftEnd}
                                         onChange={(e) => setShiftEnd(e.target.value)}
-                                        disabled={!isOwner && !isAdmin}
+                                        disabled={!isEditing || (!isOwner && !isAdmin)}
                                     />
                                     <WorkRegimeFields
                                         regime={workRegime}
                                         onRegimeChange={setWorkRegime}
                                         referenceDate={shiftReferenceDate}
                                         onReferenceDateChange={setShiftReferenceDate}
-                                        disabled={!isOwner && !isAdmin}
+                                        disabled={!isEditing || (!isOwner && !isAdmin)}
                                     />
                                 </div>
                             </div>
@@ -1355,14 +1360,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                                         label="Perfil de Acesso"
                                         value={profileId}
                                         onChange={(e) => setProfileId(e.target.value)}
-                                        disabled={!isAdmin}
+                                        disabled={!isEditing || !isAdmin}
                                         options={profiles.map(p => ({ value: p.id, label: p.description }))}
                                     />
                                     <Select
                                         label="Situação"
                                         value={statusId}
                                         onChange={(e) => setStatusId(e.target.value)}
-                                        disabled={!isAdmin}
+                                        disabled={!isEditing || !isAdmin}
                                         options={userStatuses.map(s => ({ value: s.id.toString(), label: s.description }))}
                                     />
                                 </div>
@@ -1398,9 +1403,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user: initialUser,
                         )}
 
                     </div>
+
+                    {canEditActiveTab && !isEditing && (
+                        <Button fullWidth type="button" className="mt-6 gap-2" onClick={() => setIsEditing(true)}>
+                            <span className="material-symbols-outlined text-[20px]" aria-hidden>edit</span>
+                            Editar
+                        </Button>
+                    )}
                 </div>
             </div>
-
 
             {!viewingOtherUser && onOpenHelp && (
                 <div className="mx-4 my-4 overflow-hidden rounded-2xl bg-surface">
