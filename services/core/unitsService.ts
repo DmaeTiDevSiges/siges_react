@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { Unit } from '../../types';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { normalizeClientScope } from '../../utils/clientScope';
-import type { PositionLocation } from '../../utils/visitMapTarget';
+import type { OrderPositionLocation } from '../../utils/visitMapTarget';
 
 export const unitsService = {
     async searchUnits(
@@ -443,27 +443,37 @@ export const unitsService = {
         return { data, error };
     },
 
-    /** Setores/posições das unidades com localização informada no cadastro. Complemento do mapa: falha devolve lista vazia. */
-    async getUnitsPositionsLocations(unitIds: string[]): Promise<PositionLocation[]> {
-        const numericIds = unitIds.map(Number).filter(id => Number.isFinite(id));
+    /** Localização do setor/posição (unit_asset_tag_id) de cada OS, quando informada no cadastro. Complemento do mapa: falha devolve lista vazia. */
+    async getOrdersPositionsLocations(orderIds: string[]): Promise<OrderPositionLocation[]> {
+        const numericIds = orderIds.map(Number).filter(id => Number.isFinite(id));
         if (numericIds.length === 0) return [];
-        const { data, error } = await supabase
+        const { data: orders, error: ordersError } = await supabase
+            .from('orders')
+            .select('id, unit_asset_tag_id')
+            .in('id', numericIds)
+            .not('unit_asset_tag_id', 'is', null);
+        if (ordersError) {
+            console.warn('Localização das posições indisponível:', ordersError);
+            return [];
+        }
+        const positionIds = [...new Set((orders || []).map(o => o.unit_asset_tag_id))];
+        if (positionIds.length === 0) return [];
+        const { data: positions, error } = await supabase
             .from('cfg_units_assets_tags')
-            .select('unit_id, asset_tag_id, asset_tag_sub_id, latitude, longitude')
-            .in('unit_id', numericIds)
-            .eq('is_deleted', false)
+            .select('id, unit_id, latitude, longitude')
+            .in('id', positionIds)
             .not('latitude', 'is', null);
         if (error) {
             console.warn('Localização das posições indisponível:', error);
             return [];
         }
-        return (data || []).map(row => ({
-            unitId: String(row.unit_id),
-            assetTagId: String(row.asset_tag_id),
-            assetTagSubId: row.asset_tag_sub_id != null ? String(row.asset_tag_sub_id) : null,
-            latitude: row.latitude,
-            longitude: row.longitude,
-        }));
+        const positionsById = new Map<string, any>((positions || []).map(p => [String(p.id), p]));
+        return (orders || []).flatMap(order => {
+            const position = positionsById.get(String(order.unit_asset_tag_id));
+            return position
+                ? [{ orderId: String(order.id), unitId: String(position.unit_id), latitude: position.latitude, longitude: position.longitude }]
+                : [];
+        });
     },
 
     async getFilteredUnits(filters: {

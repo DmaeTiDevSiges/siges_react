@@ -249,7 +249,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             try {
                 const [{ data: units, error }, positions] = await Promise.all([
                     dataService.getUnitsByIds(uniqueUnitIds),
-                    dataService.getUnitsPositionsLocations(uniqueUnitIds)
+                    dataService.getOrdersPositionsLocations([...new Set(visits.map(v => v.oId).filter(Boolean))])
                 ]);
                 if (error) throw error;
                 const unitsById = new Map((units || []).map(u => [String(u.id), {
