@@ -119,7 +119,8 @@ export const VisitsMapPanel: React.FC<VisitsMapPanelProps> = ({
                 <CompanyAvatar src={company.logoUrl} name={company.name} size="sm" className="h-9! w-9!" />
                 {isDesktop && toggle}
             </div>
-            <div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto py-2">
+            {/* No computador quebra linha: em uma só, os líderes além do quinto ficavam escondidos. */}
+            <div className={`-mx-1 flex gap-1 py-2 ${isDesktop ? 'max-h-60 flex-wrap overflow-y-auto' : 'no-scrollbar overflow-x-auto'}`}>
                 {leaders.length === 0 && <p className="px-1 text-xs text-fg-muted">Nenhum líder encontrado</p>}
                 {leaders.map(leader => {
                     const name = leader.nameShort || leader.nameFull || 'Líder';

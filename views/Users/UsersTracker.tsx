@@ -13,6 +13,7 @@ import { getInitials } from '../../utils/formatters';
 import { haversineDistance, formatDistance } from '../../utils/geo';
 import { UsersTeamsLeadersByCompanyId } from '../../components/users/UsersTeamsLeadersByCompanyId';
 import { Capacitor } from '@capacitor/core';
+import { spreadMarkers } from '../../utils/markerSpread';
 import { mergeNewerPositions } from '../../utils/trackerPositions';
 import { VisitsMapPanel } from '../../components/visitsMap/VisitsMapPanel';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -167,6 +168,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
     // Per-marker RAF ids so we can cancel previous animations before starting new ones
     const markerRafRef = useRef<Map<string, { current: number | null }>>(new Map());
     const isFirstLoadRef = useRef(true);
+    /** Muda a cada zoom: a distância na tela entre os marcadores é outra. */
+    const [mapZoom, setMapZoom] = useState(12);
     const preselectDoneRef = useRef(false);
     /** Visitas cujo local já entrou no enquadramento do mapa. */
     const framedVisitIdsRef = useRef<Set<string>>(new Set());
@@ -407,6 +410,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
         // Zoom muda: o raio mínimo visível (em pixels) vale outro tanto de metros.
         mapInstance.on('zoomend', () => {
+            setMapZoom(mapInstance.getZoom());
             accuracyCirclesRef.current.forEach((circle, userId) => {
                 const meters = accuracyMetersRef.current.get(userId);
                 if (meters) circle.setRadius(visibleAccuracyRadius(mapInstance, circle.getLatLng().lat, meters));
@@ -441,6 +445,27 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         const isInFilteredVisits = todayVisits.some(visit => selectedVisitIds.has(visit.id) && visit.ovTeamLeadId === user.id);
         return matchesSearch && matchesLeader && isInFilteredVisits;
     });
+
+    // Líderes sem visita selecionada (livres, ou em visita de outro líder): também ficam no mapa.
+    const visitLeaderIds = new Set(filteredUsers.map(u => String(u.id)));
+    const otherLeaders = leaders
+        .filter(l => !visitLeaderIds.has(String(l.id)))
+        // Posição e precisão vêm de users; a situação (livre ou em visita), da lista de líderes.
+        .map(l => ({ ...l, ...users.find(u => String(u.id) === String(l.id)), isAvailable: l.isAvailable, ovIdInProgress: l.ovIdInProgress }));
+
+    /** Quanto afastar cada líder para não cobrir outro líder nem o local de uma visita. */
+    const leaderOffsets = (map: LeafletMap) => {
+        const toPoint = (lat: number, lng: number) => map.latLngToContainerPoint([lat, lng]);
+        const places = filteredVisits
+            .filter(v => selectedVisitIds.has(v.id) && visitTargets[v.id])
+            .map(v => toPoint(visitTargets[v.id].lat, visitTargets[v.id].lng));
+        const people = [...filteredUsers, ...otherLeaders].flatMap(u => {
+            if (!u.latitude || !u.longitude) return [];
+            const { x, y } = toPoint(u.latitude, u.longitude);
+            return [{ id: String(u.id), x, y }];
+        });
+        return spreadMarkers(people, places);
+    };
 
     const toggleVisitSelection = (visitId: string) => {
         const visit = todayVisits.find(v => v.id === visitId);
@@ -519,6 +544,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
         const bounds = L.latLngBounds([]);
         let hasHelpers = false;
+        const offsets = leaderOffsets(map);
 
         filteredUsers.forEach(user => {
             if (user.latitude && user.longitude) {
@@ -553,7 +579,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                     </div>
                 `;
 
-                const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [40, 65], iconAnchor: [20, 55] });
+                const [dx, dy] = offsets.get(String(user.id)) ?? [0, 0];
+                const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [40, 65], iconAnchor: [20 - dx, 55 - dy] });
 
                 // Círculo de precisão: raio = tracker_accuracy (m). Tracejado quando passa de 100 m
                 // (posição aproximada, provável rede e não GPS). Sem precisão, sem círculo.
@@ -670,6 +697,16 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         // Os locais chegam depois dos líderes: sem isto o mapa abria só no líder, com o destino fora da tela.
         const targetArrived = [...unitMarkersRef.current.keys()].some(id => !framedVisitIdsRef.current.has(id));
 
+        // Na abertura entram todos os líderes; ao escolher uma visita, só o que foi escolhido.
+        if (isFirstLoadRef.current || !selectionChanged) {
+            otherLeaders.forEach(l => {
+                if (l.latitude && l.longitude) {
+                    hasHelpers = true;
+                    bounds.extend([l.latitude, l.longitude]);
+                }
+            });
+        }
+
         if ((hasHelpers || selectedVisitIds.size > 0) && (isFirstLoadRef.current || selectionChanged || targetArrived)) {
             // O Leaflet ignora um ajuste pedido durante a animação de outro: os da abertura vão sem animação.
             fitMap(map, bounds, { animate: selectionChanged && !isFirstLoadRef.current });
@@ -678,25 +715,27 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             prevSelectedVisitIdsRef.current = new Set(selectedVisitIds);
             unitMarkersRef.current.forEach((_, id) => framedVisitIdsRef.current.add(id));
         }
-    }, [filteredUsers, selectedLeaderId, selectedVisitIds, routeDistances, visitTargets]);
+    }, [filteredUsers, selectedLeaderId, selectedVisitIds, routeDistances, visitTargets, mapZoom]);
 
-    // Pinned technician markers (toggled from avatar bar)
+    // Líderes sem visita selecionada; o clicado no painel fica destacado e centralizado
     useEffect(() => {
         const map = leafletMapRef.current;
         if (!map) return;
 
-        // Remove markers no longer pinned
+        const otherIds = new Set(otherLeaders.map(l => String(l.id)));
         pinnedMarkersRef.current.forEach((marker, userId) => {
-            if (!pinnedTechIds.has(userId)) {
+            if (!otherIds.has(userId)) {
                 marker.remove();
                 pinnedMarkersRef.current.delete(userId);
             }
         });
 
-        // Add/update markers for pinned technicians
-        pinnedTechIds.forEach(techId => {
-            const tech = users.find(u => u.id === techId);
-            if (!tech?.latitude || !tech?.longitude) return;
+        const offsets = leaderOffsets(map);
+        otherLeaders.forEach(tech => {
+            if (!tech.latitude || !tech.longitude) return;
+            const techId = String(tech.id);
+            const color = pinnedTechIds.has(techId) ? '#6366F1' : LEADER_STATUS_COLORS[getLeaderStatus(tech)];
+            const [dx, dy] = offsets.get(techId) ?? [0, 0];
 
             const hasAvatar = tech.avatarUrl && !tech.avatarUrl.includes('noImageUser.png');
             const initials = getInitials(tech.nameShort || tech.nameFull);
@@ -708,21 +747,21 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
             const iconHtml = `
                 <div style="display:flex;flex-direction:column;align-items:center;">
-                    <div style="background:#6366F1;color:white;font-size:8px;font-weight:800;padding:2px 5px;border-radius:5px;white-space:nowrap;box-shadow:0 2px 8px #6366F144;font-family:'Inter',sans-serif;">
+                    <div style="background:${color};color:white;font-size:8px;font-weight:800;padding:2px 5px;border-radius:5px;white-space:nowrap;box-shadow:0 2px 8px ${color}44;font-family:'Inter',sans-serif;">
                         ${tech.nameShort || 'Técnico'}
                     </div>
                     <div style="position:relative;margin-top:3px;">
-                        <div style="width:38px;height:38px;border-radius:50%;border:3.5px solid #6366F1;overflow:hidden;display:flex;align-items:center;justify-content:center;background:white;box-shadow:0 3px 12px #6366F144;">
+                        <div style="width:38px;height:38px;border-radius:50%;border:3.5px solid ${color};overflow:hidden;display:flex;align-items:center;justify-content:center;background:white;box-shadow:0 3px 12px ${color}44;">
                             ${avatarContent}
                         </div>
-                        <div style="position:absolute;bottom:-4px;right:-4px;background:#6366F1;color:white;font-size:8px;font-weight:800;padding:1px 4px;border-radius:6px;line-height:1.3;box-shadow:0 2px 6px #6366F155;font-family:'Inter',sans-serif;white-space:nowrap;">
+                        <div style="position:absolute;bottom:-4px;right:-4px;background:${color};color:white;font-size:8px;font-weight:800;padding:1px 4px;border-radius:6px;line-height:1.3;box-shadow:0 2px 6px ${color}55;font-family:'Inter',sans-serif;white-space:nowrap;">
                             ${timeLabel}
                         </div>
                     </div>
                 </div>
             `;
 
-            const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [38, 60], iconAnchor: [19, 55] });
+            const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [38, 60], iconAnchor: [19 - dx, 55 - dy] });
 
             if (pinnedMarkersRef.current.has(techId)) {
                 const marker = pinnedMarkersRef.current.get(techId);
@@ -767,8 +806,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             } else {
                 // Nenhum marcado — volta a mostrar todos os usuários visíveis no mapa
                 const bounds = L.latLngBounds([]);
-                markersRef.current.forEach((_, userId) => {
-                    const user = users.find(u => u.id === userId);
+                [...filteredUsers, ...otherLeaders].forEach(user => {
                     if (user?.latitude && user?.longitude) {
                         bounds.extend([user.latitude, user.longitude]);
                     }
@@ -776,7 +814,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 fitMap(map2, bounds, { bottom: isV2 ? 220 : 100 });
             }
         }
-    }, [pinnedTechIds, users]);
+    }, [pinnedTechIds, users, leaders, todayVisits, selectedVisitIds, visitStatusFilter, visitTargets, mapZoom]);
 
     // #11 Update Routes with AbortController
     const loadRoutesTimeoutRef = useRef<NodeJS.Timeout | null>(null);
