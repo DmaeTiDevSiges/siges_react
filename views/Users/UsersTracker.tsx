@@ -7,7 +7,7 @@ import { dataService } from '../../services/dataService';
 import { Map as LeafletMap, Marker, Circle } from 'leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { getLeaderStatus, LEADER_STATUS_COLORS } from '../../utils/leaderStatus';
+import { getLeaderStatus, leaderRingColor, LEADER_STATUS_COLORS } from '../../utils/leaderStatus';
 import { OptimizedImage } from '../../components/ui/OptimizedImage';
 import { getInitials } from '../../utils/formatters';
 import { haversineDistance, formatDistance } from '../../utils/geo';
@@ -571,7 +571,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                             ${user.nameShort || 'Técnico'}
                         </div>
                         <div style="position:relative;margin-top:3px;">
-                            <div class="tracker-pulse-ring" style="--pulse-color:${visitColor};width:40px;height:40px;border-radius:50%;border:3.5px solid ${visitColor};overflow:hidden;display:flex;align-items:center;justify-content:center;background:white;box-shadow:0 3px 12px ${visitColor}44;">
+                            <div class="tracker-pulse-ring" style="--pulse-color:${visitColor};width:40px;height:40px;border-radius:50%;border:3px solid ${visitColor};overflow:hidden;display:flex;align-items:center;justify-content:center;background:white;box-shadow:0 3px 12px ${visitColor}44;">
                                 ${avatarContent}
                             </div>
                             <div style="position:absolute;bottom:-4px;right:-4px;background:${visitColor};color:white;font-size:8px;font-weight:800;padding:1px 4px;border-radius:6px;line-height:1.3;box-shadow:0 2px 6px ${visitColor}55;font-family:'Inter',sans-serif;white-space:nowrap;">
@@ -736,7 +736,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         otherLeaders.forEach(tech => {
             if (!tech.latitude || !tech.longitude) return;
             const techId = String(tech.id);
-            const color = LEADER_STATUS_COLORS[getLeaderStatus(tech)];
+            const color = leaderRingColor(tech);
             const [dx, dy] = offsets.get(techId) ?? [0, 0];
 
             const hasAvatar = tech.avatarUrl && !tech.avatarUrl.includes('noImageUser.png');
@@ -749,14 +749,14 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
             const iconHtml = `
                 <div style="display:flex;flex-direction:column;align-items:center;">
-                    <div style="background:${color};color:white;font-size:8px;font-weight:800;padding:2px 5px;border-radius:5px;white-space:nowrap;box-shadow:0 2px 8px ${color}44;font-family:'Inter',sans-serif;">
+                    <div style="background:${color};color:white;font-size:8px;font-weight:800;padding:2px 5px;border-radius:5px;white-space:nowrap;box-shadow:0 2px 8px color-mix(in srgb, ${color} 30%, transparent);font-family:'Inter',sans-serif;">
                         ${tech.nameShort || 'Técnico'}
                     </div>
                     <div style="position:relative;margin-top:3px;">
-                        <div style="width:38px;height:38px;border-radius:50%;border:3.5px solid ${color};overflow:hidden;display:flex;align-items:center;justify-content:center;background:white;box-shadow:0 3px 12px ${color}44;">
+                        <div style="width:38px;height:38px;border-radius:50%;border:3px solid ${color};overflow:hidden;display:flex;align-items:center;justify-content:center;background:white;box-shadow:0 3px 12px color-mix(in srgb, ${color} 30%, transparent);">
                             ${avatarContent}
                         </div>
-                        <div style="position:absolute;bottom:-4px;right:-4px;background:${color};color:white;font-size:8px;font-weight:800;padding:1px 4px;border-radius:6px;line-height:1.3;box-shadow:0 2px 6px ${color}55;font-family:'Inter',sans-serif;white-space:nowrap;">
+                        <div style="position:absolute;bottom:-4px;right:-4px;background:${color};color:white;font-size:8px;font-weight:800;padding:1px 4px;border-radius:6px;line-height:1.3;box-shadow:0 2px 6px color-mix(in srgb, ${color} 30%, transparent);font-family:'Inter',sans-serif;white-space:nowrap;">
                             ${timeLabel}
                         </div>
                     </div>
@@ -920,7 +920,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         todayVisits.forEach(visit => {
             if (!selectedVisitIds.has(visit.id)) return;
             visitColors[visit.id] = getVisitColor(visit.id, selectedVisitIds);
-            if (visit.ovTeamLeadId) leaderColors[visit.ovTeamLeadId] = visitColors[visit.id];
+            // Com mais de uma visita vale a primeira, como no marcador do mapa.
+            if (visit.ovTeamLeadId) leaderColors[visit.ovTeamLeadId] ??= visitColors[visit.id];
         });
 
         return (

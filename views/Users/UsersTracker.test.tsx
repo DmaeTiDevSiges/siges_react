@@ -9,6 +9,7 @@ const people = [
     at('1', 'Darlan', -29.95, -51.09, { ovIdInProgress: 9 }),
     at('2', 'Alvaro', -29.95, -51.09, { ovIdInProgress: 8 }),
     at('3', 'Orli', -30.05, -51.2, { isAvailable: true }),
+    at('5', 'Rodrigo', -30.1, -51.1, { ovIdInProgress: 7 }), // em visita de outro líder
     at('4', 'Sem GPS', undefined, undefined, { isAvailable: true }),
 ];
 const visit = (id: string, ovTeamLeadId: string) =>
@@ -50,7 +51,7 @@ describe('UsersTracker: líderes no mapa', () => {
                 <UsersTracker company={{ id: '1', name: 'Empresa' } as any} />
             </QueryClientProvider>
         );
-        await waitFor(() => expect(markers()).toHaveLength(3));
+        await waitFor(() => expect(markers()).toHaveLength(4));
         const button = (name: string) => screen.getByTitle(new RegExp(`^${name} — `));
         people.forEach(p => expect(button(p.nameShort)).toHaveAttribute('aria-pressed', 'true'));
 
@@ -58,11 +59,11 @@ describe('UsersTracker: líderes no mapa', () => {
             fireEvent.click(button(name));
             await waitFor(() => expect(markerOf(name)).toBeUndefined());
             expect(button(name)).toHaveAttribute('aria-pressed', 'false');
-            expect(markers()).toHaveLength(2);
+            expect(markers()).toHaveLength(3);
 
             fireEvent.click(button(name));
             await waitFor(() => expect(markerOf(name)).toBeTruthy());
-            expect(markers()).toHaveLength(3);
+            expect(markers()).toHaveLength(4);
         }
 
         // Clicar na visita de um líder desmarcado traz o líder de volta.
@@ -79,10 +80,20 @@ describe('UsersTracker: líderes no mapa', () => {
                 <UsersTracker company={{ id: '1', name: 'Empresa' } as any} />
             </QueryClientProvider>
         );
-        await waitFor(() => expect(markers()).toHaveLength(3));
+        await waitFor(() => expect(markers()).toHaveLength(4));
         expect(markerOf('Orli')).toBeTruthy();
         // Livre = verde, mesmo sem a situação em getUsersByCompany.
         expect(markerOf('Orli')!.innerHTML).toMatch(/#22C55E/i);
+
+        // A borda do avatar é a mesma na lista e no mapa.
+        for (const name of ['Darlan', 'Alvaro', 'Orli', 'Rodrigo']) {
+            const ring = screen.getByTitle(new RegExp(`^${name} — `)).querySelector('span')!.style.background;
+            const border = markerOf(name)!.innerHTML.match(/border:\s*3px solid ([^;]+);/)![1];
+            const probe = document.createElement('i');
+            probe.style.background = border;
+            expect(ring).toBeTruthy();
+            expect(probe.style.background).toBe(ring);
+        }
 
         const spot = (name: string) => [markerOf(name)!.style.marginLeft, markerOf(name)!.style.marginTop].join();
         expect(spot('Darlan')).not.toBe(spot('Alvaro'));

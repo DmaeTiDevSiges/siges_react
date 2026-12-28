@@ -17,3 +17,10 @@ export const getLeaderStatus = (user?: { isAvailable?: boolean; ovIdInProgress?:
     if (Number(user?.ovIdInProgress) > 0) return 'busy';
     return user?.isAvailable ? 'available' : 'unavailable';
 };
+
+/** Borda do avatar do líder, igual na lista e no mapa. `visitColor`: cor da visita selecionada dele. */
+export const leaderRingColor = (leader: Parameters<typeof getLeaderStatus>[0], visitColor?: string): string => {
+    if (visitColor) return visitColor;
+    const status = getLeaderStatus(leader);
+    return status === 'busy' ? 'var(--color-brand)' : LEADER_STATUS_COLORS[status];
+};

@@ -4,7 +4,7 @@ import type { VisitMapTarget } from '../../utils/visitMapTarget';
 import { visitPresence } from '../../utils/visitPresence';
 import { formatDistance } from '../../utils/geo';
 import { formatDateInBrazil, formatDurationHuman, getInitials, parseBrazilDate } from '../../utils/formatters';
-import { getLeaderStatus, LEADER_STATUS_COLORS, LEADER_STATUS_LABELS } from '../../utils/leaderStatus';
+import { getLeaderStatus, leaderRingColor, LEADER_STATUS_LABELS } from '../../utils/leaderStatus';
 import { OptimizedImage } from '../ui/OptimizedImage';
 import { CompanyAvatar } from '../ui/CompanyAvatar';
 import { IconButton } from '../ui/IconButton';
@@ -126,9 +126,7 @@ export const VisitsMapPanel: React.FC<VisitsMapPanelProps> = ({
                 {leaders.map(leader => {
                     const name = leader.nameShort || leader.nameFull || 'Líder';
                     const status = getLeaderStatus(leader);
-                    const ring = status === 'busy'
-                        ? (leaderColors[leader.id] || 'var(--color-brand)')
-                        : LEADER_STATUS_COLORS[status];
+                    const ring = leaderRingColor(leader, leaderColors[leader.id]);
                     const shown = shownLeaderIds.has(String(leader.id));
                     return (
                         <button
