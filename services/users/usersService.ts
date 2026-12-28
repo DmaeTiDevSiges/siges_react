@@ -1131,7 +1131,6 @@ export const usersService = {
                     teamIsEvaluable: data.cfg_teams?.is_evaluable !== false,
                     isAdminSuper: data.is_admin_super,
                     isAdmin: data.is_admin,
-                    notificationsAmount: data.notifications_amount || 0,
                     createdAt: data.created_at,
                     vehicleId: data.vehicle_id?.toString(),
                     isTeamLeader: data.is_team_leader,

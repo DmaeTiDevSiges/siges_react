@@ -766,6 +766,9 @@ const AppContent: React.FC = () => {
   }, [currentUser?.id, activeManagementId]);
 
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
+  // Total de não lidas contado no banco. Fica fora do currentUser: a coluna users.notifications_amount está
+  // desatualizada, e recarregar o usuário trazia o número velho de volta.
+  const [unreadCount, setUnreadCount] = useState(0);
 
   // Passou pela lista geral de usuários: o Perfil deixa de ter vindo da empresa.
   useEffect(() => {
@@ -994,9 +997,7 @@ const AppContent: React.FC = () => {
         ]);
 
         setNotifications(data);
-        if (currentUser) {
-          setCurrentUser(prev => prev ? { ...prev, notificationsAmount: count } : null);
-        }
+        setUnreadCount(count);
         return data;
       } catch (error) {
         console.error('Error loading initial notifications:', error);
@@ -1064,13 +1065,8 @@ const AppContent: React.FC = () => {
   }, [currentUser?.id]);
 
   const handleNotificationRead = (id: string) => {
-    setNotifications(prev => {
-      const newList = prev.filter(n => n.id !== id);
-      if (currentUser) {
-        setCurrentUser({ ...currentUser, notificationsAmount: newList.length });
-      }
-      return newList;
-    });
+    setNotifications(prev => prev.filter(n => n.id !== id));
+    setUnreadCount(prev => Math.max(prev - 1, 0));
   };
 
   const handleNotificationClick = async (notification: UserNotification) => {
@@ -1120,13 +1116,8 @@ const AppContent: React.FC = () => {
 
     try {
       await dataService.deleteNotification(notification.id);
-      setNotifications(prev => {
-        const newList = prev.filter(n => n.id !== notification.id);
-        if (currentUser) {
-          setCurrentUser({ ...currentUser, notificationsAmount: newList.length });
-        }
-        return newList;
-      });
+      setNotifications(prev => prev.filter(n => n.id !== notification.id));
+      setUnreadCount(prev => Math.max(prev - 1, 0));
     } catch (error) {
       console.error('Error deleting notification after click:', error);
     }
@@ -1150,18 +1141,12 @@ const AppContent: React.FC = () => {
           dataService.getNotifications(0, 10, uuid),
         ]);
         setNotifications(data);
-        setCurrentUser(prev => prev ? { ...prev, notificationsAmount: count } : null);
+        setUnreadCount(count);
       }
     } catch (error) {
       console.error('Error deleting visit_chat notifications on chat enter:', error);
     }
   };
-
-  useEffect(() => {
-    if (currentUser && currentUser.notificationsAmount !== notifications.length) {
-      setCurrentUser(prev => prev ? { ...prev, notificationsAmount: notifications.length } : null);
-    }
-  }, [notifications.length, currentUser?.id]);
 
   // Background location tracker — grava a posição e o heartbeat em users_tracker
   const hasOpenVisit = !!currentUser?.isOvInProgress || (!!currentUser?.ovIdInProgress && Number(currentUser.ovIdInProgress) > 0);
@@ -3911,7 +3896,7 @@ const AppContent: React.FC = () => {
               title={getTitle()}
               showBackButton={hasHeaderBack(currentScreen, activeTab)}
               onBackClick={handleBack}
-              currentUser={currentUser}
+              currentUser={currentUser && { ...currentUser, notificationsAmount: unreadCount }}
               showUserHeader={currentScreen !== 'settings'}
               hidePadding={hideMainNavigation}
               hideHeaderBorder={currentScreen === 'order-visit-approve'}
