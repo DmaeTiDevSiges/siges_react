@@ -5,6 +5,7 @@ import { formatDateInBrazil } from '../../utils/formatters';
 import { toast } from 'sonner';
 import { Asset, Client, Unit, AssetStatus, AssetTag, AssetTagSub, AssetTagSubLocation, AssetType, AssetAttribute, Material } from '../../types';
 import { subLocationOptions } from '../../utils/assetSubLocation';
+import { baseFieldsFromAttributes } from '../../utils/assetBaseFields';
 import { dataService } from '../../services/dataService';
 import { ButtonSave } from '../../components/ui/ButtonSave';
 import { Avatar } from '../../components/ui/Avatar';
@@ -614,7 +615,8 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
             }
 
             setUploadProgress(0);
-            await onSave(formData, attributeValues, imageFile || undefined, (progress) => {
+            const baseFields = baseFieldsFromAttributes(attributes, attributeValues, groupOptionsMap);
+            await onSave({ ...formData, ...baseFields }, attributeValues, imageFile || undefined, (progress) => {
                 setUploadProgress(progress);
             }, cloneOptions);
         } finally {
