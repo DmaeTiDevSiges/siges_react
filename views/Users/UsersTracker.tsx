@@ -13,7 +13,6 @@ import { getInitials } from '../../utils/formatters';
 import { haversineDistance, formatDistance } from '../../utils/geo';
 import { UsersTeamsLeadersByCompanyId } from '../../components/users/UsersTeamsLeadersByCompanyId';
 import { Capacitor } from '@capacitor/core';
-import { spreadMarkers } from '../../utils/markerSpread';
 import { mergeNewerPositions } from '../../utils/trackerPositions';
 import { VisitsMapPanel } from '../../components/visitsMap/VisitsMapPanel';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -168,8 +167,6 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
     // Per-marker RAF ids so we can cancel previous animations before starting new ones
     const markerRafRef = useRef<Map<string, { current: number | null }>>(new Map());
     const isFirstLoadRef = useRef(true);
-    /** Muda a cada zoom: a distância na tela entre os marcadores é outra. */
-    const [mapZoom, setMapZoom] = useState(12);
     const preselectDoneRef = useRef(false);
     /** Visitas cujo local já entrou no enquadramento do mapa. */
     const framedVisitIdsRef = useRef<Set<string>>(new Set());
@@ -410,7 +407,6 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
         // Zoom muda: o raio mínimo visível (em pixels) vale outro tanto de metros.
         mapInstance.on('zoomend', () => {
-            setMapZoom(mapInstance.getZoom());
             accuracyCirclesRef.current.forEach((circle, userId) => {
                 const meters = accuracyMetersRef.current.get(userId);
                 if (meters) circle.setRadius(visibleAccuracyRadius(mapInstance, circle.getLatLng().lat, meters));
@@ -452,20 +448,6 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         .filter(l => !visitLeaderIds.has(String(l.id)) && !hiddenLeaderIds.has(String(l.id)))
         // Posição e precisão vêm de users; a situação (livre ou em visita), da lista de líderes.
         .map(l => ({ ...l, ...users.find(u => String(u.id) === String(l.id)), isAvailable: l.isAvailable, ovIdInProgress: l.ovIdInProgress }));
-
-    /** Quanto afastar cada líder para não cobrir outro líder nem o local de uma visita. */
-    const leaderOffsets = (map: LeafletMap) => {
-        const toPoint = (lat: number, lng: number) => map.latLngToContainerPoint([lat, lng]);
-        const places = filteredVisits
-            .filter(v => selectedVisitIds.has(v.id) && visitTargets[v.id])
-            .map(v => toPoint(visitTargets[v.id].lat, visitTargets[v.id].lng));
-        const people = [...filteredUsers, ...otherLeaders].flatMap(u => {
-            if (!u.latitude || !u.longitude) return [];
-            const { x, y } = toPoint(u.latitude, u.longitude);
-            return [{ id: String(u.id), x, y }];
-        });
-        return spreadMarkers(people, places);
-    };
 
     const toggleVisitSelection = (visitId: string) => {
         const visit = todayVisits.find(v => v.id === visitId);
@@ -546,7 +528,6 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
         const bounds = L.latLngBounds([]);
         let hasHelpers = false;
-        const offsets = leaderOffsets(map);
 
         filteredUsers.forEach(user => {
             if (user.latitude && user.longitude) {
@@ -581,8 +562,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                     </div>
                 `;
 
-                const [dx, dy] = offsets.get(String(user.id)) ?? [0, 0];
-                const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [40, 65], iconAnchor: [20 - dx, 55 - dy] });
+                const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [40, 65], iconAnchor: [20, 55] });
 
                 // Círculo de precisão: raio = tracker_accuracy (m). Tracejado quando passa de 100 m
                 // (posição aproximada, provável rede e não GPS). Sem precisão, sem círculo.
@@ -717,7 +697,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             prevSelectedVisitIdsRef.current = new Set(selectedVisitIds);
             unitMarkersRef.current.forEach((_, id) => framedVisitIdsRef.current.add(id));
         }
-    }, [filteredUsers, selectedLeaderId, selectedVisitIds, routeDistances, visitTargets, mapZoom]);
+    }, [filteredUsers, selectedLeaderId, selectedVisitIds, routeDistances, visitTargets]);
 
     // Líderes marcados sem visita selecionada
     useEffect(() => {
@@ -732,12 +712,10 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             }
         });
 
-        const offsets = leaderOffsets(map);
         otherLeaders.forEach(tech => {
             if (!tech.latitude || !tech.longitude) return;
             const techId = String(tech.id);
             const color = leaderRingColor(tech);
-            const [dx, dy] = offsets.get(techId) ?? [0, 0];
 
             const hasAvatar = tech.avatarUrl && !tech.avatarUrl.includes('noImageUser.png');
             const initials = getInitials(tech.nameShort || tech.nameFull);
@@ -763,7 +741,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 </div>
             `;
 
-            const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [38, 60], iconAnchor: [19 - dx, 55 - dy] });
+            const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [38, 60], iconAnchor: [19, 55] });
 
             if (otherMarkersRef.current.has(techId)) {
                 const marker = otherMarkersRef.current.get(techId);
@@ -782,7 +760,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                 otherMarkersRef.current.set(techId, marker);
             }
         });
-    }, [hiddenLeaderIds, users, leaders, todayVisits, selectedVisitIds, visitStatusFilter, visitTargets, mapZoom]);
+    }, [hiddenLeaderIds, users, leaders, todayVisits, selectedVisitIds, visitStatusFilter, visitTargets]);
 
     // #11 Update Routes with AbortController
     const loadRoutesTimeoutRef = useRef<NodeJS.Timeout | null>(null);

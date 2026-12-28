@@ -74,7 +74,7 @@ describe('UsersTracker: líderes no mapa', () => {
         expect(button('Darlan')).toHaveAttribute('aria-pressed', 'true');
     });
 
-    it('mostra também quem está livre e não deixa um líder em cima do outro', async () => {
+    it('mostra também quem está livre, com a mesma borda da lista', async () => {
         render(
             <QueryClientProvider client={new QueryClient()}>
                 <UsersTracker company={{ id: '1', name: 'Empresa' } as any} />
@@ -95,8 +95,6 @@ describe('UsersTracker: líderes no mapa', () => {
             expect(probe.style.background).toBe(ring);
         }
 
-        const spot = (name: string) => [markerOf(name)!.style.marginLeft, markerOf(name)!.style.marginTop].join();
-        expect(spot('Darlan')).not.toBe(spot('Alvaro'));
         // Sem posição não há o que marcar, mas continua no painel.
         expect(markerOf('Sem GPS')).toBeUndefined();
         expect(screen.getByTitle('Sem GPS — Disponível')).toBeInTheDocument();
