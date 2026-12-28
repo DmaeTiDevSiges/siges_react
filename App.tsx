@@ -1268,8 +1268,8 @@ const AppContent: React.FC = () => {
   // Background shift monitor - alerts user to change availability status based on shift hours
   const { showShiftAlert, dismissAlert } = useShiftMonitor(
     currentUser,
-    currentScreen === 'profile',
-    // Falha (ex.: sem internet): tenta de novo na próxima checagem, em até 1 minuto.
+    currentScreen,
+    // Falha (ex.: sem internet): tenta de novo na próxima checagem (no expediente) ou troca de página.
     () => { handleUserStatusChange(true, currentUser?.ovIdInProgress || null).catch(() => undefined); },
   );
 

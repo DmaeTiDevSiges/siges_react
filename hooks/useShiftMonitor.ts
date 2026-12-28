@@ -4,12 +4,34 @@ import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../utils/formatters';
 
+type ShiftAlertType = 'START' | 'END' | 'END_WITH_VISIT';
+
+const isInsideShift = (user: Pick<User, 'shiftStart' | 'shiftEnd'>): boolean => {
+  const now = formatDateInBrazil(new Date(), 'time', 'en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const start = user.shiftStart?.slice(0, 5) || '08:00';
+  const end = user.shiftEnd?.slice(0, 5) || '18:00';
+  // Turno que vira a noite (19:00–07:00): dentro = depois do início OU antes do fim.
+  return start <= end ? now >= start && now < end : now >= start || now < end;
+};
+
+/** Adia o aviso: ele só volta 15 minutos depois. */
+const snoozeAlert = (userId: string, type: ShiftAlertType) => {
+  const key = `shift_alert_dismissed_${userId}`;
+  let dismissed: Record<string, unknown> = {};
+  try {
+    dismissed = JSON.parse(localStorage.getItem(key) || '{}');
+  } catch { /* valor inválido: recomeça */ }
+  dismissed[`${getBrazilDateInputValue()}_${type}`] = Date.now();
+  localStorage.setItem(key, JSON.stringify(dismissed));
+};
+
 /**
- * Alerta de fim de expediente e disponibilidade automática. Dentro do expediente, quem está
- * indisponível e sem visita volta a ficar disponível ao sair do Perfil; fora dele, a escolha
- * da pessoa vale.
+ * Alerta de fim de expediente e disponibilidade automática para quem está indisponível e sem visita.
+ * Dentro do expediente, volta a disponível sempre que estiver fora do Perfil; fora dele, só ao trocar
+ * de página (usar o app = disponível): abrir o app ou deixá-lo parado mantém a escolha da pessoa.
  */
-export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean, onBecomeAvailable: () => void) => {
+export const useShiftMonitor = (currentUser: User | null, currentScreen: string, onBecomeAvailable: () => void) => {
+  const isProfilePage = currentScreen === 'profile';
   const onBecomeAvailableRef = useRef(onBecomeAvailable);
   onBecomeAvailableRef.current = onBecomeAvailable;
 
@@ -19,20 +41,24 @@ export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean
     message: string;
   }>({ show: false, type: 'START', message: '' });
 
+  // Antes do efeito de checagem: o adiamento do aviso precisa estar gravado quando ele rodar.
+  const lastScreenRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!currentUser) { lastScreenRef.current = null; return; }
+    const lastScreen = lastScreenRef.current;
+    lastScreenRef.current = currentScreen;
+    if (lastScreen === null || lastScreen === currentScreen || isProfilePage) return;
+    if (currentUser.isAvailable || currentUser.isOvInProgress || isInsideShift(currentUser)) return;
+    snoozeAlert(currentUser.id, 'END');
+    onBecomeAvailableRef.current();
+  }, [currentScreen, currentUser?.id]);
+
   useEffect(() => {
     if (!currentUser) return;
 
     const checkShift = () => {
       const now = new Date();
-      const currentTimeStr = formatDateInBrazil(now, 'time', 'en-GB', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23'
-      });
       const todayStr = getBrazilDateInputValue(now);
-
-      const shiftStart = currentUser.shiftStart?.slice(0, 5) || '08:00';
-      const shiftEnd = currentUser.shiftEnd?.slice(0, 5) || '18:00';
 
       const isAvailable = currentUser.isAvailable;
 
@@ -42,12 +68,7 @@ export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean
         dismissedAlerts = JSON.parse(dismissedAlertsStr);
       } catch (e) { }
 
-      // Turno que vira a noite (19:00–07:00): dentro = depois do início OU antes do fim.
-      const isInsideShift = shiftStart <= shiftEnd
-        ? currentTimeStr >= shiftStart && currentTimeStr < shiftEnd
-        : currentTimeStr >= shiftStart || currentTimeStr < shiftEnd;
-
-      if (isInsideShift) {
+      if (isInsideShift(currentUser)) {
         // We are inside the shift
         if (!isAvailable) {
           if (!currentUser.isOvInProgress) {
@@ -99,18 +120,7 @@ export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean
 
   const dismissAlert = (type: 'START' | 'END' | 'END_WITH_VISIT') => {
     if (!currentUser) return;
-    const todayStr = getBrazilDateInputValue();
-    const alertKey = `${todayStr}_${type}`;
-
-    const dismissedAlertsStr = localStorage.getItem(`shift_alert_dismissed_${currentUser.id}`) || '{}';
-    let dismissedAlerts: any = {};
-    try {
-      dismissedAlerts = JSON.parse(dismissedAlertsStr);
-    } catch (e) { }
-
-    dismissedAlerts[alertKey] = Date.now();
-    localStorage.setItem(`shift_alert_dismissed_${currentUser.id}`, JSON.stringify(dismissedAlerts));
-
+    snoozeAlert(currentUser.id, type);
     setShowShiftAlert(prev => ({ ...prev, show: false }));
   };
 
