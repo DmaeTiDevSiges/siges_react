@@ -29,10 +29,11 @@ describe('useShiftMonitor', () => {
         expect(onBecomeAvailable).toHaveBeenCalledTimes(1);
     });
 
-    it('fora do expediente, só abrir o app não muda quem está indisponível', () => {
+    it('fora do expediente, abrir ou recarregar o app torna disponível, uma vez só', () => {
         at('21:00');
         expect(run('08:00', '18:00', false).show).toBe(false);
-        expect(onBecomeAvailable).not.toHaveBeenCalled();
+        act(() => { jest.advanceTimersByTime(120_000); });
+        expect(onBecomeAvailable).toHaveBeenCalledTimes(1);
     });
 
     const navigate = (time: string, first: string, over = {}) => {
@@ -54,12 +55,13 @@ describe('useShiftMonitor', () => {
 
     it('fora do expediente, navegar entre outras páginas também torna disponível', () => {
         const { rerender } = navigate('21:00', 'dashboard');
+        onBecomeAvailable.mockClear(); // a da abertura
         rerender({ screen: 'orders', isAvailable: false });
         expect(onBecomeAvailable).toHaveBeenCalledTimes(1);
     });
 
     it('fora do expediente, ir para o Perfil ou estar em visita não muda o status', () => {
-        navigate('21:00', 'dashboard').rerender({ screen: 'profile', isAvailable: false });
+        navigate('21:00', 'dashboard', { isAvailable: true }).rerender({ screen: 'profile', isAvailable: false });
         navigate('21:00', 'dashboard', { isOvInProgress: true }).rerender({ screen: 'orders', isAvailable: false });
         expect(onBecomeAvailable).not.toHaveBeenCalled();
     });

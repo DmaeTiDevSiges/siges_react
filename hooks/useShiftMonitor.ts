@@ -27,8 +27,8 @@ const snoozeAlert = (userId: string, type: ShiftAlertType) => {
 
 /**
  * Alerta de fim de expediente e disponibilidade automática para quem está indisponível e sem visita.
- * Dentro do expediente, volta a disponível sempre que estiver fora do Perfil; fora dele, só ao trocar
- * de página (usar o app = disponível): abrir o app ou deixá-lo parado mantém a escolha da pessoa.
+ * Dentro do expediente, volta a disponível sempre que estiver fora do Perfil; fora dele, ao abrir
+ * o app ou trocar de página (usar o app = disponível). Ficar no Perfil mantém a escolha da pessoa.
  */
 export const useShiftMonitor = (currentUser: User | null, currentScreen: string, onBecomeAvailable: () => void) => {
   const isProfilePage = currentScreen === 'profile';
@@ -47,7 +47,7 @@ export const useShiftMonitor = (currentUser: User | null, currentScreen: string,
     if (!currentUser) { lastScreenRef.current = null; return; }
     const lastScreen = lastScreenRef.current;
     lastScreenRef.current = currentScreen;
-    if (lastScreen === null || lastScreen === currentScreen || isProfilePage) return;
+    if (lastScreen === currentScreen || isProfilePage) return;
     if (currentUser.isAvailable || currentUser.isOvInProgress || isInsideShift(currentUser)) return;
     snoozeAlert(currentUser.id, 'END');
     onBecomeAvailableRef.current();
