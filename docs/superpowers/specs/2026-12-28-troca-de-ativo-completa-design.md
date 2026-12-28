@@ -9,7 +9,9 @@ deve ficar como se o ativo certo tivesse sido escolhido desde o início, e o ati
 ao que era. Hoje a troca atualiza o relatório e os materiais em gravações separadas e não mexe no
 cadastro dos ativos.
 
-O botão só some por status quando a visita ou o relatório do ativo está arquivado.
+O botão aparece com a visita Reportada, Revisada ou Rejeitada, ou com o relatório do ativo Revisado,
+desde que o ativo não esteja movido nem arquivado. As regras abaixo para visita aprovada e ativo movido
+continuam na função do banco, mas a tela não chega a elas com esse critério.
 
 ## Regras
 

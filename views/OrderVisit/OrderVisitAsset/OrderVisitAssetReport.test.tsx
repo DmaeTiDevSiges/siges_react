@@ -1133,24 +1133,18 @@ describe('OrderVisitAssetReport — trocar ativo', () => {
     const swappable = () => mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 2, isFiled: false });
     const swapButtons = () => screen.queryAllByRole('button', { name: 'Trocar ativo' });
 
-    it.each([
-        ['visita em rascunho', { ovProcessingId: 1 }, asset()],
-        ['visita reportada', { ovProcessingId: 2 }, asset()],
-        ['visita aprovada', { ovProcessingId: 5 }, asset({ processingId: 5 })],
-        ['ativo movido', { ovProcessingId: 2 }, asset({ isMoved: true })],
-        ['arquivamento do ativo não informado', { ovProcessingId: 2 }, asset({ isFiled: undefined })],
-    ])('aparece com %s', async (_name, visit, data) => {
-        mockData.getActiveOrderVisit.mockResolvedValue({ isFiled: false, ...visit });
-        mockData.getOrderVisitAssetById.mockResolvedValue(data);
+    it('aparece com a visita já reportada (2, 3 ou 4), ativo não movido e visita não arquivada', async () => {
+        swappable();
         await setup();
         expect(swapButtons().length).toBeGreaterThan(0);
     });
 
     it.each([
-        ['visita arquivada', { ovProcessingId: 5, isFiled: true }, asset({ processingId: 5 })],
-        ['ativo arquivado', { ovProcessingId: 5, isFiled: false }, asset({ processingId: 5, isFiled: true })],
-    ])('não aparece com %s', async (_name, visit, data) => {
-        mockData.getActiveOrderVisit.mockResolvedValue(visit);
+        ['visita ainda em rascunho', () => mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 1, isFiled: false }), asset()],
+        ['ativo movido', swappable, asset({ isMoved: true })],
+        ['ativo arquivado', swappable, asset({ isFiled: true })],
+    ])('não aparece com %s', async (_name, prepare, data) => {
+        prepare();
         mockData.getOrderVisitAssetById.mockResolvedValue(data);
         await setup();
         expect(swapButtons()).toHaveLength(0);
