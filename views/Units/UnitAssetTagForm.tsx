@@ -241,10 +241,11 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
     };
 
     // Só as posições do setor; a já gravada fica visível mesmo se for de outro (cadastro antigo).
+    // Posição sem setor vale para todos: o banco atual não tem `parent_id` em cfg_assets_tags_subs.
     const positionOptions = assetTagSubs
-        .filter(s => s.parentId === selectedTagId || s.id === selectedSubId)
+        .filter(s => !s.parentId || s.parentId === selectedTagId || s.id === selectedSubId)
         .map(s => {
-            const otherSector = s.parentId !== selectedTagId && assetTags.find(t => t.id === s.parentId);
+            const otherSector = !!s.parentId && s.parentId !== selectedTagId && assetTags.find(t => t.id === s.parentId);
             return { value: s.id, label: otherSector ? `${otherSector.description} > ${s.description}` : s.description };
         });
 
@@ -298,6 +299,9 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                 || selectedTagId !== String(sectorData.asset_tag_id || '')
                 || selectedSubId !== String(sectorData.asset_tag_sub_id || '');
 
+            // Par igual com nome antigo (ex.: só a posição): acerta. Sem os dois no catálogo ativo, mantém o gravado.
+            const nameOutdated = !!tag && !!sub && combinedDescription !== sectorData?.asset_tag_tag_sub_description;
+
             if (pairChanged) {
                 const existing = await dataService.findUnitAssetTag(
                     parseInt(unitId), parseInt(selectedTagId), parseInt(selectedSubId), sectorData?.id
@@ -314,7 +318,7 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
                 unitId: parseInt(unitId),
                 assetTagId: parseInt(selectedTagId),
                 assetTagSubId: selectedSubId ? parseInt(selectedSubId) : null,
-                assetTagTagSubDescription: pairChanged ? combinedDescription : undefined,
+                assetTagTagSubDescription: pairChanged || nameOutdated ? combinedDescription : undefined,
                 operationUnit: operationUnit.trim() || null,
                 assetAvailableRate: parseNumericValue(availabilityRate),
                 flowRateIsVisible: flowRate.visible,

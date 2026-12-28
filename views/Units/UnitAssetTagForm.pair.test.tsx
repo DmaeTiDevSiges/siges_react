@@ -47,6 +47,13 @@ describe('UnitAssetTagForm — par setor e posição', () => {
         expect(screen.queryByRole('option', { name: /P01/ })).toBeNull();
     });
 
+    it('posição sem setor no cadastro aparece em qualquer setor', async () => {
+        ds.getAssetTagSubs.mockResolvedValueOnce([{ id: '9', parentId: '', code: '', description: 'GMB 1' }]);
+        await open(sector({ asset_tag_sub_id: null }));
+        await openList(1);
+        expect(screen.getByRole('option', { name: 'GMB 1' })).toBeInTheDocument();
+    });
+
     it('trocar o setor limpa a posição', async () => {
         await open();
         await pick(0, 'Bombas');
@@ -79,8 +86,21 @@ describe('UnitAssetTagForm — par setor e posição', () => {
         expect(ds.createUnitAssetTag).not.toHaveBeenCalled();
     });
 
+    it('editar sem trocar o par acerta o nome antigo incompleto', async () => {
+        await open(sector({ asset_tag_tag_sub_description: 'B01' }));
+        await submit(/confirmar edição/i);
+        expect(ds.findUnitAssetTag).not.toHaveBeenCalled();
+        expect(ds.updateUnitAssetTag.mock.calls[0][1].assetTagTagSubDescription).toBe('Bombas > B01');
+    });
+
+    it('não regrava o nome quando a posição gravada está fora da lista de ativas', async () => {
+        await open(sector({ asset_tag_sub_id: 99, asset_tag_tag_sub_description: 'Bombas > B99' }));
+        await submit(/confirmar edição/i);
+        expect(ds.updateUnitAssetTag.mock.calls[0][1].assetTagTagSubDescription).toBeUndefined();
+    });
+
     it('editar sem trocar o par não confere repetido nem regrava o nome', async () => {
-        await open(sector());
+        await open(sector({ asset_tag_tag_sub_description: 'Bombas > B01' }));
         await submit(/confirmar edição/i);
         expect(ds.findUnitAssetTag).not.toHaveBeenCalled();
         expect(ds.updateUnitAssetTag.mock.calls[0][1].assetTagTagSubDescription).toBeUndefined();
