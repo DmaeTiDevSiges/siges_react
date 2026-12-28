@@ -2,6 +2,7 @@ import { supabase } from '../core/supabase';
 import { withSuspendedReasons } from './suspendedReasons';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { formatDateTime } from '../../utils/formatters';
+import { toCoords } from '../../utils/geo';
 import { r2Service } from '../media/r2Service';
 import type { Order, User, OrderFilters, SuspendedReason, CauseReason, ServiceHistoryItem, AssetAlert, OrderStatusLogItem } from '../../types';
 import { getPublicImageUrl } from '../media/imageUtils';
@@ -35,6 +36,37 @@ const getCompaniesBasicCached = async (): Promise<any[]> => {
     return companiesBasicCache.data;
 };
 const companiesBasicCache = { data: null as any[] | null, at: 0 };
+
+/** Localização gravada na SS/OS: a do setor/posição selecionado; sem ela, a da unidade. */
+const resolveOrderLocation = async (
+    unitId: number | null,
+    positionId: number | null
+): Promise<{ unit_latitude: number | null; unit_longitude: number | null }> => {
+    let coords: ReturnType<typeof toCoords> = null;
+
+    if (positionId) {
+        const { data, error } = await supabase
+            .from('cfg_units_assets_tags')
+            .select('unit_id, latitude, longitude')
+            .eq('id', positionId)
+            .maybeSingle();
+        if (error) throw new Error('Erro ao consultar a localização do setor/posição');
+        // A posição já gravada pode ser da unidade anterior.
+        if (data && Number(data.unit_id) === Number(unitId)) coords = toCoords(data.latitude, data.longitude);
+    }
+
+    if (!coords && unitId) {
+        const { data, error } = await supabase
+            .from('units')
+            .select('latitude, longitude')
+            .eq('id', unitId)
+            .maybeSingle();
+        if (error) throw new Error('Erro ao consultar a localização da unidade');
+        coords = toCoords(data?.latitude, data?.longitude);
+    }
+
+    return { unit_latitude: coords?.latitude ?? null, unit_longitude: coords?.longitude ?? null };
+};
 
 export const ordersService = {
     /**
@@ -299,7 +331,7 @@ export const ordersService = {
 
         const { data: unitData, error: unitError } = await supabase
             .from('units')
-            .select('description, description_full, system_parent_id, system_id, unit_type_parent_id, unit_type_id, latitude, longitude')
+            .select('description, description_full, system_parent_id, system_id, unit_type_parent_id, unit_type_id')
             .eq('id', order.unitId)
             .single();
 
@@ -331,6 +363,12 @@ export const ordersService = {
 
         const finalAssetTagId = assetTagData?.asset_tag_id || (order.assetTagId ? parseInt(order.assetTagId) : null);
         const finalAssetTagSubId = assetTagData?.asset_tag_sub_id || (order.assetTagSubId ? parseInt(order.assetTagSubId) : null);
+
+        // Antes do contador: falha aqui não gasta número de SS.
+        const location = await resolveOrderLocation(
+            order.unitId ? parseInt(order.unitId) : null,
+            order.unitAssetTagId ? parseInt(order.unitAssetTagId) : null
+        );
 
         const currentYear = new Date().getFullYear();
 
@@ -416,8 +454,7 @@ export const ordersService = {
             system_id: unitData?.system_id || null,
             unit_type_parent_id: unitData?.unit_type_parent_id || null,
             unit_type_id: unitData?.unit_type_id || null,
-            unit_latitude: unitData?.latitude || null,
-            unit_longitude: unitData?.longitude || null,
+            ...location,
 
             asset_tag_id: finalAssetTagId,
             asset_tag_sub_id: finalAssetTagSubId,
@@ -583,6 +620,9 @@ export const ordersService = {
                 throw new Error('Erro ao gerar número sequencial da OS. Tente novamente.');
             }
 
+            const positionId = order.unitAssetTagId ? parseInt(order.unitAssetTagId) : parentOrder.unit_asset_tag_id;
+            const location = await resolveOrderLocation(parentOrder.unit_id, positionId);
+
             const currentYear = parentOrder.year;
 
             orderMask = `${parentOrder.counter_parent}.${childCounter}.${currentYear}`;
@@ -591,13 +631,12 @@ export const ordersService = {
                 parent_id: parentId,
                 client_id: parentOrder.client_id,
                 unit_id: parentOrder.unit_id,
-                unit_asset_tag_id: order.unitAssetTagId ? parseInt(order.unitAssetTagId) : parentOrder.unit_asset_tag_id,
+                unit_asset_tag_id: positionId,
                 system_parent_id: parentOrder.system_parent_id,
                 system_id: parentOrder.system_id,
                 unit_type_parent_id: parentOrder.unit_type_parent_id,
                 unit_type_id: parentOrder.unit_type_id,
-                unit_latitude: parentOrder.unit_latitude,
-                unit_longitude: parentOrder.unit_longitude,
+                ...location,
                 asset_tag_id: order.assetTagId ? parseInt(order.assetTagId) : parentOrder.asset_tag_id,
                 asset_tag_sub_id: order.assetTagSubId ? parseInt(order.assetTagSubId) : parentOrder.asset_tag_sub_id,
                 counter_parent: parentOrder.counter_parent,
@@ -697,7 +736,7 @@ export const ordersService = {
             if (newUnitId) {
                 const { data: unitData, error: unitError } = await supabase
                     .from('units')
-                    .select('system_parent_id, system_id, unit_type_parent_id, unit_type_id, latitude, longitude')
+                    .select('system_parent_id, system_id, unit_type_parent_id, unit_type_id')
                     .eq('id', newUnitId)
                     .single();
 
@@ -709,8 +748,6 @@ export const ordersService = {
                 dbData.system_id = unitData?.system_id ?? null;
                 dbData.unit_type_parent_id = unitData?.unit_type_parent_id ?? null;
                 dbData.unit_type_id = unitData?.unit_type_id ?? null;
-                dbData.unit_latitude = unitData?.latitude ?? null;
-                dbData.unit_longitude = unitData?.longitude ?? null;
             }
         }
 
@@ -733,6 +770,23 @@ export const ordersService = {
                 dbData.asset_tag_id = null;
                 dbData.asset_tag_sub_id = null;
             }
+        }
+
+        if (order.unitId !== undefined || order.unitAssetTagId !== undefined) {
+            let unitId = dbData.unit_id;
+            let positionId = dbData.unit_asset_tag_id;
+            // Campo fora da alteração: vale o que já está na OS.
+            if (unitId === undefined || positionId === undefined) {
+                const { data: stored, error: storedError } = await supabase
+                    .from('orders')
+                    .select('unit_id, unit_asset_tag_id')
+                    .eq('id', id)
+                    .single();
+                if (storedError) throw new Error('Erro ao consultar a localização da OS');
+                if (unitId === undefined) unitId = stored.unit_id;
+                if (positionId === undefined) positionId = stored.unit_asset_tag_id;
+            }
+            Object.assign(dbData, await resolveOrderLocation(unitId, positionId));
         }
 
         if (order.assetTagId !== undefined && order.unitAssetTagId === undefined) dbData.asset_tag_id = order.assetTagId ? parseInt(order.assetTagId) : null;
