@@ -1,4 +1,5 @@
 
+import { getPublicImageUrl } from '../../../services/media/imageUtils';
 import { OrderVisitExtended } from './visitTypes';
 
 // Linha de v_orders_visits → OrderVisitExtended (lista, exportações).
@@ -45,6 +46,8 @@ export const mapVisitRow = (row: any): OrderVisitExtended => ({
         planId: row.o_plan_id?.toString(),
         teamId: row.o_team_id?.toString(),
         companyId: row.o_provider_company_id?.toString(),
+        providerCompanyName: row.o_provider_company_description,
+        providerLogo: getPublicImageUrl(row.o_provider_company_img_file_path, row.o_provider_company_img_file_name, { width: 100, height: 100, resize: 'contain' }),
         parentId: row.o_parent_id ? Number(row.o_parent_id) : null,
         o_plan_description: row.o_plan_description || row.plan_description,
         planDescription: row.o_plan_description || row.plan_description,
@@ -53,6 +56,7 @@ export const mapVisitRow = (row: any): OrderVisitExtended => ({
         priorityCode: row.o_priority_code,
         priorityColor: row.o_priority_color,
         isFiled: row.ov_is_filed,
+        chatStatus: row.chat_status || 'open',
         ovAssetsAmount: row.ov_assets_amount,
         ovAssetsReportedAmount: row.ov_assets_reported_amount,
         ovAssetsDraftAmount: row.ov_assets_draft_amount,

@@ -96,6 +96,13 @@ describe('DashboardOrdersVisitsAdminListItem', () => {
             expect(situations()).toEqual(['OS: Execução', 'Visita: Reportada']);
         });
 
+        it('chat com mensagens aparece junto das situações; encerrado é avisado', () => {
+            const { rerender } = render(<DashboardOrdersVisitsAdminListItem visit={visit} chat={{ messages: 1 }} />);
+            expect(situations()).toContain('Chat: 1 mensagem');
+            rerender(<DashboardOrdersVisitsAdminListItem visit={{ ...visit, chatStatus: 'closed' }} chat={{ messages: 3 }} />);
+            expect(situations()).toContain('Chat: 3 mensagens · Encerrado');
+        });
+
         it('tocar no PDF não abre a visita', () => {
             const onClick = jest.fn();
             render(<DashboardOrdersVisitsAdminListItem visit={visit} onClick={onClick} />);

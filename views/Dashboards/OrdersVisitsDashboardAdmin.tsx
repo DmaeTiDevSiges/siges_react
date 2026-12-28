@@ -9,6 +9,8 @@ import { OrderVisit, User, OrderFilters, OrderVisitTeam } from '../../types';
 import { Modal } from '../../components/ui/Modal';
 import { AssetMovementListItem } from '../../components/assets/AssetMovementListItem';
 import DashboardOrdersVisitsAdminListItem from '../../components/dashboards/ordersVisitsAdmin/DashboardOrdersVisitsAdminListItem';
+import { VisitsList, VisitsListRow } from '../../components/dashboards/ordersVisitsAdmin/VisitsList';
+import { useVisitsLayout } from '../../hooks/useVisitsLayout';
 import { toast } from 'sonner';
 import { Loading } from '../../components/ui/Loading';
 import { formatCurrency } from '../../utils/formatters';
@@ -512,11 +514,17 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         setLoading(false);
     }
     // Detalhes de custos abertos em cada card: guardados na foto e reabertos na volta.
-    const [restoredOpenDetails] = useState(() => restoredSnapshot?.openDetails ?? {});
+    const [restoredOpenDetails, setRestoredOpenDetails] = useState(() => restoredSnapshot?.openDetails ?? {});
     const openDetailsRef = useRef<Record<string, 'services' | 'vehicles' | 'materials'>>({ ...restoredOpenDetails });
     const handleOpenDetailsChange = (visitId: string, kind: 'services' | 'vehicles' | 'materials' | null) => {
         if (kind) openDetailsRef.current[visitId] = kind;
         else delete openDetailsRef.current[visitId];
+    };
+    const { canUseList, isList, toggleLayout } = useVisitsLayout();
+    const handleToggleLayout = () => {
+        // Os custos abertos continuam abertos na outra visão.
+        setRestoredOpenDetails({ ...openDetailsRef.current });
+        toggleLayout();
     };
     // Primeira recarga depois da volta: mantém as visitas já carregadas (não volta para a 1ª página).
     const keepListOnNextReloadRef = useRef(false);
@@ -1142,6 +1150,33 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         placeholderData: keepPreviousData,
     });
 
+    const { data: visitChats = {} } = useQuery({
+        queryKey: ['orders_visits_chat', 'summaries', visitIds],
+        queryFn: () => dataService.getVisitChatSummaries(displayedVisits.map(v => ({ id: String(v.id), oId: v.oId }))),
+        enabled: visitIds.length > 0,
+        placeholderData: keepPreviousData,
+    });
+
+    /** O que o cartão e a linha da lista recebem em comum. */
+    const visitItemProps = (visit: OrderVisitExtended, index: number) => ({
+        visit: visitCards[index],
+        teamMembers: visitTeams[visit.id] || [],
+        evaluation: visitEvaluations[String(visit.id)],
+        chat: visitChats[String(visit.id)],
+        canRevertFinancial: canRevertFinancialFor(visitCards[index]),
+        onFinancialReverted: () => loadData(false),
+        canDecideFinancial: canRevertFinancialFor(visitCards[index]),
+        onFinancialDecided: () => loadData(false),
+        canSubmitCosts,
+        onCostsSubmitted: () => loadData(false),
+        currentUserId: String(currentUser.id),
+        onOpenVisitTab: (tab: 'services' | 'transport') => openVisit(visit, tab),
+        onOpenAssetReport: onOpenVisitAsset ? (ovaId: string) => openAssetReport(visit, ovaId) : undefined,
+        isHighlighted: !!restoredSnapshot && String(visit.id) === restoredSnapshot.selectedVisitId,
+        initialOpenDetails: restoredOpenDetails[String(visit.id)] ?? null,
+        onOpenDetailsChange: (kind: 'services' | 'vehicles' | 'materials' | null) => handleOpenDetailsChange(String(visit.id), kind),
+    });
+
     useEffect(() => {
         if (displayedVisits.length > 0) {
             loadTeamsForVisits(displayedVisits);
@@ -1663,6 +1698,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                                 onToggleSort={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
                                 agingLabel={agingFilter ? agingBucket?.label ?? '...' : null}
                                 onClearAging={() => setAgingFilter(null)}
+                                isList={isList}
+                                onToggleLayout={canUseList ? handleToggleLayout : undefined}
                                 exportActions={<>
                                     <VisitsListPDFButton loadVisits={loadPdfVisitsData} totalCount={listCount} filename="relatorio-visitas" />
                                     <VisitsListExcelButton loadVisits={loadPdfVisitsData} totalCount={listCount} filename="relatorio-visitas" />
@@ -1780,30 +1817,19 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-                        {displayedVisits.map((visit, index) => (
-                            <DashboardOrdersVisitsAdminListItem
-                                key={visit.id}
-                                visit={visitCards[index]}
-                                teamMembers={visitTeams[visit.id] || []}
-                                evaluation={visitEvaluations[String(visit.id)]}
-                                onClick={() => openVisit(visit)}
-                                canRevertFinancial={canRevertFinancialFor(visitCards[index])}
-                                onFinancialReverted={() => loadData(false)}
-                                canDecideFinancial={canRevertFinancialFor(visitCards[index])}
-                                canSubmitCosts={canSubmitCosts}
-                                onCostsSubmitted={() => loadData(false)}
-                                currentUserId={String(currentUser.id)}
-                                onFinancialDecided={() => loadData(false)}
-                                showCostsDetails
-                                onOpenVisitTab={tab => openVisit(visit, tab)}
-                                onOpenAssetReport={onOpenVisitAsset ? ovaId => openAssetReport(visit, ovaId) : undefined}
-                                isHighlighted={!!restoredSnapshot && String(visit.id) === restoredSnapshot.selectedVisitId}
-                                initialOpenDetails={restoredOpenDetails[String(visit.id)] ?? null}
-                                onOpenDetailsChange={kind => handleOpenDetailsChange(String(visit.id), kind)}
-                            />
-                        ))}
-                    </div>
+                    {isList ? (
+                        displayedVisits.length > 0 && (
+                            <VisitsList>
+                                {displayedVisits.map((visit, index) => <VisitsListRow key={visit.id} {...visitItemProps(visit, index)} onOpen={() => openVisit(visit)} />)}
+                            </VisitsList>
+                        )
+                    ) : (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                            {displayedVisits.map((visit, index) => (
+                                <DashboardOrdersVisitsAdminListItem key={visit.id} {...visitItemProps(visit, index)} onClick={() => openVisit(visit)} showCostsDetails />
+                            ))}
+                        </div>
+                    )}
 
                     {/* Infinite scroll sentinel */}
                     {hasMoreVisits && (

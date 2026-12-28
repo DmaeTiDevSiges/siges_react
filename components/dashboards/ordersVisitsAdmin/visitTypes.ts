@@ -27,4 +27,7 @@ export interface OrderVisitExtended extends OrderVisit {
     typeCode?: string;
     typeSubCode?: string;
     sectorDescription?: string;
+    /** Empresa responsável pela OS. */
+    providerCompanyName?: string;
+    providerLogo?: string | null;
 }

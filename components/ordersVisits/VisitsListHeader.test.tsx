@@ -52,3 +52,14 @@ it('filtro de tempo parado sai pelo ✕', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remover filtro de tempo parado' }));
     expect(onClearAging).toHaveBeenCalledTimes(1);
 });
+
+it('alternar visão: sem a função (celular) o botão não existe; o nome diz para onde leva', () => {
+    setup();
+    expect(screen.queryByRole('button', { name: /^Ver em/ })).toBeNull();
+    const onToggleLayout = jest.fn();
+    setup({ onToggleLayout });
+    fireEvent.click(screen.getByRole('button', { name: 'Ver em lista' }));
+    expect(onToggleLayout).toHaveBeenCalledTimes(1);
+    setup({ onToggleLayout, isList: true });
+    expect(screen.getByRole('button', { name: 'Ver em cartões' })).toBeInTheDocument();
+});

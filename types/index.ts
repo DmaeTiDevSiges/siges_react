@@ -2276,6 +2276,11 @@ export interface ContractEvaluationRequirement {
   evaluationCode?: string;
 }
 
+/** Resumo do chat de uma visita (só existe para visita com mensagens). */
+export interface VisitChatSummary {
+  messages: number;
+}
+
 /** Resumo da avaliação de uma visita (só existe para visita avaliada). */
 export interface VisitEvaluationSummary {
   /** Requisitos avaliados. */

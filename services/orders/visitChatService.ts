@@ -1,9 +1,42 @@
 import { supabase } from '../core/supabase';
-import { OrderVisitChatMessage, OrderVisitChatParticipant } from '../../types';
+import { OrderVisitChatMessage, OrderVisitChatParticipant, VisitChatSummary } from '../../types';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { getPublicImageUrl } from '../media/imageUtils';
 
+const SUMMARY_BATCH_SIZE = 100;
+/** Limite de linhas por resposta do PostgREST. */
+const SUMMARY_PAGE_SIZE = 1000;
+
 export const visitChatService = {
+    /** Mensagens do chat de várias visitas; visita sem mensagem fica fora do resultado. */
+    async getVisitChatSummaries(visits: { id: string; oId?: string }[]): Promise<Record<string, VisitChatSummary>> {
+        const orderOf = new Map(visits.map(v => [String(v.id), v.oId]));
+        const ids = [...orderOf.keys()];
+        const batches: string[][] = [];
+        for (let i = 0; i < ids.length; i += SUMMARY_BATCH_SIZE) batches.push(ids.slice(i, i + SUMMARY_BATCH_SIZE));
+
+        const summaries: Record<string, VisitChatSummary> = {};
+        await Promise.all(batches.map(async batch => {
+            for (let from = 0; ; from += SUMMARY_PAGE_SIZE) {
+                const { data, error } = await supabase
+                    .from('orders_visits_chat')
+                    .select('ov_id, o_id, is_deleted')
+                    .in('ov_id', batch)
+                    .order('id', { ascending: true })
+                    .range(from, from + SUMMARY_PAGE_SIZE - 1);
+                if (error) throw error;
+                for (const row of data || []) {
+                    const visitId = String(row.ov_id);
+                    // D17 — mensagem com outra OS ficou na ordem de origem da visita transferida.
+                    if (row.is_deleted || (row.o_id != null && String(row.o_id) !== orderOf.get(visitId))) continue;
+                    (summaries[visitId] ??= { messages: 0 }).messages += 1;
+                }
+                if ((data?.length ?? 0) < SUMMARY_PAGE_SIZE) return;
+            }
+        }));
+        return summaries;
+    },
+
     async getVisitChatMessages(visitId: string): Promise<OrderVisitChatMessage[]> {
         const { data, error } = await supabase
             .from('orders_visits_chat')

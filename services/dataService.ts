@@ -2014,6 +2014,8 @@ export const dataService = {
      */
     updateManusSyncStatus: (...args: Parameters<typeof visitsService.updateManusSyncStatus>): ReturnType<typeof visitsService.updateManusSyncStatus> => visitsService.updateManusSyncStatus(...args),
 
+    getVisitChatSummaries: (...args: Parameters<typeof visitChatService.getVisitChatSummaries>): ReturnType<typeof visitChatService.getVisitChatSummaries> => visitChatService.getVisitChatSummaries(...args),
+
     getVisitChatMessages: (...args: Parameters<typeof visitChatService.getVisitChatMessages>): ReturnType<typeof visitChatService.getVisitChatMessages> => visitChatService.getVisitChatMessages(...args),
 
     sendVisitChatMessage: (...args: Parameters<typeof visitChatService.sendVisitChatMessage>): ReturnType<typeof visitChatService.sendVisitChatMessage> => visitChatService.sendVisitChatMessage(...args),

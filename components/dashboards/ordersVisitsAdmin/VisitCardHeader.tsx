@@ -1,9 +1,10 @@
 import React from 'react';
-import type { OrderVisit, VisitEvaluationSummary } from '../../../types';
+import type { OrderVisit, VisitChatSummary, VisitEvaluationSummary } from '../../../types';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
 import { financialStatusTitle } from '../../ordersVisits/OrderVisitFinancialStatus';
 import { isFinancialApprovalEnabled, type VisitCostsStatus } from '../../../features';
 import { VisitEvaluationChip } from './VisitEvaluationChip';
+import { VisitChatChip } from './VisitChatChip';
 import { orderSituation, RecordCardHeader, SituationChip, TONES, type Situation } from '../../ui/RecordCardHeader';
 
 const SUSPENDED = 6;
@@ -11,7 +12,7 @@ const CONCLUDED = 8;
 const APPROVED = 5;
 
 /** Processamento da visita (`ovProcessingId`). */
-const VISIT_SITUATIONS: Record<number, Situation> = {
+export const VISIT_SITUATIONS: Record<number, Situation> = {
     1: { icon: 'edit_note', label: 'Rascunho', ...TONES.neutral },
     2: { icon: 'assignment_turned_in', label: 'Reportada', ...TONES.blue },
     3: { icon: 'verified', label: 'Revisada', ...TONES.amber },
@@ -31,6 +32,8 @@ interface VisitCardHeaderProps {
     visit: OrderVisit;
     /** Avaliação da visita; sem ela, nada aparece. */
     evaluation?: VisitEvaluationSummary;
+    /** Mensagens do chat; sem elas, nada aparece. */
+    chat?: VisitChatSummary;
     /** Torna o número um botão que abre a OS (detalhe da visita). */
     onViewOrder?: () => void;
     /** Detalhe da visita: mostra também a situação financeira e, com a OS não concluída, o progresso. */
@@ -38,7 +41,7 @@ interface VisitCardHeaderProps {
 }
 
 /** Topo do cartão de visita no visual novo (lista e detalhe): PDF e as situações da OS e da visita. */
-export const VisitCardHeader: React.FC<VisitCardHeaderProps> = ({ visit, evaluation, onViewOrder, isDetail = false }) => {
+export const VisitCardHeader: React.FC<VisitCardHeaderProps> = ({ visit, evaluation, chat, onViewOrder, isDetail = false }) => {
     const order = orderSituation(visit.ovOStatusId);
     const visitSituation = VISIT_SITUATIONS[Number(visit.ovProcessingId)];
     const reason = Number(visit.ovOStatusId) === SUSPENDED ? visit.ovOSuspendedReasonDescription : undefined;
@@ -64,6 +67,7 @@ export const VisitCardHeader: React.FC<VisitCardHeaderProps> = ({ visit, evaluat
             {order && <SituationChip subject="OS" situation={order} description={visit.ovOStatusDescription} detail={reason} />}
             {visitSituation && <SituationChip subject="Visita" isOwnSubject situation={visitSituation} description={visit.processingDescription} />}
             {evaluation && <VisitEvaluationChip evaluation={evaluation} />}
+            {chat && <VisitChatChip chat={chat} status={visit.chatStatus} />}
             {costsStatus && (
                 <SituationChip
                     subject="Custos"

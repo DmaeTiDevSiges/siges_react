@@ -68,7 +68,7 @@ const ValueBox: React.FC<{
 };
 
 /** Situação dos custos no total: a cor só aparece depois do envio. */
-const COSTS_STAGES: Record<string, { label: string; icon: string; box: string; text: string }> = {
+export const COSTS_STAGES: Record<string, { label: string; icon: string; box: string; text: string }> = {
     // Mesmos ícones dos cards de custos do painel de visitas; no rejeitado, o ⓘ indica o motivo no hover.
     pending: { label: 'Total a enviar', icon: 'receipt_long', box: 'bg-surface-2 border-line', text: 'text-fg' },
     waiting: { label: 'Total em análise', icon: 'hourglass_top', box: 'bg-blue-500/10 border-blue-500/20', text: 'text-blue-700 dark:text-blue-400' },

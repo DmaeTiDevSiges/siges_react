@@ -16,6 +16,9 @@ interface VisitsListHeaderProps {
     /** Filtro "tempo parado" em uso. */
     agingLabel?: string | null;
     onClearAging?: () => void;
+    /** Visão atual; o botão de alternar só aparece com `onToggleLayout` (telas largas). */
+    isList?: boolean;
+    onToggleLayout?: () => void;
     /** Botões de PDF e Excel: no celular ficam no menu "⋮". */
     exportActions: React.ReactNode;
 }
@@ -89,7 +92,7 @@ const ExportMenu: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 /** Topo da lista de Visitas no visual novo: total, composição e uma linha com busca, ordem e exportação. */
 export const VisitsListHeader: React.FC<VisitsListHeaderProps> = ({
-    count, isSyncing = false, totals, search, onSearchChange, sortOrder, onToggleSort, agingLabel, onClearAging, exportActions,
+    count, isSyncing = false, totals, search, onSearchChange, sortOrder, onToggleSort, agingLabel, onClearAging, isList = false, onToggleLayout, exportActions,
 }) => {
     const total = totals.services + totals.materials + totals.vehicles;
     const sortLabel = sortOrder === 'desc' ? 'Mais recentes' : 'Mais antigas';
@@ -126,6 +129,12 @@ export const VisitsListHeader: React.FC<VisitsListHeaderProps> = ({
                     <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{sortOrder === 'desc' ? 'arrow_downward' : 'arrow_upward'}</span>
                     <span className="hidden md:inline">{sortLabel}</span>
                 </button>
+                {onToggleLayout && (
+                    <button type="button" onClick={onToggleLayout} aria-label={isList ? 'Ver em cartões' : 'Ver em lista'} title={isList ? 'Ver em cartões' : 'Ver em lista'} className={`${ACTION} px-4`}>
+                        <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{isList ? 'view_carousel' : 'view_list'}</span>
+                        {isList ? 'Cartões' : 'Lista'}
+                    </button>
+                )}
                 <ExportMenu>{exportActions}</ExportMenu>
             </div>
         </div>

@@ -1,5 +1,5 @@
 import React, { memo, useState } from 'react';
-import { OrderVisit, OrderVisitTeam, VisitEvaluationSummary } from '../../../types';
+import { OrderVisit, OrderVisitTeam, VisitChatSummary, VisitEvaluationSummary } from '../../../types';
 import { Card } from '../../ui/Card';
 import { RECORD_CARD_HOVER } from '../../ui/RecordCardHeader';
 import { UserAvatar } from '../../ui/UserAvatar';
@@ -13,31 +13,17 @@ import { VisitCardHeader } from './VisitCardHeader';
 import { VisitPeriod } from './VisitPeriod';
 import { VisitEvaluationChip } from './VisitEvaluationChip';
 import { VisitReportPDFButton } from '../../reports/VisitReportPDFButton';
-import { RevertFinancialApprovalButton } from '../../ordersVisits/RevertFinancialApprovalButton';
-import { SubmitCostsButton } from '../../ordersVisits/SubmitCostsButton';
-import { FinancialDecisionMenu } from '../../ordersVisits/FinancialDecisionMenu';
+import { visitCostsAction, type VisitCostsActionProps } from './visitCostsAction';
 import { VisitCostsDetails, type VisitCostsDetailsKind } from '../../ordersVisits/VisitCostsDetails';
 
-interface DashboardOrdersVisitsAdminListItemProps {
+interface DashboardOrdersVisitsAdminListItemProps extends VisitCostsActionProps {
     visit: OrderVisit;
     teamMembers?: OrderVisitTeam[];
     /** Avaliação da visita; sem ela, nada aparece. */
     evaluation?: VisitEvaluationSummary;
+    /** Mensagens do chat; sem elas, nada aparece. */
+    chat?: VisitChatSummary;
     onClick?: () => void;
-    /** Usuário pode estornar a aprovação financeira desta visita (gestor do contrato ou admin super). */
-    canRevertFinancial?: boolean;
-    /** Chamado depois de um estorno bem-sucedido (a tela recarrega a lista). */
-    onFinancialReverted?: () => void;
-    /** Usuário pode aprovar ou rejeitar os custos em análise desta visita (gestor do contrato ou admin super). */
-    canDecideFinancial?: boolean;
-    /** Usuário pode enviar os custos desta visita para análise (permissão de custos). */
-    canSubmitCosts?: boolean;
-    /** Chamado depois do envio para análise (a tela recarrega a lista). */
-    onCostsSubmitted?: () => void;
-    /** Usuário logado (registrado no envio, na aprovação ou na rejeição). */
-    currentUserId?: string;
-    /** Chamado depois de aprovar ou rejeitar pelo menu do total (a tela recarrega a lista). */
-    onFinancialDecided?: () => void;
     /** Caixas Serviços e Transp. do rodapé abrem os lançamentos da visita no próprio card. */
     showCostsDetails?: boolean;
     /** Clique num item da lista de custos: abre a visita na aba Serviços ou Transporte. */
@@ -110,20 +96,15 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
     visit,
     teamMembers = [],
     evaluation,
+    chat,
     onClick,
-    canRevertFinancial = false,
-    onFinancialReverted,
-    canDecideFinancial = false,
-    canSubmitCosts = false,
-    onCostsSubmitted,
-    currentUserId,
-    onFinancialDecided,
     showCostsDetails = false,
     onOpenVisitTab,
     onOpenAssetReport,
     isHighlighted = false,
     initialOpenDetails = null,
-    onOpenDetailsChange
+    onOpenDetailsChange,
+    ...costsActionProps
 }) => {
     const { isV2 } = useUiVersion();
     const conflictOf = useTeamConflicts(visit, teamMembers);
@@ -133,9 +114,6 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
         setOpenDetails(next);
         onOpenDetailsChange?.(next);
     };
-    const showRevert = canRevertFinancial && visit.ovCostsStatus === 'approved' && !visit.isFiled;
-    const showDecide = canDecideFinancial && visit.ovCostsStatus === 'waiting' && !visit.isFiled && !!currentUserId;
-    const showSubmit = canSubmitCosts && visit.ovProcessingId === 5 && (visit.ovCostsStatus ?? 'pending') === 'pending' && !visit.isFiled;
 
     return (
         <Card
@@ -148,7 +126,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                 : RECORD_CARD_HOVER}`}
         >
             {/* Top Row: Badge, Value and Progress */}
-            {isV2 ? <VisitCardHeader visit={visit} evaluation={evaluation} /> : (
+            {isV2 ? <VisitCardHeader visit={visit} evaluation={evaluation} chat={chat} /> : (
             <div className="flex items-start justify-between">
                 <div className="flex flex-col gap-3">
                     {/* ID Badge */}
@@ -308,13 +286,7 @@ const DashboardOrdersVisitsAdminListItem: React.FC<DashboardOrdersVisitsAdminLis
                         processingId={visit.ovProcessingId}
                         costsStatus={visit.ovCostsStatus}
                         rejectionReason={visit.ovCostsRejectionReason}
-                        totalIcon={showRevert
-                            ? <RevertFinancialApprovalButton visitId={visit.id} onReverted={() => onFinancialReverted?.()} />
-                            : showDecide && currentUserId
-                                ? <FinancialDecisionMenu visit={visit} userId={currentUserId} onDone={() => onFinancialDecided?.()} />
-                                : showSubmit && currentUserId
-                                    ? <SubmitCostsButton visit={visit} userId={currentUserId} onSubmitted={() => onCostsSubmitted?.()} />
-                                    : undefined}
+                        totalIcon={visitCostsAction(visit, costsActionProps)}
                         onToggleDetails={showCostsDetails ? toggleDetails : undefined}
                         openDetails={openDetails}
                     />
