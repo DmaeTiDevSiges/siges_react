@@ -2,10 +2,17 @@ import { useState, useEffect, useRef } from 'react';
 import { User } from '../types';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
-import { dataService } from '../services/dataService';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../utils/formatters';
 
-export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean = false) => {
+/**
+ * Alerta de fim de expediente e disponibilidade automática. Dentro do expediente, quem está
+ * indisponível e sem visita volta a ficar disponível ao sair do Perfil; fora dele, a escolha
+ * da pessoa vale.
+ */
+export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean, onBecomeAvailable: () => void) => {
+  const onBecomeAvailableRef = useRef(onBecomeAvailable);
+  onBecomeAvailableRef.current = onBecomeAvailable;
+
   const [showShiftAlert, setShowShiftAlert] = useState<{
     show: boolean;
     type: 'START' | 'END' | 'END_WITH_VISIT';
@@ -46,7 +53,7 @@ export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean
           if (!currentUser.isOvInProgress) {
             if (!isProfilePage) {
               // Torna disponível automaticamente se não houver visita pendente E NÃO estiver na tela de perfil
-              dataService.updateUserAvailability(currentUser.id, true, currentUser.ovIdInProgress || null).catch(console.error);
+              onBecomeAvailableRef.current();
             }
           }
         } else {
@@ -88,7 +95,7 @@ export const useShiftMonitor = (currentUser: User | null, isProfilePage: boolean
     checkShift();
     const interval = setInterval(checkShift, 60000); // Check every minute
     return () => clearInterval(interval);
-  }, [currentUser?.shiftStart, currentUser?.shiftEnd, currentUser?.isAvailable, currentUser?.id]);
+  }, [currentUser?.shiftStart, currentUser?.shiftEnd, currentUser?.isAvailable, currentUser?.id, isProfilePage]);
 
   const dismissAlert = (type: 'START' | 'END' | 'END_WITH_VISIT') => {
     if (!currentUser) return;

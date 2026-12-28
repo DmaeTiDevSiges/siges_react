@@ -21,7 +21,8 @@ import { ManusIntegrationService, ManusImageClassification } from '../../service
 import { ManusVisit } from '../../types/manus';
 import { ManusVisitCard } from '../../components/ordersVisits/ManusVisitCard';
 import { ManusImageSelectionModal } from '../../components/ordersVisits/ManusImageSelectionModal';
-import { canStartVisit } from '../../utils/visitAccess';
+import { canStartVisit, needsAvailabilityToStart } from '../../utils/visitAccess';
+import { BecomeAvailableNotice } from '../../components/orderRequests/BecomeAvailableNotice';
 import { formatCurrency } from '../../utils/formatters';
 import { Loading } from '../../components/ui/Loading';
 import { BatchVisitReportPDFButton } from '../../components/reports/BatchVisitReportPDFButton';
@@ -45,6 +46,8 @@ interface OrderRequestViewProps {
     onSelectParentOrder?: (order: Order) => void;
     onSelectVisit?: (visit: OrderVisit) => void;
     onStartVisit?: (startedAt?: string) => void;
+    /** Deixa o usuário disponível (exigido para iniciar visita). */
+    onBecomeAvailable?: () => Promise<void>;
     onVisitTransferred?: (info: { newMask: string; sourceOrderId: string }) => void;
     onRefreshOrder?: () => void;
     activeTab?: string;
@@ -60,6 +63,7 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
     onSelectParentOrder,
     onSelectVisit,
     onStartVisit,
+    onBecomeAvailable,
     onVisitTransferred,
     onRefreshOrder,
     activeTab: externalActiveTab,
@@ -122,7 +126,7 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
         dataService.getCurrentUser().then(user => {
             if (user) setCurrentUser(user);
         });
-    }, [currentUserProp?.id]);
+    }, [currentUserProp?.id, currentUserProp?.isAvailable, currentUserProp?.isOvInProgress]);
 
     // Use the custom hook for follow functionality
     const { isOrderFollowed, toggleFollow } = useOrderFollow(currentUser?.id);
@@ -595,6 +599,10 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
                             </div>
                         );
                     })()}
+
+                    {onBecomeAvailable && needsAvailabilityToStart(order, currentUser) && (
+                        <BecomeAvailableNotice onBecomeAvailable={onBecomeAvailable} />
+                    )}
 
                     {/* Transfer Visit Confirmation Modal (D10) */}
                     {showTransferModal && currentUser?.ovIdInProgress && (
