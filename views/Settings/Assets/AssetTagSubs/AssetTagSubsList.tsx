@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { AssetTag, AssetTagSub } from '../../../../types';
+import { AssetTagSub } from '../../../../types';
 import { dataService } from '../../../../services/dataService';
 import { SearchInput } from '../../../../components/ui/SearchInput';
 import { StatusBadge } from '../../../../components/ui/StatusBadge';
@@ -9,7 +9,6 @@ import { Loading } from '../../../../components/ui/Loading';
 import { LoadMore } from '../../../../components/ui/LoadMore';
 import { ConfirmDeactivateModal } from '../../../../components/settings/ConfirmDeactivateModal';
 import { toast } from 'sonner';
-import { Select } from '../../../../components/ui/Select';
 
 interface AssetTagSubsListProps {
     onSelect: (item: AssetTagSub) => void;
@@ -21,7 +20,6 @@ let listCache: {
     items: AssetTagSub[];
     visibleCount: number;
     search: string;
-    parentId: string;
     statusFilter: 'all' | 'active' | 'inactive';
     timestamp: number;
     scrollTop: number;
@@ -31,8 +29,6 @@ export const AssetTagSubsList: React.FC<AssetTagSubsListProps> = ({ onSelect, on
     // Initialize with cached data if available
     const [search, setSearch] = useState(listCache?.search || '');
     const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>(listCache?.statusFilter || 'all');
-    const [parentId, setParentId] = useState(listCache?.parentId || '');
-    const [parents, setParents] = useState<AssetTag[]>([]);
     const [items, setItems] = useState<AssetTagSub[]>(listCache?.items || []);
     const [loading, setLoading] = useState(!listCache);
     const [error, setError] = useState<string | null>(null);
@@ -53,25 +49,10 @@ export const AssetTagSubsList: React.FC<AssetTagSubsListProps> = ({ onSelect, on
         return () => clearTimeout(timer);
     }, [search]);
 
+    const stateRef = useRef({ items, visibleCount, search, statusFilter });
     useEffect(() => {
-        const fetchParents = async () => {
-            try {
-                const data = await dataService.getAssetTags('all');
-                setParents(data);
-                if (!parentId && data.length > 0 && !listCache) {
-                    setParentId('all');
-                }
-            } catch (error) {
-                console.error('Failed to load parents', error);
-            }
-        };
-        fetchParents();
-    }, []);
-
-    const stateRef = useRef({ items, visibleCount, search, statusFilter, parentId });
-    useEffect(() => {
-        stateRef.current = { items, visibleCount, search, statusFilter, parentId };
-    }, [items, visibleCount, search, statusFilter, parentId]);
+        stateRef.current = { items, visibleCount, search, statusFilter };
+    }, [items, visibleCount, search, statusFilter]);
 
     useLayoutEffect(() => {
         if (isFirstRun.current && listCache?.scrollTop && listContainerRef.current) {
@@ -88,7 +69,6 @@ export const AssetTagSubsList: React.FC<AssetTagSubsListProps> = ({ onSelect, on
                     visibleCount: stateRef.current.visibleCount,
                     search: stateRef.current.search,
                     statusFilter: stateRef.current.statusFilter,
-                    parentId: stateRef.current.parentId,
                     timestamp: Date.now(),
                     scrollTop: scrollTopRef.current
                 };
@@ -102,8 +82,7 @@ export const AssetTagSubsList: React.FC<AssetTagSubsListProps> = ({ onSelect, on
 
             try {
                 setError(null);
-                const actualParentId = parentId === 'all' ? undefined : parentId;
-                const data = await dataService.getAssetTagSubs(actualParentId, statusFilter, debouncedSearch);
+                const data = await dataService.getAssetTagSubs(statusFilter, debouncedSearch);
                 setItems(data);
             } catch (error) {
                 console.error('Failed to load asset tag subs', error);
@@ -113,7 +92,7 @@ export const AssetTagSubsList: React.FC<AssetTagSubsListProps> = ({ onSelect, on
             }
         };
         fetchData();
-    }, [statusFilter, debouncedSearch, parentId]);
+    }, [statusFilter, debouncedSearch]);
 
     useEffect(() => {
         if (isFirstRun.current) {
@@ -121,7 +100,7 @@ export const AssetTagSubsList: React.FC<AssetTagSubsListProps> = ({ onSelect, on
             if (listCache) return;
         }
         setVisibleCount(PAGE_SIZE);
-    }, [debouncedSearch, statusFilter, parentId]);
+    }, [debouncedSearch, statusFilter]);
 
     const visibleItems = items.slice(0, visibleCount);
 
@@ -166,16 +145,6 @@ export const AssetTagSubsList: React.FC<AssetTagSubsListProps> = ({ onSelect, on
                 </div>
 
                 <div className="space-y-3">
-                    <Select pill
-                        label="Filtrar por Setor"
-                        value={parentId}
-                        onChange={(e) => setParentId(e.target.value)}
-                        options={[
-                            { value: 'all', label: 'Todos os Setores' },
-                            ...parents.map(p => ({ value: p.id, label: p.description }))
-                        ]}
-                    />
-
                     <div className="flex gap-2 overflow-x-auto no-scrollbar">
                         {[
                             { id: 'all', label: 'Todos' },

@@ -5,9 +5,9 @@ jest.mock('../../services/dataService', () => ({
         getCurrentUser: jest.fn().mockResolvedValue({ id: '5' }),
         getAssetTags: jest.fn().mockResolvedValue([{ id: '3', code: '', description: 'Bombas' }, { id: '6', code: '', description: 'Painéis' }]),
         getAssetTagSubs: jest.fn().mockResolvedValue([
-            { id: '4', parentId: '3', code: '', description: 'B01' },
-            { id: '5', parentId: '3', code: '', description: 'B02' },
-            { id: '7', parentId: '6', code: '', description: 'P01' },
+            { id: '4', code: '', description: 'B01' },
+            { id: '5', code: '', description: 'B02' },
+            { id: '7', code: '', description: 'P01' },
         ]),
         findUnitAssetTag: jest.fn(),
         createUnitAssetTag: jest.fn().mockResolvedValue({}),
@@ -38,20 +38,13 @@ const submit = async (name: RegExp) => { await act(async () => { fireEvent.click
 beforeEach(() => { jest.clearAllMocks(); ds.findUnitAssetTag.mockResolvedValue(null); });
 
 describe('UnitAssetTagForm — par setor e posição', () => {
-    it('só oferece as posições do setor escolhido', async () => {
+    it('oferece todas as posições depois de escolher o setor', async () => {
         await open();
         expect(combo(1)).toHaveAttribute('aria-disabled', 'true');
         await pick(0, 'Bombas');
         await openList(1);
         expect(screen.getByRole('option', { name: 'B01' })).toBeInTheDocument();
-        expect(screen.queryByRole('option', { name: /P01/ })).toBeNull();
-    });
-
-    it('posição sem setor no cadastro aparece em qualquer setor', async () => {
-        ds.getAssetTagSubs.mockResolvedValueOnce([{ id: '9', parentId: '', code: '', description: 'GMB 1' }]);
-        await open(sector({ asset_tag_sub_id: null }));
-        await openList(1);
-        expect(screen.getByRole('option', { name: 'GMB 1' })).toBeInTheDocument();
+        expect(screen.getByRole('option', { name: 'P01' })).toBeInTheDocument();
     });
 
     it('trocar o setor limpa a posição', async () => {
@@ -113,10 +106,5 @@ describe('UnitAssetTagForm — par setor e posição', () => {
         await submit(/confirmar edição/i);
         expect(ds.findUnitAssetTag).toHaveBeenCalledWith(13, 3, 5, 8);
         expect(ds.updateUnitAssetTag).not.toHaveBeenCalled();
-    });
-
-    it('cadastro antigo com posição de outro setor continua legível', async () => {
-        await open(sector({ asset_tag_sub_id: 7 }));
-        expect(combo(1)).toHaveTextContent('Painéis > P01');
     });
 });

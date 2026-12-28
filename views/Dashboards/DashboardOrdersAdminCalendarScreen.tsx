@@ -784,7 +784,7 @@ export const DashboardOrdersAdminCalendarScreen: React.FC<DashboardOrdersAdminCa
                     dataService.getTeams(undefined, currentUser?.departmentId),
                     dataService.getUnits('active', '', systemsScope),
                     dataService.getAssetTags('active'),
-                    dataService.getAssetTagSubs(undefined, 'active')
+                    dataService.getAssetTagSubs('active')
                 ]);
 
                 const getVal = (res: any, name: string) => {

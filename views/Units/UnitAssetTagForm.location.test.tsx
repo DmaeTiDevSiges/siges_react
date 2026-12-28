@@ -4,7 +4,7 @@ jest.mock('../../services/dataService', () => ({
     dataService: {
         getCurrentUser: jest.fn().mockResolvedValue({ id: '5' }),
         getAssetTags: jest.fn().mockResolvedValue([{ id: '3', code: '', description: 'Bombas' }]),
-        getAssetTagSubs: jest.fn().mockResolvedValue([{ id: '4', parentId: '3', code: '', description: 'B01' }]),
+        getAssetTagSubs: jest.fn().mockResolvedValue([{ id: '4', code: '', description: 'B01' }]),
         findUnitAssetTag: jest.fn().mockResolvedValue(null),
         createUnitAssetTag: jest.fn().mockResolvedValue({}),
         updateUnitAssetTag: jest.fn().mockResolvedValue({}),

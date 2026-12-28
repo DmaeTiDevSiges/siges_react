@@ -789,8 +789,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
           ? advancedOrdersFilters.assetTagId
           : [advancedOrdersFilters.assetTagId];
         if (ids.length > 0) {
-          const results = await Promise.all(ids.map(tagId => dataService.getAssetTagSubs(tagId, 'active')));
-          setAssetTagSubs(results.flat());
+          setAssetTagSubs(await dataService.getAssetTagSubs('active'));
         }
       }
     };
@@ -824,8 +823,7 @@ export const GrantDashboardScreen: React.FC<GrantDashboardScreenProps> = ({
 
     setAdvancedOrdersFilters((prev: OrderFilters) => ({ ...prev, assetTagId: selectedIds, assetTagSubId: [] }));
     if (selectedIds.length > 0) {
-      const results = await Promise.all(selectedIds.map(sectorId => dataService.getAssetTagSubs(sectorId, 'active')));
-      setAssetTagSubs(results.flat());
+      setAssetTagSubs(await dataService.getAssetTagSubs('active'));
     } else {
       setAssetTagSubs([]);
     }

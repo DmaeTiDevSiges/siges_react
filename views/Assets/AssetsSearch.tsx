@@ -269,7 +269,7 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
                     dataService.getUnitTypes(),
                     dataService.getUnits('active'),
                     dataService.getAssetsTags(),
-                    dataService.getAssetTagSubs(undefined, 'active'),
+                    dataService.getAssetTagSubs('active'),
                     dataService.getAssetTypes('all'),
                     dataService.getAssetStatuses()
                 ]);
@@ -402,33 +402,6 @@ export const AssetsSearch: React.FC<AssetsSearchProps> = ({ currentUser, onSelec
             tagSubId: [] // clear position when sector changes
         }));
     };
-
-    useEffect(() => {
-        if (!hasSearchPermission) return;
-        const loadSubTags = async () => {
-            try {
-                if (advancedFilters.tagId && Array.isArray(advancedFilters.tagId) && advancedFilters.tagId.length > 0) {
-                    const results = await Promise.all(
-                        advancedFilters.tagId.map((tagId: string) => dataService.getAssetTagSubs(tagId, 'active'))
-                    );
-                    setFilterSelectOptions((prev: any) => ({
-                        ...prev,
-                        tagSubs: results.flat()
-                    }));
-                } else {
-                    const tagSubs = await dataService.getAssetTagSubs(undefined, 'active');
-                    setFilterSelectOptions((prev: any) => ({
-                        ...prev,
-                        tagSubs
-                    }));
-                }
-            } catch (err) {
-                console.error('Error loading active tag subs:', err);
-            }
-        };
-
-        loadSubTags();
-    }, [advancedFilters.tagId, hasSearchPermission]);
 
     useEffect(() => {
         if (!hasSearchPermission) return;

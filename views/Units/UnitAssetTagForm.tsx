@@ -54,7 +54,6 @@ interface AssetTagOption {
 
 interface AssetTagSubOption {
     id: string;
-    parentId: string;
     code: string;
     description: string;
 }
@@ -228,8 +227,8 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
 
     const loadAssetTagSubs = async () => {
         try {
-            const subs = await dataService.getAssetTagSubs(undefined, 'active');
-            setAssetTagSubs(subs.map(s => ({ id: s.id, parentId: s.parentId, code: s.code, description: s.description })));
+            const subs = await dataService.getAssetTagSubs('active');
+            setAssetTagSubs(subs.map(s => ({ id: s.id, code: s.code, description: s.description })));
         } catch (error) {
             console.error('Failed to load asset tag subs', error);
         }
@@ -240,14 +239,8 @@ export const UnitAssetTagForm: React.FC<UnitAssetTagFormProps> = ({
         return isNaN(parsed) ? 0 : parsed;
     };
 
-    // Só as posições do setor; a já gravada fica visível mesmo se for de outro (cadastro antigo).
-    // Posição sem setor vale para todos: o banco atual não tem `parent_id` em cfg_assets_tags_subs.
-    const positionOptions = assetTagSubs
-        .filter(s => !s.parentId || s.parentId === selectedTagId || s.id === selectedSubId)
-        .map(s => {
-            const otherSector = !!s.parentId && s.parentId !== selectedTagId && assetTags.find(t => t.id === s.parentId);
-            return { value: s.id, label: otherSector ? `${otherSector.description} > ${s.description}` : s.description };
-        });
+    // Posição não pertence a um setor: todas valem para qualquer um.
+    const positionOptions = assetTagSubs.map(s => ({ value: s.id, label: s.description }));
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

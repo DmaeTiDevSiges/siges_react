@@ -1041,8 +1041,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
             }
             const sectorIds = [advancedOrdersFilters.assetTagId ?? []].flat();
             if (sectorIds.length > 0) {
-                const results = await Promise.all(sectorIds.map(id => dataService.getAssetTagSubs(id, 'active')));
-                setAssetTagSubs(results.flat());
+                setAssetTagSubs(await dataService.getAssetTagSubs('active'));
             }
         };
         recoverOptions();
@@ -1096,9 +1095,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
     const handleAssetTagChange = async (id: string | string[]) => {
         setAdvancedOrdersFilters((prev: OrderFilters) => ({ ...prev, assetTagId: id, assetTagSubId: [] }));
         if (id && (Array.isArray(id) ? id.length > 0 : true)) {
-            const ids = Array.isArray(id) ? id : [id];
-            const results = await Promise.all(ids.map((tagId) => dataService.getAssetTagSubs(tagId, 'active')));
-            setAssetTagSubs(results.flat());
+            setAssetTagSubs(await dataService.getAssetTagSubs('active'));
         } else {
             setAssetTagSubs([]);
         }

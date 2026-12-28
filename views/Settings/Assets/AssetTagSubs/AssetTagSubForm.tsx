@@ -1,10 +1,9 @@
 
-import React, { useState, useEffect } from 'react';
-import { AssetTag, AssetTagSub } from '../../../../types';
+import React, { useState } from 'react';
+import { AssetTagSub } from '../../../../types';
 import { Input } from '../../../../components/ui/Input';
 import { Select } from '../../../../components/ui/Select';
 import { Button } from '../../../../components/ui/Button';
-import { dataService } from '../../../../services/dataService';
 
 interface AssetTagSubFormProps {
     initialTagSub?: AssetTagSub;
@@ -15,32 +14,14 @@ interface AssetTagSubFormProps {
 export const AssetTagSubForm: React.FC<AssetTagSubFormProps> = ({ initialTagSub, onSave, onCancel }) => {
     const [code, setCode] = useState(initialTagSub?.code || '');
     const [description, setDescription] = useState(initialTagSub?.description || '');
-    const [parentId, setParentId] = useState(initialTagSub?.parentId || '');
     const [isAvailable, setIsAvailable] = useState(initialTagSub?.isAvailable ?? true);
-    const [parents, setParents] = useState<AssetTag[]>([]);
     const [loading, setLoading] = useState(false);
-    const [fetchingParents, setFetchingParents] = useState(true);
-
-    useEffect(() => {
-        const fetchParents = async () => {
-            try {
-                const data = await dataService.getAssetTags('all');
-                setParents(data);
-            } catch (error) {
-                console.error('Failed to load asset tags', error);
-            } finally {
-                setFetchingParents(false);
-            }
-        };
-        fetchParents();
-    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!parentId) return;
         setLoading(true);
         try {
-            await onSave({ code, description, isAvailable, parentId });
+            await onSave({ code, description, isAvailable });
         } catch (error) {
             console.error('Failed to save asset tag sub', error);
         } finally {
@@ -51,15 +32,6 @@ export const AssetTagSubForm: React.FC<AssetTagSubFormProps> = ({ initialTagSub,
     return (
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
             <div className="space-y-4">
-                <Select
-                    label="Setor"
-                    value={parentId}
-                    onChange={(e) => setParentId(e.target.value)}
-                    options={parents.map(p => ({ value: p.id, label: p.description }))}
-                    placeholder="Selecione o setor..."
-                    disabled={fetchingParents}
-                    required
-                />
                 <Input
                     label="Código"
                     value={code}
@@ -98,7 +70,6 @@ export const AssetTagSubForm: React.FC<AssetTagSubFormProps> = ({ initialTagSub,
                     type="submit"
                     variant="primary"
                     loading={loading}
-                    disabled={!parentId || fetchingParents}
                     className="flex-1"
                 >
                     Salvar

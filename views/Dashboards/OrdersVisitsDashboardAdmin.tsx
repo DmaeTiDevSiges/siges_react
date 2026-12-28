@@ -417,7 +417,7 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 causeReasons: getVal(results[8])
             }));
 
-            setAssetTagSubOptions(await dataService.getAssetTagSubs(undefined, 'active'));
+            setAssetTagSubOptions(await dataService.getAssetTagSubs('active'));
 
             // Segue o contrato das outras telas; sem nenhum disponível aqui, o primeiro da lista.
             noContractsRef.current = contracts.length === 0;
@@ -1050,15 +1050,8 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
         }
     };
 
-    const handleSectorChange = async (id: string | string[]) => {
+    const handleSectorChange = (id: string | string[]) => {
         setAdvancedFilters(prev => ({ ...prev, assetTagId: id, assetTagSubId: [] }));
-        if (id && (Array.isArray(id) ? id.length > 0 : true)) {
-            const ids = Array.isArray(id) ? id : [id];
-            const results = await Promise.all(ids.map(id => dataService.getAssetTagSubs(id, 'active')));
-            setAssetTagSubOptions(results.flat());
-        } else {
-            setAssetTagSubOptions(await dataService.getAssetTagSubs(undefined, 'active'));
-        }
     };
 
     const handleOrderTypeChange = async (id: string | string[]) => {

@@ -773,7 +773,6 @@ export interface AssetTag {
 
 export interface AssetTagSub {
   id: string;
-  parentId: string;
   code: string;
   description: string;
   isAvailable: boolean;

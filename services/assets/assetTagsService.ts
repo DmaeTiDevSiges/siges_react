@@ -77,11 +77,11 @@ export const assetTagsService = {
     },
 
     // ── Asset Tag Subs ───────────────────────────────────────────
-    async getAssetTagSubs(parentId?: string, status: 'all' | 'active' | 'inactive' = 'all', search?: string): Promise<AssetTagSub[]> {
+    /** Posição não pertence a um setor; o par setor + posição é da unidade (cfg_units_assets_tags). */
+    async getAssetTagSubs(status: 'all' | 'active' | 'inactive' = 'all', search?: string): Promise<AssetTagSub[]> {
         let query = supabase.from('cfg_assets_tags_subs').select('*');
 
         query = query.eq('is_deleted', false);
-        if (parentId) query = query.eq('parent_id', parentId);
         if (status === 'active') query = query.eq('is_available', 'true');
         if (status === 'inactive') query = query.eq('is_available', 'false');
         if (search) query = query.ilike('description', `%${search}%`);
@@ -91,7 +91,6 @@ export const assetTagsService = {
 
         return data.map(item => ({
             id: String(item.id ?? ''),
-            parentId: String(item.parent_id ?? ''),
             code: item.code || '',
             description: item.description || '',
             isAvailable: !!item.is_available
@@ -102,7 +101,6 @@ export const assetTagsService = {
         const { data, error } = await supabase
             .from('cfg_assets_tags_subs')
             .insert({
-                parent_id: tagSub.parentId,
                 code: tagSub.code,
                 description: tagSub.description,
                 is_available: tagSub.isAvailable
@@ -122,7 +120,6 @@ export const assetTagsService = {
         if (tagSub.code !== undefined) dbData.code = tagSub.code;
         if (tagSub.description !== undefined) dbData.description = tagSub.description;
         if (tagSub.isAvailable !== undefined) dbData.is_available = tagSub.isAvailable;
-        if (tagSub.parentId !== undefined) dbData.parent_id = tagSub.parentId;
 
         const { data, error } = await supabase
             .from('cfg_assets_tags_subs')

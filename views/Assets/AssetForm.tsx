@@ -200,7 +200,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ initialAsset, isDuplicate,
                 }
 
                 if (initialAsset?.tagId && initialAsset.tagId !== 'null') {
-                    const subsList = await dataService.getAssetTagSubs(initialAsset.tagId);
+                    const subsList = await dataService.getAssetTagSubs();
                     setTagSubs(subsList);
                 } else {
                     setTagSubs([]);

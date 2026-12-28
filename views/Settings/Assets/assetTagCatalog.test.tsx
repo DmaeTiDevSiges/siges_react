@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 jest.mock('../../../services/dataService', () => ({
     dataService: {
         getAssetTags: jest.fn().mockResolvedValue([{ id: '3', code: 'B', description: 'Bombas', isAvailable: true }, { id: '6', code: 'P', description: 'Painéis', isAvailable: false }]),
-        getAssetTagSubs: jest.fn().mockResolvedValue([{ id: '4', parentId: '3', code: 'B01', description: 'B01', isAvailable: true }]),
+        getAssetTagSubs: jest.fn().mockResolvedValue([{ id: '4', code: 'B01', description: 'B01', isAvailable: true }]),
         updateAssetTag: jest.fn().mockResolvedValue({}),
         updateAssetTagSub: jest.fn().mockResolvedValue({}),
     },
@@ -51,14 +51,11 @@ it('reativar setor não pede confirmação', async () => {
     expect(ds.updateAssetTag).toHaveBeenCalledWith('6', { isAvailable: true });
 });
 
-describe('Nova Posição', () => {
-    it('abre sem setor escolhido e não deixa salvar assim', async () => {
-        await show(<AssetTagSubForm onSave={jest.fn()} onCancel={jest.fn()} />);
-        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Selecione o setor...');
-        expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
-    });
-    it('editar mantém o setor gravado', async () => {
-        await show(<AssetTagSubForm initialTagSub={{ id: '4', parentId: '6', code: 'x', description: 'x', isAvailable: true }} onSave={jest.fn()} onCancel={jest.fn()} />);
-        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Painéis');
-    });
+it('Nova Posição salva sem pedir setor', async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    await show(<AssetTagSubForm onSave={onSave} onCancel={jest.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('Ex: POS01'), { target: { value: 'CMIP' } });
+    fireEvent.change(screen.getByPlaceholderText('Ex: Prateleira A'), { target: { value: 'CMIP' } });
+    await tap(screen.getByRole('button', { name: 'Salvar' }));
+    expect(onSave).toHaveBeenCalledWith({ code: 'CMIP', description: 'CMIP', isAvailable: true });
 });
