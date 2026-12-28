@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { dataService } from '../../../services/dataService';
+import { checklistFolderOwner } from '../../../services/core/checklistPaths';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetActivity } from '../../../types';
@@ -535,7 +536,8 @@ export const MaintenanceChecklistView: React.FC<MaintenanceChecklistViewProps> =
                 const blob = new Blob([ab], { type: 'image/jpeg' });
                 const file = new File([blob], 'photo.jpg', { type: 'image/jpeg' });
 
-                const uploadResult = await dataService.uploadChecklistImage(ovAssetId, activityId, file, companyId, assetId);
+                const folder = checklistFolderOwner(response?.imgFilePath, existingPhotos, { companyId, assetId });
+                const uploadResult = await dataService.uploadChecklistImage(ovAssetId, activityId, file, folder.companyId, folder.assetId);
 
                 if (uploadResult) {
                     const updatedPhotos = [...existingPhotos, uploadResult.filename];
@@ -654,10 +656,11 @@ export const MaintenanceChecklistView: React.FC<MaintenanceChecklistViewProps> =
         try {
             const uploadPromise = async () => {
                 // 1. Upload new version
-                const uploadResult = await dataService.uploadChecklistImage(ovAssetId, activityId, editedFile, companyId, assetId);
+                const response = checklistResponses[activityId];
+                const folder = checklistFolderOwner(response?.imgFilePath, response?.imgFilesNames, { companyId, assetId });
+                const uploadResult = await dataService.uploadChecklistImage(ovAssetId, activityId, editedFile, folder.companyId, folder.assetId);
 
                 // 2. Remove old version from checklist data
-                const response = checklistResponses[activityId];
                 if (response && response.imgFilesNames) {
                     const updatedPhotos = response.imgFilesNames.map((f: string) => f === fileName ? uploadResult.filename : f);
 

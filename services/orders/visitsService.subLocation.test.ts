@@ -78,12 +78,6 @@ describe('visitsService — localização', () => {
         expect(mockInsert.mock.calls[0][3]).toEqual({ constraint: 'unique_ov_asset', match: { ov_id: 70, asset_id: 1 } });
     });
 
-    it('trocar o ativo do relatório grava origem e destino do novo', async () => {
-        mockAsset = { tag_sub_location_id: 2 };
-        await visitsService.changeOrderVisitAsset('5', '1', '2');
-        expect(written('orders_visits_assets')).toMatchObject({ before_tag_sub_location_id: 2, after_tag_sub_location_id: 2 });
-    });
-
     const viewRow = {
         id: 5, ov_id: 70, asset_id: 1, is_moved: true,
         before_tag_sub_location_id: 1, after_tag_sub_location_id: 2,
@@ -156,17 +150,6 @@ describe('visitsService — registrador obrigatório', () => {
         mockViewRows = { ...row, before_unit_asset_tag_id: 8, processing_id: 1, reported_at: '2026-12-22T10:00:00' } as any;
         await visitsService.getOrderVisitAssetById('5');
         expect(mockSectorRecorder).toHaveBeenLastCalledWith({ ovaId: '5', unitAssetTagId: '8', reportedAt: undefined });
-    });
-
-    it('trocar o ativo grava o local de origem do novo', async () => {
-        mockAsset = { location: 'Sala 2' };
-        await visitsService.changeOrderVisitAsset('5', '1', '2');
-        expect(written('orders_visits_assets')).toMatchObject({ before_location: 'Sala 2', after_location: 'Sala 2' });
-    });
-
-    it('trocar o ativo não leva o motivo', async () => {
-        await visitsService.changeOrderVisitAsset('5', '1', '2');
-        expect(written('orders_visits_assets')).toMatchObject({ recorder_waiver_reason: null });
     });
 
     it('copiar relatório não leva o motivo da origem', async () => {

@@ -15,3 +15,16 @@ export const checklistFolderPath = (ovAssetId: unknown, activityId: unknown, com
 
 export const checklistFileName = (ovAssetId: unknown, activityId: unknown, ext = 'webp'): string =>
     `checklist_${clean(ovAssetId)}_${clean(activityId)}_${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
+
+/**
+ * Empresa e ativo da pasta em que as fotos do item já estão. A lista tem uma pasta
+ * só: foto nova vai para ela, mesmo que o ativo do relatório tenha sido trocado.
+ */
+export const checklistFolderOwner = (
+    path: string | null | undefined,
+    photos: unknown[] | null | undefined,
+    current: { companyId?: string; assetId?: string },
+): { companyId?: string; assetId?: string } => {
+    const match = photos?.length ? /^companies\/([^/]+)\/assets\/([^/]+)\/?$/.exec(path || '') : null;
+    return match ? { companyId: match[1], assetId: match[2] } : current;
+};

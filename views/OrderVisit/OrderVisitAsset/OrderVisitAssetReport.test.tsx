@@ -31,6 +31,7 @@ const mockData = {
     getOrderVisitAssets: jest.fn(),
     updateAssetPhotoFromReport: jest.fn(),
     changeOrderVisitAsset: jest.fn(),
+    previewOrderVisitAssetSwap: jest.fn(),
     copyOrderVisitAssetReport: jest.fn(),
 };
 const mockToast = { info: jest.fn(), error: jest.fn(), success: jest.fn(), warning: jest.fn() };
@@ -157,6 +158,11 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/Asset
             <button onClick={() => p.onConfirm({ id: 'NOVO' })}>escolher ativo novo</button>
             <button onClick={p.onClose}>fechar troca</button>
         </div>
+    ),
+}));
+jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportSwapConfirm', () => ({
+    AssetReportSwapConfirm: (p: { summary: { newAsset: string }; onConfirm: () => void }) => (
+        <div role="dialog" aria-label={`trocar por ${p.summary.newAsset}`}><button onClick={p.onConfirm}>Confirmar troca</button></div>
     ),
 }));
 jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportCopyFromModal', () => ({
@@ -286,6 +292,7 @@ beforeEach(() => {
     mockData.removeMaterialFromAsset.mockResolvedValue(undefined);
     mockData.getOrderVisitAssets.mockResolvedValue([]);
     mockData.changeOrderVisitAsset.mockResolvedValue(undefined);
+    mockData.previewOrderVisitAssetSwap.mockResolvedValue({ oldAsset: 'Bomba errada', newAsset: 'Bomba certa', materials: 0, moved: false, oldReverted: false, newMoved: false, newKept: false, planRemoved: false, coverRemoved: false });
     mockData.copyOrderVisitAssetReport.mockResolvedValue({ activities: 3, materials: 2 });
 });
 
@@ -1126,18 +1133,24 @@ describe('OrderVisitAssetReport — trocar ativo', () => {
     const swappable = () => mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 2, isFiled: false });
     const swapButtons = () => screen.queryAllByRole('button', { name: 'Trocar ativo' });
 
-    it('aparece com a visita já reportada (2, 3 ou 4), ativo não movido e visita não arquivada', async () => {
-        swappable();
+    it.each([
+        ['visita em rascunho', { ovProcessingId: 1 }, asset()],
+        ['visita reportada', { ovProcessingId: 2 }, asset()],
+        ['visita aprovada', { ovProcessingId: 5 }, asset({ processingId: 5 })],
+        ['ativo movido', { ovProcessingId: 2 }, asset({ isMoved: true })],
+        ['arquivamento do ativo não informado', { ovProcessingId: 2 }, asset({ isFiled: undefined })],
+    ])('aparece com %s', async (_name, visit, data) => {
+        mockData.getActiveOrderVisit.mockResolvedValue({ isFiled: false, ...visit });
+        mockData.getOrderVisitAssetById.mockResolvedValue(data);
         await setup();
         expect(swapButtons().length).toBeGreaterThan(0);
     });
 
     it.each([
-        ['visita ainda em rascunho', () => mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 1, isFiled: false }), asset()],
-        ['ativo movido', swappable, asset({ isMoved: true })],
-        ['ativo arquivado', swappable, asset({ isFiled: true })],
-    ])('não aparece com %s', async (_name, prepare, data) => {
-        prepare();
+        ['visita arquivada', { ovProcessingId: 5, isFiled: true }, asset({ processingId: 5 })],
+        ['ativo arquivado', { ovProcessingId: 5, isFiled: false }, asset({ processingId: 5, isFiled: true })],
+    ])('não aparece com %s', async (_name, visit, data) => {
+        mockData.getActiveOrderVisit.mockResolvedValue(visit);
         mockData.getOrderVisitAssetById.mockResolvedValue(data);
         await setup();
         expect(swapButtons()).toHaveLength(0);
@@ -1161,7 +1174,10 @@ describe('OrderVisitAssetReport — trocar ativo', () => {
         await setup();
         await click('Trocar ativo');
         await click('escolher ativo novo');
-        expect(mockData.changeOrderVisitAsset).toHaveBeenCalledWith('900', 'NOVO', '7');
+        expect(mockData.previewOrderVisitAssetSwap).toHaveBeenCalledWith('900', 'NOVO');
+        expect(mockData.changeOrderVisitAsset).not.toHaveBeenCalled();
+        await click('Confirmar troca');
+        expect(mockData.changeOrderVisitAsset).toHaveBeenCalledWith('900', 'NOVO');
         expect(mockToast.success).toHaveBeenCalledWith('Ativo alterado com sucesso!');
         expect(screen.queryByTestId('swap')).not.toBeInTheDocument();
         expect(mockData.getOrderVisitAssetById).toHaveBeenCalledTimes(2);
@@ -1169,7 +1185,7 @@ describe('OrderVisitAssetReport — trocar ativo', () => {
 
     it('falha: mostra o motivo (ou o texto padrão), mantém a página aberta e libera o botão', async () => {
         swappable();
-        mockData.changeOrderVisitAsset.mockRejectedValueOnce(new Error('ativo já está na visita'));
+        mockData.previewOrderVisitAssetSwap.mockRejectedValueOnce(new Error('ativo já está na visita'));
         await setup();
         await click('Trocar ativo');
         await click('escolher ativo novo');
@@ -1177,6 +1193,7 @@ describe('OrderVisitAssetReport — trocar ativo', () => {
         expect(screen.getByTestId('swap')).toHaveAttribute('data-swapping', 'false');
         mockData.changeOrderVisitAsset.mockRejectedValueOnce({});
         await click('escolher ativo novo');
+        await click('Confirmar troca');
         expect(mockToast.error).toHaveBeenLastCalledWith('Erro ao trocar ativo');
         expect(mockData.getOrderVisitAssetById).toHaveBeenCalledTimes(1);
     });

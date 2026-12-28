@@ -102,6 +102,47 @@ const trashReportPhotosNotUsedAsCover = async (folderPath: string, names: string
     }));
 };
 
+/** Resumo da troca do ativo do relatório (fn_order_visit_asset_swap). */
+export interface OrderVisitAssetSwapSummary {
+    oldAsset: string;
+    newAsset: string;
+    materials: number;
+    /** O relatório tem movimentação: ela passa para o ativo certo. */
+    moved: boolean;
+    /** O ativo errado volta ao local, situação e prioridade de antes. */
+    oldReverted: boolean;
+    /** O cadastro do ativo certo recebe o destino da movimentação. */
+    newMoved: boolean;
+    /** O ativo certo tem situação mais nova que a visita: o cadastro dele não muda. */
+    newKept: boolean;
+    planRemoved: boolean;
+    coverRemoved: boolean;
+}
+
+const runOrderVisitAssetSwap = async (ovaId: string, newAssetId: string, confirm: boolean): Promise<OrderVisitAssetSwapSummary> => {
+    const { data, error } = await supabase.rpc('fn_order_visit_asset_swap', {
+        p_ova_id: parseInt(ovaId, 10),
+        p_new_asset_id: parseInt(newAssetId, 10),
+        p_confirm: confirm,
+    });
+    if (error) {
+        console.error('Error swapping order visit asset:', error);
+        // P0001/P0002/42501: motivo escrito pela função, em português.
+        throw new Error(['P0001', 'P0002', '42501'].includes(error.code) ? error.message : 'Erro ao trocar ativo');
+    }
+    return {
+        oldAsset: data.old_asset || '',
+        newAsset: data.new_asset || '',
+        materials: Number(data.materials || 0),
+        moved: !!data.moved,
+        oldReverted: !!data.old_reverted,
+        newMoved: !!data.new_moved,
+        newKept: !!data.new_kept,
+        planRemoved: !!data.plan_removed,
+        coverRemoved: !!data.cover_removed,
+    };
+};
+
 export const visitsService = {
 
     // -------------------------------------------------------------------------
@@ -2397,7 +2438,7 @@ export const visitsService = {
         // Note: Fetching from table directly to avoid view lag
         const { data: assetData, error: fetchError } = await supabase
             .from('orders_visits_assets')
-            .select('ov_id, asset_id, before_img_files_names, after_img_files_names')
+            .select('ov_id, asset_id, before_img_files_names, after_img_files_names, before_img_file_path, after_img_file_path')
             .eq('id', parseInt(ovAssetId))
             .single();
 
@@ -2433,7 +2474,9 @@ export const visitsService = {
         const newList = [...currentList, fileName];
 
         //  Estrutura ajustada: companies/{companyId}/assets/{assetId}/ (Raiz)
-        const folderPath = `companies/${companyId}/assets/${assetId}`;
+        //  A lista tem uma pasta só: se já há fotos, a nova vai para a pasta delas
+        //  (depois de trocar o ativo, ela é a do ativo anterior).
+        const folderPath = (currentList.length > 0 && assetData[pathColumn]) || `companies/${companyId}/assets/${assetId}`;
         const fullPath = `${folderPath}/${fileName}`;
 
         // 2. Upload original + variantes to Cloudflare R2
@@ -2765,98 +2808,20 @@ export const visitsService = {
     },
 
     /**
-     * Troca o ativo de um registro de reporte de visita.
-     * Atualiza o ID do ativo e todos os dados cadastrais (before/after) baseados no novo ativo.
-     * Mantém os caminhos das fotos originais (para não perder as fotos já tiradas).
-     * @param ovaId ID do registro em orders_visits_assets
-     * @param newAssetId ID do novo ativo
-     * @param userId ID do usuário logado
+     * O que a troca do ativo vai mudar no banco, sem gravar. Lança o motivo se ela
+     * não puder ser feita (visita arquivada, ativo já na visita etc.).
      */
-    async changeOrderVisitAsset(ovaId: string, newAssetId: string, userId: string): Promise<void> {
-        // 1. Buscar detalhes do novo ativo (incluindo client_id via join se possível ou via assets)
-        const { data: asset, error: assetError } = await supabase
-            .from('v_assets')
-            .select('*')
-            .eq('id', newAssetId)
-            .single();
+    async previewOrderVisitAssetSwap(ovaId: string, newAssetId: string): Promise<OrderVisitAssetSwapSummary> {
+        return runOrderVisitAssetSwap(ovaId, newAssetId, false);
+    },
 
-        if (assetError || !asset) {
-            console.error('Error fetching new asset details:', assetError);
-            throw new Error('Novo ativo não encontrado no sistema.');
-        }
-
-        // 2. Buscar o registro atual para pegar o ov_id e asset_id antigo (para atualizar materiais)
-        const { data: oldOva, error: oldError } = await supabase
-            .from('orders_visits_assets')
-            .select('ov_id, asset_id')
-            .eq('id', parseInt(ovaId))
-            .single();
-
-        if (oldError || !oldOva) {
-            throw new Error('Registro de relatório original não encontrado.');
-        }
-
-        const oldAssetId = oldOva.asset_id;
-
-        // 3. Preparar o payload de atualização
-        // Mantemos before_img_file_path e after_img_file_path para preservar as fotos
-        const updates = {
-            asset_id: parseInt(newAssetId),
-
-            // Novos dados cadastrais (Origem)
-            before_unit_id: asset.unit_id,
-            before_tag_id: asset.tag_id,
-            before_tag_sub_id: asset.tag_sub_id,
-            before_tag_sub_location_id: asset.tag_sub_location_id,
-            before_status_id: asset.status_id,
-            before_status_at: asset.status_at,
-            before_priority_id: asset.priority_id,
-            before_unit_asset_tag_id: asset.unit_asset_tag_id,
-            before_client_id: asset.client_id, // v_assets mapeia o client_id
-            before_location: asset.location,
-
-            is_moved: false,
-            moved_comments: null,
-            recorder_waiver_reason: null, // motivo era do ativo anterior
-
-            // Novos dados cadastrais (Destino inicializado igual à origem)
-            after_unit_id: asset.unit_id,
-            after_tag_id: asset.tag_id,
-            after_tag_sub_id: asset.tag_sub_id,
-            after_tag_sub_location_id: asset.tag_sub_location_id,
-            after_status_id: asset.status_id,
-            after_status_at: asset.status_at,
-            after_priority_id: asset.priority_id,
-            after_unit_asset_tag_id: asset.unit_asset_tag_id,
-            after_client_id: asset.client_id,
-            after_location: asset.location,
-
-            updated_at: new Date().toISOString(),
-            updated_user_id: parseInt(userId)
-        };
-
-        const { error: updateError } = await supabase
-            .from('orders_visits_assets')
-            .update(updates)
-            .eq('id', parseInt(ovaId));
-
-        if (updateError) {
-            console.error('Error updating orders_visits_assets during swap:', updateError);
-            throw updateError;
-        }
-
-        // 4. Atualizar materiais vinculados para o novo asset_id (se houver)
-        const { error: matError } = await supabase
-            .from('orders_visits_assets_materials')
-            .update({ asset_id: parseInt(newAssetId) })
-            .eq('ov_id', oldOva.ov_id)
-            .eq('asset_id', oldAssetId)
-            .eq('ova_id', parseInt(ovaId)); // Filtramos por ova_id para ser bem específico se possível
-
-        if (matError) {
-            console.error('Error updating materials asset_id during swap:', matError);
-            // Não bloqueamos o sucesso total por causa dos materiais, mas logamos
-        }
+    /**
+     * Troca o ativo do relatório (ativo errado). A função do banco grava tudo ou nada:
+     * relatório, materiais, movimentação, plano, capa e cadastro dos dois ativos.
+     * As fotos continuam na pasta em que foram enviadas.
+     */
+    async changeOrderVisitAsset(ovaId: string, newAssetId: string): Promise<OrderVisitAssetSwapSummary> {
+        return runOrderVisitAssetSwap(ovaId, newAssetId, true);
     },
 
     /** A/D da linha de Km; o gatilho recalcula o total e recusa em visita arquivada. */

@@ -184,6 +184,7 @@ export const OFFLINE_WRITE_METHODS = [
     'revertVisitFinancialApproval',
     'deleteOrderVisit',
     'editVisitTimes',
+    'previewOrderVisitAssetSwap',
     'changeOrderVisitAsset',
     'lockOrderVisitAsset',
     'unlockOrderVisitAsset',

@@ -1710,14 +1710,9 @@ export const dataService = {
 
     removeVehicleFromOrderVisit: (...args: Parameters<typeof visitsService.removeVehicleFromOrderVisit>): ReturnType<typeof visitsService.removeVehicleFromOrderVisit> => visitsService.removeVehicleFromOrderVisit(...args),
 
-    /**
-     * Troca o ativo de um registro de reporte de visita.
-     * Atualiza o ID do ativo e todos os dados cadastrais (before/after) baseados no novo ativo.
-     * Mantém os caminhos das fotos originais (para não perder as fotos já tiradas).
-     * @param ovaId ID do registro em orders_visits_assets
-     * @param newAssetId ID do novo ativo
-     * @param userId ID do usuário logado
-     */
+    /** O que a troca do ativo do relatório vai mudar, sem gravar. */
+    previewOrderVisitAssetSwap: (...args: Parameters<typeof visitsService.previewOrderVisitAssetSwap>): ReturnType<typeof visitsService.previewOrderVisitAssetSwap> => visitsService.previewOrderVisitAssetSwap(...args),
+    /** Troca o ativo do relatório e corrige o cadastro dos dois ativos (tudo ou nada). */
     changeOrderVisitAsset: (...args: Parameters<typeof visitsService.changeOrderVisitAsset>): ReturnType<typeof visitsService.changeOrderVisitAsset> => visitsService.changeOrderVisitAsset(...args),
 
     uploadVehicleOdometerPhoto: (...args: Parameters<typeof visitsService.uploadVehicleOdometerPhoto>): ReturnType<typeof visitsService.uploadVehicleOdometerPhoto> => visitsService.uploadVehicleOdometerPhoto(...args),

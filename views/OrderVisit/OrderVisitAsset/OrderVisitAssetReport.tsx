@@ -43,6 +43,7 @@ import { AssetReportMovementSection } from '../../../components/ordersVisits/ord
 import { AssetReportRecorderSection } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportRecorderSection';
 import { AssetReportAlertsSection } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportAlertsSection';
 import { AssetReportSwapPage } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportSwapPage';
+import { AssetReportSwapConfirm } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportSwapConfirm';
 import { AssetReportProgress, AssetReportSaveStatus, ReportProgressItem } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportProgress';
 import { AssetReportActions, AssetReportActionFlags, hasPrimaryReportAction } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportActions';
 import { AssetReportCopyFromModal } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportCopyFromModal';
@@ -506,7 +507,14 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         }
     };
 
-    const { showSwapPage, setShowSwapPage, isSwapping, handleSwapAsset } = useReportSwap(assetId, currentUserId, loadPageData);
+    const {
+        showSwapPage, setShowSwapPage, isSwapping, pendingSwap, handleSelectSwapAsset, handleConfirmSwap, cancelSwap,
+    } = useReportSwap(assetId, flushSave, () => {
+        // A troca pode retirar o plano: plano e progresso voltam a valer pelo banco.
+        checklistPlanKnownRef.current = false;
+        checklistProgressKnownRef.current = false;
+        return loadPageData();
+    });
 
     // ── Render ───────────────────────────────────────────────────────────────
 
@@ -525,7 +533,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         showReport: [OVA_PROCESSING.DRAFT, OVA_PROCESSING.REVIEWED, OVA_PROCESSING.REJECTED].includes(processingId as any),
         showRevertDraft: processingId === OVA_PROCESSING.REPORTED && !localEditMode && visitPid === OVA_PROCESSING.DRAFT,
         showReview: processingId === OVA_PROCESSING.REPORTED || processingId === OVA_PROCESSING.REVIEWED || !!localEditMode,
-        showSwap: ([2, 3, 4].includes(Number(visitProcessingId)) || processingId === OVA_PROCESSING.REVIEWED) && !isMoved && asset.isFiled === false,
+        // Trocar ativo: só some quando a visita (ou o relatório do ativo) está arquivada.
+        showSwap: !isVisitFiled && !asset.isFiled,
         showRemove: Number(visitProcessingId) !== OVA_PROCESSING.APPROVED && (!asset.isFiled || !isMoved),
         showCopyFrom: processingId === OVA_PROCESSING.DRAFT && !isReadOnly && !localEditMode,
         canDisapprove: canView('orders_visits_processing_disapprove'),
@@ -710,6 +719,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
 
                             <div id={REPORT_SECTION_IDS.checklist} className="scroll-mt-4 @2xl:col-span-2 @2xl:order-3">
                                 <MaintenanceChecklistView
+                                    // key: trocar o ativo recarrega plano e respostas.
+                                    key={asset.assetId}
                                     ovAssetId={asset.id}
                                     assetId={asset.assetId}
                                     assetTypeId={asset.assetTypeId}
@@ -892,7 +903,16 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                     initialUnitId={asset.unitId || ''}
                     isSwapping={isSwapping}
                     onClose={() => setShowSwapPage(false)}
-                    onConfirm={handleSwapAsset}
+                    onConfirm={handleSelectSwapAsset}
+                />
+            )}
+
+            {pendingSwap && (
+                <AssetReportSwapConfirm
+                    summary={pendingSwap.summary}
+                    isSwapping={isSwapping}
+                    onCancel={cancelSwap}
+                    onConfirm={handleConfirmSwap}
                 />
             )}
 
