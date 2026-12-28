@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { SigesLogo } from '../ui/SigesLogo';
 import { seasonGreetingAt, seasonNow, useSeason, type Season } from '../../utils/season';
 import { SeasonSky } from './SeasonSky';
+import { SplashProgress } from './SplashProgress';
 
 interface SplashScreenProps {
     isDarkMode?: boolean;
+    /** Coloração do avatar concluída (função estável). */
+    onComplete?: () => void;
 }
 
 /** Céu da noite no Natal e no Ano Novo, igual nos modos claro e escuro (como na landing). */
@@ -13,21 +16,9 @@ const SEASON_SKY: Record<Season, { color: string; gradient: string }> = {
     'new-year': { color: '#0a1030', gradient: 'linear-gradient(180deg, #0a1030 0%, #1c2660 100%)' },
 };
 
-export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode: isDarkTheme = true }) => {
+export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode: isDarkTheme = true, onComplete }) => {
     const season = useSeason();
     const isDarkMode = isDarkTheme || season !== null;
-    const [progress, setProgress] = useState(0);
-
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setProgress(prev => {
-                if (prev >= 100) return 100;
-                const increment = Math.floor(Math.random() * 15) + 5;
-                return Math.min(prev + increment, 100);
-            });
-        }, 150);
-        return () => clearInterval(interval);
-    }, []);
 
     const darkBg = '#050a10';
     const lightBg = '#f1f5f9';
@@ -96,25 +87,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDarkMode: isDarkTh
                     </span>
                 </div>
 
-                {/* Progress Indicators */}
-                <div 
-                    className="mt-16 flex flex-col items-center gap-4 w-48"
+                {/* Progresso: avatar da empresa colorindo */}
+                <div
+                    className="mt-12"
                     style={{
                         animation: 'splash-fade-in 0.5s ease 0.6s both',
                     }}
                 >
-                    {/* Loading Text */}
-                    <span className={`text-xs font-medium tracking-[0.3em] uppercase animate-pulse ${season ? 'text-white/80' : isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                        Carregando...
-                    </span>
-
-                    {/* Progress Bar Container */}
-                    <div className={`w-full h-[2px] rounded-full overflow-hidden ${isDarkMode ? 'bg-white/5' : 'bg-slate-300/50'}`}>
-                        <div 
-                            className={`h-full transition-all duration-300 ease-out ${season ? 'bg-[#ffd27a]' : 'bg-primary shadow-[0_0_10px_#137fec]'}`}
-                            style={{ width: `${progress}%` }}
-                        />
-                    </div>
+                    <SplashProgress isDarkMode={isDarkMode} isSeason={season !== null} onComplete={onComplete} />
                 </div>
             </div>
 

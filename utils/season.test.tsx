@@ -5,6 +5,8 @@ import { act, render, screen } from '@testing-library/react';
 import { installSeason } from './season';
 import { SplashScreen } from '../components/shell/SplashScreen';
 
+jest.mock('../hooks/useSplashCompanyLogo', () => ({ useSplashCompanyLogo: () => null }));
+
 const root = document.documentElement;
 const startAt = (local: string) => { jest.setSystemTime(new Date(`${local}-03:00`)); act(() => installSeason()); };
 

@@ -396,6 +396,8 @@ export const dataService = {
 
     getCompanies: (...args: Parameters<typeof companiesService.getCompanies>): ReturnType<typeof companiesService.getCompanies> => companiesService.getCompanies(...args),
 
+    getCompanyLogoUrl: (...args: Parameters<typeof companiesService.getCompanyLogoUrl>): ReturnType<typeof companiesService.getCompanyLogoUrl> => companiesService.getCompanyLogoUrl(...args),
+
     getCompanyById: (...args: Parameters<typeof companiesService.getCompanyById>): ReturnType<typeof companiesService.getCompanyById> => companiesService.getCompanyById(...args),
 
     createCompany: (...args: Parameters<typeof companiesService.createCompany>): ReturnType<typeof companiesService.createCompany> => companiesService.createCompany(...args),

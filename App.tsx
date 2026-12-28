@@ -15,6 +15,7 @@ import { BottomNav } from './components/shell/BottomNav';
 import { isOfflineSupported, isOnline } from './services/offline/offlineConfig';
 import { Button } from './components/ui/Button';
 import { SplashScreen } from './components/shell/SplashScreen';
+import { useBootSession } from './hooks/useBootSession';
 import { useSeason } from './utils/season';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import UpdateNotifier from './components/shell/UpdateNotifier';
@@ -213,7 +214,7 @@ const TeamShiftsScreenGate: React.FC<{ children: React.ReactNode }> = ({ childre
 logAppVersion(__BUILD_ID__);
 
 const AppContent: React.FC = () => {
-  const [minTimePassed, setMinTimePassed] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
   // trackerLeaderIds: líderes filtrados no painel de origem (ausente = todos da empresa).
   const [selectedCompanyForTracker, setSelectedCompanyForTracker] = useState<(Company & { trackerLeaderIds?: string[] }) | null>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -246,13 +247,8 @@ const AppContent: React.FC = () => {
     // O DataQualityIndicator (ícone) já mostra o status visualmente para o usuário
   }, [dataQualityStatus, isDataQualityMonitoring]);
 
-  // Splash screen minimum timer
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setMinTimePassed(true);
-    }, 7000);
-    return () => clearTimeout(timer);
-  }, []);
+  // A splash só sai depois que o avatar termina de colorir, mesmo com os dados já carregados.
+  const handleSplashComplete = useCallback(() => setSplashDone(true), []);
 
   // Deep linking handler — listen for app URL opens
   useEffect(() => {
@@ -456,7 +452,8 @@ const AppContent: React.FC = () => {
       setShowDashboardGamificationHistory(false);
     }
   }, [currentScreen]);
-  const showSplash = !minTimePassed || authLoading;
+  const showSplash = !splashDone || authLoading;
+  const bootSession = useBootSession(authLoading);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return (localStorage.getItem('app_theme') as 'light' | 'dark') || 'dark';
   });
@@ -3706,7 +3703,22 @@ const AppContent: React.FC = () => {
     },
   });
 
+  const isFullscreenMap = new URLSearchParams(window.location.search).get('fullscreenMap') === 'true';
+
   if (authLoading) {
+    if (authScreen === 'login' && !isFullscreenMap) {
+      // Lendo o login salvo (instantâneo): só o fundo, para nada piscar antes da splash.
+      if (bootSession === 'checking') return <div className="min-h-screen bg-background-light dark:bg-background-dark" />;
+      // Mesma posição da splash no retorno final: o React mantém a instância e a coloração não recomeça.
+      if (bootSession === 'saved') {
+        return (
+          <>
+            <SplashScreen isDarkMode={theme === 'dark'} onComplete={handleSplashComplete} />
+            {null}
+          </>
+        );
+      }
+    }
     return (
       <div className="flex min-h-screen bg-background-light dark:bg-background-dark items-center justify-center">
         <Loading size="md" />
@@ -3764,7 +3776,6 @@ const AppContent: React.FC = () => {
   }
 
   // Handle Fullscreen Map Mode via URL Param
-  const isFullscreenMap = new URLSearchParams(window.location.search).get('fullscreenMap') === 'true';
   if (isFullscreenMap) {
     return (
       <PermissionsProvider currentUser={currentUser}>
@@ -3845,7 +3856,7 @@ const AppContent: React.FC = () => {
 
   return (
     <>
-      {showSplash && <SplashScreen isDarkMode={theme === 'dark'} />}
+      {showSplash && <SplashScreen isDarkMode={theme === 'dark'} onComplete={handleSplashComplete} />}
       <PermissionsProvider currentUser={currentUser}>
         <HelpGuidesSync />
         {currentScreen === 'users-tracker' ? (

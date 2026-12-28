@@ -90,6 +90,17 @@ export const companiesService = {
     },
 
 
+    /** Só o avatar da empresa. Lê a tabela, e não a view, porque a splash chama antes do login (anon). */
+    async getCompanyLogoUrl(id: string): Promise<string | null> {
+        const { data, error } = await supabase
+            .from('cfg_companies')
+            .select('img_file_path, img_file_name')
+            .eq('id', id)
+            .maybeSingle();
+        if (error) throw error;
+        return getPublicImageUrl(data?.img_file_path, data?.img_file_name, { width: 400, height: 400, resize: 'contain' }) ?? null;
+    },
+
     async getCompanyById(id: string): Promise<Company | null> {
         if (!id) return null;
 
