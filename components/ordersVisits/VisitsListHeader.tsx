@@ -118,6 +118,11 @@ export const VisitsListHeader: React.FC<VisitsListHeaderProps> = ({
             )}
 
             <div className="flex items-center gap-2">
+                {onToggleLayout && (
+                    <button type="button" onClick={onToggleLayout} aria-label={isList ? 'Ver em cartões' : 'Ver em lista'} title={isList ? 'Ver em cartões' : 'Ver em lista'} className={`${ACTION} w-12`}>
+                        <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{isList ? 'view_carousel' : 'view_list'}</span>
+                    </button>
+                )}
                 <SearchInput
                     value={search}
                     onChange={e => onSearchChange(e.target.value)}
@@ -129,12 +134,6 @@ export const VisitsListHeader: React.FC<VisitsListHeaderProps> = ({
                     <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{sortOrder === 'desc' ? 'arrow_downward' : 'arrow_upward'}</span>
                     <span className="hidden md:inline">{sortLabel}</span>
                 </button>
-                {onToggleLayout && (
-                    <button type="button" onClick={onToggleLayout} aria-label={isList ? 'Ver em cartões' : 'Ver em lista'} title={isList ? 'Ver em cartões' : 'Ver em lista'} className={`${ACTION} px-4`}>
-                        <span aria-hidden="true" className="material-symbols-outlined text-[22px]">{isList ? 'view_carousel' : 'view_list'}</span>
-                        {isList ? 'Cartões' : 'Lista'}
-                    </button>
-                )}
                 <ExportMenu>{exportActions}</ExportMenu>
             </div>
         </div>

@@ -6,7 +6,7 @@ Desenho aprovado em 27/12/2026.
 
 ## O que muda
 
-- Botão na linha da busca alterna entre cartões e lista. Só em telas com 1280 px ou mais; abaixo disso (celular, tablet, janela estreita) não há botão e valem os cartões.
+- Botão só com ícone, à esquerda da busca, alterna entre cartões e lista. Só em telas com 1280 px ou mais; abaixo disso (celular, tablet, janela estreita) não há botão e valem os cartões.
 - Padrão: cartões. A escolha fica no aparelho (`visitsdash_layout`), separada das telas de OS's e SS's. Alternar mantém filtros, busca, ordem, visitas carregadas e custos abertos.
 - Colunas: prioridade (barra), avatar da empresa responsável, número/tipo/prioridade, unidade/setor, serviço, situação (visita em destaque; OS, motivo da suspensão e avaliação embaixo), equipe (fotos, conflito e código), período, total e PDF.
 - Empresa sem logo: iniciais. Sem empresa: espaço vazio, para não desalinhar.
