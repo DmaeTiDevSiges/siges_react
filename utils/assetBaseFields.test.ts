@@ -14,6 +14,16 @@ describe('baseFieldsFromAttributes', () => {
             .toEqual({ brand: 'DMAE', model: 'XFP305', serial: 'S-9' });
     });
 
+    it.each(['.', '?', 'S/N', 'N/I', 'SEM SERIE'])('"%s" não apaga o nº de série da coluna', (serial) => {
+        expect(baseFieldsFromAttributes(attributes, { serial }, {})).toEqual({});
+    });
+
+    it('"(SEM MODELO)" não apaga o modelo da coluna; modelo parecido é gravado', () => {
+        const model = (label: string) => baseFieldsFromAttributes([attr('model', { dataType: 'select', selectOptionsGroupId: '4' })], { model: '1' }, { 4: [{ value: '1', label }] });
+        expect(model('(SEM MODELO)')).toEqual({});
+        expect(model('SEMIPRO 5')).toEqual({ model: 'SEMIPRO 5' });
+    });
+
     it('vazio, opção não carregada ou tipo sem o atributo mantém a coluna atual', () => {
         expect(baseFieldsFromAttributes(attributes, { brand: '7', serial: '' }, {})).toEqual({});
         expect(baseFieldsFromAttributes([], { brand: 'X' }, {})).toEqual({});
