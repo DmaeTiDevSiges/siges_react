@@ -10,10 +10,12 @@ interface Props {
     onOpenInvoice?: (invoiceId: string) => void;
     /** Fonte do fornecedor, para acompanhar a do card onde aparece. */
     supplierClassName?: string;
+    /** Mostra o A/D do material na linha da nota (onde não há o campo A/D). */
+    showAdFactor?: boolean;
 }
 
 /** Situação de estoque de um material lançado: notas de origem, pendência e preço. */
-export const MaterialStockInfo: React.FC<Props> = ({ material, origins, onOpenInvoice, supplierClassName = 'font-bold text-slate-700 dark:text-slate-200' }) => {
+export const MaterialStockInfo: React.FC<Props> = ({ material, origins, onOpenInvoice, supplierClassName = 'font-bold text-slate-700 dark:text-slate-200', showAdFactor }) => {
     const pending = material.stockPendingQty || 0;
     const provisional = material.id.startsWith('tmp:');
     if (!pending && !provisional && !material.isPriceManual && origins.length === 0) return null;
@@ -27,7 +29,7 @@ export const MaterialStockInfo: React.FC<Props> = ({ material, origins, onOpenIn
                             <p key={`${l.invoiceId}-${l.invoiceNumber}-${l.unitPrice}`}>
                                 {l.invoiceId && onOpenInvoice
                                     ? <button type="button" onClick={() => onOpenInvoice(l.invoiceId!)} className="font-bold text-primary underline">{invoiceTitle(l.invoiceNumber)}</button>
-                                    : invoiceTitle(l.invoiceNumber)} · {l.quantity.toLocaleString('pt-BR')} × {brl(l.unitPrice)}
+                                    : invoiceTitle(l.invoiceNumber)} · {l.quantity.toLocaleString('pt-BR')} × {brl(l.unitPrice)}{showAdFactor && ` · A/D ${(material.discount ?? 1).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`}
                             </p>
                         ))}
                     </div>

@@ -99,7 +99,7 @@ export const AssetReportMaterialsSection: React.FC<Props> = ({ id, className, ma
                                             )}
                                         </div>
                                     </div>
-                                    <MaterialStockInfo material={item} origins={origins.filter(o => o.ovamId === item.id)} onOpenInvoice={onOpenInvoice} supplierClassName={codeClass} />
+                                    <MaterialStockInfo material={item} origins={origins.filter(o => o.ovamId === item.id)} onOpenInvoice={onOpenInvoice} supplierClassName={codeClass} showAdFactor />
                                 </div>
                             );
                         })}

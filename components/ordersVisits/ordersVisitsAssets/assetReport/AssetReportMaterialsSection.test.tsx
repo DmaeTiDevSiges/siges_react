@@ -60,11 +60,11 @@ describe('AssetReportMaterialsSection - nota de origem', () => {
         const origin = { ovamId: '4', invoiceId: '5', invoiceNumber: '176895', supplierName: 'Brasil dos Parafusos', quantity: 0.2, unitPrice: 175.22 };
         render(
             <UiVersionProvider>
-                <AssetReportMaterialsSection id="m" materials={[material]} isReadOnly={false} canRemove showCosts removingMaterialId={null} onAdd={onAdd} onRemove={jest.fn()}
+                <AssetReportMaterialsSection id="m" materials={[{ ...material, discount: 1.29 }]} isReadOnly={false} canRemove showCosts removingMaterialId={null} onAdd={onAdd} onRemove={jest.fn()}
                     origins={[origin, { ...origin, ovamId: '99', supplierName: 'Outro' }]} onOpenInvoice={onOpenInvoice} />
             </UiVersionProvider>,
         );
-        expect(screen.getByTestId('origin-row')).toHaveTextContent(/Brasil dos Parafusos\s*NF 176895 · 0,2 × R\$\s175,22/);
+        expect(screen.getByTestId('origin-row')).toHaveTextContent(/Brasil dos Parafusos\s*NF 176895 · 0,2 × R\$\s175,22 · A\/D 1,2900/);
         expect(screen.getByText('Brasil dos Parafusos')).toHaveClass(...screen.getByText('4770').className.split(' '));
         await userEvent.click(screen.getByRole('button', { name: 'NF 176895' }));
         expect(onOpenInvoice).toHaveBeenCalledWith('5');
