@@ -64,7 +64,7 @@ describe('AssetReportMaterialsSection - nota de origem', () => {
                     origins={[origin, { ...origin, ovamId: '99', supplierName: 'Outro' }]} onOpenInvoice={onOpenInvoice} />
             </UiVersionProvider>,
         );
-        expect(screen.getByTestId('origin-row')).toHaveTextContent(/Brasil dos Parafusos\s*NF 176895 · 0,2 × R\$\s175,22 · A\/D 1,2900/);
+        expect(screen.getByTestId('origin-row')).toHaveTextContent(/Brasil dos Parafusos\s*NF 176895 · 0,2 × R\$\s175,22 × 1,2900/);
         expect(screen.getByText('Brasil dos Parafusos')).toHaveClass(...screen.getByText('4770').className.split(' '));
         await userEvent.click(screen.getByRole('button', { name: 'NF 176895' }));
         expect(onOpenInvoice).toHaveBeenCalledWith('5');

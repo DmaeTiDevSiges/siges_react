@@ -29,7 +29,7 @@ export const MaterialStockInfo: React.FC<Props> = ({ material, origins, onOpenIn
                             <p key={`${l.invoiceId}-${l.invoiceNumber}-${l.unitPrice}`}>
                                 {l.invoiceId && onOpenInvoice
                                     ? <button type="button" onClick={() => onOpenInvoice(l.invoiceId!)} className="font-bold text-primary underline">{invoiceTitle(l.invoiceNumber)}</button>
-                                    : invoiceTitle(l.invoiceNumber)} · {l.quantity.toLocaleString('pt-BR')} × {brl(l.unitPrice)}{showAdFactor && ` · A/D ${(material.discount ?? 1).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`}
+                                    : invoiceTitle(l.invoiceNumber)} · {l.quantity.toLocaleString('pt-BR')} × {brl(l.unitPrice)}{showAdFactor && ` × ${(material.discount ?? 1).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`}
                             </p>
                         ))}
                     </div>
