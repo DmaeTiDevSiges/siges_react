@@ -164,7 +164,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
     const polylinesRef = useRef<L.Polyline[]>([]);
     const routesCacheRef = useRef<Map<string, { geometry: [number, number][], lastPos: [number, number], distance: number }>>(new Map());
     const unitMarkersRef = useRef<Map<string, L.Marker>>(new Map());
-    const pinnedMarkersRef = useRef<Map<string, L.Marker>>(new Map());
+    const otherMarkersRef = useRef<Map<string, L.Marker>>(new Map());
     // Per-marker RAF ids so we can cancel previous animations before starting new ones
     const markerRafRef = useRef<Map<string, { current: number | null }>>(new Map());
     const isFirstLoadRef = useRef(true);
@@ -175,14 +175,14 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
     const framedVisitIdsRef = useRef<Set<string>>(new Set());
     const prevSelectedVisitIdsRef = useRef<Set<string>>(new Set());
     const prevSelectedLeaderIdRef = useRef<string | null>(null);
-    const prevPinnedTechIdsRef = useRef<Set<string>>(new Set());
     const routeAbortRef = useRef<Map<string, AbortController>>(new Map());
     const pullStartRef = useRef<number | null>(null);
     const pullDistRef = useRef(0);
     const [pullDistance, setPullDistance] = useState(0);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isFooterCollapsed, setIsFooterCollapsed] = useState(false);
-    const [pinnedTechIds, setPinnedTechIds] = useState<Set<string>>(new Set());
+    /** Líderes desmarcados no painel: fora do mapa. Todos começam marcados. */
+    const [hiddenLeaderIds, setHiddenLeaderIds] = useState<Set<string>>(new Set());
 
     /** Enquadra sem deixar nada atrás dos painéis; um ponto só não aproxima até o limite do mapa. */
     const fitMap = (map: LeafletMap, bounds: L.LatLngBounds, { bottom = 220, animate = true } = {}) => {
@@ -449,7 +449,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
     // Líderes sem visita selecionada (livres, ou em visita de outro líder): também ficam no mapa.
     const visitLeaderIds = new Set(filteredUsers.map(u => String(u.id)));
     const otherLeaders = leaders
-        .filter(l => !visitLeaderIds.has(String(l.id)))
+        .filter(l => !visitLeaderIds.has(String(l.id)) && !hiddenLeaderIds.has(String(l.id)))
         // Posição e precisão vêm de users; a situação (livre ou em visita), da lista de líderes.
         .map(l => ({ ...l, ...users.find(u => String(u.id) === String(l.id)), isAvailable: l.isAvailable, ovIdInProgress: l.ovIdInProgress }));
 
@@ -486,6 +486,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             }
             return next;
         });
+        // Escolher a visita de um líder desmarcado traz o líder de volta.
+        setHiddenLeaderIds(prev => new Set([...prev].filter(id => id !== String(visit.ovTeamLeadId))));
 
         // Centralizar no mapa: técnico + unidade
         const isDeselecting = selectedVisitIds.has(visitId);
@@ -717,16 +719,16 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         }
     }, [filteredUsers, selectedLeaderId, selectedVisitIds, routeDistances, visitTargets, mapZoom]);
 
-    // Líderes sem visita selecionada; o clicado no painel fica destacado e centralizado
+    // Líderes marcados sem visita selecionada
     useEffect(() => {
         const map = leafletMapRef.current;
         if (!map) return;
 
         const otherIds = new Set(otherLeaders.map(l => String(l.id)));
-        pinnedMarkersRef.current.forEach((marker, userId) => {
+        otherMarkersRef.current.forEach((marker, userId) => {
             if (!otherIds.has(userId)) {
                 marker.remove();
-                pinnedMarkersRef.current.delete(userId);
+                otherMarkersRef.current.delete(userId);
             }
         });
 
@@ -734,7 +736,7 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         otherLeaders.forEach(tech => {
             if (!tech.latitude || !tech.longitude) return;
             const techId = String(tech.id);
-            const color = pinnedTechIds.has(techId) ? '#6366F1' : LEADER_STATUS_COLORS[getLeaderStatus(tech)];
+            const color = LEADER_STATUS_COLORS[getLeaderStatus(tech)];
             const [dx, dy] = offsets.get(techId) ?? [0, 0];
 
             const hasAvatar = tech.avatarUrl && !tech.avatarUrl.includes('noImageUser.png');
@@ -763,10 +765,10 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
             const icon = L.divIcon({ className: '', html: iconHtml, iconSize: [38, 60], iconAnchor: [19 - dx, 55 - dy] });
 
-            if (pinnedMarkersRef.current.has(techId)) {
-                const marker = pinnedMarkersRef.current.get(techId);
+            if (otherMarkersRef.current.has(techId)) {
+                const marker = otherMarkersRef.current.get(techId);
                 if (marker) {
-                    // Animate pinned marker to new position with the same smooth curve
+                    // Animate marker to new position with the same smooth curve
                     if (!markerRafRef.current.has(techId)) {
                         markerRafRef.current.set(techId, { current: null });
                     }
@@ -777,44 +779,10 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
             } else {
                 const marker = L.marker([tech.latitude, tech.longitude], { icon, zIndexOffset: 2000 })
                     .addTo(map);
-                pinnedMarkersRef.current.set(techId, marker);
+                otherMarkersRef.current.set(techId, marker);
             }
         });
-
-        // Só ajusta o mapa quando pinnedTechIds realmente mudou (não por atualização de GPS)
-        const prev = prevPinnedTechIdsRef.current;
-        const pinnedChanged =
-            pinnedTechIds.size !== prev.size ||
-            [...pinnedTechIds].some(id => !prev.has(id));
-
-        if (pinnedChanged) {
-            prevPinnedTechIdsRef.current = new Set(pinnedTechIds);
-
-            const map2 = leafletMapRef.current;
-            if (!map2) return;
-
-            if (pinnedTechIds.size > 0) {
-                // Há técnicos marcados — centraliza em todos eles
-                const bounds = L.latLngBounds([]);
-                pinnedTechIds.forEach(techId => {
-                    const tech = users.find(u => u.id === techId);
-                    if (tech?.latitude && tech?.longitude) {
-                        bounds.extend([tech.latitude, tech.longitude]);
-                    }
-                });
-                fitMap(map2, bounds, { bottom: 180 });
-            } else {
-                // Nenhum marcado — volta a mostrar todos os usuários visíveis no mapa
-                const bounds = L.latLngBounds([]);
-                [...filteredUsers, ...otherLeaders].forEach(user => {
-                    if (user?.latitude && user?.longitude) {
-                        bounds.extend([user.latitude, user.longitude]);
-                    }
-                });
-                fitMap(map2, bounds, { bottom: isV2 ? 220 : 100 });
-            }
-        }
-    }, [pinnedTechIds, users, leaders, todayVisits, selectedVisitIds, visitStatusFilter, visitTargets, mapZoom]);
+    }, [hiddenLeaderIds, users, leaders, todayVisits, selectedVisitIds, visitStatusFilter, visitTargets, mapZoom]);
 
     // #11 Update Routes with AbortController
     const loadRoutesTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -919,20 +887,32 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
         };
     }, [selectedVisitIds, users, visitTargets, todayVisits]);
 
-    const togglePinnedTech = (userId: string) => {
-        setPinnedTechIds(prev => {
-            const next = new Set(prev);
-            if (next.has(userId)) next.delete(userId);
-            else next.add(userId);
-            return next;
+    /** Desmarcar tira do mapa o líder, a rota e o local das visitas dele; marcar traz tudo de volta. */
+    const toggleLeader = (leaderId: string) => {
+        const show = hiddenLeaderIds.has(leaderId);
+        const nextHidden = new Set(hiddenLeaderIds);
+        const nextVisits = new Set(selectedVisitIds);
+        if (show) nextHidden.delete(leaderId);
+        else nextHidden.add(leaderId);
+        todayVisits.forEach(v => {
+            if (v.ovEndedAt || String(v.ovTeamLeadId) !== leaderId) return;
+            if (show) nextVisits.add(v.id);
+            else nextVisits.delete(v.id);
         });
+        // Marcar e desmarcar não muda o enquadramento do mapa.
+        prevSelectedVisitIdsRef.current = nextVisits;
+        setHiddenLeaderIds(nextHidden);
+        setSelectedVisitIds(nextVisits);
+
+        // Exceto se o líder que voltou estiver fora da tela: aí o mapa abre até ele.
+        const map = leafletMapRef.current;
+        const leader = users.find(u => String(u.id) === leaderId);
+        if (show && map && leader?.latitude && leader?.longitude && !map.getBounds().contains([leader.latitude, leader.longitude])) {
+            fitMap(map, map.getBounds().extend([leader.latitude, leader.longitude]));
+        }
     };
 
-    const openLeaderVisit = (userId: string): boolean => {
-        const openVisit = todayVisits.find(v => v.ovTeamLeadId === userId && !v.ovEndedAt);
-        if (openVisit) toggleVisitSelection(openVisit.id);
-        return !!openVisit;
-    };
+    const shownLeaderIds = new Set(leaders.map(l => String(l.id)).filter(id => !hiddenLeaderIds.has(id)));
 
     if (isV2) {
         const visitColors: Record<string, string> = {};
@@ -958,8 +938,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                     routeDistances={routeDistances}
                     visitColors={visitColors}
                     leaderColors={leaderColors}
-                    pinnedLeaderIds={new Set([...pinnedTechIds, ...Object.keys(leaderColors)])}
-                    onLeaderClick={leader => { if (!openLeaderVisit(leader.id)) togglePinnedTech(leader.id); }}
+                    shownLeaderIds={shownLeaderIds}
+                    onLeaderClick={leader => toggleLeader(String(leader.id))}
                     onVisitClick={toggleVisitSelection}
                     collapsed={isFooterCollapsed}
                     onToggleCollapsed={() => setIsFooterCollapsed(prev => !prev)}
@@ -977,19 +957,12 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
 
             {/* Technician avatars bar - all leaders with status border */}
             {(() => {
-                // Avatares "selecionados" = pins manuais + técnicos com visita selecionada no mapa
-                const combinedPinnedIds = new Set(pinnedTechIds);
-                selectedVisitIds.forEach(visitId => {
-                    const visit = todayVisits.find(v => v.id === visitId);
-                    if (visit?.ovTeamLeadId) combinedPinnedIds.add(visit.ovTeamLeadId);
-                });
-
                 return (
                     <div className="absolute top-4 left-4 z-20 max-w-[calc(100%-2rem)]">
                         <UsersTeamsLeadersByCompanyId
                             companyId={company.id}
                             allowedUserIds={allowedLeaderIds}
-                            pinnedUserIds={combinedPinnedIds}
+                            pinnedUserIds={shownLeaderIds}
                             titleContent={
                                 <>
                                     <div className="flex items-center gap-2">
@@ -1015,8 +988,8 @@ export const UsersTracker: React.FC<UsersTrackerProps> = ({ company, onBack, lea
                                     )}
                                 </>
                             }
-                            onUserClick={togglePinnedTech}
-                            onBusyLeaderClick={openLeaderVisit}
+                            onUserClick={toggleLeader}
+                            onBusyLeaderClick={id => { toggleLeader(id); return true; }}
                         />
                     </div>
                 );

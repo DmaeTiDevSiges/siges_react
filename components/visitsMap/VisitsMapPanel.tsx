@@ -26,7 +26,8 @@ interface VisitsMapPanelProps {
     visitColors: Record<string, string>;
     /** Cor da rota do líder com visita selecionada (id do líder). */
     leaderColors: Record<string, string>;
-    pinnedLeaderIds: Set<string>;
+    /** Líderes marcados (visíveis no mapa). */
+    shownLeaderIds: Set<string>;
     onLeaderClick: (leader: User) => void;
     onVisitClick: (visitId: string) => void;
     collapsed: boolean;
@@ -98,7 +99,7 @@ const PresenceLine: React.FC<{ leader?: User; target?: VisitMapTarget; routeMete
 /** Líderes e visitas sobre o mapa (estilo Novo). */
 export const VisitsMapPanel: React.FC<VisitsMapPanelProps> = ({
     company, leaders, users, visits, counts, filter, onFilterChange, targets, routeDistances, visitColors,
-    leaderColors, pinnedLeaderIds, onLeaderClick, onVisitClick, collapsed, onToggleCollapsed, isDesktop, onBack,
+    leaderColors, shownLeaderIds, onLeaderClick, onVisitClick, collapsed, onToggleCollapsed, isDesktop, onBack,
 }) => {
     const box = 'pointer-events-auto rounded-2xl bg-surface text-fg shadow-lg ring-1 ring-line';
 
@@ -128,15 +129,15 @@ export const VisitsMapPanel: React.FC<VisitsMapPanelProps> = ({
                     const ring = status === 'busy'
                         ? (leaderColors[leader.id] || 'var(--color-brand)')
                         : LEADER_STATUS_COLORS[status];
-                    const pinned = pinnedLeaderIds.has(leader.id);
+                    const shown = shownLeaderIds.has(String(leader.id));
                     return (
                         <button
                             key={leader.id}
                             type="button"
                             title={`${name} — ${LEADER_STATUS_LABELS[status]}`}
-                            aria-pressed={pinned}
+                            aria-pressed={shown}
                             onClick={() => onLeaderClick(leader)}
-                            className={`flex w-16 shrink-0 cursor-pointer flex-col items-center rounded-xl py-1 ${pinned ? 'bg-surface-2' : ''}`}
+                            className={`flex w-16 shrink-0 cursor-pointer flex-col items-center rounded-xl py-1 ${shown ? 'bg-surface-2' : 'opacity-50 grayscale'}`}
                         >
                             <span className="rounded-full p-[3px]" style={{ background: ring }}>
                                 <LeaderFace leader={leader} name={name} className="h-9 w-9" />

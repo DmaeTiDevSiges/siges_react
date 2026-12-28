@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const now = new Date().toISOString();
@@ -42,6 +42,35 @@ describe('UsersTracker: líderes no mapa', () => {
     afterAll(() => {
         delete (HTMLElement.prototype as any).clientWidth;
         delete (HTMLElement.prototype as any).clientHeight;
+    });
+
+    it('todos começam marcados; desmarcar tira do mapa e marcar traz de volta', async () => {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <UsersTracker company={{ id: '1', name: 'Empresa' } as any} />
+            </QueryClientProvider>
+        );
+        await waitFor(() => expect(markers()).toHaveLength(3));
+        const button = (name: string) => screen.getByTitle(new RegExp(`^${name} — `));
+        people.forEach(p => expect(button(p.nameShort)).toHaveAttribute('aria-pressed', 'true'));
+
+        for (const name of ['Darlan', 'Orli']) { // em visita e livre
+            fireEvent.click(button(name));
+            await waitFor(() => expect(markerOf(name)).toBeUndefined());
+            expect(button(name)).toHaveAttribute('aria-pressed', 'false');
+            expect(markers()).toHaveLength(2);
+
+            fireEvent.click(button(name));
+            await waitFor(() => expect(markerOf(name)).toBeTruthy());
+            expect(markers()).toHaveLength(3);
+        }
+
+        // Clicar na visita de um líder desmarcado traz o líder de volta.
+        fireEvent.click(button('Darlan'));
+        await waitFor(() => expect(markerOf('Darlan')).toBeUndefined());
+        fireEvent.click(screen.getAllByText('EBAP 17').find(e => e.closest('li')?.textContent?.includes('Darlan'))!);
+        await waitFor(() => expect(markerOf('Darlan')).toBeTruthy());
+        expect(button('Darlan')).toHaveAttribute('aria-pressed', 'true');
     });
 
     it('mostra também quem está livre e não deixa um líder em cima do outro', async () => {

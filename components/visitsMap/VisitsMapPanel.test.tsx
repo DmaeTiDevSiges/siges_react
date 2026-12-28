@@ -11,7 +11,7 @@ const setup = (props = {}) => {
     const handlers = { onVisitClick: jest.fn(), onLeaderClick: jest.fn(), onFilterChange: jest.fn(), onToggleCollapsed: jest.fn() };
     render(<VisitsMapPanel company={{ id: '1', name: 'Empresa' } as any} leaders={[jones]} users={[jones]} visits={[open, closed]}
         counts={{ all: 2, open: 1, closed: 1 }} filter="all" targets={{ 9: { lat: -30, lng: -51 } }} routeDistances={{ 9: 7500 }}
-        visitColors={{}} leaderColors={{}} pinnedLeaderIds={new Set()} collapsed={false} isDesktop {...handlers} {...props} />);
+        visitColors={{}} leaderColors={{}} shownLeaderIds={new Set(['1'])} collapsed={false} isDesktop {...handlers} {...props} />);
     return handlers;
 };
 
