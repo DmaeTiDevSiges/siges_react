@@ -13,6 +13,13 @@ export const canStartVisit = (
     && user.isAvailable === true
     && STARTABLE_ORDER_STATUSES.includes(Number(order.statusId));
 
+/** Líder da OS indisponível e fora de visita: basta ficar disponível para poder iniciar. */
+export const needsAvailabilityToStart = (
+    order: Parameters<typeof canStartVisit>[0],
+    user?: Partial<Pick<User, 'id' | 'isAvailable' | 'isOvInProgress'>> | null,
+): boolean =>
+    !!user && !user.isAvailable && !user.isOvInProgress && canStartVisit(order, { ...user, isAvailable: true });
+
 /** Visita em andamento: encerra o líder dela ou o administrador geral. */
 export const canCloseVisit = (
     visit: Partial<Pick<OrderVisit, 'ovStatusId' | 'ovTeamLeadId'>>,

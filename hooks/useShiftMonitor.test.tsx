@@ -1,16 +1,13 @@
 import { renderHook } from '@testing-library/react';
 
-const mockAvailability = jest.fn(async (..._args: unknown[]) => {});
-jest.mock('../services/dataService', () => ({
-    dataService: { updateUserAvailability: (...args: unknown[]) => mockAvailability(...args) },
-}));
-
 import { useShiftMonitor } from './useShiftMonitor';
+
+const onBecomeAvailable = jest.fn();
 
 /** Horário de Brasília (UTC-3). */
 const at = (time: string) => jest.useFakeTimers().setSystemTime(new Date(`2026-12-17T${time}:00-03:00`));
 const run = (shiftStart: string, shiftEnd: string, isAvailable = true) => renderHook(() =>
-    useShiftMonitor({ id: '1', shiftStart, shiftEnd, isAvailable, isOvInProgress: false } as never),
+    useShiftMonitor({ id: '1', shiftStart, shiftEnd, isAvailable, isOvInProgress: false } as never, false, onBecomeAvailable),
 ).result.current.showShiftAlert;
 
 beforeEach(() => { jest.clearAllMocks(); localStorage.clear(); });
@@ -29,6 +26,21 @@ describe('useShiftMonitor', () => {
     it('torna disponível durante o turno da noite', () => {
         at('22:00');
         run('19:00', '07:00', false);
-        expect(mockAvailability).toHaveBeenCalledWith('1', true, null);
+        expect(onBecomeAvailable).toHaveBeenCalledTimes(1);
+    });
+
+    it('fora do expediente, quem está indisponível continua assim', () => {
+        at('21:00');
+        expect(run('08:00', '18:00', false).show).toBe(false);
+        expect(onBecomeAvailable).not.toHaveBeenCalled();
+    });
+
+    it('durante o expediente, só torna disponível ao sair do Perfil', () => {
+        at('10:00');
+        const user = { id: '1', shiftStart: '08:00', shiftEnd: '18:00', isAvailable: false, isOvInProgress: false } as never;
+        const { rerender } = renderHook(({ isProfile }) => useShiftMonitor(user, isProfile, onBecomeAvailable), { initialProps: { isProfile: true } });
+        expect(onBecomeAvailable).not.toHaveBeenCalled();
+        rerender({ isProfile: false });
+        expect(onBecomeAvailable).toHaveBeenCalledTimes(1);
     });
 });

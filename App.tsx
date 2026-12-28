@@ -109,7 +109,6 @@ import {
   VisitEvaluationPage,
   UsersTracker,
   LocationBlockedScreen,
-  UserUnavailableScreen,
   ToolsMainView,
   UnitForm,
   RentalContractList,
@@ -1257,7 +1256,12 @@ const AppContent: React.FC = () => {
   }, [currentScreen]);
 
   // Background shift monitor - alerts user to change availability status based on shift hours
-  const { showShiftAlert, dismissAlert } = useShiftMonitor(currentUser, currentScreen === 'profile');
+  const { showShiftAlert, dismissAlert } = useShiftMonitor(
+    currentUser,
+    currentScreen === 'profile',
+    // Falha (ex.: sem internet): tenta de novo na próxima checagem, em até 1 minuto.
+    () => { handleUserStatusChange(true, currentUser?.ovIdInProgress || null).catch(() => undefined); },
+  );
 
   // Heartbeat system (sends a ping every 3 minutes if active)
   useEffect(() => {
@@ -2383,17 +2387,6 @@ const AppContent: React.FC = () => {
   };
 
   function renderContent() {
-    const isUserUnavailable = !(currentUser?.isAvailable ?? true) && !hasOpenVisit;
-    const allowedScreensWhenUnavailable: Screen[] = ['profile', 'settings'];
-
-    if (isUserUnavailable && !allowedScreensWhenUnavailable.includes(currentScreen)) {
-      return (
-        <UserUnavailableScreen
-          onBecomeAvailable={() => handleUserStatusChange(true, null)}
-        />
-      );
-    }
-
     if (
       (currentScreen === 'client-details' && routeClient.pendingId) ||
       (currentScreen === 'unit-details' && routeUnit.pendingId) ||
@@ -3024,6 +3017,7 @@ const AppContent: React.FC = () => {
             order={selectedOrder}
             currentUser={currentUser}
             onRefreshOrder={() => handleRefreshOrder(selectedOrder.id)}
+            onBecomeAvailable={() => handleUserStatusChange(true, null)}
             onBack={() => {
               if (selectedOrder.id === currentUser?.oIdInProgress) {
                 setLastVisitSource('order-detail');

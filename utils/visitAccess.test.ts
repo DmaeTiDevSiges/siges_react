@@ -1,4 +1,4 @@
-import { canCloseVisit, canStartVisit } from './visitAccess';
+import { canCloseVisit, canStartVisit, needsAvailabilityToStart } from './visitAccess';
 
 describe('canStartVisit', () => {
     const user = { id: '7', isAvailable: true };
@@ -32,5 +32,25 @@ describe('canCloseVisit', () => {
     });
     it('visita já encerrada não encerra de novo', () => {
         expect(canCloseVisit({ ...open, ovStatusId: 2 }, { id: '7' })).toBe(false);
+    });
+});
+
+describe('needsAvailabilityToStart', () => {
+    const order = { teamLeaderId: '7', statusId: '4' } as never;
+    const user = { id: '7', isAvailable: false, isOvInProgress: false };
+
+    it('líder da OS indisponível: só falta ficar disponível', () => {
+        expect(needsAvailabilityToStart(order, user)).toBe(true);
+    });
+
+    it('já disponível, em visita ou não é o líder da OS: não se aplica', () => {
+        expect(needsAvailabilityToStart(order, { ...user, isAvailable: true })).toBe(false);
+        expect(needsAvailabilityToStart(order, { ...user, isOvInProgress: true })).toBe(false);
+        expect(needsAvailabilityToStart(order, { ...user, id: '8' })).toBe(false);
+        expect(needsAvailabilityToStart(order, null)).toBe(false);
+    });
+
+    it('OS concluída: não se aplica', () => {
+        expect(needsAvailabilityToStart({ teamLeaderId: '7', statusId: '8' } as never, user)).toBe(false);
     });
 });
