@@ -1007,9 +1007,10 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
         localStorage.setItem('hasAppliedOrdersFilters', String(hasAppliedFilters));
     }, [appliedFilters, hasAppliedFilters]);
 
-    // Recover unitSubTypes if unitTypeParentId exists on mount (first entry only; cached later)
+    // Opções dos filtros dependentes (posições, sub-tipos, sub-sistemas) do que já vem escolhido.
+    // A cada entrada: a cópia no navegador pode não ter sido gravada.
     useEffect(() => {
-        if (!shouldInitialLoad || !scopeReady) return;
+        if (!scopeReady) return;
         const recoverOptions = async () => {
             if (advancedOrdersFilters.unitTypeParentId) {
                 const ids = Array.isArray(advancedOrdersFilters.unitTypeParentId)
@@ -1046,7 +1047,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
         };
         recoverOptions();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [shouldInitialLoad, scopeReady]);
+    }, [scopeReady]);
 
     const sentinelRef = React.useRef<HTMLDivElement>(null);
     const fetchDataRef = React.useRef(fetchData);

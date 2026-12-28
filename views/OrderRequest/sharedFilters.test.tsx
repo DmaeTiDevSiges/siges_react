@@ -16,6 +16,8 @@ const mockDefaults: Record<string, () => unknown> = {
     getCompletedOS: () => Promise.resolve({ data: [], total: 0 }),
     getCompletedSS: () => Promise.resolve({ data: [], total: 0 }),
     getCanceledSS: () => Promise.resolve({ data: [], total: 0 }),
+    getAssetTags: () => Promise.resolve([{ id: '7', description: 'Bombeamento' }]),
+    getAssetTagSubs: () => Promise.resolve([{ id: '70', description: 'GMB 01' }]),
     getOrderTypes: () => Promise.resolve([{ id: '10', description: 'Corretiva' }, { id: '11', description: 'Preventiva' }]),
 };
 jest.mock('../../services/dataService', () => ({
@@ -141,4 +143,21 @@ it("trocar o contrato em Visitas e voltar para OS's refaz a busca com o contrato
     expect(mockCalls.getOrdersFilters.mock.calls.at(-1)?.[0].contractId).toEqual(['2']);
     expect(mockCalls.getOpenOS.mock.calls.at(-1)?.[0].contractId).toEqual(['2']);
     expect(applied().contractId).toEqual(['2']);
+});
+
+it.each([
+    ["OS's", OrdersRequestsDashboardAdmin],
+    ["OS's por período", OrdersRequestsPeriodDashboardAdmin],
+    ["SS's", ServicesRequestsDashboardAdmin],
+])("%s: ao voltar com o mesmo setor, as posições carregam mesmo sem a cópia guardada no navegador", async (_name, Screen) => {
+    localStorage.setItem('osdash_cacheCompanyScope', '1');
+    save({ contractId: ['1'], assetTagId: ['7'] });
+    (await visit(<Screen currentUser={user} activeTab="OS" />))();
+    // A gravação da cópia pode falhar (armazenamento cheio) ou ser cancelada ao sair da tela.
+    localStorage.removeItem('cachedAssetTagSubs');
+
+    await visit(<Screen currentUser={user} activeTab="OS" />);
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Posições/ }));
+    expect(await screen.findByText('GMB 01')).toBeInTheDocument();
 });
