@@ -135,6 +135,12 @@ export const OrderCardDetail: React.FC<OrderCardDetailProps> = ({ order: req, cu
         }
     };
 
+    // A view da OS só traz a localização da unidade; a do setor/posição é buscada no clique.
+    const getSectorCoords = async () => {
+        const locations = await dataService.getOrdersPositionsLocations([String(req.id)]);
+        return locations.find(l => l.unitId === String(req.unitId)) ?? null;
+    };
+
     return (
         <Card
             id={`order-${req.id}`}
@@ -214,6 +220,7 @@ export const OrderCardDetail: React.FC<OrderCardDetailProps> = ({ order: req, cu
                     latitude={req.unitLatitude}
                     longitude={req.unitLongitude}
                     address={req.unitDescription || req.typeDescription}
+                    resolveCoords={getSectorCoords}
                     className="!w-12 !h-12 self-center shrink-0"
                 />
             </div>

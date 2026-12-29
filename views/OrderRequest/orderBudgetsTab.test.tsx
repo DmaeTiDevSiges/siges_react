@@ -18,7 +18,6 @@ jest.mock('../../components/orderBudgets/OrderBudgetsSection', () => ({
     OrderBudgetsSection: ({ order }: { order: { id: string } }) => <p>{`orçamentos da OS ${order.id}`}</p>,
 }));
 jest.mock('../../components/orderRequests/OrderRequestCardDetail', () => ({ OrderCardDetail: () => null }));
-jest.mock('../../components/orderRequests/OrderRequestMapComponent', () => ({ OrderMapComponent: () => null }));
 jest.mock('../../components/serviceRequests/ServiceRequestCardDetail', () => ({ ServiceRequestCardDetail: () => null }));
 jest.mock('../../components/orderRequests/modals/CancelOrderModal', () => ({ CancelOrderModal: () => null }));
 jest.mock('../../components/ordersVisits/OrderVisitCardListItem', () => ({ OrderVisitCardListItem: () => null }));
@@ -84,4 +83,10 @@ describe('contagens nas abas da OS', () => {
         open('Visitas');
         expect(await screen.findByRole('tab', { name: 'Visitas (2)' })).toBeInTheDocument();
     });
+});
+
+it('OS: não tem a aba Localização; o mapa abre pelo marcador do cartão', async () => {
+    open('SS');
+    expect(await screen.findByRole('tab', { name: 'SS' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Localização' })).toBeNull();
 });

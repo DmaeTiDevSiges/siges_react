@@ -1,6 +1,7 @@
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
+import type { Coords } from '../../utils/geo';
 
 interface MarkerProps {
     onClick?: (e: React.MouseEvent) => void;
@@ -8,21 +9,34 @@ interface MarkerProps {
     latitude?: number | string | null;
     longitude?: number | string | null;
     address?: string;
+    /** Localização mais precisa, buscada no clique. Sem ela (ou em falha), valem latitude/longitude. */
+    resolveCoords?: () => Promise<Coords | null>;
 }
 
-export const Marker: React.FC<MarkerProps> = ({ onClick, className = '', latitude, longitude, address }) => {
-    const handleClick = (e: React.MouseEvent) => {
+export const Marker: React.FC<MarkerProps> = ({ onClick, className = '', latitude, longitude, address, resolveCoords }) => {
+    const resolvingRef = useRef(false);
+
+    const handleClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
         if (onClick) {
             onClick(e);
         } else {
+            if (resolvingRef.current) return;
+            let coords: Coords | null = null;
+            if (resolveCoords) {
+                resolvingRef.current = true;
+                coords = await resolveCoords().catch(() => null);
+                resolvingRef.current = false;
+            }
             const hasCoordinates = latitude !== null && latitude !== undefined
                 && longitude !== null && longitude !== undefined
                 && String(latitude).trim() !== '' && String(longitude).trim() !== ''
                 && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude));
-            const query = hasCoordinates
-                ? `${latitude},${longitude}`
-                : encodeURIComponent(address || '');
+            const query = coords
+                ? `${coords.latitude},${coords.longitude}`
+                : hasCoordinates
+                    ? `${latitude},${longitude}`
+                    : encodeURIComponent(address || '');
             if (query) {
                 const target = Capacitor.isNativePlatform() ? '_system' : '_blank';
                 window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, target);

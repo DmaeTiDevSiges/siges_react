@@ -4,7 +4,6 @@ import { formatDateInBrazil } from '../../utils/formatters';
 import { Order, User, OrderVisit, ServiceHistoryItem } from '../../types';
 import { IconButton } from '../../components/ui/IconButton';
 import { ServiceRequestCardDetail } from '../../components/serviceRequests/ServiceRequestCardDetail';
-import { OrderMapComponent } from '../../components/orderRequests/OrderRequestMapComponent';
 import { useOrderFollow } from '../../hooks/useOrderFollow';
 import { dataService } from '../../services/dataService';
 import { OrderCardDetail } from '../../components/orderRequests/OrderRequestCardDetail';
@@ -145,7 +144,7 @@ const ServiceRequestDetailContent: React.FC<ServiceRequestDetailProps> = ({
         }
     };
 
-    const tabs = ['OS', 'Visitas', 'Histórico', 'Localização'];
+    const tabs = ['OS', 'Visitas', 'Histórico'];
 
     // Format grid date like in card
     const formatGridDate = (dateStr?: string) => {
@@ -356,48 +355,6 @@ const ServiceRequestDetailContent: React.FC<ServiceRequestDetailProps> = ({
                             </div>
                         )}
 
-                        {activeTab === 'Localização' && (
-                            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
-                                <section>
-                                    <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4 px-1">Mapa da Unidade</h3>
-                                    {order.unitLatitude && order.unitLongitude ? (
-                                        <div className="space-y-4">
-                                            <OrderMapComponent
-                                                latitude={Number(order.unitLatitude)}
-                                                longitude={Number(order.unitLongitude)}
-                                                unitAvatarUrl={order.unitAvatarUrl}
-                                                title={order.unitDescription || order.unitName}
-                                                leaderLatitude={order.teamLeaderLatitude ? Number(order.teamLeaderLatitude) : undefined}
-                                                leaderLongitude={order.teamLeaderLongitude ? Number(order.teamLeaderLongitude) : undefined}
-                                                leaderName={order.teamLeaderNameShort}
-                                                leaderAvatarUrl={order.teamLeaderAvatarUrl}
-                                                leaderIsAvailable={order.teamLeaderIsAvailable}
-                                                leaderOvIdInProgress={order.teamLeaderOvIdInProgress}
-                                            />
-                                            <div className="bg-white dark:bg-card-dark rounded-2xl p-4 border border-slate-100 dark:border-white/5 shadow-sm flex items-center gap-4">
-                                                <div className="w-10 h-10 bg-blue-500/10 rounded-xl flex items-center justify-center shrink-0">
-                                                    <span className="material-symbols-outlined text-blue-500">location_on</span>
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Endereço da Unidade</span>
-                                                    <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{order.unitDescriptionFull || order.unitDescription || 'Endereço não informado'}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="py-20 text-center space-y-4">
-                                            <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-2">
-                                                <span className="material-symbols-outlined text-slate-300 text-4xl">map</span>
-                                            </div>
-                                            <div className="space-y-1">
-                                                <p className="text-sm font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest">Coordenadas Ausentes</p>
-                                                <p className="text-xs text-slate-400 dark:text-slate-500">Esta unidade não possui latitude e longitude cadastradas.</p>
-                                            </div>
-                                        </div>
-                                    )}
-                                </section>
-                            </div>
-                        )}
                     </div>
                 </div>
             </div>
