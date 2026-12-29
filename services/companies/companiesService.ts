@@ -420,6 +420,23 @@ export const companiesService = {
             return null;
         }
 
+        // Nomes e logo vêm de outras tabelas; falha neles não derruba o contrato.
+        const byIds = (table: string, columns: string, ids: unknown[]) =>
+            supabase.from(table).select(columns).in('id', ids.filter(v => v != null) as (string | number)[]);
+        const [companiesRes, departmentsRes, clientsRes] = await Promise.all([
+            byIds('v_companies', 'id, description, img_file_path, img_file_name', [data.client_company_id, data.provider_company_id]),
+            byIds('cfg_departments', 'id, description', [data.client_department_id, data.provider_department_id]),
+            byIds('clients', 'id, name', [data.client_id]),
+        ]);
+        for (const { error: namesError } of [companiesRes, departmentsRes, clientsRes]) {
+            if (namesError) console.error('Error fetching contract names:', namesError);
+        }
+        const companies = new Map<string, any>((companiesRes.data ?? []).map((c: any) => [String(c.id), c]));
+        const clientCompany = companies.get(String(data.client_company_id));
+        const providerCompany = companies.get(String(data.provider_company_id));
+        const departmentNames = buildDepartmentNameMap(departmentsRes.data as any);
+        const clientNames = buildClientNameMap(clientsRes.data as any);
+
         return {
             id: data.id.toString(),
             clientCompanyId: data.client_company_id?.toString(),
@@ -428,12 +445,24 @@ export const companiesService = {
             providerDepartmentId: data.provider_department_id?.toString(),
             clientId: data.client_id?.toString(),
             description: data.description,
+            rawDescription: data.description || '',
             object: data.object,
             isAvailable: data.is_available,
             isDeleted: data.is_deleted,
             code: data.code,
             statusId: data.status_id,
             isManualVisitStartEnd: data.is_manual_visit_start_end ?? false,
+            dateStart: data.date_start,
+            dateEnd: data.date_end,
+            totalValue: data.total_value,
+            clientName: departmentNameOf(clientNames, data.client_id),
+            clientCompanyName: clientCompany?.description,
+            providerCompanyName: providerCompany?.description,
+            clientDepartmentName: departmentNameOf(departmentNames, data.client_department_id),
+            providerDepartmentName: departmentNameOf(departmentNames, data.provider_department_id),
+            logoUrl: providerCompany?.img_file_name
+                ? getPublicImageUrl(providerCompany.img_file_path, providerCompany.img_file_name, { width: 200, height: 200, resize: 'contain' })
+                : undefined,
         } as Contract;
     },
 
