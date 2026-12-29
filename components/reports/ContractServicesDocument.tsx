@@ -10,7 +10,7 @@ const styles = StyleSheet.create({
     headerText: { flex: 1, paddingRight: 10 },
     logo: { width: 50, height: 50 },
     provider: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-    providerLogo: { width: 70, height: 36, objectFit: 'contain', objectPosition: 'left', marginRight: 8 },
+    providerLogo: { height: 36, maxWidth: 110, objectFit: 'contain', objectPosition: 'left', marginRight: 6 },
     title: { fontSize: 16, fontWeight: 'bold', color: '#1A365D' },
     subtitle: { fontSize: 10, color: '#666', marginTop: 4 },
     row: { flexDirection: 'row', borderBottom: '1px solid #E2E8F0', paddingVertical: 5, paddingHorizontal: 4 },
