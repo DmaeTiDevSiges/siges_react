@@ -901,6 +901,7 @@ export const companiesService = {
         if (item.valueUnit !== undefined) dbData.value_unit = item.valueUnit;
         if (item.discount !== undefined) dbData.discount = item.discount;
         if (item.amount !== undefined) dbData.amount = item.amount;
+        if (item.valueTotal !== undefined) dbData.value_total = item.valueTotal;
 
         const { error } = await supabase
             .from('contracts_services')
@@ -1330,7 +1331,8 @@ export const companiesService = {
             valueUnit: Number(item.value_unit),
             discount: Number(item.discount),
             amount: Number(item.amount),
-            valueTotal: Number(item.value_total),
+            // Calculado aqui: o value_total gravado não acompanhava a edição do valor e da quantidade.
+            valueTotal: Number(item.value_unit) * Number(item.discount) * Number(item.amount),
             isAvailable: item.is_available,
             isDeleted: item.is_deleted,
             versionMode: item.version_mode,

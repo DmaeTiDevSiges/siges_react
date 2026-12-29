@@ -28,7 +28,6 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(false);
     const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
-    const [dirtyIds, setDirtyIds] = useState<Set<string>>(new Set());
     const [editingService, setEditingService] = useState<ContractService | null>(null);
     const [serviceToRemove, setServiceToRemove] = useState<ContractService | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -53,7 +52,6 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
             setLoading(true);
             const data = await dataService.getContractServices(contractId);
             setContractServices(sortContractServicesByCode(data));
-            setDirtyIds(new Set());
         } catch (error) {
             console.error('Error loading contract services:', error);
         } finally {
@@ -101,17 +99,14 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
         }
     };
 
-    const handleLocalUpdate = (id: string, field: keyof ContractService, value: number) => {
-        setContractServices(prev => prev.map(item => {
-            if (item.id === id) {
-                const newItem = { ...item, [field]: value };
-                newItem.valueTotal = (newItem.valueUnit || 0) * (newItem.discount || 0) * (newItem.amount || 0);
-                if (editingService?.id === id) setEditingService(newItem);
-                return newItem;
-            }
-            return item;
-        }));
-        setDirtyIds(prev => new Set(prev).add(id));
+    // A edição fica só na janela; a lista muda depois de salvar (é o que está no banco e sai no PDF).
+    const handleLocalUpdate = (field: 'valueUnit' | 'amount', value: number) => {
+        setEditingService(prev => {
+            if (!prev) return prev;
+            const next = { ...prev, [field]: value };
+            next.valueTotal = (next.valueUnit || 0) * (next.discount || 0) * (next.amount || 0);
+            return next;
+        });
     };
 
     const handleSaveService = async (item: ContractService) => {
@@ -119,13 +114,10 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
             setSavingIds(prev => new Set(prev).add(item.id));
             await dataService.updateContractService(item.id, {
                 valueUnit: item.valueUnit,
-                amount: item.amount
+                amount: item.amount,
+                valueTotal: item.valueTotal
             });
-            setDirtyIds(prev => {
-                const next = new Set(prev);
-                next.delete(item.id);
-                return next;
-            });
+            setContractServices(prev => prev.map(service => (service.id === item.id ? item : service)));
             setEditingService(null);
         } catch (error) {
             console.error('Error saving service:', error);
@@ -311,7 +303,7 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
                             <CurrencyInput
                                 label="Valor Unitário"
                                 value={editingService.valueUnit}
-                                onChange={(val) => handleLocalUpdate(editingService.id, 'valueUnit', val)}
+                                onChange={(val) => handleLocalUpdate('valueUnit', val)}
                             />
                             <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
                                 A/D (definido no contrato):{' '}
@@ -323,7 +315,7 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
                             <DecimalInput
                                 label="Qte Prevista"
                                 value={editingService.amount}
-                                onChange={(val) => handleLocalUpdate(editingService.id, 'amount', val)}
+                                onChange={(val) => handleLocalUpdate('amount', val)}
                                 precision={2}
                                 rightIcon={
                                     editingService.serviceUnit ? (
@@ -350,7 +342,7 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
                                 loading={savingIds.has(editingService.id)}
                                 className="h-14 rounded-2xl text-lg font-black"
                             >
-                                {dirtyIds.has(editingService.id) ? 'Salvar' : 'Salvar'}
+                                Salvar
                             </Button>
                         </div>
                     </div>
