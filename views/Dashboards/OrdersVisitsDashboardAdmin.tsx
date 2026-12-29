@@ -1446,7 +1446,9 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
                 </div>
                 )}
 
-                <div className="flex-1 overflow-y-auto no-scrollbar p-4">
+                {/* `relative`: sem ele, os textos `sr-only` da lista vazam para a área de fora, que o scrollIntoView
+                    desloca e a roda do mouse não traz de volta (a página não voltava ao topo). */}
+                <div className="relative flex-1 overflow-y-auto no-scrollbar p-4">
                     <div
                         ref={processingCardsScroll.ref}
                         onMouseDown={processingCardsScroll.onMouseDown}
