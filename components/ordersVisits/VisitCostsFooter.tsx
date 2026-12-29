@@ -40,11 +40,11 @@ const ValueBox: React.FC<{
                     <span className={`material-symbols-outlined text-[14px]! leading-none! transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
                 )}
             </span>
-            <span className={`tabular-nums ${hasData ? 'font-bold text-fg' : 'text-fg-muted'}`}>{formatCurrency(value || 0)}</span>
+            <span className={`text-right tabular-nums ${hasData ? 'font-bold text-fg' : 'text-fg-muted'}`}>{formatCurrency(value || 0)}</span>
         </>
     );
     // Larguras iguais; o valor nunca é cortado: sem espaço, a caixa cresce ou desce para a linha de baixo.
-    // Valor abaixo do nome no cartão estreito, na mesma linha no largo.
+    // Valor à direita: abaixo do nome no cartão estreito, na mesma linha no largo.
     const boxClass = `flex min-w-max flex-[1_1_0] flex-col justify-between gap-x-2 rounded-xl border px-1.5 py-1.5 text-caption @min-[540px]:flex-row @min-[540px]:items-center @min-[540px]:px-2.5 ${hasData ? 'border-transparent bg-surface-2' : 'border-line'}`;
     if (!onToggle) return <div className={boxClass}>{body}</div>;
     return (
