@@ -320,7 +320,7 @@ export const ContractDetails: React.FC<ContractDetailsProps> = ({
 
             {/* Services Tab Content */}
             {activeTab === 'servicos' && (
-                <ContractServicesList contractId={contract.id} />
+                <ContractServicesList contract={contract} />
             )}
 
             {/* Evaluations Tab Content */}
