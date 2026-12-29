@@ -10,6 +10,7 @@ jest.mock('../../../services/dataService', () => ({ dataService: mockData }));
 jest.mock('../../../services/core/supabase', () => ({ supabase: {} }));
 jest.mock('../../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: false, hideValues: false }) }));
 jest.mock('../../../components/contracts/AddContractServiceModal', () => ({ AddContractServiceModal: () => null }));
+jest.mock('../../../components/reports/ContractServicesPDFButton', () => ({ ContractServicesPDFButton: () => null }));
 jest.mock('sonner', () => ({ toast: mockToast }));
 
 import { ContractServicesList } from '../Services/ContractServicesList';
@@ -35,7 +36,7 @@ const cases = [
     { name: 'lista de requisitos', ui: () => <EvaluationRequirementsList />, remove: mockData.deleteEvaluationRequirement, id: '1', opens: null, button: 'Excluir requisito', dialog: 'Excluir requisito', confirm: 'Excluir' },
     { name: 'tela de requisitos', ui: () => <EvaluationRequirementsScreen onBack={() => {}} />, remove: mockData.deleteEvaluationRequirement, id: '1', opens: null, button: 'Excluir requisito', dialog: 'Excluir requisito', confirm: 'Excluir' },
     { name: 'avaliações do contrato', ui: () => <ContractEvaluationsTab contractId="9" />, remove: mockData.removeEvaluationFromContract, id: '5', opens: 'Usa EPI', button: 'Excluir requisito', dialog: 'Remover requisito do contrato', confirm: 'Remover' },
-    { name: 'serviços do contrato', ui: () => <ContractServicesList contractId="9" />, remove: mockData.deleteContractService, id: '7', opens: 'Solda', button: 'Excluir serviço', dialog: 'Remover serviço do contrato', confirm: 'Remover' },
+    { name: 'serviços do contrato', ui: () => <ContractServicesList contract={{ id: '9' }} />, remove: mockData.deleteContractService, id: '7', opens: 'Solda', button: 'Excluir serviço', dialog: 'Remover serviço do contrato', confirm: 'Remover' },
 ];
 
 describe.each(cases)('$name', ({ ui, remove, id, opens, button, dialog, confirm }) => {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ContractService, Service } from '../../../types';
+import { Contract, ContractService, Service } from '../../../types';
 import { dataService } from '../../../services/dataService';
 import { toast } from 'sonner';
 import { CurrencyInput } from '../../../components/ui/CurrencyInput';
@@ -12,14 +12,17 @@ import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { IconButton } from '../../../components/ui/IconButton';
 import { ConfirmDeleteModal } from '../../../components/ui/ConfirmDeleteModal';
 import { Loading } from '../../../components/ui/Loading';
+import { sortContractServicesByCode } from '../../../utils/contractServiceSort';
 import { AddContractServiceModal } from '../../../components/contracts/AddContractServiceModal';
+import { ContractServicesPDFButton } from '../../../components/reports/ContractServicesPDFButton';
 
 
 interface ContractServicesListProps {
-    contractId: string;
+    contract: Contract;
 }
 
-export const ContractServicesList: React.FC<ContractServicesListProps> = ({ contractId }) => {
+export const ContractServicesList: React.FC<ContractServicesListProps> = ({ contract }) => {
+    const contractId = contract.id;
     const [contractServices, setContractServices] = useState<ContractService[]>([]);
     const [availableServices, setAvailableServices] = useState<Service[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -49,7 +52,7 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
         try {
             setLoading(true);
             const data = await dataService.getContractServices(contractId);
-            setContractServices(data);
+            setContractServices(sortContractServicesByCode(data));
             setDirtyIds(new Set());
         } catch (error) {
             console.error('Error loading contract services:', error);
@@ -155,7 +158,7 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
     return (
         <div className="mt-6 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 pb-10">
             {/* Search and Add Section */}
-            <div className="flex items-start gap-3">
+            <div className="flex items-center gap-3">
             <div className="relative flex-1 min-w-0">
                 <SearchInput
                     placeholder="Buscar serviços (por nome ou código)..."
@@ -193,6 +196,8 @@ export const ContractServicesList: React.FC<ContractServicesListProps> = ({ cont
                     </div>
                 )}
             </div>
+
+            <ContractServicesPDFButton contract={contract} count={contractServices.length} />
 
             <IconButton ariaLabel="Adicionar serviço"
                 icon="add"

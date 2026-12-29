@@ -22,6 +22,9 @@ async function convertWebpToJpeg(blob: Blob): Promise<Blob> {
                 canvas.height = img.naturalHeight;
                 const ctx = canvas.getContext('2d');
                 if (!ctx) { resolve(blob); return; }
+                // JPEG não tem transparência: sem o fundo, a área transparente (ex.: logo) sai preta.
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.drawImage(img, 0, 0);
                 canvas.toBlob(
                     (jpegBlob) => {
