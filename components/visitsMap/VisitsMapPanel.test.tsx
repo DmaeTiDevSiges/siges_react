@@ -4,7 +4,7 @@ import { VisitsMapPanel } from './VisitsMapPanel';
 
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 const jones: any = { id: '1', nameShort: 'Jones', ovIdInProgress: '9', latitude: -30.07, longitude: -51, trackerHeartbeatAt: minutesAgo(2), trackerAccuracy: 20 };
-const open: any = { id: '9', ovTeamLeadId: '1', teamLeaderName: 'Jones', unitDescription: 'EBAP 11B', ovStartedAt: minutesAgo(80), requestedServices: 'Painel', assetTagSubDescription: 'GMB 01' };
+const open: any = { id: '9', ovTeamLeadId: '1', teamLeaderName: 'Jones', unitDescription: 'EBAP 11B', ovStartedAt: minutesAgo(80), requestedServices: 'Painel', assetTagDescription: 'BOMBEAMENTO', assetTagSubDescription: 'GMB 01' };
 const closed: any = { id: '8', ovTeamLeadId: '1', teamLeaderName: 'Jones', unitDescription: 'EBAP 06', ovStartedAt: '2026-12-25T09:06:00', ovEndedAt: '2026-12-25T09:31:00', requestedServices: 'BOMBEAMENTO > GMB 01: Painel', assetTagSubDescription: 'GMB 01' };
 
 const setup = (props = {}) => {
@@ -18,16 +18,18 @@ const setup = (props = {}) => {
 describe('VisitsMapPanel', () => {
     it('mostra líder, posição, distância da rota e tempo da visita aberta', () => {
         setup();
-        expect(screen.getByText('EBAP 11B · GMB 01')).toBeInTheDocument();
+        expect(screen.getByText('EBAP 11B')).toBeInTheDocument();
+        expect(screen.getByText('BOMBEAMENTO / GMB 01')).toBeInTheDocument();
         expect(screen.getByText('A 7,5 km do local')).toBeInTheDocument();
         expect(screen.getByText('há 1 h 20 min')).toBeInTheDocument();
     });
 
-    it('encerrada: início, fim e duração, sem alerta nem posição repetida', () => {
+    it('encerrada: início, fim e duração, sem alerta; só a posição quando falta o setor', () => {
         setup({ visits: [closed] });
         expect(screen.getByText('09:06 → 09:31 (25 min)')).toBeInTheDocument();
         expect(screen.queryByText(/do local/)).toBeNull();
         expect(screen.getByText('EBAP 06')).toBeInTheDocument();
+        expect(screen.getByText('GMB 01')).toBeInTheDocument();
     });
 
     it('posição antiga não vira alerta de distância', () => {
@@ -38,7 +40,7 @@ describe('VisitsMapPanel', () => {
 
     it('aciona visita, líder e filtro; recolhido esconde as visitas', () => {
         const h = setup();
-        fireEvent.click(screen.getByText('EBAP 11B · GMB 01'));
+        fireEvent.click(screen.getByText('EBAP 11B'));
         expect(h.onVisitClick).toHaveBeenCalledWith('9');
         fireEvent.click(screen.getByTitle('Jones — Em visita'));
         expect(h.onLeaderClick).toHaveBeenCalledWith(jones);

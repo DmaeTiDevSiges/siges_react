@@ -181,9 +181,8 @@ export const VisitsMapPanel: React.FC<VisitsMapPanelProps> = ({
                 const leader = users.find(u => String(u.id) === String(visit.ovTeamLeadId));
                 const leaderName = visit.teamLeaderName || leader?.nameShort || 'Sem líder';
                 const services = visit.requestedServices || '';
-                // A descrição do serviço costuma já trazer "SETOR > POSIÇÃO": não repete.
-                const place = visit.assetTagSubDescription || visit.assetTagDescription;
-                const showPlace = place && !services.toLowerCase().includes(place.toLowerCase());
+                // Mesmo formato do cartão da OS: "SETOR / POSIÇÃO" abaixo da unidade.
+                const place = [visit.assetTagDescription, visit.assetTagSubDescription].filter(Boolean).join(' / ');
                 return (
                     <li key={visit.id} className={isDesktop ? '' : 'w-[17rem] shrink-0'}>
                         <button
@@ -199,8 +198,9 @@ export const VisitsMapPanel: React.FC<VisitsMapPanelProps> = ({
                                 <span className="min-w-0 flex-1 truncate text-sm font-bold">{leaderName}</span>
                                 <span className="shrink-0 text-xs tabular-nums text-fg-muted">{visit.ovMask || `#${visit.id}`}</span>
                             </span>
-                            <span className="w-full truncate text-xs font-semibold">
-                                {visit.unitDescription || 'Unidade não informada'}{showPlace ? ` · ${place}` : ''}
+                            <span className="flex w-full flex-col">
+                                <span className="truncate text-xs font-semibold">{visit.unitDescription || 'Unidade não informada'}</span>
+                                {place && <span className="break-words text-xs font-semibold uppercase text-fg-muted">{place}</span>}
                             </span>
                             {services && <span className="line-clamp-2 text-xs text-fg-muted">{services}</span>}
                             <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-x-2">
