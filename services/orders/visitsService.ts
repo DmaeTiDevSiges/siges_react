@@ -5,7 +5,7 @@ import { offlineUuidOf, vehicleOfflineUuidOf } from '../offline/offlineUuid';
 import { r2Service } from '../media/r2Service';
 import { getBrazilNaiveTimestamp, getBrazilTimestamp } from '../../utils/dateUtils';
 import { getPublicImageUrl } from '../media/imageUtils';
-import { formatRelativeTime, getBrazilDateInputValue, toBrazilNaiveDateTime } from '../../utils/formatters';
+import { formatRelativeTime, toBrazilNaiveDateTime } from '../../utils/formatters';
 import type { Order, User, OrderVisit, OrderVisitTeam, OrderVisitVehicle, OrderVisitService, OrderVisitAssetView, OrderVisitAssetActivity, OrderVisitAssetMaterial, ServiceHistoryItem, Activity, Material, OrderVisitChatMessage, OrderVisitChatParticipant, MaintenancePlan, MaintenancePlanSection, MaintenancePlanSectionActivity, OrderVisitAssetLockResult, OrderVisitAssetUnlockResult, OrderVisitAssetsLocks, VisitCostsRevert } from '../../types';
 import { ordersService } from './ordersService';
 import { getSectorRecorder } from './lastRecorderReading';
@@ -148,69 +148,6 @@ export const visitsService = {
     // -------------------------------------------------------------------------
     // VISIT QUERIES
     // -------------------------------------------------------------------------
-
-    async getTodayVisitsByCompany(companyId: string): Promise<OrderVisit[]> {
-        // Usa a data de São Paulo para comparar com as colunas naive.
-        // Inclui visitas abertas (independente do dia de início) e visitas
-        // encerradas hoje, mesmo que tenham começado em outro dia.
-        const today = getBrazilDateInputValue();
-        const startOfDay = `${today} 00:00:00`;
-        const endOfDay = `${today} 23:59:59`;
-
-        const { data, error } = await supabase
-            .from('v_orders_visits')
-            .select('*')
-            .eq('o_provider_company_id', companyId)
-            .or(`ov_status_id.eq.1,and(ov_status_id.eq.2,or(and(ov_started_at.gte.${startOfDay},ov_started_at.lte.${endOfDay}),and(ov_ended_at.gte.${startOfDay},ov_ended_at.lte.${endOfDay})))`)
-            .order('ov_started_at', { ascending: true });
-
-        if (error) {
-            console.error('Error fetching today visits by company:', error);
-            return [];
-        }
-
-        return (data || []).map((row: any) => ({
-            id: row.id.toString(),
-            oId: row.o_id?.toString(),
-            ovMask: row.ov_mask,
-            ovStatusId: row.ov_status_id,
-            ovProcessingId: row.ov_processing_id,
-            ovCreatedAt: row.ov_created_at,
-            ovCreatedUserId: row.ov_created_user_id?.toString(),
-            ovTeamLeadId: row.ov_team_leader_id?.toString(),
-            ovStartedAt: row.ov_started_at,
-            ovEndedAt: row.ov_ended_at,
-
-            // View fields
-            unitDescription: row.o_unit_description,
-            systemDescription: row.o_system_description,
-            clientName: row.o_client_name,
-            teamLeaderName: row.ov_team_leader_name_short,
-            statusDescription: row.ov_status_description,
-            processingDescription: row.ov_processing_description,
-            statusIcon: row.ov_status_icon,
-            statusColor: row.ov_status_color,
-
-            unitId: row.o_unit_id?.toString(),
-            assetTagId: row.o_asset_tag_id?.toString(),
-            assetTagSubId: row.o_asset_tag_sub_id?.toString(),
-            assetTagDescription: row.o_asset_tag_description,
-            assetTagSubDescription: row.o_asset_tag_sub_description,
-            orderMask: row.o_mask,
-            teamCode: row.o_team_code,
-            contractDescription: row.o_contract_description,
-            planDescription: row.o_plan_description,
-            requestedServices: row.o_requested_services,
-            ovOStatusId: row.ov_o_status_id,
-            ovOStatusDescription: row.ov_o_status_description,
-            ovOSuspendedReasonId: row.ov_o_suspended_reason_id,
-            ovOSuspendedReasonDescription: row.ov_o_suspended_reason_description,
-            chatStatus: row.chat_status || 'open',
-            chatClosedAt: row.chat_closed_at,
-            chatClosedUserId: row.chat_closed_user_id?.toString(),
-            chatCreatedUserId: row.chat_created_user_id?.toString()
-        })) as OrderVisit[];
-    },
 
     async getVisitsByTeam(teamId: string): Promise<OrderVisit[]> {
         const { data, error } = await supabase
