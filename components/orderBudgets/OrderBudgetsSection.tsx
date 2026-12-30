@@ -62,7 +62,7 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
         enabled: isConnected,
     });
 
-    /** Aprovar e rejeitar: permissão própria (o banco confere a mesma). */
+    /** Aprovar, rejeitar e cancelar: permissão própria (o banco confere a mesma). */
     const canDecide = canView(DECIDE_ROUTE);
 
     const reload = () => queryClient.invalidateQueries({ queryKey: ['order-budgets', order.id] });
@@ -121,7 +121,7 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                                 canSubmit={draft && canView(SUBMIT_ROUTE)}
                                 canProposeFinal={(budget.status === 'waiting' || budget.status === 'rejected') && canView(SUBMIT_ROUTE)}
                                 canResubmit={canResubmitBudget(budget) && canView(SUBMIT_ROUTE)}
-                                canCancel={budget.status === 'rejected' && canView(SUBMIT_ROUTE)}
+                                canCancel={budget.status === 'rejected' && canDecide}
                                 onCancel={() => setDialog({ kind: 'cancel', budget })}
                                 onResubmit={() => setDialog({ kind: 'resubmit', budget })}
                                 onProposeFinal={() => setDialog({ kind: 'final', budget })}

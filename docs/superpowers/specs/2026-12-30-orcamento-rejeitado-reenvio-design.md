@@ -8,7 +8,7 @@ para análise no mesmo orçamento, sem criar outro.
 ## Regras
 
 - Rejeitado, para quem tem "ver" em `orders_budgets_send_to_approve`: aparecem **Editar**
-  (coluna Final), mesmo que ainda não exista orçamento final, e **Cancelar orçamento**. Salvar mantém a situação "Rejeitado".
+  (coluna Final), mesmo que ainda não exista orçamento final, e, para quem aprova e rejeita, **Cancelar orçamento**. Salvar mantém a situação "Rejeitado".
 - **Reenviar para Análise** só aparece depois da edição (`final_proposed_at > decided_at`), com confirmação.
   **Editar** continua visível junto com ele, para novas correções antes do reenvio.
 - O reenvio volta a situação para "Em análise", renova a data de envio e notifica os gestores do contrato
@@ -18,7 +18,8 @@ para análise no mesmo orçamento, sem criar outro.
 
 ## Cancelado (nova situação, `cancelled`)
 
-- Só um rejeitado pode ser cancelado, por quem tem "ver" em `orders_budgets_send_to_approve`, com
+- Só um rejeitado pode ser cancelado, por quem aprova e rejeita ("ver" em
+  `orders_budgets_approve_disapprove`, migration `20261301`), com
   confirmação e observação opcional. É definitivo: não edita, não reenvia e não reabre.
 - O cartão mostra quem cancelou, quando, a observação e o motivo da rejeição.
 - Gestores do contrato e quem criou são notificados ("Orçamento Cancelado"), menos quem cancelou.

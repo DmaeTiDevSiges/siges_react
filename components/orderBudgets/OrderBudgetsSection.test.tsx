@@ -326,6 +326,7 @@ describe('rejeitado', () => {
     });
 
     it('cancelar pede confirmação, leva a observação e recarrega', async () => {
+        mockAllowed = ['decide'];
         mockData.cancelOrderBudget.mockResolvedValue(undefined);
         mockData.getOrderBudgets.mockResolvedValue([budget(edited)]);
         open();
@@ -341,6 +342,7 @@ describe('rejeitado', () => {
     });
 
     it('Voltar fecha a confirmação sem cancelar', async () => {
+        mockAllowed = ['decide'];
         mockData.getOrderBudgets.mockResolvedValue([budget(rejected)]);
         open();
         fireEvent.click(await screen.findByRole('button', { name: 'Cancelar orçamento' }));
@@ -362,12 +364,17 @@ describe('rejeitado', () => {
         }
     });
 
-    it('sem a permissão de enviar não edita nem reenvia', async () => {
-        mockAllowed = ['create', 'edit', 'delete', 'decide'];
+    it.each([
+        ['quem aprova e rejeita só cancela', ['decide'], ['Cancelar orçamento']],
+        ['quem envia edita e reenvia, mas não cancela', ['submit'], ['Editar orçamento final', 'Reenviar para Análise']],
+        ['sem nenhuma das duas não há ação', ['create', 'edit', 'delete'], []],
+    ])('%s', async (_case, allowed, names) => {
+        mockAllowed = allowed;
         mockData.getOrderBudgets.mockResolvedValue([budget(edited)]);
         open();
         const card = await screen.findByRole('listitem');
-        expect(within(card).queryAllByRole('button')).toHaveLength(0);
+        expect(within(card).queryAllByRole('button')).toHaveLength(names.length);
+        for (const name of names) expect(within(card).getByRole('button', { name })).toBeInTheDocument();
     });
 
     it('reenviado: mostra o motivo como rejeição anterior', async () => {
