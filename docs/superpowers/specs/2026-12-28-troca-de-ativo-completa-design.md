@@ -10,6 +10,8 @@ ao que era. Hoje a troca atualiza o relatório e os materiais em gravações sep
 cadastro dos ativos.
 
 O botão só some por status quando a visita ou o relatório do ativo está arquivado.
+Some também enquanto o relatório está em uso por outro técnico ("Em uso por"); volta quando a trava é
+liberada.
 
 ## Regras
 

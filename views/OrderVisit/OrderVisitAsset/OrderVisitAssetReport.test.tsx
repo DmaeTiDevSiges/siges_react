@@ -1156,6 +1156,18 @@ describe('OrderVisitAssetReport — trocar ativo', () => {
         expect(swapButtons()).toHaveLength(0);
     });
 
+    it('não aparece com o relatório em uso por outro técnico; volta depois de liberado', async () => {
+        mockData.getActiveOrderVisit.mockResolvedValue({ ovProcessingId: 1, isFiled: false });
+        mockLock.lock = { status: 'other', userName: 'Maria' };
+        const { unmount } = await setup();
+        expect(screen.getByText(/Em uso por Maria/)).toBeInTheDocument();
+        expect(swapButtons()).toHaveLength(0);
+        unmount();
+        mockLock.lock = { status: 'free' };
+        await setup();
+        expect(swapButtons().length).toBeGreaterThan(0);
+    });
+
     it('abre a página de troca com o ativo, o cliente e a unidade atuais; fechar volta', async () => {
         swappable();
         mockData.getOrderVisitAssetById.mockResolvedValue(asset({ clientId: 'C1', unitId: 'U1' }));
