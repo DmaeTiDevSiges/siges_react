@@ -32,6 +32,11 @@ export const hasPendingFinalNotice = (budget: Pick<OrderBudget, 'status' | 'fina
     budget.status === 'waiting' && !!budget.finalProposedAt
     && (!budget.finalNotifiedAt || budget.finalNotifiedAt < budget.finalProposedAt);
 
+/** Rejeitado só volta para análise depois que o orçamento final foi editado (o banco confere o mesmo). */
+export const canResubmitBudget = (budget: Pick<OrderBudget, 'status' | 'finalProposedAt' | 'decidedAt'>): boolean =>
+    budget.status === 'rejected' && !!budget.finalProposedAt && !!budget.decidedAt
+    && budget.finalProposedAt > budget.decidedAt;
+
 export const valuesChanged = (a: OrderBudgetValues, b: OrderBudgetValues): boolean =>
     cents(a.services) !== cents(b.services)
     || cents(a.materials) !== cents(b.materials)

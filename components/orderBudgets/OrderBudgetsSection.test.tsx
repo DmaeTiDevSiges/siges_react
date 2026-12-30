@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 const mockData = {
     getOrderBudgets: jest.fn(), getOrderBudgetCompany: jest.fn(),
-    submitOrderBudget: jest.fn(), notifyOrderBudgetFinalChange: jest.fn(), deleteOrderBudget: jest.fn(), approveOrderBudget: jest.fn(),
+    submitOrderBudget: jest.fn(), resubmitOrderBudget: jest.fn(), cancelOrderBudget: jest.fn(), notifyOrderBudgetFinalChange: jest.fn(), deleteOrderBudget: jest.fn(), approveOrderBudget: jest.fn(),
 };
 let mockAllowed: string[] = [];
 let mockOnline = true;
@@ -278,6 +278,105 @@ describe('quem pode o quê', () => {
         await screen.findAllByText('Reforma da bomba');
         expect(screen.getAllByRole('button', { name: 'Aprovar' })).toHaveLength(1);
         expect(button('Editar')).toBeNull();
+    });
+});
+
+describe('rejeitado', () => {
+    const rejected = { status: 'rejected', decisionComments: 'caro', decidedAt: '2026-12-30T08:00:00', decidedBy: 'Bia' };
+    const edited = { ...rejected, final: values(5000), finalProposedAt: '2026-12-30T09:00:00' };
+
+    it('antes da edição tem Editar e Cancelar orçamento, sem reenviar', async () => {
+        mockAllowed = ['create', 'edit', 'delete', 'submit', 'decide'];
+        mockData.getOrderBudgets.mockResolvedValue([budget(rejected)]);
+        open();
+        const card = await screen.findByRole('listitem');
+        const buttons = within(card).getAllByRole('button');
+        expect(buttons).toHaveLength(2);
+        expect(buttons[0]).toHaveTextContent('Editar');
+        expect(buttons[1]).toHaveTextContent('Cancelar orçamento');
+        fireEvent.click(buttons[0]);
+        expect(await screen.findByText('Orçamento final')).toBeInTheDocument();
+    });
+
+    it('final proposto antes da rejeição não libera o reenvio', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget({ ...edited, finalProposedAt: '2026-12-30T07:00:00' })]);
+        open();
+        await screen.findByRole('button', { name: 'Editar orçamento final' });
+        expect(button('Reenviar para Análise')).toBeNull();
+    });
+
+    it('depois da edição, Editar continua visível junto com Reenviar para Análise', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget(edited)]);
+        open();
+        expect(await screen.findByRole('button', { name: 'Reenviar para Análise' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Editar orçamento final' }));
+        expect(await screen.findByText('Orçamento final')).toBeInTheDocument();
+    });
+
+    it('depois da edição reenvia com confirmação e recarrega', async () => {
+        mockData.resubmitOrderBudget.mockResolvedValue(undefined);
+        mockData.getOrderBudgets.mockResolvedValue([budget(edited)]);
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Reenviar para Análise' }));
+        expect(mockData.resubmitOrderBudget).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar reenvio' }));
+        await waitFor(() => expect(mockData.getOrderBudgets).toHaveBeenCalledTimes(2));
+        expect(mockData.resubmitOrderBudget).toHaveBeenCalledWith('4');
+        expect(mockData.submitOrderBudget).not.toHaveBeenCalled();
+    });
+
+    it('cancelar pede confirmação, leva a observação e recarrega', async () => {
+        mockData.cancelOrderBudget.mockResolvedValue(undefined);
+        mockData.getOrderBudgets.mockResolvedValue([budget(edited)]);
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Cancelar orçamento' }));
+        const dialog = await screen.findByTestId('cancel-budget');
+        expect(dialog).toHaveTextContent('não poderá mais ser alterado nem reenviado para análise');
+        expect(mockData.cancelOrderBudget).not.toHaveBeenCalled();
+        fireEvent.change(screen.getByLabelText(/Observação/), { target: { value: 'sem acordo' } });
+        // O do cartão e o da confirmação têm o mesmo nome; o da confirmação vem depois.
+        fireEvent.click(screen.getAllByRole('button', { name: 'Cancelar orçamento' }).at(-1)!);
+        await waitFor(() => expect(mockData.getOrderBudgets).toHaveBeenCalledTimes(2));
+        expect(mockData.cancelOrderBudget).toHaveBeenCalledWith('4', 'sem acordo');
+    });
+
+    it('Voltar fecha a confirmação sem cancelar', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget(rejected)]);
+        open();
+        fireEvent.click(await screen.findByRole('button', { name: 'Cancelar orçamento' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+        await waitFor(() => expect(screen.queryByTestId('cancel-budget')).toBeNull());
+        expect(mockData.cancelOrderBudget).not.toHaveBeenCalled();
+    });
+
+    it('cancelado não tem ação e mostra quem cancelou e o motivo da rejeição', async () => {
+        mockAllowed = ['create', 'edit', 'delete', 'submit', 'decide'];
+        mockData.getOrderBudgets.mockResolvedValue([budget({
+            ...edited, status: 'cancelled', cancelledAt: '2026-12-30T10:00:00', cancelledBy: 'Ana', cancelComments: 'sem acordo',
+        })]);
+        open();
+        const card = await screen.findByRole('listitem');
+        expect(within(card).queryAllByRole('button')).toHaveLength(0);
+        for (const part of ['Cancelado', 'Observação: sem acordo', 'Por Ana em 30/12/2026', 'Rejeição anterior', 'Motivo: caro']) {
+            expect(text(card)).toContain(part);
+        }
+    });
+
+    it('sem a permissão de enviar não edita nem reenvia', async () => {
+        mockAllowed = ['create', 'edit', 'delete', 'decide'];
+        mockData.getOrderBudgets.mockResolvedValue([budget(edited)]);
+        open();
+        const card = await screen.findByRole('listitem');
+        expect(within(card).queryAllByRole('button')).toHaveLength(0);
+    });
+
+    it('reenviado: mostra o motivo como rejeição anterior', async () => {
+        mockData.getOrderBudgets.mockResolvedValue([budget({ ...edited, status: 'waiting' })]);
+        open();
+        const card = text(await screen.findByRole('listitem'));
+        expect(card).toContain('Em análise');
+        expect(card).toContain('Rejeição anterior');
+        expect(card).toContain('Motivo: caro');
     });
 });
 

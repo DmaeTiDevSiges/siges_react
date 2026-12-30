@@ -38,6 +38,7 @@ const STATUS: Record<OrderBudgetStatus, { label: string; badge: StatusType }> = 
     waiting: { label: 'Em análise', badge: 'pending' },
     approved: { label: 'Aprovado', badge: 'active' },
     rejected: { label: 'Rejeitado', badge: 'error' },
+    cancelled: { label: 'Cancelado', badge: 'inactive' },
 };
 
 const CARD = 'bg-surface rounded-xl border border-line shadow-sm';
@@ -48,8 +49,9 @@ const TITLE = 'text-xs font-black uppercase tracking-wider text-fg-muted';
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
     { value: 'waiting', label: 'Em análise' },
     { value: 'draft', label: 'Rascunhos' },
-    { value: 'approved', label: 'Aprovados' },
     { value: 'rejected', label: 'Rejeitados' },
+    { value: 'approved', label: 'Aprovados' },
+    { value: 'cancelled', label: 'Cancelados' },
     { value: 'all', label: 'Todos' },
 ];
 
@@ -181,6 +183,8 @@ const BudgetRow: React.FC<{
                         <span className={`font-bold ${levelText(days)}`}>
                             {plural(days, 'dia em análise', 'dias em análise')}
                         </span>
+                    ) : item.status === 'cancelled' && item.cancelledAt ? (
+                        <span>{`Cancelado em ${formatDateInBrazil(item.cancelledAt, 'date')}`}</span>
                     ) : difference ? (
                         <span className={`font-bold ${difference.value < 0 ? 'text-success-strong' : difference.value > 0 ? 'text-warning-strong' : ''}`}>
                             {formatDifference(difference)}
@@ -284,9 +288,9 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
         );
     }
 
-    const { drafts, waiting, approved, rejected } = summary;
+    const { drafts, waiting, approved, rejected, cancelled } = summary;
     const counts: Record<StatusFilter, number> = {
-        waiting: waiting.count, draft: drafts.count, approved: approved.count, rejected: rejected.count, all: filtered.length,
+        waiting: waiting.count, draft: drafts.count, approved: approved.count, rejected: rejected.count, cancelled: cancelled.count, all: filtered.length,
     };
     return (
         <div className="p-4 space-y-4 pb-32 w-full">
@@ -361,7 +365,7 @@ const BudgetsOverview: React.FC<OrderBudgetsDashboardProps> = ({ currentUser, on
                 </Indicator>
                 <Indicator title="Aprovado no período" memoryKey="aprovado" value={approved.final}>
                     <p>{plural(approved.count, 'aprovado', 'aprovados')}</p>
-                    <p>{plural(rejected.count, 'rejeitado', 'rejeitados')}</p>
+                    <p>{plural(cancelled.count, 'cancelado', 'cancelados')}</p>
                 </Indicator>
                 <Indicator title="Economia no período" memoryKey="economia" value={approved.savings}
                     suffix={percent(approved.savingsPercent)} valueClass={savingsText(approved.savings)}>

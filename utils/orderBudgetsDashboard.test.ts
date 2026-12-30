@@ -32,18 +32,19 @@ describe('filtro', () => {
         item({ id: '4', status: 'rejected', decidedAt: '2026-12-22T23:00:00', contractId: '8' }),
         item({ id: '5', status: 'approved', final: values(800), decidedAt: '2026-12-01T00:00:00', contractId: null }),
         item({ id: '6', status: 'draft' }),
+        item({ id: '7', status: 'cancelled', decidedAt: '2026-06-01T09:00:00', cancelledAt: '2026-12-05T09:00:00' }),
     ];
     const ids = (filters: Partial<Parameters<typeof filterBudgets>[1]>) =>
         filterBudgets(list, { start: '2026-12-01', end: TODAY, contractIds: [], ...filters }).map(i => i.id);
 
-    it('período (inclusive) vale só para os decididos; rascunho e em análise aparecem sempre', () => {
-        expect(ids({})).toEqual(['1', '2', '4', '5', '6']);
-        expect(ids({ start: '2026-01-01', end: '2026-06-30' })).toEqual(['1', '3', '6']);
+    it('período (inclusive) vale para aprovados e cancelados; rascunho, em análise e rejeitado aparecem sempre', () => {
+        expect(ids({})).toEqual(['1', '2', '4', '5', '6', '7']);
+        expect(ids({ start: '2026-01-01', end: '2026-06-30' })).toEqual(['1', '3', '4', '6']);
     });
 
     it('contrato vale para todos, inclusive os em análise', () => {
         expect(ids({ contractIds: ['8'] })).toEqual(['4']);
-        expect(ids({ contractIds: ['7'] })).toEqual(['1', '2', '6']);
+        expect(ids({ contractIds: ['7'] })).toEqual(['1', '2', '6', '7']);
     });
 });
 
@@ -56,6 +57,7 @@ describe('resumo', () => {
             item({ id: '4', status: 'approved', initial: values(1000), final: values(1200), companyId: '5', companyDescription: 'Empresa Y', contractId: null, contractDescription: 'Sem contrato' }),
             item({ id: '5', status: 'rejected', initial: values(500) }),
             item({ id: '6', status: 'draft', initial: values(250.5) }),
+            item({ id: '7', status: 'cancelled', initial: values(400), final: values(300) }),
         ], TODAY);
         expect(summary.drafts).toEqual({ count: 1, total: 250.5 });
         expect(summary.waiting).toEqual({ count: 2, total: 2400.1, oldestDays: 10, aging: { recent: 1, attention: 0, late: 1 } });
@@ -65,6 +67,7 @@ describe('resumo', () => {
         });
         expect(summary.approved.savingsPercent).toBeCloseTo(11.818, 2);
         expect(summary.rejected).toEqual({ count: 1, total: 500 });
+        expect(summary.cancelled).toEqual({ count: 1, total: 400 });
         expect(summary.byCompany).toEqual([
             { id: '3', name: 'Empresa X', count: 1, initial: 10000, final: 8500, savings: 1500 },
             { id: '5', name: 'Empresa Y', count: 1, initial: 1000, final: 1200, savings: -200 },

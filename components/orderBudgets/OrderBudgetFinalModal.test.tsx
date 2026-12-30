@@ -51,6 +51,12 @@ it('edição: vem com o final proposto; trocar o documento remove o anterior', a
         { final: { services: 5000, materials: 0, vehicles: 0 }, files: [pdf], removeDocumentIds: ['9'] });
 });
 
+it('rejeitado: explica que falta reenviar', () => {
+    open({ ...base, status: 'rejected' });
+    expect(screen.getByText(/Depois de salvar, use Reenviar para Análise/)).toBeInTheDocument();
+    expect(screen.queryByText(/continua em análise/)).toBeNull();
+});
+
 it('total zero não salva', () => {
     open();
     attach(pdf);

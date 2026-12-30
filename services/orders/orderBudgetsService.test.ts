@@ -190,6 +190,18 @@ describe('passagens de situação', () => {
         expect(item).toMatchObject({ status: 'waiting', final: { services: 5000, materials: 0, vehicles: 0 }, finalSource: null });
     });
 
+    it('reenvia o rejeitado para análise', async () => {
+        mockRpc.mockResolvedValue({ data: null, error: null });
+        await orderBudgetsService.resubmitOrderBudget('4');
+        expect(mockRpc).toHaveBeenCalledWith('fn_order_budget_resubmit', { p_budget_id: 4 });
+    });
+
+    it('cancela o rejeitado com a observação', async () => {
+        mockRpc.mockResolvedValue({ data: null, error: null });
+        await orderBudgetsService.cancelOrderBudget('4', 'sem acordo');
+        expect(mockRpc).toHaveBeenCalledWith('fn_order_budget_cancel', { p_budget_id: 4, p_comments: 'sem acordo' });
+    });
+
     it('notifica os gestores e devolve quantos receberam', async () => {
         mockRpc.mockResolvedValue({ data: 3, error: null });
         await expect(orderBudgetsService.notifyOrderBudgetFinalChange('4')).resolves.toBe(3);

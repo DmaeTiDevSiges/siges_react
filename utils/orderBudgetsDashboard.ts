@@ -31,15 +31,16 @@ export type WaitingLevel = 'recent' | 'attention' | 'late';
 export const waitingLevel = (days: number): WaitingLevel => (days <= 3 ? 'recent' : days <= 7 ? 'attention' : 'late');
 
 /**
- * O contrato vale para todos. O período vale só para os decididos (pela data
- * da decisão): rascunhos e o que está em análise aparecem sempre.
+ * O contrato vale para todos. O período vale só para os concluídos: aprovados
+ * (data da decisão) e cancelados (data do cancelamento). Rascunhos, em análise e
+ * rejeitados ainda têm algo a fazer e aparecem sempre.
  */
 export const filterBudgets = (items: OrderBudgetOverview[], filters: BudgetFilters) =>
     items.filter(item => {
         if (filters.contractIds.length && !filters.contractIds.includes(item.contractId ?? '')) return false;
-        if (item.status === 'waiting' || item.status === 'draft') return true;
-        const decided = item.decidedAt?.slice(0, 10);
-        return !!decided && decided >= filters.start && decided <= filters.end;
+        if (item.status !== 'approved' && item.status !== 'cancelled') return true;
+        const closed = (item.status === 'cancelled' ? item.cancelledAt : item.decidedAt)?.slice(0, 10);
+        return !!closed && closed >= filters.start && closed <= filters.end;
     });
 
 export interface SavingsGroup {
@@ -59,6 +60,7 @@ export const summarizeOverview = (items: OrderBudgetOverview[], today: string) =
     const waiting = items.filter(item => item.status === 'waiting');
     const approved = items.filter(item => item.status === 'approved' && item.final);
     const rejected = items.filter(item => item.status === 'rejected');
+    const cancelled = items.filter(item => item.status === 'cancelled');
     const aging: Record<WaitingLevel, number> = { recent: 0, attention: 0, late: 0 };
     for (const item of waiting) aging[waitingLevel(daysWaiting(item.submittedAt, today))] += 1;
     const sum = (values: number[]) => values.reduce((total, value) => total + cents(value), 0) / 100;
@@ -104,6 +106,7 @@ export const summarizeOverview = (items: OrderBudgetOverview[], today: string) =
             pricier: { count: diffs.filter(d => d < 0).length, value: -diffs.filter(d => d < 0).reduce((a, b) => a + b, 0) / 100 },
         },
         rejected: { count: rejected.length, total: sum(rejected.map(initialOf)) },
+        cancelled: { count: cancelled.length, total: sum(cancelled.map(initialOf)) },
         byCompany: group(item => ({ id: item.companyId, name: item.companyDescription || `Empresa ${item.companyId}` })),
         byContract: group(item => ({ id: item.contractId ?? '', name: item.contractDescription })),
     };

@@ -6,11 +6,12 @@ import { usePermissions } from '../../contexts/PermissionsContext';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { dataService } from '../../services/dataService';
 import { formatCurrency } from '../../utils/formatters';
-import { summarizeBudgets } from '../../utils/orderBudgets';
+import { canResubmitBudget, summarizeBudgets } from '../../utils/orderBudgets';
 import { ButtonNew } from '../ui/ButtonNew';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { Loading } from '../ui/Loading';
 import { Modal } from '../ui/Modal';
+import { OrderBudgetCancelModal } from './OrderBudgetCancelModal';
 import { OrderBudgetCard } from './OrderBudgetCard';
 import { OrderBudgetDecisionModal } from './OrderBudgetDecisionModal';
 import { OrderBudgetFinalModal } from './OrderBudgetFinalModal';
@@ -22,7 +23,7 @@ const SUBMIT_ROUTE = 'orders_budgets_send_to_approve';
 
 type Dialog =
     | { kind: 'form'; budget?: OrderBudget }
-    | { kind: 'delete' | 'submit' | 'approve' | 'reject' | 'final'; budget: OrderBudget };
+    | { kind: 'delete' | 'submit' | 'resubmit' | 'cancel' | 'approve' | 'reject' | 'final'; budget: OrderBudget };
 
 const Message: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400 space-y-2">{children}</div>
@@ -118,7 +119,11 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                                 budget={budget}
                                 canManage={draft && canEdit(ROUTE)}
                                 canSubmit={draft && canView(SUBMIT_ROUTE)}
-                                canProposeFinal={budget.status === 'waiting' && canView(SUBMIT_ROUTE)}
+                                canProposeFinal={(budget.status === 'waiting' || budget.status === 'rejected') && canView(SUBMIT_ROUTE)}
+                                canResubmit={canResubmitBudget(budget) && canView(SUBMIT_ROUTE)}
+                                canCancel={budget.status === 'rejected' && canView(SUBMIT_ROUTE)}
+                                onCancel={() => setDialog({ kind: 'cancel', budget })}
+                                onResubmit={() => setDialog({ kind: 'resubmit', budget })}
                                 onProposeFinal={() => setDialog({ kind: 'final', budget })}
                                 onNotifyFinal={() => void run(async () => { await dataService.notifyOrderBudgetFinalChange(budget.id); }, 'Gestores notificados.')}
                                 canRemove={draft && canDelete(ROUTE)}
@@ -172,6 +177,28 @@ export const OrderBudgetsSection: React.FC<{ order: Order; currentUser: User | n
                 >
                     <p className="text-sm text-slate-600 dark:text-slate-300">
                         Depois do envio, os valores e os documentos não podem mais ser alterados.
+                    </p>
+                </Modal>
+            )}
+            {dialog?.kind === 'cancel' && (
+                <OrderBudgetCancelModal
+                    budget={dialog.budget}
+                    busy={busy}
+                    onClose={() => setDialog(null)}
+                    onConfirm={comments => void run(() => dataService.cancelOrderBudget(dialog.budget.id, comments), 'Orçamento cancelado.')}
+                />
+            )}
+            {dialog?.kind === 'resubmit' && (
+                <Modal
+                    isOpen
+                    onClose={busy ? () => { } : () => setDialog(null)}
+                    title="Reenviar para Análise"
+                    onConfirm={() => void run(() => dataService.resubmitOrderBudget(dialog.budget.id), 'Orçamento reenviado para análise.')}
+                    confirmLabel="Confirmar reenvio"
+                    confirmLoading={busy}
+                >
+                    <p className="text-sm text-slate-600 dark:text-slate-300">
+                        O orçamento volta para análise com o orçamento final corrigido, e os gestores do contrato são notificados.
                     </p>
                 </Modal>
             )}

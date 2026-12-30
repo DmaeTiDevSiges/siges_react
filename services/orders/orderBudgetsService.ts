@@ -35,7 +35,8 @@ export interface OrderBudgetApproval {
 
 const SELECT = `*, cfg_companies(description), ${DOCUMENTS}(*), `
     + `submitted:users!${BUDGETS}_submitted_user_id_fkey(name_short), `
-    + `decided:users!${BUDGETS}_decided_user_id_fkey(name_short)`;
+    + `decided:users!${BUDGETS}_decided_user_id_fkey(name_short), `
+    + `cancelled:users!${BUDGETS}_cancelled_user_id_fkey(name_short)`;
 
 const columns = (fields: OrderBudgetFields) => ({
     description: fields.description.trim(),
@@ -78,6 +79,9 @@ const toBudget = (row: any): OrderBudget => ({
     submittedBy: row.submitted?.name_short ?? undefined,
     decidedAt: row.decided_at ?? undefined,
     decidedBy: row.decided?.name_short ?? undefined,
+    cancelComments: row.cancel_comments ?? '',
+    cancelledAt: row.cancelled_at ?? undefined,
+    cancelledBy: row.cancelled?.name_short ?? undefined,
     documents: (row[DOCUMENTS] ?? []).filter((doc: any) => !doc.is_deleted).map((doc: any) => ({
         id: String(doc.id),
         title: doc.title,
@@ -264,7 +268,7 @@ export const orderBudgetsService = {
         });
     },
 
-    /** Em análise: inclui ou edita o orçamento final (valores e documentos), sem decidir. */
+    /** Em análise ou rejeitado: inclui ou edita o orçamento final (valores e documentos), sem decidir. */
     async proposeOrderBudgetFinal(
         budget: OrderBudgetRef,
         proposal: OrderBudgetFinalProposal,
@@ -284,6 +288,16 @@ export const orderBudgetsService = {
             p_documents: documents,
             p_remove_document_ids: proposal.removeDocumentIds.map(Number),
         });
+    },
+
+    /** Rejeitado com o orçamento final já corrigido → em análise. Notifica os gestores. */
+    async resubmitOrderBudget(id: string): Promise<void> {
+        await callFunction('fn_order_budget_resubmit', { p_budget_id: Number(id) });
+    },
+
+    /** Rejeitado → cancelado: definitivo. Notifica os gestores e quem criou. */
+    async cancelOrderBudget(id: string, comments: string): Promise<void> {
+        await callFunction('fn_order_budget_cancel', { p_budget_id: Number(id), p_comments: comments });
     },
 
     /** Avisa os gestores do contrato que o orçamento final foi incluído/alterado. Devolve quantos receberam. */

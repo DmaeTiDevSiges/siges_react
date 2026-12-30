@@ -13,6 +13,7 @@ const STATUS: Record<OrderBudgetStatus, { label: string; badge: StatusType }> = 
     waiting: { label: 'Em análise', badge: 'pending' },
     approved: { label: 'Aprovado', badge: 'active' },
     rejected: { label: 'Rejeitado', badge: 'error' },
+    cancelled: { label: 'Cancelado', badge: 'inactive' },
 };
 
 /** Na tabela o "R$" se repetiria em toda célula e não caberia no celular. */
@@ -25,9 +26,15 @@ interface OrderBudgetCardProps {
     canSubmit: boolean;
     canRemove: boolean;
     canDecide: boolean;
-    /** Em análise: incluir/editar o orçamento final (documento e valores). */
+    /** Em análise ou rejeitado: incluir/editar o orçamento final (documento e valores). */
     canProposeFinal?: boolean;
     onProposeFinal?: () => void;
+    /** Rejeitado com o final já editado: devolver para análise. */
+    canResubmit?: boolean;
+    onResubmit?: () => void;
+    /** Rejeitado: cancelar em definitivo. */
+    canCancel?: boolean;
+    onCancel?: () => void;
     /** Avisar os gestores da inclusão/alteração do orçamento final. */
     onNotifyFinal?: () => void;
     onEdit: () => void;
@@ -104,7 +111,7 @@ const DECISION: Record<'approved' | 'rejected', { icon: string; box: string; tit
 };
 
 export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
-    budget, canManage, canSubmit, canRemove, canDecide, canProposeFinal, onProposeFinal, onNotifyFinal, onEdit, onDelete, onSubmit, onApprove, onReject,
+    budget, canManage, canSubmit, canRemove, canDecide, canProposeFinal, onProposeFinal, canResubmit, onResubmit, canCancel, onCancel, onNotifyFinal, onEdit, onDelete, onSubmit, onApprove, onReject,
 }) => {
     const { label, badge } = STATUS[budget.status];
     const initialTotal = budgetTotal(budget.initial);
@@ -117,7 +124,13 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
     // Visível em toda a análise; destacado quando há alteração do final ainda não avisada.
     const canNotifyFinal = !!canProposeFinal && !!onNotifyFinal && budget.status === 'waiting';
     const pendingNotice = hasPendingFinalNotice(budget);
-    const decision = budget.status === 'approved' || budget.status === 'rejected' ? DECISION[budget.status] : null;
+    const cancelled = budget.status === 'cancelled';
+    /** Reenviado ou cancelado: o motivo da rejeição continua à vista. */
+    const previousRejection = (budget.status === 'waiting' || cancelled) && !!budget.decidedAt && !!budget.decisionComments;
+    const rejected = budget.status === 'rejected' || previousRejection;
+    const decision = rejected ? DECISION.rejected : budget.status === 'approved' ? DECISION.approved : null;
+    // No rejeitado o botão é sempre "Editar", mesmo sem orçamento final ainda.
+    const editsFinal = finalDocuments.length > 0 || budget.status === 'rejected';
 
     return (
         <li className="p-4 space-y-3 bg-white dark:bg-card-dark rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm">
@@ -150,10 +163,10 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 <div className={`${GRID} py-1 items-center border-t border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300`}>
                     <span className="self-center">Documentos</span>
                     <DownloadCell documents={initialDocuments} />
-                    <DownloadCell documents={approvedDocuments} action={canProposeFinal && budget.status === 'waiting' && onProposeFinal ? (
-                        <BudgetActionButton compact tone="neutral" icon={finalDocuments.length ? 'edit' : 'add'} onClick={onProposeFinal}
-                            aria-label={finalDocuments.length ? 'Editar orçamento final' : 'Novo orçamento final'}>
-                            {finalDocuments.length ? 'Editar' : 'Novo'}
+                    <DownloadCell documents={approvedDocuments} action={canProposeFinal && onProposeFinal ? (
+                        <BudgetActionButton compact tone="neutral" icon={editsFinal ? 'edit' : 'add'} onClick={onProposeFinal}
+                            aria-label={editsFinal ? 'Editar orçamento final' : 'Novo orçamento final'}>
+                            {editsFinal ? 'Editar' : 'Novo'}
                         </BudgetActionButton>
                     ) : undefined} />
                     {canNotifyFinal && (
@@ -173,17 +186,35 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 </p>
             )}
 
+            {cancelled && (
+                <div className="flex gap-2 p-3 rounded-lg border border-line bg-surface-2">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-fg-muted">block</span>
+                    <div className="min-w-0 flex-1 space-y-1 text-xs text-fg-muted">
+                        <p className="font-bold text-fg">Cancelado</p>
+                        {budget.cancelComments && (
+                            <p className="whitespace-pre-wrap break-words"><strong>Observação: </strong>{budget.cancelComments}</p>
+                        )}
+                        {budget.cancelledBy && (
+                            <p className="text-[11px]">
+                                {`Por ${budget.cancelledBy}`}
+                                {budget.cancelledAt && ` em ${formatDateInBrazil(budget.cancelledAt, 'date')}`}
+                            </p>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {decision && (
                 <div className={`flex gap-2 p-3 rounded-lg border ${decision.box}`}>
                     <span aria-hidden="true" className={`material-symbols-outlined text-[20px] ${decision.title}`}>{decision.icon}</span>
                     <div className="min-w-0 flex-1 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                         <p className={`font-bold ${decision.title}`}>
-                            {budget.finalSource === 'new' ? 'Aprovado com novo orçamento'
+                            {previousRejection ? 'Rejeição anterior' : budget.finalSource === 'new' ? 'Aprovado com novo orçamento'
                                 : budget.finalSource === 'initial' ? 'Aprovado o orçamento inicial' : label}
                         </p>
                         {budget.decisionComments && (
                             <p className="whitespace-pre-wrap break-words">
-                                <strong>{budget.status === 'rejected' ? 'Motivo: ' : 'Justificativa: '}</strong>
+                                <strong>{rejected ? 'Motivo: ' : 'Justificativa: '}</strong>
                                 {budget.decisionComments}
                             </p>
                         )}
@@ -197,12 +228,14 @@ export const OrderBudgetCard: React.FC<OrderBudgetCardProps> = ({
                 </div>
             )}
 
-            {(canManage || canSubmit || canRemove || canDecide) && (
+            {(canManage || canSubmit || canResubmit || canCancel || canRemove || canDecide) && (
                 // Celular: botões dividem a linha; web: à direita, no tamanho do texto.
                 <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 [&>button]:flex-1 sm:[&>button]:flex-none">
                     {canRemove && <BudgetActionButton tone="danger" icon="delete" onClick={onDelete}>Excluir</BudgetActionButton>}
                     {canManage && <BudgetActionButton tone="neutral" icon="edit" onClick={onEdit}>Editar</BudgetActionButton>}
                     {canSubmit && <BudgetActionButton tone="primary" icon="send" onClick={onSubmit}>Enviar para análise</BudgetActionButton>}
+                    {canCancel && <BudgetActionButton tone="danger-outline" icon="block" onClick={onCancel}>Cancelar orçamento</BudgetActionButton>}
+                    {canResubmit && <BudgetActionButton tone="primary" icon="send" onClick={onResubmit}>Reenviar para Análise</BudgetActionButton>}
                     {canDecide && <BudgetActionButton tone="danger-outline" icon="close" onClick={onReject}>Rejeitar</BudgetActionButton>}
                     {canDecide && <BudgetActionButton tone="success" icon="check" onClick={onApprove}>Aprovar</BudgetActionButton>}
                 </div>

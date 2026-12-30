@@ -22,7 +22,7 @@ interface OrderBudgetFinalModalProps {
 const isStale = (message: string) => /em análise|não encontrado/.test(message);
 
 /**
- * Em análise: inclui ou edita o orçamento final (documento e valores), sem decidir.
+ * Em análise ou rejeitado: inclui ou edita o orçamento final (documento e valores), sem decidir.
  * Os valores vêm do final já proposto ou, na primeira vez, do inicial.
  */
 export const OrderBudgetFinalModal: React.FC<OrderBudgetFinalModalProps> = ({ budget, onClose, onSaved }) => {
@@ -102,7 +102,9 @@ export const OrderBudgetFinalModal: React.FC<OrderBudgetFinalModalProps> = ({ bu
                     <span className="block tabular-nums">{`Valor inicial: ${formatCurrency(initialTotal)}`}</span>
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                    O orçamento continua em análise. Quem aprova verá o documento e os valores finais.
+                    {budget.status === 'rejected'
+                        ? 'Depois de salvar, use Reenviar para Análise para devolver o orçamento a quem aprova.'
+                        : 'O orçamento continua em análise. Quem aprova verá o documento e os valores finais.'}
                 </p>
                 <Input
                     label="Documento do orçamento final (PDF, imagem, Word ou Excel)"

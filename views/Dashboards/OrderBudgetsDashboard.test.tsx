@@ -44,6 +44,7 @@ beforeEach(() => {
         item({ id: '2', description: 'Mais antigo', orderId: '12', submittedAt: '2026-12-12T08:00:00', initial: values(2000) }),
         item({ id: '3', description: 'Aprovado', status: 'approved', initial: values(10000), final: values(8500), decidedAt: '2026-12-15T08:00:00' }),
         item({ id: '4', description: 'Rejeitado', status: 'rejected', decidedAt: '2026-12-16T08:00:00', companyId: '5', companyDescription: 'Empresa Y' }),
+        item({ id: '5', description: 'Desistido', status: 'cancelled', final: values(900), decidedAt: '2026-12-16T08:00:00', cancelledAt: '2026-12-18T08:00:00' }),
     ]);
 });
 
@@ -67,7 +68,8 @@ it('abre nos em análise, do mais antigo ao mais novo, com os indicadores', asyn
     expect(text(region('Aguardando decisão'))).toContain('R$ 3.000,00');
     expect(text(region('Aguardando decisão'))).toContain('Mais antigo há 10 dias');
     expect(text(region('Aprovado no período'))).toContain('R$ 8.500,00');
-    expect(text(region('Aprovado no período'))).toContain('1 rejeitado');
+    expect(text(region('Aprovado no período'))).toContain('1 cancelado');
+    expect(text(region('Aprovado no período'))).not.toContain('rejeitado');
     expect(text(region('Economia no período'))).toContain('R$ 1.500,00 (15,0%)');
     expect(text(region('Economia no período'))).toContain('0 mais caros');
     expect(text(region('Tempo em análise'))).toBe('Tempo em análiseAté 3 dias14 a 7 dias0Mais de 7 dias1');
@@ -80,8 +82,17 @@ it('a situação filtra a lista; Todos mostra tudo, com o status em cada linha',
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(text(screen.getByRole('listitem'))).toContain('(-15,0%) -R$ 1.500,00');
     fireEvent.click(filter(/^Todos/));
-    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
     expect(within(region('Orçamentos')).getAllByText('Em análise')).toHaveLength(2);
+});
+
+it('rejeitados e cancelados têm filtros separados', async () => {
+    open();
+    await screen.findAllByRole('listitem');
+    fireEvent.click(filter(/^Rejeitados 1$/));
+    expect(text(screen.getByRole('listitem'))).toContain('Empresa Y');
+    fireEvent.click(filter(/^Cancelados 1$/));
+    expect(text(screen.getByRole('listitem'))).toContain('Cancelado em 18/12/2026');
 });
 
 it('sem orçamentos: uma mensagem por bloco', async () => {

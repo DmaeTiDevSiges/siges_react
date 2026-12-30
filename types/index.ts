@@ -399,7 +399,7 @@ export interface HelpGuide extends HelpGuideFields {
   fileSizeBytes: number;
 }
 
-export type OrderBudgetStatus = 'draft' | 'waiting' | 'approved' | 'rejected';
+export type OrderBudgetStatus = 'draft' | 'waiting' | 'approved' | 'rejected' | 'cancelled';
 
 /** O que foi aprovado: o orçamento enviado ou um novo, anexado na aprovação. */
 export type OrderBudgetFinalSource = 'initial' | 'new';
@@ -443,7 +443,7 @@ export interface OrderBudget extends OrderBudgetFields {
   final: OrderBudgetValues | null;
   /** Só no aprovado. */
   finalSource: OrderBudgetFinalSource | null;
-  /** Última inclusão/alteração do orçamento final em análise. */
+  /** Última inclusão/alteração do orçamento final, em análise ou depois de rejeitado. */
   finalProposedAt?: string;
   /** Último aviso aos gestores sobre o orçamento final. */
   finalNotifiedAt?: string;
@@ -452,6 +452,10 @@ export interface OrderBudget extends OrderBudgetFields {
   submittedBy?: string;
   decidedAt?: string;
   decidedBy?: string;
+  /** Só no cancelado (rejeitado que não será mais corrigido). */
+  cancelComments?: string;
+  cancelledAt?: string;
+  cancelledBy?: string;
   documents: OrderBudgetDocument[];
 }
 
