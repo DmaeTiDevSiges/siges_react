@@ -101,6 +101,16 @@ export const AccountDeletionSection: React.FC = () => {
                 )}
             </div>
 
+            {/* A Play Store exige a política também dentro do app. Endereço absoluto: no APK abre no navegador. */}
+            <a
+                href="https://siges-app.com.br/privacidade.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 block text-center text-xs font-bold text-primary"
+            >
+                Política de privacidade
+            </a>
+
             <Modal
                 isOpen={confirmOpen}
                 onClose={() => { if (!busy) setConfirmOpen(false); }}

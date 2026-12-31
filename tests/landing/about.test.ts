@@ -347,6 +347,27 @@ describe('landing page /about.html', () => {
         expect(html).toContain('href="/excluir-conta.html"');
     });
 
+    it('tem link para a política de privacidade, e a página existe', () => {
+        expect(html).toContain('href="/privacidade.html"');
+        const policy = fs.readFileSync(path.join(__dirname, '../../public/privacidade.html'), 'utf8');
+        expect(policy).toContain('br.com.sigesapp.dmae');
+        expect(policy).toContain('inclusive com o aplicativo fechado');
+        expect(policy).toContain('href="/excluir-conta.html"');
+    });
+
+    it('a política tem versão em inglês com as mesmas seções, ligada à versão em português', () => {
+        const read = (name: string) => fs.readFileSync(path.join(__dirname, '../../public', name), 'utf8');
+        const pt = read('privacidade.html');
+        const en = read('privacy.html');
+        const count = (text: string, tag: string) => text.split(`<${tag}>`).length;
+        expect(en).toContain('<html lang="en">');
+        expect(en).toContain('even when the app is closed');
+        expect(en).toContain('href="/privacidade.html"');
+        expect(pt).toContain('href="/privacy.html"');
+        expect(count(en, 'h2')).toBe(count(pt, 'h2'));
+        expect(count(en, 'li')).toBe(count(pt, 'li'));
+    });
+
     it('usa as cores do app (index.css) e tem modo escuro', () => {
         expect(lightVars['--brand']).toBe('#137fec');
         expect(lightVars['--bg']).toBe('#f1f5f9');
