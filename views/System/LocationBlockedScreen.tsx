@@ -65,7 +65,7 @@ export const LocationBlockedScreen: React.FC<LocationBlockedScreenProps> = ({ on
         if (blockReason === 'background_required') {
             return 'Como líder de equipe, você precisa permitir a localização "O tempo todo" para usar o Siges. '
                 + 'Toque no botão abaixo, escolha "Permitir o tempo todo" e volte ao app. '
-                + 'A localização só é coletada das 7h às 19h ou enquanto houver visita aberta.';
+                + 'A localização só é coletada durante o seu expediente, quando você está disponível, ou enquanto houver visita aberta.';
         }
         if (blockReason === 'permission_denied') {
             return 'Para utilizar o Siges, é necessário permitir o acesso à localização "O tempo todo" nas configurações do app.';
