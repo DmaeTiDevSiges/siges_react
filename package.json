@@ -20,6 +20,7 @@
     "electron:dev": "vite",
     "electron:build": "npm run build -- --mode electron && electron-builder",
     "lint": "tsc --noEmit && npm run lint:design",
+    "icons:subset": "python3 scripts/icons-subset.py",
     "lint:design": "node scripts/check-design-tokens.js",
     "test": "jest --config jest.config.cjs",
     "flow-convert": "npx ts-node flow-convert-cli.ts",

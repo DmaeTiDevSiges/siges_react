@@ -1,0 +1,2 @@
+# Ícones que existem só no banco (não aparecem no código nem nos SQLs do projeto), um nome por linha.
+# Depois de editar: npm run icons:subset
