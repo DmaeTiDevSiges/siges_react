@@ -118,7 +118,7 @@ const UpdateNotifier: React.FC = () => {
             try {
                 // Fetch the config from the database
                 const remoteConfig = await dataService.getAppConfig();
-                // App antigo (com.ag.siges) em migração: quem conduz é a
+                // App antigo (LEGACY_APP_IDS) em migração: quem conduz é a
                 // LegacyAppMigrationScreen — o aviso de atualização não concorre.
                 if (remoteConfig?.new_apk_url && await isLegacyAppPackage()) {
                     setAvailableUpdate(null);

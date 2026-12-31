@@ -52,9 +52,12 @@ describe('link do e-mail: site, APK e template combinam', () => {
         expect(read('android/app/src/main/AndroidManifest.xml')).toMatch(
             /autoVerify="true"[\s\S]*?android:scheme="https" android:host="siges-app\.com\.br" android:path="\/reset-password"/,
         );
-        const { target } = JSON.parse(read('public/.well-known/assetlinks.json'))[0];
-        expect(target.package_name).toBe('br.com.sigesapp');
-        expect(target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+        const links = JSON.parse(read('public/.well-known/assetlinks.json'));
+        // O pacote anterior continua autorizado enquanto houver aparelho com ele.
+        expect(links.map((l: any) => l.target.package_name)).toEqual(['br.com.sigesapp.dmae', 'br.com.sigesapp']);
+        links.forEach((l: any) => expect(l.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/));
+        expect(read('capacitor.config.ts')).toContain("appId: 'br.com.sigesapp.dmae'");
+        expect(read('android/app/build.gradle')).toContain("?: 'br.com.sigesapp.dmae')");
         expect(html).toContain(`'${USED_RECOVERY_KEY}'`);
     });
 });

@@ -28,12 +28,13 @@ preBuild.dependsOn npmBuildAndSync
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ─── Identificador do app (applicationId) ───────────────────────────────────
-// Desde nov/2026 o app é br.com.sigesapp. A versão de TRANSIÇÃO (última do pacote
-// antigo, com a tela de migração) é gerada com SIGES_APPLICATION_ID=com.ag.siges.
+// Desde dez/2026 o app é br.com.sigesapp.dmae (br.com.sigesapp já estava em uso no
+// Play Console). A versão de TRANSIÇÃO (última de cada pacote antigo, com a tela de
+// migração) é gerada com SIGES_APPLICATION_ID=com.ag.siges ou =br.com.sigesapp.
 // O pacote Java (namespace com.ag.siges) não muda.
 def sigesApplicationId = (System.getenv('SIGES_APPLICATION_ID')
         ?: project.findProperty('sigesApplicationId')
-        ?: 'br.com.sigesapp').toString().trim()
+        ?: 'br.com.sigesapp.dmae').toString().trim()
 // ─────────────────────────────────────────────────────────────────────────────
 // ─── Auto-increment versionCode ─────────────────────────────────────────────
 // Lê o version_app_mask do app_version.txt e gera versionCode automaticamente

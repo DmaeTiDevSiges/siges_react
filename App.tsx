@@ -4080,7 +4080,7 @@ const AppContent: React.FC = () => {
           />
           <UpdateNotifier />
           {confirmDeleteModal}
-          {/* App antigo (com.ag.siges): migração para br.com.sigesapp */}
+          {/* Apps antigos (LEGACY_APP_IDS): migração para br.com.sigesapp.dmae */}
           <LegacyAppMigrationScreen />
         </div>
         )}
