@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { dataService } from '../../services/dataService';
 import { aiVisitAssistantService, VisitContext, ChatMessage } from '../../services/ai/aiVisitAssistantService';
 import { Loading } from '../ui/Loading';
+import { ReportContentButton } from '../moderation/ReportContentButton';
 import type { OrderVisit, OrderVisitAssetView, OrderVisitTeam, OrderVisitVehicle, OrderVisitService } from '../../types';
 
 interface AIVisitAssistantTabProps {
@@ -91,6 +92,7 @@ export const AIVisitAssistantTab: React.FC<AIVisitAssistantTabProps> = ({ visitI
         role: 'assistant',
         content: 'Erro ao consultar o assistente. Verifique sua conexão e tente novamente.',
         timestamp: new Date().toISOString(),
+        isError: true,
       };
       const afterError = [...messagesRef.current, errorMsg];
       messagesRef.current = afterError;
@@ -187,6 +189,14 @@ export const AIVisitAssistantTab: React.FC<AIVisitAssistantTabProps> = ({ visitI
                 </div>
               )}
               <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+              {msg.role === 'assistant' && !msg.isError && (
+                <div className="mt-1.5 flex justify-end">
+                  <ReportContentButton
+                    subject="resposta do Assistente"
+                    onReport={(reason, comments) => dataService.reportAiAnswer(visitId, msg.content, reason, comments)}
+                  />
+                </div>
+              )}
             </div>
           </div>
         ))}

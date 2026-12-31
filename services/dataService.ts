@@ -67,6 +67,7 @@ import { unitDocumentsService } from './units/unitDocumentsService';
 import { helpGuidesService } from './help/helpGuidesService';
 import { orderBudgetsService } from './orders/orderBudgetsService';
 import { visitChatService } from './orders/visitChatService';
+import { contentReportService } from './moderation/contentReportService';
 import { assetsService } from './assets/assetsService';
 import { assetConfigService } from './assets/assetConfigService';
 import { assetAttributesService } from './assets/assetAttributesService';
@@ -2012,6 +2013,10 @@ export const dataService = {
      * Atualiza status de sincronização com Manus
      */
     updateManusSyncStatus: (...args: Parameters<typeof visitsService.updateManusSyncStatus>): ReturnType<typeof visitsService.updateManusSyncStatus> => visitsService.updateManusSyncStatus(...args),
+
+    reportChatMessage: (...args: Parameters<typeof contentReportService.reportChatMessage>): ReturnType<typeof contentReportService.reportChatMessage> => contentReportService.reportChatMessage(...args),
+
+    reportAiAnswer: (...args: Parameters<typeof contentReportService.reportAiAnswer>): ReturnType<typeof contentReportService.reportAiAnswer> => contentReportService.reportAiAnswer(...args),
 
     getVisitChatSummaries: (...args: Parameters<typeof visitChatService.getVisitChatSummaries>): ReturnType<typeof visitChatService.getVisitChatSummaries> => visitChatService.getVisitChatSummaries(...args),
 

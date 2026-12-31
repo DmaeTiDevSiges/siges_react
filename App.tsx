@@ -1070,12 +1070,13 @@ const AppContent: React.FC = () => {
   };
 
   const handleNotificationClick = async (notification: UserNotification) => {
-    if (notification.type === 'visit_chat' && notification.ovId) {
+    // 'chat_report': denúncia de mensagem (migration 20261304), abre o chat da visita
+    if ((notification.type === 'visit_chat' || notification.type === 'chat_report') && notification.ovId) {
       setSelectedVisit({ id: notification.ovId } as any);
       setVisitActiveTab('chat');
       setCurrentScreen('order-visit-execute');
-    } else if (notification.type === 'Visita em aberto' && notification.ovId) {
-      // Aviso de visita aberta além da jornada (migration 20261254): abre a visita para encerrar
+    } else if ((notification.type === 'Visita em aberto' || notification.type === 'ai_report') && notification.ovId) {
+      // Visita aberta além da jornada (migration 20261254) ou denúncia do Assistente (20261304): abre a visita
       setSelectedVisit({ id: notification.ovId } as any);
       setCurrentScreen('order-visit-execute');
     } else if ((notification.type === 'Orçamento Aprovado' || notification.type === 'Orçamento Rejeitado' || notification.type === 'Orçamento Cancelado' || notification.type === 'Orçamento em Análise' || notification.type === 'Orçamento Final Alterado') && notification.orderId) {

@@ -143,6 +143,8 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                     strip: 'bg-amber-500'
                 };
             case 'alert':
+            case 'chat_report':
+            case 'ai_report':
                 return {
                     icon: 'warning',
                     color: 'text-red-500',

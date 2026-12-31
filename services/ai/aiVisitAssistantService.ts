@@ -136,6 +136,8 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  /** Aviso de falha do app, não resposta da IA. */
+  isError?: boolean;
 }
 
 export const aiVisitAssistantService = {

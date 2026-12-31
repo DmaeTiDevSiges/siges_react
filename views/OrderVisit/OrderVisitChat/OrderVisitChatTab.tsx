@@ -7,6 +7,7 @@ import { OrderVisitChatMessage, OrderVisitChatParticipant, User } from '../../..
 import { UserAvatar } from '../../../components/ui/UserAvatar';
 import { Loading } from '../../../components/ui/Loading';
 import { VisitChatParticipantsModal } from '../../../components/ordersVisits/VisitChatParticipantsModal';
+import { ReportContentButton } from '../../../components/moderation/ReportContentButton';
 import { toast } from 'sonner';
 
 interface OrderVisitChatTabProps {
@@ -838,6 +839,15 @@ export const OrderVisitChatTab: React.FC<OrderVisitChatTabProps> = ({ visitId, o
                                         <p className={`text-sm leading-relaxed whitespace-pre-wrap ${msg.isActionItem && msg.isResolved ? 'line-through decoration-slate-400/60' : ''}`}>
                                             {msg.message}
                                         </p>
+
+                                        {!isMe && (
+                                            <div className="flex justify-end mt-1.5 -mb-1">
+                                                <ReportContentButton
+                                                    subject={`mensagem de ${msg.userName || 'Usuário'}`}
+                                                    onReport={(reason, comments) => dataService.reportChatMessage(msg.id, reason, comments)}
+                                                />
+                                            </div>
+                                        )}
 
                                         {/* Read Receipt Indicator — only for sender's own messages */}
                                         {isMe && (
