@@ -1,5 +1,5 @@
 /**
- * Condição Antes / Depois do relatório do ativo: texto + até 3 fotos.
+ * Condição Inicial / Final do relatório do ativo: texto + até 3 fotos.
  */
 import React, { useState } from 'react';
 import { OptimizedImage } from '../../../ui/OptimizedImage';
@@ -158,7 +158,7 @@ export const AssetReportConditionSection: React.FC<AssetReportConditionSectionPr
             id={id}
             className={className}
             icon={isBefore ? 'assignment' : 'assignment_turned_in'}
-            title={isBefore ? 'Condição Antes' : 'Condição Depois'}
+            title={isBefore ? 'Condição Inicial' : 'Condição Final'}
             required
             status={status}
             summary={`${grid.photos.length} foto(s)${value.trim() ? ` · ${value.trim().slice(0, 40)}` : ''}`}
@@ -168,8 +168,8 @@ export const AssetReportConditionSection: React.FC<AssetReportConditionSectionPr
                 onChange={(e) => onChange(e.target.value)}
                 onBlur={onBlur}
                 disabled={grid.isReadOnly}
-                aria-label={isBefore ? 'Condição antes' : 'Condição depois'}
-                placeholder={grid.isReadOnly ? 'Sem comentários' : isBefore ? 'Descreva como foi encontrado o ativo...' : 'Descreva a condição final (depois) do ativo...'}
+                aria-label={isBefore ? 'Condição inicial' : 'Condição final'}
+                placeholder={grid.isReadOnly ? 'Sem comentários' : isBefore ? 'Descreva como foi encontrado o ativo...' : 'Descreva a condição final do ativo...'}
                 minHeight={100}
             />
             <AssetReportImageGrid side={side} {...grid} />

@@ -415,7 +415,7 @@ export const AssetHistoryDocument = ({ asset, history, generatedAt }: AssetHisto
 
                         {(item.beforeUnit || item.beforeTag || item.beforeComments || item.beforeImgBase64) && (
                             <View style={styles.sectionContent}>
-                                <Text style={styles.sectionLabel}>Antes</Text>
+                                <Text style={styles.sectionLabel}>Condição inicial</Text>
                                 {item.beforeUnit && <Text style={styles.sectionText}>{item.beforeUnit}</Text>}
                                 {item.beforeTag && <Text style={styles.sectionText}>{item.beforeTag}</Text>}
                                 {item.beforeStatus && <Text style={styles.sectionText}>{item.beforeStatus}</Text>}
@@ -432,7 +432,7 @@ export const AssetHistoryDocument = ({ asset, history, generatedAt }: AssetHisto
 
                         {(item.afterUnit || item.afterTag || item.afterComments || item.afterImgBase64) && (
                             <View style={styles.sectionContent}>
-                                <Text style={styles.sectionLabel}>Depois</Text>
+                                <Text style={styles.sectionLabel}>Condição final</Text>
                                 {item.afterUnit && <Text style={styles.sectionText}>{item.afterUnit}</Text>}
                                 {item.afterTag && <Text style={styles.sectionText}>{item.afterTag}</Text>}
                                 {item.afterStatus && <Text style={styles.sectionText}>{item.afterStatus}</Text>}

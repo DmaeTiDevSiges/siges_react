@@ -1046,7 +1046,7 @@ const AssetDetailsContent: React.FC<AssetDetailsProps> = ({ asset, onBack, onEdi
 
                                                             {(item.beforeUnit || item.beforeTag || item.beforeComments || item.beforeImg) && (
                                                                 <div className="mb-3 p-2 bg-slate-100 dark:bg-white/5 rounded-md">
-                                                                    <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">ANTES</h5>
+                                                                    <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">CONDIÇÃO INICIAL</h5>
                                                                     <div className="pl-1">
                                                                         {item.beforeUnit && <div className="text-[11px] font-bold text-slate-700 dark:text-slate-300">{item.beforeUnit}</div>}
                                                                         {item.beforeTag && <div className="text-[10px] text-slate-500 uppercase">{item.beforeTag}</div>}
@@ -1054,7 +1054,7 @@ const AssetDetailsContent: React.FC<AssetDetailsProps> = ({ asset, onBack, onEdi
                                                                         <div className="flex items-start gap-3 mt-2">
                                                                             {item.beforeImg && (
                                                                                 <div className="w-16 h-16 rounded-md bg-slate-200 dark:bg-black overflow-hidden shrink-0 border border-slate-300 dark:border-white/10 cursor-pointer hover:opacity-80 transition-opacity" onClick={(e) => { e.stopPropagation(); setExpandedImage(item.beforeImg!); }}>
-                                                                                    <OptimizedImage src={item.beforeImg!} className="w-full h-full object-cover" alt="Antes" preset="thumbnail" loading="lazy" />
+                                                                                    <OptimizedImage src={item.beforeImg!} className="w-full h-full object-cover" alt="Condição inicial" preset="thumbnail" loading="lazy" />
                                                                                 </div>
                                                                             )}
                                                                             {item.beforeComments && <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-tight pt-0.5">{item.beforeComments}</p>}
@@ -1065,7 +1065,7 @@ const AssetDetailsContent: React.FC<AssetDetailsProps> = ({ asset, onBack, onEdi
 
                                                             {(item.afterUnit || item.afterTag || item.afterComments || item.afterImg) && (
                                                                 <div className="mb-3 p-2 bg-slate-100 dark:bg-white/5 rounded-md">
-                                                                    <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">DEPOIS</h5>
+                                                                    <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">CONDIÇÃO FINAL</h5>
                                                                     <div className="pl-1">
                                                                         {item.afterUnit && <div className="text-[11px] font-bold text-slate-700 dark:text-slate-300">{item.afterUnit}</div>}
                                                                         {item.afterTag && <div className="text-[10px] text-slate-500 uppercase">{item.afterTag}</div>}
@@ -1073,7 +1073,7 @@ const AssetDetailsContent: React.FC<AssetDetailsProps> = ({ asset, onBack, onEdi
                                                                         <div className="flex items-start gap-3 mt-2">
                                                                             {item.afterImg && (
                                                                                 <div className="w-16 h-16 rounded-md bg-slate-200 dark:bg-black overflow-hidden shrink-0 border border-slate-300 dark:border-white/10 cursor-pointer hover:opacity-80 transition-opacity" onClick={(e) => { e.stopPropagation(); setExpandedImage(item.afterImg!); }}>
-                                                                                    <OptimizedImage src={item.afterImg!} className="w-full h-full object-cover" alt="Depois" preset="thumbnail" loading="lazy" />
+                                                                                    <OptimizedImage src={item.afterImg!} className="w-full h-full object-cover" alt="Condição final" preset="thumbnail" loading="lazy" />
                                                                                 </div>
                                                                             )}
                                                                             {item.afterComments && <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-tight pt-0.5">{item.afterComments}</p>}

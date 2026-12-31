@@ -888,7 +888,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
 
                                     <View style={styles.assetCompareRow}>
                                         <View style={styles.compareCol}>
-                                            <Text style={styles.compareTitle}>ANTES</Text>
+                                            <Text style={styles.compareTitle}>CONDIÇÃO INICIAL</Text>
                                             <Text style={styles.tdCell}>{fmt(asset.beforeUnitDescription)}</Text>
                                             <View style={{ flexDirection: 'row', gap: 2 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.beforeTagDescription)}</Text>
@@ -904,7 +904,7 @@ export const VisitReportPages = ({ data }: { data: VisitReportData }) => {
                                         </View>
 
                                         <View style={styles.compareCol}>
-                                            <Text style={styles.compareTitle}>DEPOIS</Text>
+                                            <Text style={styles.compareTitle}>CONDIÇÃO FINAL</Text>
                                             <Text style={styles.tdCell}>{fmt(asset.afterUnitDescription)}</Text>
                                             <View style={{ flexDirection: 'row', gap: 2 }}>
                                                 <Text style={styles.tdCell}>{fmt(asset.afterTagDescription)}</Text>

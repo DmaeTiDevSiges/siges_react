@@ -154,10 +154,10 @@ export interface ProgressInput {
 
 /** Itens do indicador de progresso, na ordem do trabalho em campo. */
 export const buildProgressSpecs = (i: ProgressInput): ProgressSpec[] => [
-    { key: 'before', label: 'Condição antes', done: i.beforeDone, section: 'before' },
+    { key: 'before', label: 'Condição inicial', done: i.beforeDone, section: 'before' },
     ...(i.hasPlan ? [{ key: 'checklist', label: `Checklist ${i.maintenanceProgress}%`, done: i.maintenanceProgress >= 100, section: 'checklist' as const }] : []),
     { key: 'activities', label: 'Atividades', done: i.activitiesCount > 0, section: 'activities' },
     ...(i.isMoved ? [{ key: 'movement', label: 'Movimentação', done: i.movementComplete, section: 'movement' as const }] : []),
-    { key: 'after', label: 'Condição depois', done: i.afterDone, section: 'after' },
+    { key: 'after', label: 'Condição final', done: i.afterDone, section: 'after' },
     ...(i.recorderState !== 'optional' && i.recorderState !== 'waived' ? [{ key: 'recorder', label: 'Registrador', done: i.recorderState === 'ok', section: 'recorder' as const }] : []),
 ];

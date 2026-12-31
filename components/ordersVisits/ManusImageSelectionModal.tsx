@@ -7,7 +7,7 @@ interface ImageClassification {
     reportIndex: number;
     imageIndex: number;
     url: string;
-    classification: 'A' | 'D' | 'X'; // A=Antes, D=Depois, X=Desconsiderar
+    classification: 'A' | 'D' | 'X'; // A=Condição inicial, D=Condição final, X=Desconsiderar
 }
 
 interface ManusImageSelectionModalProps {
@@ -47,7 +47,7 @@ export const ManusImageSelectionModal: React.FC<ManusImageSelectionModalProps> =
             // Only block if we are changing TO A/D and already have 3. 
             // If the image is ALREADY A and we click A again, or if it's A and we change to D, the logic below handles it.
             if (count >= 3 && current?.classification !== value) {
-                alert(`Limite atingido: Você só pode selecionar no máximo 3 imagens para "${value === 'A' ? 'Antes' : 'Depois'}" deste ativo.`);
+                alert(`Limite atingido: Você só pode selecionar no máximo 3 imagens para "${value === 'A' ? 'Condição inicial' : 'Condição final'}" deste ativo.`);
                 return;
             }
         }
@@ -135,7 +135,7 @@ export const ManusImageSelectionModal: React.FC<ManusImageSelectionModalProps> =
                                                         }`}
                                                     >
                                                         <span className="material-symbols-outlined text-[16px]">{currentClass === 'A' ? 'check_circle' : 'circle'}</span>
-                                                        Antes
+                                                        Inicial
                                                     </button>
                                                     <button
                                                         onClick={() => handleClassificationChange(rIdx, iIdx, 'D')}
@@ -146,7 +146,7 @@ export const ManusImageSelectionModal: React.FC<ManusImageSelectionModalProps> =
                                                         }`}
                                                     >
                                                         <span className="material-symbols-outlined text-[16px]">{currentClass === 'D' ? 'check_circle' : 'circle'}</span>
-                                                        Depois
+                                                        Final
                                                     </button>
                                                     <button
                                                         onClick={() => handleClassificationChange(rIdx, iIdx, 'X')}

@@ -52,10 +52,10 @@ O assistente de IA atua exclusivamente junto ao **técnico de campo** (líder da
 │                                                              │
 │  1. Veículos e hodômetro                                     │
 │  2. Para CADA ativo:                                         │
-│     a. Condição ANTES (texto + fotos)                       │
+│     a. Condição INICIAL (texto + fotos)                     │
 │     b. Atividades/intervenções realizadas                    │
 │     c. Materiais utilizados (opcional)                       │
-│     d. Condição DEPOIS (texto + fotos)                      │
+│     d. Condição FINAL (texto + fotos)                       │
 │     e. Movimentação se aplicável (opcional)                  │
 │     f. Hodômetro/registrador se aplicável (opcional)         │
 │     g. Alertas resolvidos (opcional)                         │
@@ -108,7 +108,7 @@ O assistente de IA atua exclusivamente junto ao **técnico de campo** (líder da
 
 Cada ativo na visita possui um relatório individual com as seguintes seções:
 
-### 3.1 Condição Antes (OBRIGATÓRIO)
+### 3.1 Condição Inicial (OBRIGATÓRIO)
 
 | Campo | Tipo | Obrigatório | Descrição |
 |-------|------|-------------|-----------|
@@ -143,16 +143,16 @@ Cada ativo na visita possui um relatório individual com as seguintes seções:
 
 **Dica para o assistente**: Materiais impactam os custos da visita. Se o técnico usou peças, filtros, óleos, etc., deve registrá-los.
 
-### 3.4 Condição Depois (OBRIGATÓRIO)
+### 3.4 Condição Final (OBRIGATÓRIO)
 
 | Campo | Tipo | Obrigatório | Descrição |
 |-------|------|-------------|-----------|
 | `after_comments` | Texto | Sim | Descrição do estado do ativo após o atendimento |
 | `after_img_files_names` | Fotos | Sim (mín. 1) | Fotos do ativo após o trabalho |
 
-**Validação**: Assim como a condição "Antes", exige texto E pelo menos 1 foto.
+**Validação**: Assim como a condição "Inicial", exige texto E pelo menos 1 foto.
 
-**Dica para o assistente**: Se o técnico preencheu a condição "Antes", pode sugerir:
+**Dica para o assistente**: Se o técnico preencheu a condição "Inicial", pode sugerir:
 - "Descreva o que mudou após o atendimento"
 - "O ativo está funcionando normalmente agora?"
 - "Há algumaObservação adicional?"
@@ -203,8 +203,8 @@ Alertas são vinculados ao ativo e atualizam a tabela `assets_alerts` com `is_do
 
 O sistema valida ANTES de permitir o reporte:
 
-1. **Condição Antes**: Texto não vazio + pelo menos 1 foto
-2. **Condição Depois**: Texto não vazio + pelo menos 1 foto
+1. **Condição Inicial**: Texto não vazio + pelo menos 1 foto
+2. **Condição Final**: Texto não vazio + pelo menos 1 foto
 3. **Atividades**: Pelo menos 1 atividade selecionada
 4. **Movimentação** (se ativo marcado como movido):
    - Todos os campos obrigatórios preenchidos (cliente, unidade, setor, status, prioridade)
@@ -312,7 +312,7 @@ O assistente recebe um payload `VisitContext` com os seguintes dados:
 > "Ainda existem {draft} ativo(s) em rascunho:
 > {Lista de pendingList, um por linha}
 > 
-> Para cada um, você precisa preencher: condição antes (foto + texto), atividades realizadas, condição depois (foto + texto)."
+> Para cada um, você precisa preencher: condição inicial (foto + texto), atividades realizadas, condição final (foto + texto)."
 
 ### "O que preciso fazer para reportar a visita?"
 
@@ -341,9 +341,9 @@ O assistente recebe um payload `VisitContext` com os seguintes dados:
 
 **Resposta modelo**:
 > "Sim! Cada ativo pode ser reportado individualmente. Abra o ativo na lista e clique em 'Reportar Relatório do Ativo' quando tiver preenchido:
-> - Condição Antes (texto + foto)
+> - Condição Inicial (texto + foto)
 > - Pelo menos 1 atividade realizada
-> - Condição Depois (texto + foto)
+> - Condição Final (texto + foto)
 > 
 > Você pode manter ativos em rascunho e reportar depois."
 
@@ -415,7 +415,7 @@ O assistente recebe um payload `VisitContext` com os seguintes dados:
 **Orientação sugerida**:
 > "Bem-vindo à visita {mask}! Aqui está o que você precisa fazer:
 > 1. Registre os veículos utilizados e o hodômetro
-> 2. Para cada ativo, preencha o relatório (condição antes → atividades → condição depois)
+> 2. Para cada ativo, preencha o relatório (condição inicial → atividades → condição final)
 > 3. Ao final, colete as assinaturas e reporte a visita
 > 
 > Precisa de ajuda com alguma etapa específica?"
@@ -428,7 +428,7 @@ O assistente recebe um payload `VisitContext` com os seguintes dados:
 > Ainda faltam:
 > {Lista de pendingList}
 > 
-> Para cada um, abra o relatório e preencha: condição antes (foto + texto), atividades, condição depois (foto + texto)."
+> Para cada um, abra o relatório e preencha: condição inicial (foto + texto), atividades, condição final (foto + texto)."
 
 ### Cenário 3: Todos os ativos reportados, falta encerrar/assinar
 **Status esperado**: Rascunho, draft = 0, reported = total

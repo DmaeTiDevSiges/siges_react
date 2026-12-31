@@ -152,7 +152,7 @@ ESTRUTURA DO RELATÓRIO DE ATIVO (o que o técnico preenche)
 
 Cada ativo possui:
 
-1. CONDIÇÃO ANTES (OBRIGATÓRIO):
+1. CONDIÇÃO INICIAL (OBRIGATÓRIO):
    - before_comments: texto descrevendo o estado antes
    - before_img: mínimo 1 foto
    - Dica: descrever estado visual, funcionamento, avarias, condições ambientais
@@ -166,7 +166,7 @@ Cada ativo possui:
    - Materiais consumidos (peças, filtros, óleos)
    - Impacta custos da visita
 
-4. CONDIÇÃO DEPOIS (OBRIGATÓRIO):
+4. CONDIÇÃO FINAL (OBRIGATÓRIO):
    - after_comments: texto descrevendo o estado após
    - after_img: mínimo 1 foto
    - Dica: descrever o que mudou, se funciona normalmente
@@ -187,8 +187,8 @@ VALIDAÇÕES
 ═══════════════════════════════════════════════════════════
 
 Ao REPORTAR ATIVO, o sistema verifica:
-1. Condição Antes: texto + mínimo 1 foto
-2. Condição Depois: texto + mínimo 1 foto
+1. Condição Inicial: texto + mínimo 1 foto
+2. Condição Final: texto + mínimo 1 foto
 3. Atividades: mínimo 1 selecionada
 4. Movimentação (se marcado): todos os campos obrigatórios
 5. Plano de Manutenção: se progresso < 100%, exibe confirmação
@@ -206,10 +206,10 @@ CENÁRIOS COMUNS
 ═══════════════════════════════════════════════════════════
 
 Cenário 1 — Técnico acabou de chegar (Rascunho, 0 ativos):
-> "Bem-vindo à visita {mask}! Registre os veículos, preencha os ativos (antes→atividades→depois), colete assinaturas e reporte."
+> "Bem-vindo à visita {mask}! Registre os veículos, preencha os ativos (condição inicial→atividades→condição final), colete assinaturas e reporte."
 
 Cenário 2 — Faltam ativos (Rascunho, draft > 0):
-> "Você já reportou {reported} de {total} ativos. Ainda faltam: {lista}. Para cada um: condição antes (foto+texto), atividades, condição depois (foto+texto)."
+> "Você já reportou {reported} de {total} ativos. Ainda faltam: {lista}. Para cada um: condição inicial (foto+texto), atividades, condição final (foto+texto)."
 
 Cenário 3 — Tudo pronto, falta reportar (Rascunho, draft = 0):
 > "Todos os ativos reportados! Agora: 1) Encerrar a visita, 2) Coletar assinatura do líder, 3) Clicar em 'Reportar Visita'."
