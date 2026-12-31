@@ -1,12 +1,10 @@
 package com.ag.siges;
 
-import android.Manifest;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.os.Build;
@@ -16,10 +14,7 @@ import android.os.Looper;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
-import androidx.core.content.ContextCompat;
 
-import com.google.android.gms.location.ActivityRecognition;
-import com.google.android.gms.location.ActivityRecognitionClient;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
@@ -43,17 +38,12 @@ import java.util.concurrent.Executors;
 /**
  * LocationForegroundService — Battery-optimized location tracking.
  *
- * Strategy: Activity Recognition (sensor hub) → GPS (adaptive)
+ * O GPS se ajusta ao modo atual (intervalos em cfg_app.tracker_config):
+ *   - sem visita aberta: modo parado (antenas + Wi-Fi, bateria mínima) + heartbeat
+ *   - com visita aberta: modo a pé, ou veículo quando a velocidade do GPS indica
+ *     deslocamento (SpeedMotionDetector)
  *
- * Activity Recognition (always running, ~0.1% battery):
- *   STILL/TILTING → no GPS, heartbeat only
- *   ON_FOOT       → BALANCED GPS, 10s
- *   IN_VEHICLE    → HIGH_ACCURACY GPS, 5s
- *
- * GPS battery savings:
- *   - Stationary: ~90% savings (GPS off, only heartbeat)
- *   - Walking: ~60% savings (balanced power GPS)
- *   - Driving: same (needs accuracy)
+ * Não usa a permissão "Atividade física": o Google Play só a aceita em app com função de saúde.
  */
 public class LocationForegroundService extends Service {
 
@@ -61,10 +51,6 @@ public class LocationForegroundService extends Service {
 
     public static final String ACTION_START = "com.ag.siges.START_TRACKING";
     public static final String ACTION_STOP  = "com.ag.siges.STOP_TRACKING";
-    public static final String ACTION_ACTIVITY_DETECTED = "com.ag.siges.ACTIVITY_DETECTED";
-
-    /** O usuário acabou de permitir "Atividade física": religa a detecção sem reiniciar o serviço. */
-    public static final String ACTION_ACTIVITY_PERMISSION = "com.ag.siges.ACTIVITY_PERMISSION";
 
     public static final String EXTRA_USER_ID      = "userId";
     public static final String EXTRA_SUPABASE_URL = "supabaseUrl";
@@ -95,15 +81,8 @@ public class LocationForegroundService extends Service {
     public static final String EXTRA_IGNORE_SHIFT = "ignoreShift";
     public static final String EXTRA_INTERVAL_SEC = "intervalSeconds";
     public static final String EXTRA_DISTANCE_M   = "distanceMeters";
-    public static final String EXTRA_ACTIVITY_TYPE = "activityType";
-    public static final String EXTRA_CONFIDENCE   = "confidence";
-
-    // Activity Recognition update interval (ms)
-    private static final long ACTIVITY_UPDATE_MS = 15_000; // 15 seconds
 
     private FusedLocationProviderClient fusedClient;
-    private ActivityRecognitionClient activityClient;
-    private PendingIntent activityPendingIntent;
     private LocationCallback locationCallback;
     private ExecutorService httpExecutor;
 
@@ -120,20 +99,10 @@ public class LocationForegroundService extends Service {
         return running;
     }
 
-    // ── Activity Recognition state ──
-    // Confidence threshold to act on detected activity
-    private static final int CONFIDENCE_THRESHOLD = 50;
-
-    // Current activity
+    /** Modo atual do rastreamento (constantes de DetectedActivity). */
     private int currentActivityType = DetectedActivity.UNKNOWN;
-
-    /** false = o Android não informa a atividade (permissão negada ou serviço do Google indisponível). */
-    private boolean activityAvailable = false;
-    /** Reserva sem a permissão: velocidade do GPS, só com visita aberta. */
+    /** Percebe o veículo pela velocidade do GPS, só com visita aberta. */
     private final SpeedMotionDetector speedDetector = new SpeedMotionDetector();
-    /** Parado por menos que isto depois de andar de veículo ainda é deslocamento (semáforo). */
-    private static final long VEHICLE_STILL_DELAY_MS = 120_000;
-    private Runnable vehicleStillRunnable;
 
     // Intervalos de leitura/envio por atividade (cfg_app.tracker_config; padrões em TrackerConfig).
     private TrackerConfig config = TrackerConfig.defaults();
@@ -144,7 +113,7 @@ public class LocationForegroundService extends Service {
     private int shiftStartMin = -1;   // minutos do dia; -1 = sem expediente definido
     private int shiftEndMin   = -1;
     private boolean ignoreShift = false;
-    /** true = fora do expediente e sem visita: GPS, atividade e envios desligados. */
+    /** true = fora do expediente e sem visita: GPS e envios desligados. */
     private boolean paused = false;
     private Runnable shiftCheckRunnable;
 
@@ -162,7 +131,6 @@ public class LocationForegroundService extends Service {
         super.onCreate();
         httpExecutor      = Executors.newSingleThreadExecutor();
         fusedClient       = LocationServices.getFusedLocationProviderClient(this);
-        activityClient    = ActivityRecognition.getClient(this);
         heartbeatHandler  = new Handler(Looper.getMainLooper());
         Log.i(TAG, "Service created");
     }
@@ -175,28 +143,6 @@ public class LocationForegroundService extends Service {
             Log.i(TAG, "STOP action received");
             disableAndStop();
             return START_NOT_STICKY;
-        }
-
-        // Resultado do Activity Recognition. Se o processo tinha morrido, o
-        // receiver pode acordar o serviço por aqui: restaura antes de usar.
-        if (ACTION_ACTIVITY_DETECTED.equals(action)) {
-            if (!running && !restoreAndStart()) return START_NOT_STICKY;
-            int activityType = intent.getIntExtra(EXTRA_ACTIVITY_TYPE, DetectedActivity.UNKNOWN);
-            int confidence   = intent.getIntExtra(EXTRA_CONFIDENCE, 0);
-            onActivityDetected(activityType, confidence);
-            return START_STICKY;
-        }
-
-        if (ACTION_ACTIVITY_PERMISSION.equals(action)) {
-            if (!running) {
-                stopSelf();
-                return START_NOT_STICKY;
-            }
-            if (!paused) {
-                startActivityRecognition();
-                adaptGpsForActivity(currentActivityType);
-            }
-            return START_STICKY;
         }
 
         // intent == null → o Android recriou o serviço (START_STICKY) após
@@ -265,12 +211,12 @@ public class LocationForegroundService extends Service {
                 + shiftStartMin + "-" + shiftEndMin + "min ignoreShift=" + ignoreShift + " config: " + config);
 
         if (!running) {
-            startActivityRecognition();
+            resetSpeedDetection();
             startLocationUpdates();
             running = true;
         } else {
             // Já rodando (novo START do JS): reaplica intervalos da config atualizada.
-            if (!activityAvailable) resetSpeedFallback();
+            resetSpeedDetection();
             adaptGpsForActivity(currentActivityType);
         }
         evaluateShift();
@@ -323,65 +269,20 @@ public class LocationForegroundService extends Service {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Activity Recognition (sensor hub — always running, ~0.1% battery)
+    // Modo do rastreamento (parado / a pé / veículo)
     // ─────────────────────────────────────────────────────────────────────────
 
-    private boolean hasActivityPermission() {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-                || ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION)
-                        == PackageManager.PERMISSION_GRANTED;
-    }
-
-    private void startActivityRecognition() {
-        if (!hasActivityPermission()) {
-            Log.w(TAG, "No activity recognition permission — using GPS speed while a visit is open");
-            activityAvailable = false;
-            resetSpeedFallback();
-            return;
-        }
-        // Volta da reserva: a atividade suposta não vale mais.
-        if (!activityAvailable) currentActivityType = DetectedActivity.UNKNOWN;
-        activityAvailable = true;
-
-        Intent intent = new Intent(this, ActivityRecognitionBroadcastReceiver.class);
-        intent.setAction(ActivityRecognitionBroadcastReceiver.ACTION_ACTIVITY_DETECTED);
-
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            flags |= PendingIntent.FLAG_IMMUTABLE;
-        }
-        activityPendingIntent = PendingIntent.getBroadcast(this, 0, intent, flags);
-
-        try {
-            // A recusa chega aqui, e não como exceção: antes passava em silêncio.
-            activityClient.requestActivityUpdates(ACTIVITY_UPDATE_MS, activityPendingIntent)
-                    .addOnFailureListener(e -> onActivityUnavailable(e));
-            Log.i(TAG, "Activity Recognition started (interval=" + (ACTIVITY_UPDATE_MS / 1000) + "s)");
-        } catch (SecurityException e) {
-            onActivityUnavailable(e);
-        }
-    }
-
-    private void onActivityUnavailable(Exception e) {
-        Log.e(TAG, "Activity Recognition unavailable — using GPS speed while a visit is open", e);
-        if (!activityAvailable) return;
-        activityAvailable = false;
-        resetSpeedFallback();
-        adaptGpsForActivity(currentActivityType);
-    }
-
     /**
-     * Sem a atividade informada pelo Android: com visita aberta lê o GPS no ritmo "a pé" para
+     * Volta ao modo inicial: com visita aberta lê o GPS no ritmo "a pé" para
      * perceber o deslocamento pela velocidade; sem visita fica no modo econômico.
      */
-    private void resetSpeedFallback() {
-        cancelVehicleStill();
+    private void resetSpeedDetection() {
         speedDetector.reset();
         currentActivityType = ignoreShift ? DetectedActivity.ON_FOOT : DetectedActivity.UNKNOWN;
     }
 
-    private void updateSpeedFallback(Location previous, Location location) {
-        if (activityAvailable || !ignoreShift) return;
+    private void updateSpeedDetection(Location previous, Location location) {
+        if (!ignoreShift) return;
         boolean inVehicle = speedDetector.update(
                 location.getTime(),
                 location.hasSpeed() ? location.getSpeed() : Float.NaN,
@@ -402,56 +303,8 @@ public class LocationForegroundService extends Service {
             || currentActivityType == DetectedActivity.ON_BICYCLE;
     }
 
-    private void cancelVehicleStill() {
-        if (vehicleStillRunnable == null) return;
-        heartbeatHandler.removeCallbacks(vehicleStillRunnable);
-        vehicleStillRunnable = null;
-    }
-
-    private void stopActivityRecognition() {
-        if (activityPendingIntent != null) {
-            try {
-                activityClient.removeActivityUpdates(activityPendingIntent);
-                Log.i(TAG, "Activity Recognition stopped");
-            } catch (Exception e) {
-                Log.w(TAG, "Error stopping activity recognition", e);
-            }
-        }
-    }
-
     /**
-     * Called when a new activity is detected by the sensor hub.
-     * Maps DetectedActivity types to GPS priorities:
-     *   STILL/UNKNOWN/CONFIDENCE_LOW → STATIONARY (GPS off or minimal)
-     *   ON_FOOT/WALKING/RUNNING     → SLOW (balanced GPS)
-     *   IN_VEHICLE/ON_BICYCLE       → MOVING (high accuracy GPS)
-     */
-    private void onActivityDetected(int activityType, int confidence) {
-        if (confidence < CONFIDENCE_THRESHOLD) {
-            Log.d(TAG, "Activity=" + activityName(activityType) + " conf=" + confidence + "% (below threshold, keeping previous)");
-            return;
-        }
-
-        // Celular inclinado/mexido ou indefinido não diz se a pessoa parou ou anda: mantém a anterior.
-        if (activityType == DetectedActivity.TILTING || activityType == DetectedActivity.UNKNOWN) return;
-
-        Log.i(TAG, "Activity detected: " + activityName(activityType) + " (" + confidence + "%)");
-
-        if (activityType == DetectedActivity.STILL && isVehicle()) {
-            if (vehicleStillRunnable != null) return; // já contando
-            vehicleStillRunnable = () -> {
-                vehicleStillRunnable = null;
-                if (!paused) setActivity(DetectedActivity.STILL);
-            };
-            heartbeatHandler.postDelayed(vehicleStillRunnable, VEHICLE_STILL_DELAY_MS);
-            return;
-        }
-        cancelVehicleStill();
-        setActivity(activityType);
-    }
-
-    /**
-     * Switch GPS priority and interval based on detected activity.
+     * Switch GPS priority and interval based on the current mode.
      * This is the core battery optimization (intervalos em cfg_app.tracker_config):
      *   - STILL: LOW_POWER (antenas + Wi-Fi; padrão 5 min) + heartbeat backup
      *   - ON_FOOT e demais: balanced GPS (padrão 30 s)
@@ -493,7 +346,7 @@ public class LocationForegroundService extends Service {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // GPS — FusedLocationProvider (adaptive based on Activity Recognition)
+    // GPS — FusedLocationProvider (adaptive)
     // ─────────────────────────────────────────────────────────────────────────
 
     private void startLocationUpdates() {
@@ -579,7 +432,7 @@ public class LocationForegroundService extends Service {
 
     private void onNewLocation(Location location) {
         if (paused) return;
-        updateSpeedFallback(lastGpsLocation, location);
+        updateSpeedDetection(lastGpsLocation, location);
         lastGpsLocation = location;
 
         if (!shouldSend(location)) return;
@@ -755,14 +608,12 @@ public class LocationForegroundService extends Service {
         if (!track && !paused) {
             paused = true;
             stopHeartbeat();
-            cancelVehicleStill();
             removeLocationUpdates();
-            stopActivityRecognition();
             startForegroundWithNotification(); // atualiza o texto: "pausada"
             Log.i(TAG, "PAUSED — fora do expediente (sem visita aberta)");
         } else if (track && paused) {
             paused = false;
-            startActivityRecognition();
+            resetSpeedDetection();
             adaptGpsForActivity(currentActivityType);
             startForegroundWithNotification();
             Log.i(TAG, "RESUMED — dentro do expediente ou visita aberta");
@@ -787,8 +638,6 @@ public class LocationForegroundService extends Service {
         running = false;
         if (shiftCheckRunnable != null) heartbeatHandler.removeCallbacks(shiftCheckRunnable);
         stopHeartbeat();
-        cancelVehicleStill();
-        stopActivityRecognition();
         if (fusedClient != null && locationCallback != null) {
             fusedClient.removeLocationUpdates(locationCallback);
         }

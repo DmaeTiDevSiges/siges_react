@@ -150,7 +150,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
 
-    // Google Play services (Fused Location + Activity Recognition)
+    // Google Play services (Fused Location)
     implementation "com.google.android.gms:play-services-location:21.3.0"
 
     implementation project(':capacitor-android')

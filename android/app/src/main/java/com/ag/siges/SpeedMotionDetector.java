@@ -1,8 +1,8 @@
 package com.ag.siges;
 
 /**
- * Percebe deslocamento em veículo pela velocidade do GPS. Reserva para quando o Android não
- * informa a atividade (permissão "Atividade física" negada). Sem dependência do Android: testável.
+ * Percebe deslocamento em veículo pela velocidade do GPS. Sem dependência
+ * do Android: testável.
  */
 final class SpeedMotionDetector {
 
