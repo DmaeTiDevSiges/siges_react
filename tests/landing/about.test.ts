@@ -368,6 +368,11 @@ describe('landing page /about.html', () => {
         expect(count(en, 'li')).toBe(count(pt, 'li'));
     });
 
+    it.each(['privacidade.html', 'privacy.html'])('%s mostra o e-mail de contato sem a ocultação do Cloudflare', (name) => {
+        const page = fs.readFileSync(path.join(__dirname, '../../public', name), 'utf8');
+        expect(page).toMatch(/<!--email_off--><a href="mailto:[^"]+@[^"]+">[^<]+<\/a><!--\/email_off-->/);
+    });
+
     it('usa as cores do app (index.css) e tem modo escuro', () => {
         expect(lightVars['--brand']).toBe('#137fec');
         expect(lightVars['--bg']).toBe('#f1f5f9');
