@@ -1,6 +1,7 @@
 -- Teste da 20261304. NÃO grava nada: tudo é desfeito. Sucesso = nenhum erro.
 -- Rode o arquivo INTEIRO de uma vez: um trecho sem o BEGIN gravaria dados reais.
--- Precisa de 2 super administradores ativos com login e de uma visita.
+-- Precisa de 2 usuários ativos (um deles com login) e de uma visita. Os dois viram
+-- super administradores só durante o teste.
 BEGIN;
 
 CREATE FUNCTION pg_temp.check(p_case text, p_ok boolean) RETURNS void LANGUAGE plpgsql AS $$
@@ -10,18 +11,22 @@ END $$;
 
 DO $$
 DECLARE
-    v_ids bigint[]; v_me bigint; v_author bigint; v_login uuid;
+    v_me bigint; v_author bigint; v_login uuid;
     v_ov bigint; v_msg bigint; v_mine bigint; v_before bigint; v_state text;
 BEGIN
-    SELECT array_agg(x.id) INTO v_ids FROM (
-        SELECT min(u.id) AS id FROM public.users u JOIN auth.users l ON l.id = u.uuid
-         WHERE u.is_admin_super AND u.status_id = 2
-         GROUP BY u.uuid HAVING count(*) = 1 ORDER BY 1 LIMIT 2) x;
+    PERFORM set_config('request.jwt.claim.sub', '', true);
+    PERFORM set_config('request.jwt.claims', '', true);
+
+    SELECT min(u.id) INTO v_me FROM public.users u JOIN auth.users l ON l.id = u.uuid
+     WHERE u.status_id = 2 AND (SELECT count(*) FROM public.users d WHERE d.uuid = u.uuid) = 1;
+    SELECT min(u.id) INTO v_author FROM public.users u WHERE u.status_id = 2 AND u.id <> v_me;
     SELECT max(id) INTO v_ov FROM public.orders_visits;
-    IF COALESCE(cardinality(v_ids), 0) < 2 OR v_ov IS NULL THEN
-        RAISE EXCEPTION 'TESTE incompleto: faltam 2 super administradores ativos ou uma visita.';
+    IF v_me IS NULL OR v_author IS NULL OR v_ov IS NULL THEN
+        RAISE EXCEPTION 'TESTE incompleto: usuário com login = %, outro usuário = %, visita = %.', v_me, v_author, v_ov;
     END IF;
-    v_me := v_ids[1]; v_author := v_ids[2];
+    -- O autor também é super: sem a exclusão dele, receberia o aviso.
+    UPDATE public.users SET is_admin_super = true WHERE id IN (v_me, v_author);
+
     SELECT uuid INTO v_login FROM public.users WHERE id = v_me;
     PERFORM set_config('request.jwt.claim.sub', v_login::text, true);
     PERFORM set_config('request.jwt.claims', json_build_object('sub', v_login, 'role', 'authenticated')::text, true);
@@ -52,6 +57,9 @@ BEGIN
     v_state := NULL;
     BEGIN PERFORM public.fn_content_report_ai(v_ov, 'x', 'INVALIDO'); EXCEPTION WHEN OTHERS THEN v_state := SQLSTATE; END;
     PERFORM pg_temp.check('motivo inválido recusado', v_state = '22023');
+    v_state := NULL;
+    BEGIN PERFORM public.fn_content_report_ai(-1, 'x', 'OTHER'); EXCEPTION WHEN OTHERS THEN v_state := SQLSTATE; END;
+    PERFORM pg_temp.check('visita inexistente recusada', v_state = '42501');
 
     PERFORM set_config('request.jwt.claim.sub', '', true);
     PERFORM set_config('request.jwt.claims', '', true);

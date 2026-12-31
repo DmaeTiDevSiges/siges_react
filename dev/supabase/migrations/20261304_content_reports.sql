@@ -1,6 +1,7 @@
 -- ============================================================================
 -- Migration: 20261304_content_reports.sql
--- Depende de: 20261113 (fn_users_caller) e 20261026 (escopo por cliente)
+-- Depende de: 20261113 (fn_users_caller). Se o escopo por cliente (20261026) for
+-- aplicado depois, a denúncia passa a respeitá-lo sem nova migration.
 -- Spec: docs/superpowers/specs/2026-12-31-denunciar-conteudo-design.md
 --
 -- Denúncia de mensagem do chat da visita e de resposta do Assistente.
@@ -70,6 +71,7 @@ DECLARE
     v_author   text;
     v_mask     text;
     v_id       bigint;
+    v_in_scope boolean := true;
     v_comments text := NULLIF(btrim(p_comments), '');
     v_reason   text := CASE p_reason
         WHEN 'OFFENSIVE'  THEN 'Ofensivo ou assédio'
@@ -89,14 +91,19 @@ BEGIN
         RAISE EXCEPTION 'O comentário pode ter até 500 caracteres.' USING ERRCODE = '22023';
     END IF;
 
-    -- Mesmo escopo da política client_scope_all de orders_visits.
     SELECT COALESCE(v.ov_mask::text, v.id::text) INTO v_mask
-      FROM public.orders_visits v
-     WHERE v.id = p_ov_id
-       AND (public.fc_scope_is_unrestricted()
-            OR EXISTS (SELECT 1 FROM public.orders o
-                        WHERE o.id = v.o_id AND o.client_id = ANY (public.fc_scope_client_ids())));
-    IF NOT FOUND THEN
+      FROM public.orders_visits v WHERE v.id = p_ov_id;
+
+    -- Escopo por cliente (20261026) ainda não aplicado: todos enxergam as visitas.
+    -- Com ele, vale a regra da política client_scope_all. EXECUTE porque as funções
+    -- podem não existir.
+    IF v_mask IS NOT NULL AND to_regprocedure('public.fc_scope_is_unrestricted()') IS NOT NULL THEN
+        EXECUTE 'SELECT public.fc_scope_is_unrestricted()
+                     OR EXISTS (SELECT 1 FROM public.orders_visits v JOIN public.orders o ON o.id = v.o_id
+                                 WHERE v.id = $1 AND o.client_id = ANY (public.fc_scope_client_ids()))'
+           INTO v_in_scope USING p_ov_id;
+    END IF;
+    IF v_mask IS NULL OR v_in_scope IS NOT TRUE THEN
         RAISE EXCEPTION 'Visita não encontrada.' USING ERRCODE = '42501';
     END IF;
 

@@ -16,7 +16,8 @@ Assistente. A política do Google Play pede isso para conteúdo de usuários e c
 - Cada pessoa denuncia o mesmo conteúdo uma vez.
 - Aviso no sininho, sem WhatsApp, para os administradores da empresa de quem denunciou e para os super
   administradores ativos. O autor da mensagem nunca é avisado, mesmo que seja administrador.
-- Só denuncia quem enxerga a visita (mesmo escopo por cliente das outras telas).
+- Só denuncia quem enxerga a visita (respeita o escopo por cliente, migration `20261026`,
+  quando ele for aplicado; hoje todos enxergam).
 - Exige internet: não entra na fila offline.
 
 ## Alternativas descartadas
