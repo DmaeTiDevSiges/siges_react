@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ORDER_SORT_OPTIONS, type OrderSort } from '../utils/orderAttention';
 
 const readSort = (key: string): OrderSort =>
-    ORDER_SORT_OPTIONS.find(o => o.id === localStorage.getItem(key))?.id ?? 'urgent';
+    ORDER_SORT_OPTIONS.find(o => o.id === localStorage.getItem(key))?.id ?? 'newest';
 
 /** Visão (cartões ou lista) e ordem de cada seção nas telas de OS's e SS's. A escolha fica salva por tela. */
 export const useOrdersView = (prefix: 'osdash' | 'ssdash', isV2: boolean) => {

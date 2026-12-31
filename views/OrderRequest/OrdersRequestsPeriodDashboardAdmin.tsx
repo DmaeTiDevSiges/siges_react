@@ -790,10 +790,10 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
             ...(providerCompanyId ? { providerCompanyId } : {}),
             // Página de período: só OS (parent_id not null), todos os status,
             // limitadas ao range de requested_at do card de período,
-            // em ordem crescente de requested_at (mais antigas primeiro).
+            // em ordem decrescente de requested_at (mais recentes primeiro).
             activeFilter: 'OS',
             useGeneralView: true,
-            sortAscending: true,
+            sortAscending: false,
             dateFrom: dateRange.start,
             dateTo: dateRange.end,
         };

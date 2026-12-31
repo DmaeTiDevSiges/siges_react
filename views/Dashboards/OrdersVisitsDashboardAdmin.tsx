@@ -328,12 +328,12 @@ export const OrdersVisitsDashboardAdmin: React.FC<OrdersVisitsDashboardAdminProp
     const [isFetchingAppropriation, setIsFetchingAppropriation] = useState(false);
 
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() => {
-        const saved = localStorage.getItem('visits_dashboard_sort_order');
-        return (saved === 'asc' || saved === 'desc') ? saved : 'asc';
+        // Chave nova: a antiga gravava 'asc' sozinha ao abrir a tela, sem escolha do usuário.
+        return localStorage.getItem('visits_dashboard_sort') === 'asc' ? 'asc' : 'desc';
     });
 
     useEffect(() => {
-        localStorage.setItem('visits_dashboard_sort_order', sortOrder);
+        localStorage.setItem('visits_dashboard_sort', sortOrder);
     }, [sortOrder]);
 
     const [isLoadingMore, setIsLoadingMore] = useState(false);
