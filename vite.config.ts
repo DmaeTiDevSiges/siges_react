@@ -5,7 +5,26 @@ import react from '@vitejs/plugin-react';
 import electron from 'vite-plugin-electron';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 
+type ChunkGraph = {
+  getModuleIds: () => IterableIterator<string>;
+  getModuleInfo: (id: string) => { isEntry: boolean; importedIds: readonly string[] } | null;
+};
+
+/** Módulos baixados na abertura: tudo que a entrada alcança por import estático. */
+const collectInitialModules = ({ getModuleIds, getModuleInfo }: ChunkGraph): Set<string> => {
+  const initial = new Set<string>();
+  const pending = [...getModuleIds()].filter(id => getModuleInfo(id)?.isEntry);
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (initial.has(id)) continue;
+    initial.add(id);
+    pending.push(...(getModuleInfo(id)?.importedIds ?? []));
+  }
+  return initial;
+};
+
 export default defineConfig(({ mode, command }) => {
+  let initialModules: Set<string> | null = null;
   const env = loadEnv(mode, '.', '');
   const isDev = command === 'serve';
   const isElectronBuild = mode === 'electron' || process.env.BUILD_TARGET === 'electron';
@@ -66,6 +85,9 @@ export default defineConfig(({ mode, command }) => {
         process: true,
       },
       protocolImports: true,
+      // Sem polyfill de `crypto` (~210 KB gzip na abertura): só o crypto-js o pedia,
+      // e ele usa o `crypto` nativo do navegador/WebView quando existe.
+      exclude: ['crypto'],
     })
   ];
   
@@ -140,7 +162,7 @@ export default defineConfig(({ mode, command }) => {
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
-          manualChunks(id) {
+          manualChunks(id, graph) {
             if (id.includes('node_modules')) {
               if (id.includes('@react-pdf') || id.includes('pdfkit') || id.includes('blob-stream') || id.includes('fontkit')) {
                 return 'pdf-vendor';
@@ -160,6 +182,15 @@ export default defineConfig(({ mode, command }) => {
               // SDKs pesados usados só em fluxos específicos (IA): chunk próprio.
               if (id.includes('@google/genai') || id.includes('@google/generative-ai')) {
                 return 'ai-vendor';
+              }
+              // Libs que a abertura não usa ficam fora do "vendor" (que é baixado
+              // sempre): chunk próprio, carregado junto com a tela que precisa.
+              initialModules ??= collectInitialModules(graph);
+              if (!initialModules.has(id)) {
+                if (id.includes('html5-qrcode')) return 'qr-vendor';
+                if (id.includes('@mediapipe')) return 'face-vendor';
+                if (id.includes('@dnd-kit')) return 'dnd-vendor';
+                return 'lazy-vendor';
               }
               // Demais libs ficam em "vendor". NÃO retornar undefined aqui: libs
               // compartilhadas sem chunk definido são absorvidas pelos chunks

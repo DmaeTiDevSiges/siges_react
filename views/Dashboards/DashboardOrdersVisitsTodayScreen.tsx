@@ -406,16 +406,26 @@ export const DashboardOrdersVisitsTodayScreen: React.FC<DashboardOrdersVisitsTod
             refreshVisitsSilent();
         });
 
-        // Polling: apenas re-busca visitas sem tocar no cache de metadata
+        // Polling (reserva do Realtime): só re-busca visitas, e só com a tela visível.
+        // O que venceu em segundo plano é buscado assim que a tela volta.
+        let refreshPending = false;
         const pollingInterval = setInterval(() => {
+            if (document.visibilityState === 'visible') refreshVisitsSilent();
+            else refreshPending = true;
+        }, 60000);
+        const handleVisibility = () => {
+            if (document.visibilityState !== 'visible' || !refreshPending) return;
+            refreshPending = false;
             refreshVisitsSilent();
-        }, 30000);
+        };
+        document.addEventListener('visibilitychange', handleVisibility);
 
         return () => {
             cancelled = true;
             userSub.unsubscribe();
             visitSub.unsubscribe();
             clearInterval(pollingInterval);
+            document.removeEventListener('visibilitychange', handleVisibility);
         };
     }, [company.id, dateRange]);
 
