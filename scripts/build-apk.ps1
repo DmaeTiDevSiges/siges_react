@@ -55,8 +55,7 @@ if (-not $sdkDir -or -not (Test-Path $sdkDir)) {
 Write-Host "[1/1] Gerando APK Debug (minificado)..." -ForegroundColor Yellow
 Push-Location android
 try {
-    # gradle.properties fixa o Java do Linux (org.gradle.java.home); a linha de comando tem prioridade.
-    .\gradlew.bat assembleDebug --warning-mode none "-Dorg.gradle.java.home=$env:JAVA_HOME"
+    .\gradlew.bat assembleDebug --warning-mode none
     if ($LASTEXITCODE -ne 0) { Write-Error "[ERRO] Gradle falhou!"; exit 1 }
 } finally {
     Pop-Location

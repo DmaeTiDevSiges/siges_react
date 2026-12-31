@@ -23,13 +23,13 @@ allprojects {
         mavenCentral()
     }
 
-    // Force Java 17 for all modules if JDK 21 is not available
+    // Java 21 em todos os modulos (Capacitor 8), inclusive plugins que declaram outra versao
     afterEvaluate { project ->
         if (project.hasProperty('android')) {
             project.android {
                 compileOptions {
-                    sourceCompatibility JavaVersion.VERSION_17
-                    targetCompatibility JavaVersion.VERSION_17
+                    sourceCompatibility JavaVersion.VERSION_21
+                    targetCompatibility JavaVersion.VERSION_21
                 }
             }
         }
@@ -37,7 +37,7 @@ allprojects {
         project.tasks.matching { it.name.endsWith('Kotlin') }.configureEach { task ->
             if (task.hasProperty('kotlinOptions')) {
                 task.kotlinOptions {
-                    jvmTarget = '17'
+                    jvmTarget = '21'
                 }
             }
         }

@@ -4,9 +4,9 @@
 
 set -e
 
-echo "=== [1/3] Instalando OpenJDK 17 ==="
+echo "=== [1/3] Instalando OpenJDK 21 ==="
 sudo apt update
-sudo apt install -y openjdk-17-jdk
+sudo apt install -y openjdk-21-jdk
 
 echo ""
 echo "=== [2/3] Instalando Android SDK ==="
@@ -28,8 +28,8 @@ echo ""
 echo "=== Configurando variáveis de ambiente ==="
 
 # JAVA_HOME
-if ! grep -q "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" ~/.bashrc; then
-    echo 'export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64' >> ~/.bashrc
+if ! grep -q "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64" ~/.bashrc; then
+    echo 'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' >> ~/.bashrc
     echo 'export PATH=$JAVA_HOME/bin:$PATH' >> ~/.bashrc
 fi
 

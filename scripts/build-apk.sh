@@ -13,20 +13,8 @@ if [ -z "$ANDROID_HOME" ]; then
     fi
 fi
 
-# Auto-detectar JAVA_HOME — sempre validar se é válido
-JAVA_HOME_CANDIDATE=""
-if [ -d "/usr/lib/jvm/java-17-openjdk-amd64" ]; then
-    JAVA_HOME_CANDIDATE="/usr/lib/jvm/java-17-openjdk-amd64"
-elif command -v java &>/dev/null; then
-    JAVA_HOME_CANDIDATE=$(readlink -f "$(which java)" 2>/dev/null | sed 's|/bin/java||')
-fi
-
-if [ -n "$JAVA_HOME_CANDIDATE" ] && [ -x "$JAVA_HOME_CANDIDATE/bin/java" ]; then
-    export JAVA_HOME="$JAVA_HOME_CANDIDATE"
-elif [ -z "$JAVA_HOME" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
-    echo "ERROR: JAVA_HOME não encontrado. Instale: sudo apt install openjdk-17-jdk"
-    exit 1
-fi
+# JAVA_HOME (Java 21)
+. scripts/java21.sh
 
 # Uso: ./build-apk.sh [versão] [--release]
 #   npm run apk                      -> APK debug (debuggable=true)

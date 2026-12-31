@@ -11,7 +11,7 @@
     "build": "node scripts/generate-version.js && vite build",
     "build:android": "node scripts/fix-bin-symlinks.js && node scripts/generate-version.js && vite build --mode android && npx cap sync android",
     "build:android:auto": "node scripts/fix-bin-symlinks.js && node scripts/generate-version.js --auto && vite build --mode android && npx cap sync android",
-    "android:bundle": "cd android && ./gradlew bundleRelease",
+    "android:bundle": ". scripts/java21.sh && cd android && ./gradlew bundleRelease",
     "apk": "bash scripts/build-apk.sh",
     "release": "bash scripts/release.sh",
     "apk:win": "powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1",

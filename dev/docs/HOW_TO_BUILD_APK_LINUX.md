@@ -7,10 +7,10 @@ Este guia descreve como configurar o ambiente Linux para gerar o APK do aplicati
 Para compilar o APK, você precisará instalar o JDK e o Android SDK.
 
 ### Java Development Kit (JDK)
-Recomendado: **OpenJDK 17** (ou a versão exigida pela sua versão do Gradle).
+Necessário: **OpenJDK 21**. O `npm run apk` e o `npm run android:bundle` o localizam sozinhos.
 ```bash
 sudo apt update
-sudo apt install openjdk-17-jdk
+sudo apt install openjdk-21-jdk
 ```
 
 ### Android SDK
@@ -26,7 +26,7 @@ sudo apt install openjdk-17-jdk
 Adicione estas linhas ao seu arquivo de configuração do shell (`~/.bashrc` ou `~/.zshrc`):
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 export ANDROID_HOME=$HOME/Android/Sdk
 export PATH=$PATH:$ANDROID_HOME/platform-tools
 export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
