@@ -6,6 +6,11 @@ jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV
 jest.mock('../reports/VisitReportPDFButton', () => ({
     VisitReportPDFButton: (p: { visitId: string; visitMask?: string }) => <button data-testid="pdf" data-visit={p.visitId} data-mask={p.visitMask}>PDF</button>,
 }));
+let mockFinancial = false;
+jest.mock('../../features', () => ({
+    isFinancialApprovalEnabled: () => mockFinancial,
+    VISIT_COSTS_STATUS_CONFIG: { pending: { label: 'Aguardando' }, waiting: { label: 'Custos Enviados' }, approved: { label: 'Financeiro Aprovado' }, rejected: { label: 'Custos Rejeitados' } },
+}));
 jest.mock('./OrderVisitProcessingButton', () => ({ OrderVisitProcessingButton: () => null }));
 
 import { OrderVisitCardListItem } from './OrderVisitCardListItem';
@@ -31,7 +36,7 @@ const renderCard = (v = visit(), onClick = jest.fn()) => {
     return { ...utils, onClick };
 };
 
-beforeEach(() => { mockUi.isV2 = false; });
+beforeEach(() => { mockUi.isV2 = false; mockFinancial = false; });
 
 describe('OrderVisitCardListItem — visual atual (v1)', () => {
     it('mostra número, cliente, unidade, datas e equipe com o líder', () => {
@@ -201,6 +206,33 @@ describe('OrderVisitCardListItem — visual novo (v2)', () => {
         a.unmount();
         renderCard(visit({ totalValue: 0 }));
         expect(screen.queryByText(money(0))).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['pending', 'Custos a enviar', 'bg-surface-2'],
+        ['waiting', 'Custos em análise', 'bg-info-soft'],
+        ['approved', 'Custos aprovados', 'bg-success-soft'],
+        ['rejected', 'Custos rejeitados', 'bg-danger-soft'],
+    ])('situação financeira %s: selo "%s", e o valor na mesma cor', (ovCostsStatus, label, tone) => {
+        mockFinancial = true;
+        renderCard(visit({ ovProcessingId: 5, ovCostsStatus }));
+        expect(screen.getByText(label)).toHaveClass(tone);
+        expect(screen.getByText(money(1234.5))).toHaveClass(tone);
+    });
+
+    it('custos rejeitados mostram o motivo', () => {
+        mockFinancial = true;
+        renderCard(visit({ ovProcessingId: 5, ovCostsStatus: 'rejected', ovCostsRejectionReason: 'Falta nota' }));
+        expect(screen.getByText('Falta nota')).toBeInTheDocument();
+    });
+
+    it('sem situação financeira antes da aprovação da visita, sem o dado ou com o recurso desligado', () => {
+        mockFinancial = true;
+        renderCard(visit({ ovProcessingId: 3, ovCostsStatus: 'pending' }));
+        renderCard(visit({ ovProcessingId: 5 }));
+        mockFinancial = false;
+        renderCard(visit({ ovProcessingId: 5, ovCostsStatus: 'approved' }));
+        expect(screen.queryByText(/^Custos/)).not.toBeInTheDocument();
     });
 
     it('progresso como barra acessível (role=progressbar) com porcentagem escrita', () => {

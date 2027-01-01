@@ -143,6 +143,15 @@ const runOrderVisitAssetSwap = async (ovaId: string, newAssetId: string, confirm
     };
 };
 
+/** Situação dos custos para os cartões de visita da OS e da SS. */
+const costsSituation = (row: any): Partial<OrderVisit> => ({
+    ovCostsStatus: row.ov_costs_status || 'pending',
+    ovCostsWaitingAt: row.ov_costs_waiting_at || null,
+    ovCostsApprovedAt: row.ov_costs_approved_at || null,
+    ovCostsRejectedAt: row.ov_costs_rejected_at || null,
+    ovCostsRejectionReason: row.ov_costs_rejection_reason || null,
+});
+
 export const visitsService = {
 
     // -------------------------------------------------------------------------
@@ -1257,6 +1266,7 @@ export const visitsService = {
                 materialsValue: item.ov_materials_value,
                 vehiclesValue: item.ov_vehicles_value,
                 totalValue: item.ov_total_value,
+                ...costsSituation(item),
                 teamCode: item.o_team_code,
                 chatStatus: item.chat_status || 'open',
                 chatClosedAt: item.chat_closed_at,
@@ -1324,6 +1334,7 @@ export const visitsService = {
                 materialsValue: item.ov_materials_value,
                 vehiclesValue: item.ov_vehicles_value,
                 totalValue: item.ov_total_value,
+                ...costsSituation(item),
                 teamCode: item.o_team_code,
                 chatStatus: item.chat_status || 'open',
                 chatClosedAt: item.chat_closed_at,

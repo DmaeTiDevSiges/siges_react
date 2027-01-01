@@ -1,6 +1,8 @@
 import React from 'react';
 import { OrderVisit } from '../../types';
 import { formatDateTime, formatCurrency, getStatusConfig } from '../../utils/formatters';
+import { isFinancialApprovalEnabled, type VisitCostsStatus } from '../../features';
+import { financialStatusTitle } from './OrderVisitFinancialStatus';
 import { VisitReportPDFButton } from '../reports/VisitReportPDFButton';
 
 /**
@@ -18,12 +20,25 @@ interface Props {
 
 const SUSPENDED = 6;
 const OS_HIDDEN = 8;
+const APPROVED = 5;
+
+/** Situação dos custos; o valor da visita usa a mesma cor. */
+const COSTS: Record<VisitCostsStatus, { label: string; tone: string }> = {
+    pending: { label: 'Custos a enviar', tone: 'bg-surface-2 text-fg-muted' },
+    waiting: { label: 'Custos em análise', tone: 'bg-info-soft text-info-strong' },
+    approved: { label: 'Custos aprovados', tone: 'bg-success-soft text-success-strong' },
+    rejected: { label: 'Custos rejeitados', tone: 'bg-danger-soft text-danger-strong' },
+};
 
 export const OrderVisitCardListItemV2: React.FC<Props> = ({ visit, onClick }) => {
     const where = [visit.clientName, visit.unitDescription || 'N/A'].filter(Boolean).join(' · ');
     const osLabel = visit.ovOStatusDescription || (visit.ovOStatusId ? getStatusConfig(visit.ovOStatusId).label : '');
     const processing = visit.processingDescription || visit.statusDescription;
     const suspended = visit.ovOStatusId === SUSPENDED;
+    // Só a visita aprovada entra na etapa financeira.
+    const costsStatus = isFinancialApprovalEnabled() && Number(visit.ovProcessingId) === APPROVED ? visit.ovCostsStatus : undefined;
+    const costs = costsStatus ? COSTS[costsStatus] : undefined;
+    const rejection = costsStatus === 'rejected' ? visit.ovCostsRejectionReason?.trim() : '';
 
     return (
         <div
@@ -60,6 +75,18 @@ export const OrderVisitCardListItemV2: React.FC<Props> = ({ visit, onClick }) =>
                     {processing && (
                         <span className="rounded-full bg-surface-2 px-2.5 py-1 text-caption font-medium text-fg-muted">{processing}</span>
                     )}
+                    {costs && (
+                        <span
+                            className={`rounded-full px-2.5 py-1 text-caption font-medium ${costs.tone}`}
+                            title={financialStatusTitle({
+                                costsStatus, waitingAt: visit.ovCostsWaitingAt, approvedAt: visit.ovCostsApprovedAt,
+                                rejectedAt: visit.ovCostsRejectedAt, rejectionReason: visit.ovCostsRejectionReason,
+                            })}
+                        >
+                            {costs.label}
+                        </span>
+                    )}
+                    {rejection && <span className="line-clamp-1 max-w-[140px] text-caption text-fg-muted" title={rejection}>{rejection}</span>}
                     {visit.ovOStatusId !== OS_HIDDEN && osLabel && (
                         <span className={`rounded-full px-2.5 py-1 text-caption font-medium ${suspended ? 'bg-warning-soft text-warning-strong' : 'bg-info-soft text-info-strong'}`}>
                             {osLabel}
@@ -91,7 +118,7 @@ export const OrderVisitCardListItemV2: React.FC<Props> = ({ visit, onClick }) =>
                 )}
                 {visit.progress === undefined && <div className="flex-1" />}
                 {visit.totalValue !== undefined && visit.totalValue > 0 && (
-                    <span className="rounded-full bg-success-soft px-2.5 py-1 text-caption font-semibold text-success-strong">
+                    <span className={`rounded-full px-2.5 py-1 text-caption font-semibold ${costs?.tone ?? 'bg-success-soft text-success-strong'}`}>
                         {formatCurrency(visit.totalValue)}
                     </span>
                 )}
