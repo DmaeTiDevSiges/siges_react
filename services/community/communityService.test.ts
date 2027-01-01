@@ -1,0 +1,123 @@
+const mockOnline = jest.fn();
+const mockRpc = jest.fn();
+jest.mock('../core/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
+jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: (path: string, name: string) => `https://img/${path}/${name}` }));
+jest.mock('../offline/offlineConfig', () => ({ isOnline: () => mockOnline() }));
+
+import { communityService as service } from './communityService';
+
+const PERSON = { id: 7, name: 'Ana', img_file_path: 'users/7', img_file_name: 'a.webp', job_name: 'Técnica', team_name: 'T1', company_name: 'C1' };
+const ANA = { id: '7', name: 'Ana', avatarUrl: 'https://img/users/7/a.webp', jobName: 'Técnica', teamName: 'T1', companyName: 'C1' };
+const ROW = {
+    id: 3, kind: 'PRAISE', audience: 'TEAM', body: 'oi @Bia', photos: ['community/7/x.webp'], author: PERSON,
+    praised: { ...PERSON, id: 8, name: 'Bia', img_file_name: 'noImageUser.png', job_name: null }, mentions: [{ id: 8, name: 'Bia' }],
+    reactions: { CLAP: 1, LOVE: 0, IDEA: 2 }, my_reaction: 'IDEA', comments_count: 4, is_pinned: true,
+    created_at: '2027-01-01T10:00:00', edited_at: null, can_edit: true, can_delete: true, can_pin: false,
+};
+const POST = {
+    id: '3', kind: 'PRAISE', audience: 'TEAM', body: 'oi @Bia', photos: ['community/7/x.webp'], author: ANA,
+    praised: { ...ANA, id: '8', name: 'Bia', avatarUrl: null, jobName: null }, mentions: [{ id: '8', name: 'Bia' }],
+    reactions: { CLAP: 1, LOVE: 0, IDEA: 2 }, myReaction: 'IDEA', commentsCount: 4, isPinned: true,
+    createdAt: '2027-01-01T10:00:00', editedAt: null, canEdit: true, canDelete: true, canPin: false,
+};
+const respond = (data: unknown, error: unknown = null) => mockRpc.mockResolvedValue({ data, error });
+
+beforeEach(() => {
+    mockRpc.mockReset();
+    mockOnline.mockReset().mockReturnValue(true);
+    respond(null);
+});
+
+describe('leitura', () => {
+    it('feed com os nomes do app', async () => {
+        respond({ pinned: [ROW], posts: [] });
+        await expect(service.getCommunityFeed({ scope: 'team', beforeId: '9' })).resolves.toEqual({ pinned: [POST], posts: [] });
+        expect(mockRpc).toHaveBeenCalledWith('fn_community_feed', { p_scope: 'team', p_author_id: null, p_before_id: 9 });
+    });
+
+    it('publicação que não pode ver vem nula', async () => {
+        await expect(service.getCommunityPost('3')).resolves.toBeNull();
+        respond({ ...ROW, praised: null });
+        await expect(service.getCommunityPost('3')).resolves.toEqual({ ...POST, praised: null });
+    });
+
+    it('comentários', async () => {
+        respond([{ id: 1, post_id: 3, body: 'x', author: PERSON, mentions: [], created_at: 'c', edited_at: 'e', can_edit: false, can_delete: true }]);
+        await expect(service.getCommunityComments('3')).resolves.toEqual([
+            { id: '1', postId: '3', body: 'x', author: ANA, mentions: [], createdAt: 'c', editedAt: 'e', canEdit: false, canDelete: true }]);
+    });
+
+    it('busca por público ou pela publicação', async () => {
+        respond([PERSON]);
+        await expect(service.searchCommunityPeople('an', { audience: 'TEAM' })).resolves.toEqual([ANA]);
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_people', { p_query: 'an', p_audience: 'TEAM', p_post_id: null });
+        await service.searchCommunityPeople('an', { postId: '3' });
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_people', { p_query: 'an', p_audience: null, p_post_id: 3 });
+    });
+
+    it('perfil', async () => {
+        await expect(service.getCommunityProfile('7')).resolves.toBeNull();
+        const badges = [{ code: 'TOP_1', name: '1º Lugar', year: 2026, month: 12 }];
+        respond({ person: PERSON, badges });
+        await expect(service.getCommunityProfile('7')).resolves.toEqual({ person: ANA, badges });
+    });
+
+    it('bloqueados e aceite das regras', async () => {
+        respond([PERSON]);
+        await expect(service.getCommunityBlocked()).resolves.toEqual([ANA]);
+        respond(true);
+        await expect(service.getCommunityRulesAccepted()).resolves.toBe(true);
+    });
+});
+
+describe('gravação', () => {
+    it('publica', async () => {
+        respond(12);
+        await expect(service.createCommunityPost({
+            clientUuid: 'u', kind: 'PRAISE', audience: 'TEAM', body: 'oi', photos: ['f'], praisedUserId: '8', mentionIds: ['8', '9'],
+        })).resolves.toBe('12');
+        expect(mockRpc).toHaveBeenCalledWith('fn_community_post_create', {
+            p_client_uuid: 'u', p_kind: 'PRAISE', p_audience: 'TEAM', p_body: 'oi', p_photos: ['f'], p_praised_user_id: 8, p_mention_ids: [8, 9],
+        });
+    });
+
+    it.each<[string, () => Promise<unknown>, string, object]>([
+        ['edita', () => service.updateCommunityPost('3', 'x', ['8']), 'fn_community_post_update', { p_post_id: 3, p_body: 'x', p_mention_ids: [8] }],
+        ['exclui', () => service.deleteCommunityPost('3'), 'fn_community_post_delete', { p_post_id: 3 }],
+        ['fixa', () => service.pinCommunityPost('3', true), 'fn_community_post_pin', { p_post_id: 3, p_pinned: true }],
+        ['tira a reação', () => service.reactToCommunityPost('3', null), 'fn_community_react', { p_post_id: 3, p_reaction: null }],
+        ['comenta', () => service.saveCommunityComment({ postId: '3', body: 'x', mentionIds: [] }), 'fn_community_comment_save',
+            { p_comment_id: null, p_post_id: 3, p_body: 'x', p_mention_ids: [] }],
+        ['edita comentário', () => service.saveCommunityComment({ id: '5', postId: '3', body: 'x', mentionIds: [] }), 'fn_community_comment_save',
+            { p_comment_id: 5, p_post_id: 3, p_body: 'x', p_mention_ids: [] }],
+        ['exclui comentário', () => service.deleteCommunityComment('5'), 'fn_community_comment_delete', { p_comment_id: 5 }],
+        ['bloqueia', () => service.setCommunityBlock('7', true), 'fn_community_block', { p_user_id: 7, p_blocked: true }],
+        ['aceita as regras', () => service.acceptCommunityRules(), 'fn_community_rules_accept', {}],
+    ])('%s', async (_n, run, fn, args) => {
+        await run();
+        expect(mockRpc).toHaveBeenCalledWith(fn, args);
+    });
+
+    it.each([
+        [{ postId: '3' }, { p_post_id: 3, p_comment_id: null, p_user_id: null }],
+        [{ commentId: '5' }, { p_post_id: null, p_comment_id: 5, p_user_id: null }],
+        [{ userId: '7' }, { p_post_id: null, p_comment_id: null, p_user_id: 7 }],
+    ])('denuncia %j', async (target, args) => {
+        respond(true);
+        await expect(service.reportCommunityContent({ target, reason: 'OTHER', comments: ' ' })).resolves.toBe(true);
+        expect(mockRpc).toHaveBeenCalledWith('fn_community_report', { ...args, p_reason: 'OTHER', p_comments: null });
+    });
+});
+
+it('sem internet não chama o banco', async () => {
+    mockOnline.mockReturnValue(false);
+    const message = 'Sem conexão. Conecte-se à internet para usar a Comunidade.';
+    await expect(service.deleteCommunityPost('3')).rejects.toThrow(message);
+    await expect(service.getCommunityFeed({ scope: 'all' })).rejects.toThrow(message);
+    expect(mockRpc).not.toHaveBeenCalled();
+});
+
+it('repassa a mensagem do banco', async () => {
+    respond(null, { message: 'Aceite as regras da Comunidade para participar.' });
+    await expect(service.reactToCommunityPost('3', 'CLAP')).rejects.toThrow('Aceite as regras da Comunidade para participar.');
+});
