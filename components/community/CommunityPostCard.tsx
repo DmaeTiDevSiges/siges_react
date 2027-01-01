@@ -28,10 +28,10 @@ const REACTIONS: { id: CommunityReaction; label: string; icon: string }[] = [
 ];
 
 const AUDIENCES: Record<CommunityAudience, { label: string; icon: string }> = {
-    ALL: { label: 'Todos', icon: 'public' },
-    COMPANY: { label: 'Empresa', icon: 'apartment' },
-    TEAM: { label: 'Equipe', icon: 'groups' },
-    GROUP: { label: 'Grupo', icon: 'group' },
+    ALL: { label: 'Visível para todos', icon: 'public' },
+    COMPANY: { label: 'Visível para a empresa', icon: 'apartment' },
+    TEAM: { label: 'Visível para a equipe', icon: 'groups' },
+    GROUP: { label: 'Visível para um grupo', icon: 'group' },
 };
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
@@ -93,7 +93,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                         <span className="min-w-0">
                             <span className="block truncate text-body font-semibold text-fg">{post.author.name}</span>
                             <span className="block truncate text-caption text-fg-muted">{getPersonDetails(post.author)}</span>
-                            <span className="flex items-center gap-1 text-caption text-fg-muted">
+                            <span className="flex flex-wrap items-center gap-x-1 text-caption text-fg-muted">
                                 {formatRelativeTime(parseBrazilDate(post.createdAt))}
                                 {post.editedAt && ' · editada'}
                                 {' · '}

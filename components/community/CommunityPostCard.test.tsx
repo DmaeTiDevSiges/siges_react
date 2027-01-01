@@ -224,3 +224,10 @@ describe('local do serviço', () => {
         expect(screen.getByRole('textbox')).toHaveValue(body);
     });
 });
+
+it.each([
+    ['ALL', 'Visível para todos'], ['COMPANY', 'Visível para a empresa'], ['TEAM', 'Visível para a equipe'], ['GROUP', 'Visível para um grupo'],
+] as const)('diz quem pode ver: %s', (audience, label) => {
+    open({ audience });
+    expect(screen.getByText(new RegExp(label))).toBeInTheDocument();
+});
