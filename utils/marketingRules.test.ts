@@ -94,14 +94,14 @@ describe('getSensitiveTerms', () => {
 });
 
 describe('buildBrief', () => {
-    const input = { channel: 'linkedin' as const, result: 'Vazão normal na EBAP São João', duration: '3 dias', allowClientName: false };
+    const input = { channel: 'linkedin' as const, allowClientName: false };
     it('envia tudo sem dados sensíveis', () => {
         expect(buildBrief(asset, input)).toEqual({
             channel: 'linkedin',
             before: 'Bomba [removido] da [removido] travada.',
             activities: 'Troca de rolamentos por [removido]',
             after: 'Operando normalmente no [removido].',
-            result: 'Vazão normal na [removido]', duration: '3 dias', clientName: null,
+            result: '', duration: '', clientName: null,
         });
     });
     it('com autorização, leva o nome do cliente', () => {
@@ -112,7 +112,7 @@ describe('buildBrief', () => {
 it('relatório longo é cortado para caber no limite do servidor', () => {
     const long = 'palavra '.repeat(3000);
     const brief = buildBrief({ beforeComments: long, activitiesDescription: long, afterComments: long } as OrderVisitAssetView,
-        { channel: 'linkedin', result: long, duration: long, allowClientName: false });
+        { channel: 'linkedin', allowClientName: false });
     expect(JSON.stringify(brief).length).toBeLessThan(10_000);
 });
 
@@ -143,7 +143,7 @@ describe('canal Comunidade', () => {
         expect(getServicePlace(withClient, getSensitiveTerms(asset, true, 'community'))[0]).toBe('Unidade: Sede DMAE');
     });
     it('a IA continua sem receber esses dados', () => {
-        const brief = buildBrief(asset, { channel: 'community', result: '', duration: '', allowClientName: false });
+        const brief = buildBrief(asset, { channel: 'community', allowClientName: false });
         expect(JSON.stringify(brief)).not.toMatch(/BMB-0042|EBAP/);
     });
 });

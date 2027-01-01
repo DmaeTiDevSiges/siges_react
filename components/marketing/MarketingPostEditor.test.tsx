@@ -76,15 +76,24 @@ it('gera o texto sem enviar o nome do cliente e mostra as perguntas', async () =
     expect(JSON.stringify(mockData.generateMarketingDraft.mock.calls[0][0])).not.toContain('DMAE');
 });
 
-it('IA fora do ar: mantém o digitado e deixa escrever à mão', async () => {
+it('IA fora do ar: deixa escrever à mão', async () => {
     mockData.generateMarketingDraft.mockRejectedValue(new Error('Não foi possível gerar o texto.'));
     open();
-    fireEvent.change(screen.getByLabelText(/resultado/i), { target: { value: 'Vazão normal' } });
     click(/gerar texto/i);
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Não foi possível gerar o texto.'));
-    expect((screen.getByLabelText(/resultado/i) as HTMLInputElement).value).toBe('Vazão normal');
     write('Escrito à mão');
     expect(body().value).toBe('Escrito à mão');
+});
+
+it('não pede resultado nem prazo; rascunho antigo mantém os que tinha', async () => {
+    render(
+        <QueryClientProvider client={new QueryClient()}>
+            <MarketingPostEditor asset={ASSET} post={{ ...LINKEDIN, result: 'Vazão normal', duration: '3 dias' }} onClose={onClose} />
+        </QueryClientProvider>,
+    );
+    expect(screen.queryByLabelText(/resultado|prazo/i)).toBeNull();
+    click(/salvar rascunho/i);
+    await waitFor(() => expect(mockData.saveMarketingPost).toHaveBeenCalledWith(expect.objectContaining({ result: 'Vazão normal', duration: '3 dias' }), '8'));
 });
 
 it('gerar por cima de um texto pede confirmação', async () => {
@@ -101,7 +110,7 @@ it('só libera depois da conferência completa', async () => {
     write('Texto pronto');
     expect(copyButton().disabled).toBe(true);
     expect(imageButton().disabled).toBe(true);
-    expect(screen.getByText('Confirme que o cliente autorizou a divulgação.')).toBeTruthy();
+    expect(screen.getByText('Faltam 4 itens da conferência.')).toBeTruthy();
     checkAll();
     expect(copyButton().disabled).toBe(false);
     fireEvent.click(copyButton());
@@ -212,14 +221,13 @@ describe('canal Comunidade do SIGES', () => {
     );
     const publishButton = () => screen.getByRole('button', { name: /publicar na comunidade/i }) as HTMLButtonElement;
 
-    it('post novo já abre na Comunidade, o único canal oferecido', async () => {
+    it('post novo já abre na Comunidade, sem escolha de canal', () => {
         open();
         expect(screen.getByRole('group', { name: 'Quem pode ver' })).toBeTruthy();
         expect(publishButton().disabled).toBe(true);
         expect(screen.queryByRole('button', { name: /copiar texto/i })).toBeNull();
         expect(screen.queryByRole('button', { name: /baixar ou compartilhar/i })).toBeNull();
-        fireEvent.click(screen.getByRole('combobox', { name: /Canal/ }));
-        expect((await screen.findAllByRole('option')).map(o => o.textContent)).toEqual([expect.stringContaining('Comunidade do SIGES')]);
+        expect(screen.queryByRole('combobox', { name: /Canal/ })).toBeNull();
     });
 
     it('rascunho antigo do LinkedIn mantém o canal e pode passar para a Comunidade', async () => {
