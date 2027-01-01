@@ -1,0 +1,61 @@
+# Comunidade — rede social interna do SIGES
+
+Desenho aprovado na conversa em 01/01/2027. Itens marcados com **(minha decisão)** foram definidos ao
+escrever e podem ser corrigidos.
+
+**Objetivo:** dar a quem usa o SIGES um lugar próprio e privado para publicar, comentar e reconhecer
+colegas. O motivo de negócio não foi informado; a primeira versão é geral, sem foco em um público.
+
+**Não substitui:** Avisos (comunicado oficial) e chat da visita (conversa de trabalho).
+
+**Seria um fracasso se:** uma publicação ou foto aparecesse para quem não deveria ver.
+
+## Regras
+
+- **Feed:** por data, sem algoritmo. Filtros Todos, Minha empresa e Minha equipe. Fixadas no topo.
+- **Publicação:** texto de até 3.000 caracteres e até 4 fotos; precisa ter um dos dois. **(minha decisão: limites)**
+- **Quem vê:** todos, sua empresa (padrão) ou sua equipe. Empresa e equipe são as do autor ao publicar.
+  Na equipe, vale a equipe atual de quem lê: quem muda de equipe deixa de ver as da anterior. O autor sempre vê.
+  O público não muda depois de publicar. **(minha decisão)**
+- **Reações:** 👏, ❤️ e 💡; uma por pessoa em cada publicação. **(minha decisão: a lista)**
+- **Comentários:** até 1.000 caracteres, sem respostas aninhadas.
+- **Menção com @:** só sugere e avisa quem pode ver a publicação.
+- **Elogio:** tipo de publicação dirigido a um colega, que precisa poder vê-la. Ninguém elogia a si mesmo.
+- **Notificações:** menção, elogio e comentário na sua publicação. Reação não avisa. Só no sininho, sem
+  WhatsApp e sem trecho do texto, porque a tabela de notificações hoje não restringe leitura.
+- **Perfil:** foto, cargo, equipe, empresa, conquistas e as publicações que quem olha pode ver. Abre para
+  pessoas da mesma empresa ou que tenham publicação visível. **(minha decisão)**
+- **Moderação:** o autor edita e exclui o que é seu. O administrador remove e fixa o que é da própria empresa;
+  publicação para todos só o Super Admin fixa. Denúncias avisam o Super Admin e os administradores da empresa do autor.
+- **Acesso:** usuário ativo com a permissão `community` no perfil. Liberar aos poucos = marcar a permissão
+  perfil a perfil. O Super Admin sempre tem acesso.
+- **Segurança:** as tabelas ficam fechadas ao app; tudo passa por funções que conferem o acesso no banco.
+- **Internet:** exige conexão; não entra na fila offline.
+
+## Fotos
+
+O armazenamento atual (`siges`) é público: quem tem o link abre sem login. As fotos da Comunidade vão para
+um bucket separado, sem endereço público. O Worker de arquivos só entrega a foto depois de o banco confirmar
+que a pessoa pode ver a publicação. Excluir a publicação bloqueia a foto na hora; o arquivo continua guardado.
+
+As fotos de **perfil** continuam onde estão hoje, com endereço público.
+
+## Alternativas
+
+- **Dentro do SIGES, com banco próprio (escolhida):** usa login, permissões, notificações e visual que já
+  existem. Custa construir feed e moderação.
+- Rede pronta de código aberto (Mastodon, HumHub): chega com mais recursos, mas pede outro servidor, outro
+  login e outro app.
+- Ampliar os Avisos: mais rápido, mas mistura comunicado oficial com conversa, e a tabela não tem
+  comentários, reações nem público.
+
+## Fora da primeira versão
+
+Mensagens privadas, stories, vídeos, grupos, publicação sem internet, atualização ao vivo (o feed atualiza ao
+abrir, ao voltar para o app e no botão Atualizar), tela de denúncias e limpeza de fotos sem publicação.
+
+## Em aberto
+
+**Bloquear pessoa.** O app vai para a Google Play, cuja política de conteúdo de usuários trata de bloquear
+pessoas, além de denunciar, em apps com menções. Conferir o texto atual da política antes de publicar.
+Não fazia parte do desenho aprovado; depende da resposta do usuário.
