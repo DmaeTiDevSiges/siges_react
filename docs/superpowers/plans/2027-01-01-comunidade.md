@@ -57,7 +57,7 @@ fn_community_rules_status() RETURNS boolean                                     
 fn_community_rules_accept() RETURNS void
 fn_community_photo_can_view(p_path text) RETURNS boolean
 ```
-Chaves do JSON em snake_case, com os mesmos nomes dos campos TypeScript da tarefa 3.
+Chaves do JSON em snake_case, com os mesmos nomes dos campos TypeScript da tarefa 3. Exceção: a pessoa traz `img_file_path` e `img_file_name`, e o serviço monta `avatarUrl`.
 
 - [ ] **Step 1: `_TESTE.sql`**, no molde da `20261304` (tudo desfeito com `ROLLBACK`). Casos:
   - sem permissão `community`, inativo ou sem login: feed recusado com `42501`;
@@ -193,7 +193,7 @@ Chaves: `['community', 'feed', scope, authorId]`, `['community', 'post', id]`, `
 **Interfaces — Consumes:** tarefas 3 e 4. **Produces:** telas `community`, `community-post` (`/community/post/:communityPostId`, oculto `/community/post`) e `community-profile` (`/community/profile/:communityUserId`, oculto `/community/profile`); ids novos em `Selection`.
 
 - [ ] **Step 1: testes que falham:** rotas vão e voltam com os ids e o modo oculto não os mostra; `community-post` sem publicação mostra "Publicação não disponível"; perfil mostra cargo, equipe, conquistas e publicações, e "Perfil não disponível" quando vier `null`; o menu só mostra Comunidade com `canView('community')` ou Super Admin.
-- [ ] **Step 2: implementar.** `canEnterScreen` exige a permissão (sem derrubar enquanto as permissões carregam) e o id nas duas telas de detalhe. Em `handleNotificationClick`, os quatro tipos `community_*` abrem `community-post` com `tableId`; denúncia de pessoa vem sem `tableId` e com `user_id_from` de quem denunciou, então não abre tela e o aviso já traz o nome do denunciado.
+- [ ] **Step 2: implementar.** `canEnterScreen` exige a permissão (sem derrubar enquanto as permissões carregam) e o id nas duas telas de detalhe. Em `handleNotificationClick`, os quatro tipos `community_*` abrem `community-post` com `tableId`; denúncia de pessoa vem sem `tableId`, então não abre tela: o aviso já traz o nome do denunciado. Nenhum aviso de denúncia traz quem denunciou.
 - [ ] **Step 3:** testes passam; commit `feat(comunidade): navegação, perfil e notificações`.
 
 ### Task 6: Bloquear pessoa e regras de uso
