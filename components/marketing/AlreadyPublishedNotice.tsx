@@ -1,7 +1,6 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { usePermissions } from '../../contexts/PermissionsContext';
-import { dataService } from '../../services/dataService';
+import { usePublishedPosts } from '../../hooks/usePublishedPosts';
 import { COMMUNITY_POST_PATH } from '../../services/marketing/marketingPostsService';
 import { formatDateInBrazil } from '../../utils/formatters';
 import { MARKETING_CHANNEL_LABEL } from '../../utils/marketingRules';
@@ -16,8 +15,7 @@ interface Props {
 /** Avisa que o serviço já foi divulgado, com atalho para cada post. Só para quem pode divulgar. */
 export const AlreadyPublishedNotice: React.FC<Props> = ({ ovaId, onOpenCommunityPost }) => {
     const { canView } = usePermissions();
-    const { data } = useQuery({ queryKey: ['marketing-posts', 'ova', ovaId], queryFn: () => dataService.getMarketingPosts(ovaId) });
-    const posts = (data ?? []).filter(post => post.status === 'published');
+    const posts = usePublishedPosts(ovaId);
     if (!posts.length) return null;
 
     return (
