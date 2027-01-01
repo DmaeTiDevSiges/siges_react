@@ -19,7 +19,7 @@
 - Notificação sem trecho do texto e com `user_to_whatsapp` nulo.
 - Datas no banco: `timezone('America/Sao_Paulo', now())`. Na tela: `formatRelativeTime`.
 - Textos em pt-BR; imports relativos; componentes de `components/ui`; exclusão sempre em `ConfirmDeleteModal`.
-- Migration aplicada à mão pelo usuário. Ordem: migration, Worker, app.
+- Migration aplicada à mão pelo usuário. Ordem: migration, Worker, app. Não publicar o app com a Comunidade sem a tarefa 6.
 - Antes de cada commit: `npm run lint && npm test && npm run lint:eslint`.
 
 ## Review Focus
@@ -50,7 +50,11 @@ fn_community_comment_save(p_comment_id bigint, p_post_id bigint, p_body text, p_
 fn_community_comment_delete(p_comment_id bigint) RETURNS void
 fn_community_people(p_query text, p_audience text, p_post_id bigint) RETURNS jsonb       -- até 8 pessoas que podem ver
 fn_community_profile(p_user_id bigint) RETURNS jsonb                                     -- Profile ou null
-fn_community_report(p_post_id bigint, p_comment_id bigint, p_reason text, p_comments text) RETURNS boolean
+fn_community_report(p_post_id bigint, p_comment_id bigint, p_user_id bigint, p_reason text, p_comments text) RETURNS boolean  -- um só alvo
+fn_community_block(p_user_id bigint, p_blocked boolean) RETURNS void
+fn_community_blocked() RETURNS jsonb                                                     -- [Person] que eu bloqueei
+fn_community_rules_status() RETURNS boolean                                              -- aceitei a versão atual?
+fn_community_rules_accept() RETURNS void
 fn_community_photo_can_view(p_path text) RETURNS boolean
 ```
 Chaves do JSON em snake_case, com os mesmos nomes dos campos TypeScript da tarefa 3.
@@ -68,18 +72,24 @@ Chaves do JSON em snake_case, com os mesmos nomes dos campos TypeScript da taref
   - elogio a si mesmo ou a quem não pode ver falha;
   - nenhum aviso tem `user_to_whatsapp` nem trecho do texto;
   - denúncia repetida devolve `false`; a do próprio conteúdo falha;
+  - bloqueio vale nos dois sentidos para feed, comentários, perfil, foto, busca, menção, elogio e avisos; desbloquear desfaz; bloquear a si mesmo falha;
+  - administrador que bloqueou alguém da própria empresa ainda vê e remove o conteúdo dessa pessoa;
+  - sem aceite das regras, publicar, comentar e reagir falham com `42501` e a mensagem `'Aceite as regras da Comunidade para participar.'`; ler funciona;
+  - denunciar pessoa grava uma vez; repetida devolve `false`;
   - `authenticated` não tem `SELECT` nas tabelas `community_*`.
 - [ ] **Step 2: tabelas.** RLS ligada, sem política, `REVOKE ALL` de `PUBLIC, anon, authenticated`:
   - `community_posts`: `id`, `client_uuid` único, `author_id`, `company_id`, `team_id`, `kind` (`POST`/`PRAISE`), `audience` (`ALL`/`COMPANY`/`TEAM`, padrão `COMPANY`), `body`, `photos text[]`, `praised_user_id`, `is_pinned`, `is_deleted`, `deleted_user_id`, `created_at`, `edited_at`;
   - `community_comments`: `id`, `post_id`, `author_id`, `body`, `is_deleted`, `deleted_user_id`, `created_at`, `edited_at`;
   - `community_reactions`: chave (`post_id`, `user_id`), `reaction` (`CLAP`/`LOVE`/`IDEA`);
-  - `community_mentions`: `post_id`, `comment_id` nulo, `user_id`, únicos por alvo.
+  - `community_mentions`: `post_id`, `comment_id` nulo, `user_id`, únicos por alvo;
+  - `community_blocks`: chave (`blocker_id`, `blocked_id`), `created_at`; índice em `blocked_id`;
+  - `community_rules_acceptances`: chave (`user_id`, `version`), `accepted_at`. Versão atual em `fc_community_rules_version()`, começando em 1.
   - Índices: `(company_id, id DESC)`, `(team_id, id DESC)`, `(author_id, id DESC)`, `comments(post_id, id)` e GIN em `photos`.
 - [ ] **Step 3: rota `community`** em `cfg_routes` (`'/community'`, `'Comunidade'`, ícone `diversity_3`, `ON CONFLICT DO NOTHING`), sem marcar nenhum perfil.
-- [ ] **Step 4: funções internas,** sem `GRANT` ao app: `fc_community_member(p_user_id bigint)` devolve pessoa, empresa, equipe e papéis, ou nada se não tiver acesso; `fc_community_can_view(p_user_id bigint, p_post_id bigint)` é o único teste de visibilidade, usado por todas as outras.
+- [ ] **Step 4: funções internas,** sem `GRANT` ao app: `fc_community_member(p_user_id bigint)` devolve pessoa, empresa, equipe e papéis, ou nada se não tiver acesso; `fc_community_can_view(p_user_id bigint, p_post_id bigint)` é o único teste de visibilidade, usado por todas as outras, e já considera o bloqueio, exceto para quem modera a publicação; `fc_community_is_blocked(a bigint, b bigint)` vale nos dois sentidos e filtra também comentários, perfil e busca.
 - [ ] **Step 5: funções públicas** da lista acima. `p_scope`: `all` = tudo que posso ver; `company` e `team` comparam com a empresa e a equipe gravadas na publicação. `pinned` só vem com `p_before_id` nulo e sem autor; `posts` não repete as fixadas.
 - [ ] **Step 6: notificações** em `users_notifications`, com `table_id` = id da publicação. Tipos: `community_mention`, `community_praise`, `community_comment`, `community_report`. Uma pessoa recebe no máximo um aviso por ação; menção vence comentário.
-- [ ] **Step 7: denúncia.** Em `content_reports`, aceitar `POST` e `COMMENT` em `source` e criar `community_post_id` e `community_comment_id`, com índices únicos por denunciante. Avisar Super Admins e administradores da empresa do autor que tenham acesso, nunca o autor.
+- [ ] **Step 7: denúncia.** Em `content_reports`, aceitar `POST`, `COMMENT` e `USER` em `source` e criar `community_post_id` e `community_comment_id` (em `USER`, a pessoa vai em `author_id` e o nome em `content`), com índices únicos por denunciante. Avisar Super Admins e administradores da empresa do autor que tenham acesso, nunca o autor.
 - [ ] **Step 8: `_DOWN.sql`** remove funções, tabelas, rota, acessos dela e denúncias da Comunidade, e restaura o `CHECK` original.
 - [ ] **Step 9:** commit `feat(comunidade): banco`. Pedir ao usuário que aplique a migration e rode o `_TESTE.sql`; esperado: nenhum erro.
 
@@ -130,7 +140,11 @@ saveCommunityComment(p: { id?: string; postId: string; body: string; mentionIds:
 deleteCommunityComment(id: string): Promise<void>
 searchCommunityPeople(query: string, target: { audience: CommunityAudience } | { postId: string }): Promise<CommunityPerson[]>
 getCommunityProfile(userId: string): Promise<CommunityProfile | null>
-reportCommunityContent(p: { postId: string; commentId?: string; reason: ContentReportReason; comments?: string }): Promise<boolean>
+reportCommunityContent(p: { target: { postId: string } | { commentId: string } | { userId: string }; reason: ContentReportReason; comments?: string }): Promise<boolean>
+setCommunityBlock(userId: string, blocked: boolean): Promise<void>
+getCommunityBlocked(): Promise<CommunityPerson[]>
+getCommunityRulesAccepted(): Promise<boolean>
+acceptCommunityRules(): Promise<void>
 
 // communityRules
 getPostError(p: { body: string; photosCount: number; kind: 'POST' | 'PRAISE'; praisedUserId: string | null }): string | null
@@ -179,10 +193,24 @@ Chaves: `['community', 'feed', scope, authorId]`, `['community', 'post', id]`, `
 **Interfaces — Consumes:** tarefas 3 e 4. **Produces:** telas `community`, `community-post` (`/community/post/:communityPostId`, oculto `/community/post`) e `community-profile` (`/community/profile/:communityUserId`, oculto `/community/profile`); ids novos em `Selection`.
 
 - [ ] **Step 1: testes que falham:** rotas vão e voltam com os ids e o modo oculto não os mostra; `community-post` sem publicação mostra "Publicação não disponível"; perfil mostra cargo, equipe, conquistas e publicações, e "Perfil não disponível" quando vier `null`; o menu só mostra Comunidade com `canView('community')` ou Super Admin.
-- [ ] **Step 2: implementar.** `canEnterScreen` exige a permissão (sem derrubar enquanto as permissões carregam) e o id nas duas telas de detalhe. Em `handleNotificationClick`, os quatro tipos `community_*` abrem `community-post` com `tableId`.
+- [ ] **Step 2: implementar.** `canEnterScreen` exige a permissão (sem derrubar enquanto as permissões carregam) e o id nas duas telas de detalhe. Em `handleNotificationClick`, os quatro tipos `community_*` abrem `community-post` com `tableId`; denúncia de pessoa vem sem `tableId` e com `user_id_from` de quem denunciou, então não abre tela e o aviso já traz o nome do denunciado.
 - [ ] **Step 3:** testes passam; commit `feat(comunidade): navegação, perfil e notificações`.
 
-### Task 6: Botão na landing
+### Task 6: Bloquear pessoa e regras de uso
+
+**Files:** Create em `components/community/`: `CommunityRulesModal.tsx`, `BlockPersonModal.tsx`, `BlockedPeopleModal.tsx`; `hooks/useCommunityRules.ts` · Modify `CommunityPostCard.tsx`, `CommunityComposer.tsx`, `CommunityComments.tsx`, `views/Community/CommunityFeed.tsx`, `views/Community/CommunityProfileScreen.tsx` · Test ao lado de cada modal e do hook
+
+**Interfaces — Consumes:** tarefas 3 a 5. **Produces:**
+```ts
+useCommunityRules(): { requireAcceptance(action: () => void): void; modal: React.ReactNode }  // executa a ação após o aceite
+BlockPersonModal: React.FC<{ person: CommunityPerson; isOpen: boolean; onClose(): void }>
+```
+
+- [ ] **Step 1: testes que falham:** sem aceite, publicar, comentar ou reagir abre as regras; aceitar executa a ação pedida uma vez; fechar não executa nem perde o texto; com aceite, a janela não aparece; bloquear pede confirmação, some do feed e, no perfil, volta ao feed; erro ao bloquear mantém tudo e avisa; "Pessoas bloqueadas" lista, desbloqueia e mostra "Você não bloqueou ninguém"; Bloquear e Denunciar não aparecem no próprio perfil nem na própria publicação.
+- [ ] **Step 2: implementar.** Texto das regras exatamente como na spec. Bloquear e desbloquear invalidam `['community']`.
+- [ ] **Step 3:** testes passam; commit `feat(comunidade): bloquear pessoa e regras de uso`.
+
+### Task 7: Botão na landing
 
 **Files:** Modify `public/about.html`, `App.tsx` · Test `tests/landing/communityButton.test.tsx` (no molde de `tests/landing/suspendedLogin.test.tsx`)
 
@@ -193,9 +221,9 @@ Chaves: `['community', 'feed', scope, authorId]`, `['community', 'post', id]`, `
 - [ ] **Step 3:** quem entra por ele sem a permissão cai no painel inicial com o aviso `'Seu perfil ainda não tem acesso à Comunidade.'`; testar.
 - [ ] **Step 4:** testes passam; commit `feat(landing): botão Entrar na Comunidade`.
 
-### Task 7: Conferência e liberação
+### Task 8: Conferência e liberação
 
-- [ ] **Step 1:** com a migration e o Worker no ar, testar no navegador e no celular com três contas: duas da mesma empresa e uma de outra. Conferir feed, foto, menção, elogio, denúncia, fixar, excluir, modo escuro, botão voltar do Android e o botão da landing.
+- [ ] **Step 1:** com a migration e o Worker no ar, testar no navegador e no celular com três contas: duas da mesma empresa e uma de outra. Conferir feed, foto, menção, elogio, denúncia, bloqueio, regras, fixar, excluir, modo escuro, botão voltar do Android e o botão da landing.
 - [ ] **Step 2:** copiar o endereço de uma foto e abrir sem login; esperado: recusado.
 - [ ] **Step 3:** `npm run lint && npm test && npm run lint:eslint && npm run build` → tudo passa.
 - [ ] **Step 4:** o usuário marca a permissão Comunidade no perfil do grupo piloto; depois, nos demais.

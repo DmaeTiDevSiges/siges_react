@@ -57,8 +57,22 @@ As fotos de **perfil** continuam onde estão hoje, com endereço público.
 Mensagens privadas, stories, vídeos, grupos, publicação sem internet, atualização ao vivo (o feed atualiza ao
 abrir, ao voltar para o app e no botão Atualizar), tela de denúncias e limpeza de fotos sem publicação.
 
-## Em aberto
+## Exigências da Google Play
 
-**Bloquear pessoa.** O app vai para a Google Play, cuja política de conteúdo de usuários trata de bloquear
-pessoas, além de denunciar, em apps com menções. Conferir o texto atual da política antes de publicar.
-Não fazia parte do desenho aprovado; depende da resposta do usuário.
+Conferido em 01/01/2027 em https://support.google.com/googleplay/android-developer/answer/9876937. A política vale
+também para apps usados só dentro de uma empresa. Com menções, pede bloquear pessoas, denunciar conteúdo e
+pessoas, e aceite das regras antes de publicar. Comportamento proposto:
+
+- **Bloquear pessoa:** no cartão e no perfil. Os dois deixam de ver publicações, comentários e perfil um do outro, e
+  não podem se mencionar nem se elogiar. Quem foi bloqueado não é avisado. Desbloqueia em "Pessoas bloqueadas", no menu
+  da Comunidade. O bloqueio não esconde de um administrador o que ele precisa moderar.
+- **Denunciar pessoa:** no perfil, com os mesmos motivos da denúncia de conteúdo.
+- **Regras da Comunidade:** aceite único antes da primeira publicação, comentário ou reação. Ler não exige aceite. Se o
+  texto mudar, o aceite é pedido de novo.
+
+Texto proposto das regras, **para o usuário aprovar**:
+
+> Este espaço é para quem trabalha com o SIGES. Trate todos com respeito. Não publique ofensa, assédio,
+> discriminação, ameaça, conteúdo sexual ou violento, nem informação falsa. Não exponha dados pessoais, de clientes ou
+> senhas, e só publique fotos de pessoas que concordaram. Os administradores podem remover publicações. Você pode
+> denunciar conteúdo e bloquear pessoas a qualquer momento.
