@@ -2688,6 +2688,15 @@ const AppContent: React.FC = () => {
               }
             }}
             onOpenVisit={(visitId) => handleVisitSelect({ id: visitId })}
+            onOpenAsset={async (assetId) => {
+              try {
+                const asset = await dataService.getAssetById(assetId);
+                if (!asset) { toast.error('Ativo não encontrado.'); return; }
+                handleAssetSelect(asset);
+              } catch (error: any) {
+                toast.error(error?.message || 'Não foi possível abrir o ativo.');
+              }
+            }}
             onOpenPanel={(managementId) => {
               const item = getManagementItems(canViewScreen, !!currentUser?.isAdminSuper).find(i => i.id === managementId);
               if (item) handleManagementSelect(item);

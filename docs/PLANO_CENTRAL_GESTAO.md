@@ -48,14 +48,16 @@ A tela só lê dados. Não aprova, não autoriza e não altera nada.
 
 | Alerta | Critério | "Desde quando" |
 |---|---|---|
-| Ativos indisponíveis | Posição não excluída com `last_is_available = false` em `v_units_assets_tags` | Início da parada atual (ver 2.3) |
+| Ativos em manutenção | Ativos distintos em `orders_visits_assets` com movimentação aprovada (`is_moved` e `processing_id = 5`), `after_status_id = 3` e `after_status_at` até hoje, que continuam em Manutenção no cadastro (`assets.status_id = 3`). Regra de 01/01/2027; antes contava posições indisponíveis | `after_status_at` mais recente do ativo |
 | Visitas aguardando aprovação | Etapa 3 (aprovação técnica) **ou** etapa 5 com custos `waiting` (aprovação financeira), não arquivadas | `getStageEnteredAt` (`utils/visitsStageAging.ts`) |
 | Materiais no mínimo ou abaixo | `min_stock > 0` e `quantity <= min_stock`, a regra atual | Não se aplica: mostra saldo e mínimo |
-| Orçamentos aguardando decisão | Situação `waiting` | `daysWaiting` (`utils/orderBudgetsDashboard.ts`) |
+| Orçamentos em análise | Situação `waiting` | `daysWaiting` (`utils/orderBudgetsDashboard.ts`) |
 
-Alertas zerados somem. Sem nenhum alerta, aparece "Operação em dia", mas **somente se todas as consultas tiverem dado certo**.
+Alertas zerados somem, menos Orçamentos em análise, que fica com zero enquanto houver outro alerta. Sem nenhum alerta, aparece "Operação em dia", mas **somente se todas as consultas tiverem dado certo**.
 
 ### 2.3 Há quanto tempo o ativo está parado
+
+> Fora de uso na Central desde 01/01/2027: o alerta passou a contar o status Manutenção (ver 2.2). `fn_central_assets_unavailable` continua no banco, sem uso pelo app.
 
 `last_created_at` e `last_reported_at` são da **última leitura**, não do começo da parada. Com integrações que gravam toda leitura (`record_every_reading`), um ativo parado há 12 dias pareceria parado "hoje".
 
@@ -77,7 +79,7 @@ O início correto é a primeira leitura indisponível depois da última leitura 
 |---|---|
 | OS atrasadas | `dashboard_orders` |
 | Visitas; equipes em visita; visita mais longa | `dashboard_orders_visits` |
-| Ativos indisponíveis | `dashboard_units_assets_tags` |
+| Ativos em manutenção | `dashboard_units_assets_tags` |
 | Materiais | `dashboard_materials` |
 | Orçamentos | `dashboard_orders_budgets` |
 | Programação de hoje | `orders_daily_schedule` |

@@ -1,5 +1,5 @@
 import {
-    budgetsBlock, centralTitle, daysText, fieldSummary, materialsBlock, overdueBlock, scheduleSummary, unavailableBlock, visitsBlock,
+    budgetsBlock, centralTitle, daysText, fieldSummary, materialsBlock, overdueBlock, scheduleSummary, maintenanceBlock, visitsBlock,
     type OverdueOrders, type VisitToApprove,
 } from './managementCentral';
 
@@ -30,11 +30,14 @@ describe('OS atrasadas', () => {
     });
 });
 
-it('ativos: a dica usa o mais antigo', () => {
-    const item = (days: number | null) => ({ id: '1', position: 'Bomba 1', unit: 'Estação', reason: '', days });
-    expect(unavailableBlock({ total: 1, items: [item(12)] }).hint).toBe('O mais antigo está parado há 12 dias');
-    expect(unavailableBlock({ total: 1, items: [item(0)] }).hint).toBe('Parados desde hoje');
-    expect(unavailableBlock({ total: 1, items: [item(null)] }).hint).toBe('Parados agora');
+it('ativos em manutenção: a dica usa o mais antigo', () => {
+    const now = new Date('2026-12-31T15:00:00Z');
+    const block = (since: string | null, extra = {}) => maintenanceBlock({ total: 1, items: [{ id: '1', code: '31061', description: 'Motobomba', place: 'Oficina', unit: 'Estação', since, ...extra }] }, now);
+    expect(block('2026-12-19T00:00:00').hint).toBe('O mais antigo está em manutenção há 12 dias');
+    expect(block('2026-12-19T00:00:00').items[0]).toMatchObject({ assetId: '1', title: '31061 - Motobomba', subtitle: 'Estação · Oficina', value: '12 dias' });
+    expect(block(null, { code: '0' }).items[0]).toMatchObject({ title: 'Sem código - Motobomba', subtitle: 'Estação · Oficina' });
+    expect(block('2026-12-31T00:00:00').hint).toBe('Em manutenção desde hoje');
+    expect(block(null).hint).toBe('Em manutenção agora');
 });
 
 it('visitas: mais antiga primeiro, sem data por último, dia virando em São Paulo', () => {

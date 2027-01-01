@@ -26,7 +26,7 @@ it('toda leitura propaga o erro em vez de devolver vazio', async () => {
     mockRpc.mockResolvedValue({ data: null, ...failure });
     mockFrom.mockImplementation(() => chain(failure));
     await expect(service.getCentralOverdueOrders(30)).rejects.toThrow('sem rede');
-    await expect(service.getCentralUnavailableAssets()).rejects.toThrow('sem rede');
+    await expect(service.getCentralMaintenanceAssets('2026-12-31')).rejects.toThrow('sem rede');
     await expect(service.getCentralVisitsToApprove(user)).rejects.toThrow('sem rede');
     await expect(service.getCentralVisitsToApprove(boss)).rejects.toThrow('sem rede');
     await expect(service.getCentralMaterialsBelowMin()).rejects.toThrow('sem rede');
@@ -43,6 +43,30 @@ it('toda leitura propaga o erro em vez de devolver vazio', async () => {
     await expect(service.getCentralEvaluationsPending(boss)).rejects.toThrow('sem rede');
     await expect(service.getCentralIdleness(shifts)).rejects.toThrow('sem rede');
     await expect(service.getCentralTeamsTotal(boss)).rejects.toThrow('sem rede');
+});
+
+it('ativos em manutenção: cada ativo conta uma vez, pela visita mais recente, do mais antigo ao mais novo', async () => {
+    const visits = chain({ data: [
+        { id: 1, asset_id: 4, after_status_at: '2026-10-01T00:00:00' },
+        { id: 2, asset_id: 4, after_status_at: '2026-12-20T00:00:00' },
+        { id: 3, asset_id: 5, after_status_at: '2026-12-01T00:00:00' },
+    ] });
+    const assets = chain({ data: [
+        { id: 4, code: 'A-4', description: 'Motobomba', tag_description: 'Bombeamento', tag_sub_description: 'GMB 02', unit_description: 'EBAP 18' },
+        { id: 5, code: 'A-5', description: 'Motor' },
+    ] });
+    tables({ orders_visits_assets: visits, v_assets: assets });
+    expect(await service.getCentralMaintenanceAssets('2026-12-31')).toEqual({ total: 2, items: [
+        { id: '5', code: 'A-5', description: 'Motor', place: '', unit: '', since: '2026-12-01T00:00:00' },
+        { id: '4', code: 'A-4', description: 'Motobomba', place: 'Bombeamento - GMB 02', unit: 'EBAP 18', since: '2026-12-20T00:00:00' },
+    ] });
+    for (const filter of [['is_deleted', false], ['after_status_id', 3], ['is_moved', true], ['processing_id', 5], ['assets.status_id', 3], ['assets.is_deleted', false]]) expect(visits.eq).toHaveBeenCalledWith(...filter);
+    expect(visits.lte).toHaveBeenCalledWith('after_status_at', '2026-12-31T23:59:59.999');
+});
+
+it('ativos em manutenção: falha ao buscar os nomes também vira erro', async () => {
+    tables({ orders_visits_assets: chain({ data: [{ id: 1, asset_id: 4, after_status_at: '2026-10-01T00:00:00' }] }), v_assets: chain(failure) });
+    await expect(service.getCentralMaintenanceAssets('2026-12-31')).rejects.toThrow('sem rede');
 });
 
 it('visitas: só os contratos do usuário', async () => {

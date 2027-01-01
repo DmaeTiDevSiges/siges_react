@@ -18,7 +18,7 @@ import { useShiftHours } from '../../hooks/useShiftHours';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
 import { shortCurrency } from '../../utils/managementCentralMonth';
 import {
-    OVERDUE_DAYS, budgetsBlock, centralTitle, materialsBlock, overdueBlock, unavailableBlock, visitsBlock,
+    OVERDUE_DAYS, budgetsBlock, centralTitle, materialsBlock, overdueBlock, maintenanceBlock, visitsBlock,
     type CentralBlock, type CentralItem,
 } from '../../utils/managementCentral';
 
@@ -32,6 +32,7 @@ interface ManagementCentralScreenProps {
     /** `tab`: aba do detalhe da OS a abrir. */
     onOpenOrder: (orderId: string, tab?: 'Orçamentos') => void;
     onOpenVisit: (visitId: string) => void;
+    onOpenAsset: (assetId: string) => void;
     /** Id do item no menu de telas de Gestão (managementNav). */
     onOpenPanel: (managementId: string) => void;
 }
@@ -47,15 +48,18 @@ interface AlertDefinition {
     title: string;
     icon: string;
     tone: CentralTone;
-    panel: { id: string; label: string };
+    /** Continua na lista com zero, enquanto houver outro alerta. */
+    showZero?: boolean;
+    /** Botão que abre o painel de origem. Sem ele, o alerta só lista os itens. */
+    panel?: { id: string; label: string };
     load: (user: CentralUser) => Promise<CentralBlock>;
 }
 
 /** Na ordem de exibição: o que está parado ou atrasado vem antes do que espera decisão. */
 const ALERTS: AlertDefinition[] = [
     {
-        id: 'assets', area: 'Ativos', permission: 'dashboard_units_assets_tags', title: 'Ativos indisponíveis', icon: 'power_off', tone: 'danger',
-        panel: { id: 'units', label: 'Disponibilidade' }, load: () => dataService.getCentralUnavailableAssets().then(unavailableBlock),
+        id: 'assets', area: 'Ativos', permission: 'dashboard_units_assets_tags', title: 'Ativos em manutenção', icon: 'build', tone: 'danger',
+        load: () => dataService.getCentralMaintenanceAssets(getBrazilDateInputValue()).then(rows => maintenanceBlock(rows)),
     },
     {
         id: 'orders', area: 'Serviços', permission: 'dashboard_orders', title: 'OS atrasadas', icon: 'assignment_late', tone: 'danger',
@@ -70,7 +74,7 @@ const ALERTS: AlertDefinition[] = [
         panel: { id: 'materials', label: 'Materiais' }, load: () => dataService.getCentralMaterialsBelowMin().then(materialsBlock),
     },
     {
-        id: 'budgets', area: 'Contratos', permission: 'dashboard_orders_budgets', title: 'Orçamentos aguardando decisão', icon: 'request_quote', tone: 'warning',
+        id: 'budgets', area: 'Contratos', permission: 'dashboard_orders_budgets', title: 'Orçamentos em análise', icon: 'request_quote', tone: 'warning', showZero: true,
         panel: { id: 'budgets', label: 'Orçamentos' }, load: user => dataService.getCentralBudgetsWaiting(user).then(rows => budgetsBlock(rows)),
     },
 ];
@@ -90,7 +94,7 @@ export const ManagementCentralScreen: React.FC<ManagementCentralScreenProps> = p
     return <Central {...props} currentUser={props.currentUser} />;
 };
 
-const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = ({ currentUser, onOpenOrder, onOpenVisit, onOpenPanel }) => {
+const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = ({ currentUser, onOpenOrder, onOpenVisit, onOpenAsset, onOpenPanel }) => {
     const { canView } = usePermissions();
     const isWide = useMediaQuery('(min-width: 1024px)');
     const [area, setArea] = useState<Area | null>(null);
@@ -123,7 +127,10 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     const failed = alerts.some(a => a.query.isError);
     const areas = AREAS.filter(name => definitions.some(a => a.area === name));
 
-    const shown = alerts.filter(a => (!area || a.area === area) && (!a.block || a.block.total > 0));
+    const inArea = alerts.filter(a => !area || a.area === area);
+    const isPendingOrOpen = (a: (typeof alerts)[number]) => !a.block || a.block.total > 0;
+    // Tudo zerado: o cartão "Operação em dia" vale mais que uma linha com zero.
+    const shown = inArea.some(isPendingOrOpen) ? inArea.filter(a => isPendingOrOpen(a) || a.showZero) : [];
     const withItems = shown.flatMap(a => (a.block ? [{ ...a, block: a.block }] : []));
     const chosen = withItems.find(a => a.id === selectedId);
     /** No computador sempre há um alerta aberto ao lado; no celular, só o tocado. */
@@ -141,15 +148,17 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     function blockPanel(id: string): Pick<CentralPanel, 'value' | 'hint'> {
         const alert = id === 'materials' || id === 'budgets' ? alerts.find(a => a.id === id) : undefined;
         if (!alert) return metrics.panels[id] ?? { value: null, hint: '' };
-        return { value: alert.query.isError ? null : alert.block && String(alert.block.total), hint: id === 'materials' ? 'no mínimo ou abaixo' : 'aguardando decisão' };
+        return { value: alert.query.isError ? null : alert.block && String(alert.block.total), hint: id === 'materials' ? 'no mínimo ou abaixo' : 'em análise' };
     }
 
     const openItem = (item: CentralItem) => {
         if (item.visitId) onOpenVisit(item.visitId);
+        else if (item.assetId) onOpenAsset(item.assetId);
         else if (item.orderId) onOpenOrder(item.orderId, open?.id === 'budgets' ? 'Orçamentos' : undefined);
     };
+    const panel = open?.panel;
     const items = open && (
-        <AlertItems block={open.block} tone={open.tone} panelLabel={open.panel.label} onOpenItem={openItem} onOpenPanel={() => onOpenPanel(open.panel.id)} />
+        <AlertItems block={open.block} tone={open.tone} panelLabel={panel?.label} onOpenItem={openItem} onOpenPanel={() => { if (panel) onOpenPanel(panel.id); }} />
     );
 
     return (

@@ -417,7 +417,7 @@ export const dataService = {
     // Central de Gestão
     getCentralOverdueOrders: (...args: Parameters<typeof managementCentralService.getCentralOverdueOrders>): ReturnType<typeof managementCentralService.getCentralOverdueOrders> => managementCentralService.getCentralOverdueOrders(...args),
 
-    getCentralUnavailableAssets: (...args: Parameters<typeof managementCentralService.getCentralUnavailableAssets>): ReturnType<typeof managementCentralService.getCentralUnavailableAssets> => managementCentralService.getCentralUnavailableAssets(...args),
+    getCentralMaintenanceAssets: (...args: Parameters<typeof managementCentralService.getCentralMaintenanceAssets>): ReturnType<typeof managementCentralService.getCentralMaintenanceAssets> => managementCentralService.getCentralMaintenanceAssets(...args),
 
     getCentralVisitsToApprove: (...args: Parameters<typeof managementCentralService.getCentralVisitsToApprove>): ReturnType<typeof managementCentralService.getCentralVisitsToApprove> => managementCentralService.getCentralVisitsToApprove(...args),
 

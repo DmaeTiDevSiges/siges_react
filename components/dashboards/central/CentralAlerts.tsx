@@ -39,7 +39,7 @@ export const AlertRow: React.FC<AlertRowProps> = ({ title, icon, tone, block, se
             <span className="block text-body font-medium text-fg">{title}</span>
             <span className="block text-label font-normal text-fg-muted">{block.hint}</span>
         </span>
-        <span className={`text-display tabular-nums ${TONES[tone].text}`}>{block.total}</span>
+        <span className={`text-display tabular-nums ${block.total > 0 ? TONES[tone].text : 'text-fg-muted'}`}>{block.total}</span>
     </button>
 );
 
@@ -65,7 +65,8 @@ export const BlockError: React.FC<{ title: string; onRetry: () => void; retrying
 interface AlertItemsProps {
     block: CentralBlock;
     tone: CentralTone;
-    panelLabel: string;
+    /** Sem rótulo, não há botão. */
+    panelLabel?: string;
     onOpenItem: (item: CentralItem) => void;
     onOpenPanel: () => void;
 }
@@ -75,9 +76,10 @@ export const AlertItems: React.FC<AlertItemsProps> = ({ block, tone, panelLabel,
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-4">
             {/* No computador a lista rola dentro do cartão; tabIndex permite rolar pelo teclado. */}
-            <ul tabIndex={0} aria-label="Itens do alerta" className="divide-y divide-line border-t border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+            {items.length === 0 && <p className="text-body text-fg-muted">Nada pendente aqui.</p>}
+            {items.length > 0 && <ul tabIndex={0} aria-label="Itens do alerta" className="divide-y divide-line border-t border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                 {items.map(item => {
-                    const opens = !!(item.orderId || item.visitId);
+                    const opens = !!(item.orderId || item.visitId || item.assetId);
                     const content = (
                         <>
                             <span className="min-w-0 flex-1">
@@ -104,11 +106,11 @@ export const AlertItems: React.FC<AlertItemsProps> = ({ block, tone, panelLabel,
                         </li>
                     );
                 })}
-            </ul>
+            </ul>}
             {block.total > items.length && (
                 <p className="text-label font-normal text-fg-muted">Mostrando {items.length} de {block.total}</p>
             )}
-            <div><Button onClick={onOpenPanel}>Abrir {panelLabel}</Button></div>
+            {panelLabel && <div><Button onClick={onOpenPanel}>Abrir {panelLabel}</Button></div>}
         </div>
     );
 };

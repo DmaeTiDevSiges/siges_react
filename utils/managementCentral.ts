@@ -7,6 +7,8 @@ import { getBrazilDateInputValue, parseBrazilDate } from './formatters';
 
 /** OS atrasada: autorizada há MAIS dias do que isto (mesmo corte de `ageLevel`). */
 export const OVERDUE_DAYS = 30;
+/** `cfg_assets_statuses`: MANUTENCAO. */
+export const MAINTENANCE_STATUS_ID = 3;
 /** Itens mostrados por alerta; a contagem é sempre a total. */
 export const CENTRAL_ITEMS_LIMIT = 20;
 
@@ -18,6 +20,7 @@ export interface CentralItem {
     value: string;
     orderId?: string;
     visitId?: string;
+    assetId?: string;
 }
 
 export interface CentralBlock {
@@ -35,9 +38,10 @@ export interface OverdueOrders {
     withoutDate: number;
     items: { id: string; mask: string; unit: string; services: string; priorityCode: string; days: number }[];
 }
-export interface UnavailableAssets {
+export interface MaintenanceAssets {
     total: number;
-    items: { id: string; position: string; unit: string; reason: string; days: number | null }[];
+    /** Do mais antigo ao mais novo; sem data por último. */
+    items: { id: string; code: string; description: string; place: string; unit: string; since: string | null }[];
 }
 export interface VisitToApprove { id: string; mask: string; unit: string; leader: string; stage: 'technical' | 'financial'; since: string | null }
 export interface MaterialBelowMin { id: string; description: string; unit: string; warehouse: string; quantity: number; minStock: number }
@@ -72,12 +76,22 @@ export const overdueBlock = (data: OverdueOrders): CentralBlock => ({
     })),
 });
 
-export const unavailableBlock = (data: UnavailableAssets): CentralBlock => {
-    const oldest = data.items[0]?.days ?? null;
+/** Código "0" é ativo sem etiqueta: não identifica ninguém. */
+const assetCode = (code: string) => (/^0*$/.test(code.trim()) ? '' : code.trim());
+
+export const maintenanceBlock = (data: MaintenanceAssets, now: Date = new Date()): CentralBlock => {
+    const items = data.items.map(a => ({ a, days: daysSince(a.since, now) }));
+    const oldest = items[0]?.days ?? null;
     return {
         total: data.total,
-        hint: oldest === null ? 'Parados agora' : oldest === 0 ? 'Parados desde hoje' : `O mais antigo está parado há ${daysText(oldest)}`,
-        items: data.items.map(a => ({ id: a.id, title: a.position, subtitle: joinParts(a.unit, a.reason), value: daysText(a.days) })),
+        hint: oldest === null ? 'Em manutenção agora' : oldest === 0 ? 'Em manutenção desde hoje' : `O mais antigo está em manutenção há ${daysText(oldest)}`,
+        items: items.map(({ a, days }) => ({
+            id: a.id,
+            assetId: a.id,
+            title: [assetCode(a.code) || 'Sem código', a.description].filter(Boolean).join(' - '),
+            subtitle: joinParts(a.unit, a.place),
+            value: daysText(days),
+        })),
     };
 };
 
@@ -119,7 +133,7 @@ export const materialsBlock = (materials: MaterialBelowMin[]): CentralBlock => {
 
 export const budgetsBlock = (budgets: BudgetWaiting[], today: string = getBrazilDateInputValue()): CentralBlock => ({
     total: budgets.length,
-    hint: `Somam ${shortCurrency(budgets.reduce((sum, b) => sum + Math.round(b.total * 100), 0) / 100)}`,
+    hint: budgets.length === 0 ? 'Nenhum em análise' : `Somam ${shortCurrency(budgets.reduce((sum, b) => sum + Math.round(b.total * 100), 0) / 100)}`,
     items: budgets
         .map(b => ({ b, days: b.submittedAt ? daysWaiting(b.submittedAt, today) : null }))
         .sort(byDays)

@@ -3,9 +3,9 @@ import { monthPeriods, type CentralAvailabilityMonth, type CentralOrdersMonth, t
 import { calculateIdlePercent } from '../../utils/teamShifts';
 import { supabase } from './supabase';
 import {
-    CENTRAL_ITEMS_LIMIT, scheduleSummary,
+    CENTRAL_ITEMS_LIMIT, MAINTENANCE_STATUS_ID, scheduleSummary,
     type BudgetWaiting, type CentralSchedule, type MaterialBelowMin, type OverdueOrders,
-    type UnavailableAssets, type VisitInProgress, type VisitToApprove,
+    type MaintenanceAssets, type VisitInProgress, type VisitToApprove,
 } from '../../utils/managementCentral';
 
 /**
@@ -15,6 +15,8 @@ import {
 
 export interface CentralUser { id: string; isAdminSuper: boolean }
 
+/** Etapa do relatório do ativo: aprovado (a movimentação já foi para o cadastro). */
+const APPROVED_PROCESSING_ID = 5;
 const PAGE = 1000;
 const ID_CHUNK = 200;
 
@@ -74,15 +76,42 @@ export const managementCentralService = {
         };
     },
 
-    async getCentralUnavailableAssets(): Promise<UnavailableAssets> {
-        const { data, error } = await supabase.rpc('fn_central_assets_unavailable', { p_limit: CENTRAL_ITEMS_LIMIT });
+    /**
+     * Ativos que uma movimentação aprovada deixou em Manutenção (`after_status_id`), desde o `after_status_at`
+     * mais recente. Sem movimentação aprovada, a data é só uma cópia do cadastro, que tem datas erradas.
+     * O cadastro precisa continuar em Manutenção: sem isso, quem já voltou ao uso seguiria na conta.
+     */
+    async getCentralMaintenanceAssets(today: string): Promise<MaintenanceAssets> {
+        const rows = await fetchAll((from, to) => supabase.from('orders_visits_assets')
+            .select('id, asset_id, after_status_at, assets!inner(status_id, is_deleted)')
+            .eq('is_deleted', false).eq('after_status_id', MAINTENANCE_STATUS_ID)
+            .eq('is_moved', true).eq('processing_id', APPROVED_PROCESSING_ID)
+            .lte('after_status_at', `${today}T23:59:59.999`)
+            .eq('assets.status_id', MAINTENANCE_STATUS_ID).eq('assets.is_deleted', false)
+            .order('id').range(from, to));
+        const since = new Map<string, string>();
+        for (const row of rows) {
+            const id = String(row.asset_id);
+            if (row.after_status_at > (since.get(id) ?? '')) since.set(id, row.after_status_at);
+        }
+        const oldest = [...since].sort(([a, x], [b, y]) => x.localeCompare(y) || Number(a) - Number(b)).slice(0, CENTRAL_ITEMS_LIMIT);
+        if (oldest.length === 0) return { total: 0, items: [] };
+
+        const { data, error } = await supabase.from('v_assets')
+            .select('id, code, description, tag_description, tag_sub_description, unit_description')
+            .in('id', oldest.map(([id]) => id));
         if (error) throw error;
+        const details = new Map<string, any>((data ?? []).map((a: any) => [String(a.id), a]));
         return {
-            total: Number(data.total),
-            items: data.items.map((a: any) => ({
-                id: String(a.id), position: a.position ?? '', unit: a.unit ?? '', reason: a.reason ?? '',
-                days: a.days == null ? null : Number(a.days),
-            })),
+            total: since.size,
+            items: oldest.map(([id, at]) => {
+                const a = details.get(id);
+                return {
+                    id, code: a?.code ?? '', description: a?.description ?? '',
+                    place: [a?.tag_description, a?.tag_sub_description].filter(Boolean).join(' - '),
+                    unit: a?.unit_description ?? '', since: at,
+                };
+            }),
         };
     },
 
