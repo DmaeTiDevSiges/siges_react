@@ -29,6 +29,9 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
   publicação para todos só o Super Admin fixa. Denúncias avisam o Super Admin e os administradores da empresa do autor.
 - **Acesso:** usuário ativo com a permissão `community` no perfil. Liberar aos poucos = marcar a permissão
   perfil a perfil. O Super Admin sempre tem acesso.
+- **Página inicial do site:** botão "Entrar na Comunidade" ao lado de "Entrar no SIGES" (pedido em 01/01/2027).
+  Abre o mesmo login e leva direto à Comunidade. Sem permissão, a pessoa cai no painel com um aviso. Vai ao ar
+  junto com a Comunidade, não antes.
 - **Segurança:** as tabelas ficam fechadas ao app; tudo passa por funções que conferem o acesso no banco.
 - **Internet:** exige conexão; não entra na fila offline.
 

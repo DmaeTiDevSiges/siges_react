@@ -182,9 +182,20 @@ Chaves: `['community', 'feed', scope, authorId]`, `['community', 'post', id]`, `
 - [ ] **Step 2: implementar.** `canEnterScreen` exige a permissão (sem derrubar enquanto as permissões carregam) e o id nas duas telas de detalhe. Em `handleNotificationClick`, os quatro tipos `community_*` abrem `community-post` com `tableId`.
 - [ ] **Step 3:** testes passam; commit `feat(comunidade): navegação, perfil e notificações`.
 
-### Task 6: Conferência e liberação
+### Task 6: Botão na landing
 
-- [ ] **Step 1:** com a migration e o Worker no ar, testar no navegador e no celular com três contas: duas da mesma empresa e uma de outra. Conferir feed, foto, menção, elogio, denúncia, fixar, excluir, modo escuro e botão voltar do Android.
+**Files:** Modify `public/about.html`, `App.tsx` · Test `tests/landing/communityButton.test.tsx` (no molde de `tests/landing/suspendedLogin.test.tsx`)
+
+**Interfaces — Consumes:** tela `community` (tarefa 5), modal de login da landing, chave `siges_after_login`. **Produces:** atributo `data-next` nos links `data-login`.
+
+- [ ] **Step 1: testes que falham:** o destaque inicial tem "Entrar na Comunidade" ao lado de "Entrar no SIGES", com `href="/app#/community"`, `data-login` e `data-next="/app#/community"`; clicar nele abre o modal e, após o login, vai para `/app#/community`; no app Android/iOS, vai para `/#/community`; fechar o modal e usar "Entrar" leva ao destino normal, não à Comunidade; a tela pedida antes do login (`siges_after_login`) continua valendo para os botões "Entrar".
+- [ ] **Step 2: implementar.** Botão secundário (contorno), para "Entrar no SIGES" seguir como ação principal; no celular, um abaixo do outro. O destino fica em memória, definido a cada abertura do modal, e vence `siges_after_login`.
+- [ ] **Step 3:** quem entra por ele sem a permissão cai no painel inicial com o aviso `'Seu perfil ainda não tem acesso à Comunidade.'`; testar.
+- [ ] **Step 4:** testes passam; commit `feat(landing): botão Entrar na Comunidade`.
+
+### Task 7: Conferência e liberação
+
+- [ ] **Step 1:** com a migration e o Worker no ar, testar no navegador e no celular com três contas: duas da mesma empresa e uma de outra. Conferir feed, foto, menção, elogio, denúncia, fixar, excluir, modo escuro, botão voltar do Android e o botão da landing.
 - [ ] **Step 2:** copiar o endereço de uma foto e abrir sem login; esperado: recusado.
 - [ ] **Step 3:** `npm run lint && npm test && npm run lint:eslint && npm run build` → tudo passa.
 - [ ] **Step 4:** o usuário marca a permissão Comunidade no perfil do grupo piloto; depois, nos demais.
