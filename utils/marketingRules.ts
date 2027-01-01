@@ -1,7 +1,12 @@
 /** Regras do assistente de divulgação: o que pode ir para o post e quando ele é liberado. */
 import type { OrderVisitAssetView } from '../types';
+import { countChars, MAX_POST_LENGTH } from './communityRules';
 
-export type MarketingChannel = 'linkedin' | 'instagram';
+export type MarketingChannel = 'linkedin' | 'instagram' | 'community';
+
+export const MARKETING_CHANNEL_LABEL: Record<MarketingChannel, string> = {
+    linkedin: 'LinkedIn', instagram: 'Instagram', community: 'Comunidade do SIGES',
+};
 
 export interface MarketingChecks {
     clientAuthorized: boolean;
@@ -170,8 +175,9 @@ export function buildBrief(
     };
 }
 
-/** O que ainda falta para copiar o texto e baixar a imagem. Vazio = liberado. */
-export function getReleaseBlockers({ body, beforePhotoUrl, afterPhotoUrl, checks, sensitive }: {
+/** O que ainda falta para copiar o texto, baixar a imagem ou publicar na Comunidade. Vazio = liberado. */
+export function getReleaseBlockers({ channel, body, beforePhotoUrl, afterPhotoUrl, checks, sensitive }: {
+    channel?: MarketingChannel;
     body: string;
     beforePhotoUrl: string | null;
     afterPhotoUrl: string | null;
@@ -180,6 +186,7 @@ export function getReleaseBlockers({ body, beforePhotoUrl, afterPhotoUrl, checks
 }): string[] {
     const blockers: string[] = [];
     if (!body.trim()) blockers.push('Escreva ou gere o texto.');
+    if (channel === 'community' && countChars(body) > MAX_POST_LENGTH) blockers.push('Reduza o texto para até 3.000 caracteres.');
     if (!beforePhotoUrl) blockers.push('Escolha a foto de antes.');
     if (!afterPhotoUrl) blockers.push('Escolha a foto de depois.');
     if (sensitive.length) blockers.push(`Retire do texto: ${sensitive.join(', ')}.`);

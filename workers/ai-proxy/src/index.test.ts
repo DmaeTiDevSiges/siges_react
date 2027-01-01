@@ -89,3 +89,18 @@ it('CORS só para as origens permitidas', async () => {
     expect(other.status).toBe(403);
     expect(other.headers.get('Access-Control-Allow-Origin')).toBeNull();
 });
+
+it('Comunidade: escreve para a equipe, sem convite para contratar', async () => {
+    expect((await post({ ...BRIEF, channel: 'community' })).status).toBe(200);
+    const sent = String(geminiCall()!.init!.body);
+    expect(sent).toContain('equipe interna');
+    expect(sent).not.toContain('pode contratar');
+    expect(sent).not.toContain('convite para contato');
+});
+
+it('LinkedIn continua falando com quem pode contratar', async () => {
+    await post();
+    const sent = String(geminiCall()!.init!.body);
+    expect(sent).toContain('pode contratar');
+    expect(sent).toContain('convite para contato');
+});

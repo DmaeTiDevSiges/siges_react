@@ -4,10 +4,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { dataService } from '../../services/dataService';
-import type { MarketingPost } from '../../services/marketing/marketingPostsService';
+import { COMMUNITY_POST_PATH, type MarketingPost } from '../../services/marketing/marketingPostsService';
 import type { OrderVisitAssetView } from '../../types';
 import { formatDateInBrazil } from '../../utils/formatters';
-import { getReleaseBlockers } from '../../utils/marketingRules';
+import { getReleaseBlockers, MARKETING_CHANNEL_LABEL } from '../../utils/marketingRules';
 import { MarketingPostEditor } from '../../components/marketing/MarketingPostEditor';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -18,11 +18,11 @@ import { Loading } from '../../components/ui/Loading';
 import { Modal } from '../../components/ui/Modal';
 import { TabsBar } from '../../components/ui/TabsBar';
 
-const CHANNEL_LABEL = { linkedin: 'LinkedIn', instagram: 'Instagram' };
 const errorText = (error: unknown, fallback: string) => (error instanceof Error && error.message) || fallback;
 
-export const MarketingPostsScreen: React.FC = () => {
-    const canPromote = usePermissions().canView('marketing_posts');
+export const MarketingPostsScreen: React.FC<{ onOpenCommunityPost: (id: string) => void }> = ({ onOpenCommunityPost }) => {
+    const { canView } = usePermissions();
+    const canPromote = canView('marketing_posts');
     const queryClient = useQueryClient();
     const posts = useQuery({ queryKey: ['marketing-posts'], queryFn: () => dataService.getMarketingPosts(), enabled: canPromote });
     const [tab, setTab] = useState<MarketingPost['status']>('draft');
@@ -105,15 +105,20 @@ export const MarketingPostsScreen: React.FC = () => {
             {shown.map(post => (
                 <Card key={post.id}>
                     <p className="text-caption text-fg-muted">
-                        {CHANNEL_LABEL[post.channel]} · {formatDateInBrazil(post.publishedAt ?? post.createdAt, 'date')}
+                        {MARKETING_CHANNEL_LABEL[post.channel]} · {formatDateInBrazil(post.publishedAt ?? post.createdAt, 'date')}
                     </p>
                     <p className="mt-1 line-clamp-3 whitespace-pre-line text-body text-fg">{post.body || 'Sem texto'}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                         {post.status === 'draft' ? (
                             <>
                                 <Button size="sm" disabled={busy} onClick={() => openDraft(post)}>Abrir</Button>
-                                <Button size="sm" variant="secondary" disabled={busy} onClick={() => startPublish(post)}>Marcar como publicado</Button>
+                                {/* O da Comunidade é publicado pelo próprio editor. */}
+                                {post.channel !== 'community' && (
+                                    <Button size="sm" variant="secondary" disabled={busy} onClick={() => startPublish(post)}>Marcar como publicado</Button>
+                                )}
                             </>
+                        ) : post.channel === 'community' ? canView('community') && (
+                            <Button size="sm" variant="ghost" onClick={() => onOpenCommunityPost(COMMUNITY_POST_PATH.exec(post.publishedUrl ?? '')![1])}>Ver post</Button>
                         ) : (
                             <a href={post.publishedUrl ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center px-2 text-label text-brand">
                                 Ver post
@@ -135,7 +140,7 @@ export const MarketingPostsScreen: React.FC = () => {
 
             <ConfirmDeleteModal
                 isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={remove} isLoading={busy}
-                title="Excluir divulgação" description="O registro sai do SIGES. O post já publicado na rede social não é apagado."
+                title="Excluir divulgação" description="O registro sai do SIGES. O post já publicado na rede social ou na Comunidade não é apagado."
             />
         </div>
     );

@@ -23,9 +23,10 @@ const draft = {
 };
 const published = { ...draft, id: '2', channel: 'instagram', status: 'published', body: 'Motor reformado', publishedUrl: 'https://instagram.com/p/1', publishedAt: '2027-01-02T10:00:00' };
 
+const onOpenCommunityPost = jest.fn();
 const open = () => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MarketingPostsScreen />
+        <MarketingPostsScreen onOpenCommunityPost={onOpenCommunityPost} />
     </QueryClientProvider>,
 );
 const click = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -107,4 +108,25 @@ it('excluir pede confirmação', async () => {
     expect(mockData.deleteMarketingPost).not.toHaveBeenCalled();
     click('EXCLUIR');
     await waitFor(() => expect(mockData.deleteMarketingPost).toHaveBeenCalledWith('1'));
+});
+
+it('Comunidade: o rascunho é publicado pelo editor, e o publicado abre dentro do app', async () => {
+    mockAllowed = ['marketing_posts', 'community'];
+    mockData.getMarketingPosts.mockResolvedValue([
+        { ...draft, channel: 'community' }, { ...published, channel: 'community', publishedUrl: '/community/post/55' },
+    ]);
+    open();
+    expect(await screen.findByText(/Comunidade do SIGES/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Marcar como publicado' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Publicados/ }));
+    click('Ver post');
+    expect(onOpenCommunityPost).toHaveBeenCalledWith('55');
+});
+
+it('Comunidade: quem não tem acesso a ela não vê o atalho', async () => {
+    mockData.getMarketingPosts.mockResolvedValue([{ ...published, channel: 'community', publishedUrl: '/community/post/55' }]);
+    open();
+    fireEvent.click(await screen.findByRole('tab', { name: /Publicados/ }));
+    expect(await screen.findByText('Motor reformado')).toBeInTheDocument();
+    expect(screen.queryByText('Ver post')).not.toBeInTheDocument();
 });

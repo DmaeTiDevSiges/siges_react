@@ -3,6 +3,7 @@ import { getMarketingLayout } from './marketingImage';
 
 it('tamanhos de cada canal', () => {
     expect(getMarketingLayout('linkedin')).toMatchObject({ width: 1200, height: 1200 });
+    expect(getMarketingLayout('community')).toEqual(getMarketingLayout('linkedin'));
     expect(getMarketingLayout('instagram')).toMatchObject({ width: 1080, height: 1350 });
 });
 

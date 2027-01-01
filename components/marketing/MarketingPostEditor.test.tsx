@@ -2,7 +2,15 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const mockData = { generateMarketingDraft: jest.fn(), saveMarketingPost: jest.fn(), getCompanyById: jest.fn() };
+const mockData = {
+    generateMarketingDraft: jest.fn(), saveMarketingPost: jest.fn(), getCompanyById: jest.fn(),
+    getCommunityRulesAccepted: jest.fn(), createCommunityPost: jest.fn(), publishMarketingPost: jest.fn(),
+};
+let mockAllowed: string[] = [];
+const mockUpload = jest.fn();
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: '7', companyId: '4', teamId: '2' } }) }));
+jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: (k: string) => mockAllowed.includes(k) }) }));
+jest.mock('../../services/community/communityPhotos', () => ({ uploadCommunityPhoto: (...a: unknown[]) => mockUpload(...a) }));
 const mockToast = { success: jest.fn(), error: jest.fn() };
 const mockCompose = jest.fn();
 const mockShare = jest.fn();
@@ -16,6 +24,7 @@ jest.mock('../../utils/FileUtils', () => ({ FileUtils: { shareImage: (...a: unkn
 jest.mock('../../utils/clipboard', () => ({ copyText: (...a: unknown[]) => mockCopy(...a) }));
 
 import { MarketingPostEditor } from './MarketingPostEditor';
+import type { MarketingPost } from '../../services/marketing/marketingPostsService';
 import type { OrderVisitAssetView } from '../../types';
 
 const ASSET = {
@@ -37,10 +46,15 @@ const imageButton = () => screen.getByRole('button', { name: /baixar ou comparti
 
 beforeEach(() => {
     jest.clearAllMocks();
+    mockAllowed = ['marketing_posts', 'community'];
+    mockUpload.mockResolvedValue('community/7/foto.webp');
+    mockData.getCommunityRulesAccepted.mockResolvedValue(true);
+    mockData.createCommunityPost.mockResolvedValue('55');
+    mockData.publishMarketingPost.mockResolvedValue(undefined);
     mockData.generateMarketingDraft.mockResolvedValue({ body: 'Texto da IA', questions: ['Qual foi o prazo?'] });
     mockData.saveMarketingPost.mockImplementation(async (input: object, id?: string) => ({ ...input, id: id ?? '3' }));
     mockData.getCompanyById.mockResolvedValue({ name: 'Executora', logoName: 'logo.png', logoUrl: 'logo.png' });
-    mockCompose.mockResolvedValue('data:image/jpeg;base64,x');
+    mockCompose.mockResolvedValue('data:image/jpeg;base64,eA==');
     mockCopy.mockResolvedValue(true);
 });
 
@@ -83,7 +97,7 @@ it('só libera depois da conferência completa', async () => {
     fireEvent.click(copyButton());
     await waitFor(() => expect(mockCopy).toHaveBeenCalledWith('Texto pronto'));
     fireEvent.click(imageButton());
-    await waitFor(() => expect(mockShare).toHaveBeenCalledWith('data:image/jpeg;base64,x', expect.stringMatching(/\.jpg$/), 'Texto pronto'));
+    await waitFor(() => expect(mockShare).toHaveBeenCalledWith('data:image/jpeg;base64,eA==', expect.stringMatching(/\.jpg$/), 'Texto pronto'));
     expect(mockCompose).toHaveBeenCalledWith({ channel: 'linkedin', beforeUrl: 'a1.jpg', afterUrl: 'd1.jpg', logoUrl: 'logo.png', companyName: 'Executora' });
 });
 
@@ -176,4 +190,103 @@ it('empresa sem logo usa o nome, não a imagem genérica', async () => {
     checkAll();
     fireEvent.click(imageButton());
     await waitFor(() => expect(mockCompose).toHaveBeenCalledWith(expect.objectContaining({ logoUrl: undefined, companyName: 'Executora' })));
+});
+
+describe('canal Comunidade do SIGES', () => {
+    const POST = {
+        id: '3', ovaId: '9', channel: 'community', status: 'draft', body: 'Bomba recuperada', result: '', duration: '', beforePhotoUrl: 'a1.jpg', afterPhotoUrl: 'd1.jpg',
+        allowClientName: false, checks: { clientAuthorized: true, teamAuthorized: true, ppeOk: true, photosSafe: true }, publishedUrl: null, publishedAt: null, createdAt: '',
+    } as MarketingPost;
+    const openPost = (post = POST) => render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MarketingPostEditor asset={ASSET} post={post} onClose={onClose} /></QueryClientProvider>,
+    );
+    const publishButton = () => screen.getByRole('button', { name: /publicar na comunidade/i }) as HTMLButtonElement;
+
+    it('escolher o canal adapta o formulário', async () => {
+        open();
+        expect(screen.queryByRole('group', { name: 'Quem pode ver' })).toBeNull();
+        fireEvent.click(screen.getByRole('combobox', { name: /Canal/ }));
+        fireEvent.click(await screen.findByRole('option', { name: 'Comunidade do SIGES' }));
+        expect(screen.getByRole('group', { name: 'Quem pode ver' })).toBeTruthy();
+        expect(publishButton().disabled).toBe(true);
+        expect(screen.queryByRole('button', { name: /copiar texto/i })).toBeNull();
+        expect(screen.queryByRole('button', { name: /baixar ou compartilhar/i })).toBeNull();
+    });
+
+    it('sem acesso à Comunidade o canal não aparece, e o rascunho de outra pessoa não publica', async () => {
+        mockAllowed = ['marketing_posts'];
+        const { unmount } = open();
+        fireEvent.click(screen.getByRole('combobox', { name: /Canal/ }));
+        expect(await screen.findByRole('option', { name: 'Instagram' })).toBeTruthy();
+        expect(screen.queryByRole('option', { name: 'Comunidade do SIGES' })).toBeNull();
+        unmount();
+        openPost();
+        expect(publishButton().disabled).toBe(true);
+        expect(screen.getByText('Seu perfil não tem acesso à Comunidade.')).toBeTruthy();
+    });
+
+    it('publica a imagem e o texto, registra em Divulgações e fecha', async () => {
+        openPost();
+        click('Todos');
+        fireEvent.click(publishButton());
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(mockData.saveMarketingPost).toHaveBeenCalledWith(expect.objectContaining({ channel: 'community', body: 'Bomba recuperada' }), '3');
+        expect(mockUpload).toHaveBeenCalledWith(expect.any(File), '7');
+        expect(mockData.createCommunityPost).toHaveBeenCalledWith({
+            clientUuid: '6d61726b-6574-4000-8000-000000000003', kind: 'POST', audience: 'ALL', body: 'Bomba recuperada',
+            photos: ['community/7/foto.webp'], praisedUserId: null, mentionIds: [],
+        });
+        expect(mockData.publishMarketingPost).toHaveBeenCalledWith('3', '/community/post/55');
+    });
+
+    it('o público começa na própria empresa', async () => {
+        openPost();
+        fireEvent.click(publishButton());
+        await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'COMPANY' })));
+    });
+
+    it('sem o aceite das regras não publica', async () => {
+        mockData.getCommunityRulesAccepted.mockResolvedValue(false);
+        openPost();
+        fireEvent.click(publishButton());
+        expect(await screen.findByText('Regras da Comunidade')).toBeTruthy();
+        expect(mockData.saveMarketingPost).not.toHaveBeenCalled();
+        expect(mockData.createCommunityPost).not.toHaveBeenCalled();
+    });
+
+    it('rascunho que não grava não vai para a Comunidade', async () => {
+        mockData.saveMarketingPost.mockRejectedValue(new Error('negado'));
+        openPost();
+        fireEvent.click(publishButton());
+        await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('negado'));
+        expect(mockData.createCommunityPost).not.toHaveBeenCalled();
+    });
+
+    it('falha ao publicar mantém o editor; tentar de novo não reenvia a foto', async () => {
+        mockData.createCommunityPost.mockRejectedValueOnce(new Error('Sem conexão.'));
+        openPost();
+        fireEvent.click(publishButton());
+        await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Sem conexão.'));
+        expect(onClose).not.toHaveBeenCalled();
+        fireEvent.click(publishButton());
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(mockUpload).toHaveBeenCalledTimes(1);
+    });
+
+    it('publicado sem registro: explica e a nova tentativa usa o mesmo identificador', async () => {
+        mockData.publishMarketingPost.mockRejectedValueOnce(new Error('x'));
+        openPost();
+        fireEvent.click(publishButton());
+        await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining('já está na Comunidade')));
+        fireEvent.click(publishButton());
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        const [first, second] = mockData.createCommunityPost.mock.calls.map(call => call[0].clientUuid);
+        expect(second).toBe(first);
+    });
+
+    it('texto acima do limite bloqueia', () => {
+        openPost({ ...POST, body: 'a'.repeat(3001) });
+        expect(publishButton().disabled).toBe(true);
+        expect(screen.getByText('Reduza o texto para até 3.000 caracteres.')).toBeTruthy();
+    });
 });

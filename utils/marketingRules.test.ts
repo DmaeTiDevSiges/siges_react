@@ -121,6 +121,11 @@ describe('getReleaseBlockers', () => {
         body: 'Texto', beforePhotoUrl: 'a', afterPhotoUrl: 'b', sensitive: [] as string[],
         checks: { clientAuthorized: true, teamAuthorized: true, ppeOk: true, photosSafe: true },
     };
+    it('limite de 3.000 caracteres só na Comunidade', () => {
+        const long = { ...ok, body: 'a'.repeat(3001) };
+        expect(getReleaseBlockers({ ...long, channel: 'linkedin' })).toEqual([]);
+        expect(getReleaseBlockers({ ...long, channel: 'community' })).toEqual(['Reduza o texto para até 3.000 caracteres.']);
+    });
     it('tudo certo libera', () => expect(getReleaseBlockers(ok)).toEqual([]));
     it.each([
         ['texto', { body: '  ' }], ['foto de antes', { beforePhotoUrl: null }], ['foto de depois', { afterPhotoUrl: null }],

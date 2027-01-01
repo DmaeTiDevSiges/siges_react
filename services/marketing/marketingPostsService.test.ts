@@ -95,3 +95,9 @@ it('repassa o erro do banco', async () => {
     await expect(service.getMarketingPosts()).rejects.toThrow('negado');
     await expect(service.deleteMarketingPost('3')).rejects.toThrow('negado');
 });
+
+it('post da Comunidade é registrado com o caminho dentro do app', async () => {
+    await service.publishMarketingPost('3', '/community/post/55');
+    expect(query.update).toHaveBeenCalledWith({ status: 'published', published_url: '/community/post/55' });
+    await expect(service.publishMarketingPost('3', '/community/post/x')).rejects.toThrow('https://');
+});

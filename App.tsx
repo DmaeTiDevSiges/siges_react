@@ -2709,7 +2709,7 @@ const AppContent: React.FC = () => {
           />
         );
       case 'marketing-posts':
-        return <MarketingPostsScreen />;
+        return <MarketingPostsScreen onOpenCommunityPost={openCommunityPost} />;
       case 'management-central':
         return (
           <ManagementCentralScreen

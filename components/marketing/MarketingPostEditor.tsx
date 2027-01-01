@@ -2,20 +2,29 @@
 import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '../../contexts/AuthContext';
+import { usePermissions } from '../../contexts/PermissionsContext';
+import { uploadCommunityPhoto } from '../../services/community/communityPhotos';
 import { dataService } from '../../services/dataService';
 import type { MarketingPost } from '../../services/marketing/marketingPostsService';
 import type { OrderVisitAssetView } from '../../types';
+import type { CommunityAudience } from '../../types/community';
 import { copyText } from '../../utils/clipboard';
+import { countChars, getAudienceOptions, MAX_POST_LENGTH } from '../../utils/communityRules';
 import { FileUtils } from '../../utils/FileUtils';
+import { dataUrlToBlob } from '../../utils/imageClipboard';
 import { composeMarketingImage } from '../../utils/marketingImage';
 import {
-    buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, type MarketingChannel, type MarketingChecks,
+    buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, MARKETING_CHANNEL_LABEL,
+    type MarketingChannel, type MarketingChecks,
 } from '../../utils/marketingRules';
+import { CommunityPills } from '../community/CommunityPills';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
 import { Textarea } from '../ui/Textarea';
+import { CommunityPublishButton } from './CommunityPublishButton';
 
 interface Props {
     asset: OrderVisitAssetView;
@@ -24,7 +33,9 @@ interface Props {
     onClose: () => void;
 }
 
-const CHANNELS = [{ value: 'linkedin', label: 'LinkedIn' }, { value: 'instagram', label: 'Instagram' }];
+const CHANNELS = Object.entries(MARKETING_CHANNEL_LABEL).map(([value, label]) => ({ value, label }));
+/** Um rascunho vira uma só publicação: repetir o envio, mesmo depois de reabrir, não cria outra. */
+const communityUuid = (postId: string) => `6d61726b-6574-4000-8000-${postId.padStart(12, '0')}`;
 const NO_CHECKS: MarketingChecks = { clientAuthorized: false, teamAuthorized: false, ppeOk: false, photosSafe: false };
 const CHECKS: { key: keyof MarketingChecks; label: string }[] = [
     { key: 'clientAuthorized', label: 'O cliente autorizou a divulgação' },
@@ -71,6 +82,8 @@ const PhotoPicker: React.FC<{ side: 'antes' | 'depois'; photos: string[]; value:
 
 export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) => {
     const queryClient = useQueryClient();
+    const { currentUser } = useAuth();
+    const canUseCommunity = usePermissions().canView('community') && !!currentUser;
     const beforePhotos = asset.initialPhotoUrls ?? [];
     const afterPhotos = asset.finalPhotoUrls ?? [];
 
@@ -97,8 +110,14 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const [dismissed, setDismissed] = useState<string[]>([]);
     const [questions, setQuestions] = useState<string[]>([]);
     const [dirty, setDirty] = useState(false);
-    const [busy, setBusy] = useState<'generate' | 'save' | 'image' | null>(null);
+    const [busy, setBusy] = useState<'generate' | 'save' | 'image' | 'publish' | null>(null);
     const [confirm, setConfirm] = useState<'replace' | 'leave' | null>(null);
+
+    const isCommunity = form.channel === 'community';
+    const audienceOptions = getAudienceOptions(currentUser ?? {});
+    const [audience, setAudience] = useState<CommunityAudience>(audienceOptions[0].value);
+    /** Imagem já enviada à Comunidade: a nova tentativa não manda de novo. */
+    const sentImage = useRef<{ photos: string; path: string } | null>(null);
 
     const update = (change: Partial<typeof form>) => {
         setForm(current => ({ ...current, ...change }));
@@ -110,7 +129,10 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
 
     const terms = [...getSensitiveTerms(asset, form.allowClientName), '[removido]'];
     const sensitive = findSensitive(form.body, terms).filter(excerpt => !(dismissed.includes(excerpt) && canDismiss(excerpt, terms)));
-    const blockers = getReleaseBlockers({ ...form, sensitive });
+    const blockers = [
+        ...(isCommunity && !canUseCommunity ? ['Seu perfil não tem acesso à Comunidade.'] : []),
+        ...getReleaseBlockers({ ...form, sensitive }),
+    ];
     const released = blockers.length === 0;
 
     const run = async (kind: NonNullable<typeof busy>, action: () => Promise<void>, fallback: string) => {
@@ -131,12 +153,17 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
         setQuestions(draft.questions);
     }, 'Não foi possível gerar o texto.');
 
-    const save = () => run('save', async () => {
+    const saveDraft = async () => {
         const saved = await dataService.saveMarketingPost({ ovaId: String(asset.id), ...form }, postId);
         setPostId(saved.id);
         // O que foi digitado durante o salvamento ainda não está gravado.
         if (formRef.current === form) setDirty(false);
         void queryClient.invalidateQueries({ queryKey: ['marketing-posts'] });
+        return saved.id;
+    };
+
+    const save = () => run('save', async () => {
+        await saveDraft();
         toast.success('Rascunho salvo em Divulgações.');
     }, 'Não foi possível salvar.');
 
@@ -145,25 +172,62 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
         else toast.error('Não foi possível copiar. Selecione o texto e copie.');
     };
 
-    const shareImage = () => run('image', async () => {
+    const composeImage = async () => {
         const company = asset.oCompanyId ? await dataService.getCompanyById(asset.oCompanyId) : null;
-        const image = await composeMarketingImage({
+        return composeMarketingImage({
             channel: form.channel, beforeUrl: form.beforePhotoUrl!, afterUrl: form.afterPhotoUrl!,
             // Sem logo cadastrado, logoUrl é uma imagem genérica.
             logoUrl: company?.logoName ? company.logoUrl : undefined, companyName: company?.name,
         });
-        await FileUtils.shareImage(image, `divulgacao-${form.channel}-${Date.now()}.jpg`, form.body);
+    };
+
+    const shareImage = () => run('image', async () => {
+        await FileUtils.shareImage(await composeImage(), `divulgacao-${form.channel}-${Date.now()}.jpg`, form.body);
     }, 'Não foi possível montar a imagem.');
+
+    const publishToCommunity = () => run('publish', async () => {
+        const id = await saveDraft();
+        const photos = JSON.stringify([form.beforePhotoUrl, form.afterPhotoUrl]);
+        if (sentImage.current?.photos !== photos) {
+            const image = new File([dataUrlToBlob(await composeImage())], 'divulgacao.jpg', { type: 'image/jpeg' });
+            sentImage.current = { photos, path: await uploadCommunityPhoto(image, currentUser!.id) };
+        }
+        const communityPostId = await dataService.createCommunityPost({
+            clientUuid: communityUuid(id), kind: 'POST', audience, body: form.body, photos: [sentImage.current.path], praisedUserId: null, mentionIds: [],
+        });
+        void queryClient.invalidateQueries({ queryKey: ['community', 'feed'] });
+        try {
+            await dataService.publishMarketingPost(id, `/community/post/${communityPostId}`);
+        } catch {
+            throw new Error('O post já está na Comunidade, mas não foi registrado em Divulgações. Toque em Publicar de novo: ele não será repetido.');
+        }
+        void queryClient.invalidateQueries({ queryKey: ['marketing-posts'] });
+        toast.success('Publicado na Comunidade.');
+        onClose();
+    }, 'Não foi possível publicar na Comunidade.');
+
+    const close = () => {
+        if (busy === 'publish') return;
+        if (dirty) setConfirm('leave');
+        else onClose();
+    };
 
     return (
         <>
-            <Modal isOpen onClose={() => (dirty ? setConfirm('leave') : onClose())} title="Divulgar serviço" maxWidth="4xl" fullScreenMobile closeOnBackdrop={false}>
-                <div className="space-y-6">
+            <Modal isOpen onClose={close} title="Divulgar serviço" maxWidth="4xl" fullScreenMobile closeOnBackdrop={false}>
+                <fieldset disabled={busy === 'publish'} className="min-w-0 space-y-6">
                     <div className="grid gap-4 sm:grid-cols-3">
-                        <Select label="Canal" options={CHANNELS} value={form.channel} onChange={e => update({ channel: e.target.value })} />
+                        <Select label="Canal" options={CHANNELS.filter(c => c.value !== 'community' || canUseCommunity || isCommunity)} value={form.channel} onChange={e => update({ channel: e.target.value })} />
                         <Input label="Resultado (opcional)" placeholder="Ex.: vazão voltou ao normal" value={form.result} onChange={e => update({ result: e.target.value })} />
                         <Input label="Prazo (opcional)" placeholder="Ex.: 3 dias" value={form.duration} onChange={e => update({ duration: e.target.value })} />
                     </div>
+
+                    {isCommunity && (
+                        <div className="space-y-1">
+                            <p className="text-label text-fg-muted">Quem pode ver</p>
+                            <CommunityPills<CommunityAudience> label="Quem pode ver" options={audienceOptions} value={audience} onChange={setAudience} />
+                        </div>
+                    )}
 
                     <div className="grid gap-4 sm:grid-cols-2">
                         <PhotoPicker side="antes" photos={beforePhotos} value={form.beforePhotoUrl} onChange={beforePhotoUrl => updatePhoto({ beforePhotoUrl })} />
@@ -182,6 +246,11 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
                             </div>
                         )}
                         <Textarea label="Texto do post" rows={8} autoGrow value={form.body} disabled={busy === 'generate'} onChange={e => update({ body: e.target.value })} />
+                        {isCommunity && (
+                            <p className={`text-right text-caption tabular-nums ${countChars(form.body) > MAX_POST_LENGTH ? 'text-danger-strong' : 'text-fg-muted'}`}>
+                                {countChars(form.body)}/{MAX_POST_LENGTH}
+                            </p>
+                        )}
                         <p className="text-caption text-fg-muted">Leia antes de publicar: nomes de pessoas escritos nos comentários podem não ser detectados.</p>
                     </div>
 
@@ -208,10 +277,17 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
 
                     <div className="flex flex-wrap gap-3">
                         <Button size="sm" variant="secondary" loading={busy === 'save'} disabled={busy !== null} onClick={save}>Salvar rascunho</Button>
-                        <Button size="sm" disabled={!released || busy !== null} onClick={copy}>Copiar texto</Button>
-                        <Button size="sm" loading={busy === 'image'} disabled={!released || busy !== null} onClick={shareImage}>Baixar ou compartilhar imagem</Button>
+                        {isCommunity ? (
+                            <CommunityPublishButton disabled={!released || busy !== null} loading={busy === 'publish'} onPublish={publishToCommunity} />
+                        ) : (
+                            <>
+                                <Button size="sm" disabled={!released || busy !== null} onClick={copy}>Copiar texto</Button>
+                                <Button size="sm" loading={busy === 'image'} disabled={!released || busy !== null} onClick={shareImage}>Baixar ou compartilhar imagem</Button>
+                            </>
+                        )}
                     </div>
-                </div>
+                    {isCommunity && <p className="text-caption text-fg-muted">A publicação leva o texto e uma imagem com as fotos de antes e depois.</p>}
+                </fieldset>
             </Modal>
 
             <Modal

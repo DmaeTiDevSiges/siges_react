@@ -3,7 +3,7 @@
 Desenho confirmado na conversa em 01/01/2027. O acesso começou só com o Super Admin e, no mesmo dia,
 passou a uma permissão de perfil (`marketing_posts`), separada da que dá acesso à Comunidade (`community`).
 
-**Objetivo:** transformar um serviço concluído em um post de LinkedIn ou Instagram, para divulgar os
+**Objetivo:** transformar um serviço concluído em um post de LinkedIn, Instagram ou Comunidade do SIGES, para divulgar os
 trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
 
 ## Regras
@@ -26,6 +26,12 @@ trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
 - **Saída, só após a conferência:** copiar o texto e baixar ou compartilhar a imagem de antes e depois com
   o logo da empresa executora. LinkedIn 1200×1200, lado a lado; Instagram 1080×1350, uma sobre a outra.
 - **Tela Divulgações** (em Gestão): rascunhos e publicados. Marcar como publicado pede o link do post.
+- **Canal Comunidade do SIGES** (só para quem também tem a permissão `community`): o formulário pede quem pode ver
+  (minha empresa, minha equipe ou todos), limita o texto a 3.000 caracteres e, no lugar de copiar e baixar, tem
+  **Publicar na Comunidade**. Vão o texto e a imagem 1200×1200 de antes e depois. Valem a mesma conferência e o mesmo
+  bloqueio de dados sensíveis, e é preciso ter aceito as regras da Comunidade. O post fica em Publicados, com link para
+  a publicação dentro do app. Um rascunho gera uma só publicação, mesmo se o envio for repetido. A IA escreve para a
+  equipe interna, sem convite para contratar. No banco: migration `20261310`.
 - Exige internet; não entra na fila offline.
 
 ## Alternativas
@@ -37,5 +43,5 @@ trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
 
 ## Fora do escopo
 
-Publicar direto nas redes, agendar, aprovação por outra pessoa, vídeo, borrar fotos automaticamente, métricas
+Publicar direto no LinkedIn e no Instagram, agendar, aprovação por outra pessoa, vídeo, borrar fotos automaticamente, métricas
 dos posts e migrar os outros usos de IA para o Worker.

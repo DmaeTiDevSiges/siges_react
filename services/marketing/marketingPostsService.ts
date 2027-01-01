@@ -64,6 +64,9 @@ const toRow = (input: MarketingPostInput) => ({
     photos_safe: input.checks.photosSafe,
 });
 
+/** Post na Comunidade: o link é o caminho dentro do app. */
+export const COMMUNITY_POST_PATH = /^\/community\/post\/(\d+)$/;
+
 const requireOnline = () => {
     if (!isOnline()) throw new Error('Sem conexão. Conecte-se à internet para salvar a divulgação.');
 };
@@ -94,7 +97,7 @@ export const marketingPostsService = {
     /** O banco recusa se faltar alguma conferência. */
     async publishMarketingPost(id: string, url: string): Promise<void> {
         const link = url.trim();
-        if (!/^https:\/\/\S+$/.test(link)) throw new Error('Informe o link do post, começando com https://');
+        if (!/^https:\/\/\S+$/.test(link) && !COMMUNITY_POST_PATH.test(link)) throw new Error('Informe o link do post, começando com https://');
         requireOnline();
         const { data, error } = await supabase.from(TABLE).update({ status: 'published', published_url: link })
             .eq('id', Number(id)).eq('status', 'draft').eq('is_deleted', false).select('id').maybeSingle();

@@ -9,10 +9,10 @@ const GAP = 20;
 const FOOTER = 150;
 
 export function getMarketingLayout(channel: MarketingChannel): MarketingLayout {
-    const [width, height] = channel === 'linkedin' ? [1200, 1200] : [1080, 1350];
+    const [width, height] = channel === 'instagram' ? [1080, 1350] : [1200, 1200];
     const photos = height - FOOTER;
     const footer = { x: 0, y: photos, w: width, h: FOOTER };
-    if (channel === 'linkedin') {
+    if (channel !== 'instagram') {
         const w = (width - GAP) / 2;
         return { width, height, footer, before: { x: 0, y: 0, w, h: photos }, after: { x: w + GAP, y: 0, w, h: photos } };
     }
