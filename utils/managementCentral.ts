@@ -9,8 +9,8 @@ import { getBrazilDateInputValue, parseBrazilDate } from './formatters';
 export const OVERDUE_DAYS = 30;
 /** `cfg_assets_statuses`: MANUTENCAO. */
 export const MAINTENANCE_STATUS_ID = 3;
-/** Itens mostrados por alerta; a contagem é sempre a total. */
-export const CENTRAL_ITEMS_LIMIT = 20;
+/** Itens desenhados por vez em cada alerta; os demais entram conforme a rolagem. */
+export const CENTRAL_ITEMS_PAGE = 20;
 
 export interface CentralItem {
     id: string;

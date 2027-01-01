@@ -36,7 +36,7 @@ beforeEach(() => {
     mockWide = true;
     mockData.getCentralOverdueOrders.mockResolvedValue({
         total: 25, highPriority: 1, withoutDate: 2,
-        items: Array.from({ length: 20 }, (_, i) => ({ id: String(i + 1), mask: `OS-${i + 1}`, unit: 'Estação', services: 'Revisão', priorityCode: 'AT', days: 60 - i })),
+        items: Array.from({ length: 25 }, (_, i) => ({ id: String(i + 1), mask: `OS-${i + 1}`, unit: 'Estação', services: 'Revisão', priorityCode: 'AT', days: 60 - i })),
     });
     mockData.getCentralMaintenanceAssets.mockResolvedValue({ total: 1, items: [{ id: '4', code: '31061', description: 'Bomba 02', place: 'Oficina', unit: 'Elevatória', since: null }] });
     mockData.getCentralVisitsToApprove.mockResolvedValue([{ id: '77', mask: 'V-77', unit: 'Reservatório', leader: 'Ana', company: { name: 'Alfa', logo: 'https://x/a.png' }, stage: 'technical', since: null }]);
@@ -76,6 +76,25 @@ it('soma os alertas, esconde o zerado e abre o primeiro ao lado', async () => {
     expect(mockData.getCentralOverdueOrders).toHaveBeenCalledWith(30);
 });
 
+it('a lista cresce conforme a rolagem chega ao fim', async () => {
+    const original = window.IntersectionObserver;
+    let reachEnd: () => void = () => {};
+    window.IntersectionObserver = class {
+        constructor(callback: any) { reachEnd = () => callback([{ isIntersecting: true }]); }
+        observe() {} unobserve() {} disconnect() {}
+    } as any;
+    try {
+        await open();
+        fireEvent.click(await alert(/^OS atrasadas/));
+        expect(screen.getByText('OS-20')).toBeInTheDocument();
+        expect(screen.queryByText('OS-21')).not.toBeInTheDocument();
+        act(() => reachEnd());
+        expect(screen.getByText('OS-25')).toBeInTheDocument();
+    } finally {
+        window.IntersectionObserver = original;
+    }
+});
+
 it('orçamentos em análise aparecem mesmo zerados', async () => {
     mockData.getCentralBudgetsWaiting.mockResolvedValue([]);
     await open();
@@ -94,7 +113,7 @@ it('OS, visita, orçamento e painel abrem no lugar certo', async () => {
     fireEvent.click(screen.getByRole('button', { name: /^31061 - Bomba 02/ }));
     expect(on.onOpenAsset).toHaveBeenCalledWith('4');
     fireEvent.click(await alert(/^OS atrasadas/));
-    expect(screen.getByText('Mostrando 20 de 25')).toBeInTheDocument();
+    expect(screen.queryByText(/^Mostrando/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^OS-1\b/ }));
     expect(on.onOpenOrder).toHaveBeenLastCalledWith('1', undefined);
     fireEvent.click(screen.getByRole('button', { name: "Abrir OS's" }));

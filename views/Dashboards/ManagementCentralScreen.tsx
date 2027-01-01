@@ -158,7 +158,8 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     };
     const panel = open?.panel;
     const items = open && (
-        <AlertItems block={open.block} tone={open.tone} panelLabel={panel?.label} onOpenItem={openItem} onOpenPanel={() => { if (panel) onOpenPanel(panel.id); }} />
+        // A chave volta a lista ao começo ao trocar de alerta.
+        <AlertItems key={open.id} block={open.block} tone={open.tone} panelLabel={panel?.label} onOpenItem={openItem} onOpenPanel={() => { if (panel) onOpenPanel(panel.id); }} />
     );
 
     return (

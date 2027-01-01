@@ -4,7 +4,7 @@ import { calculateIdlePercent } from '../../utils/teamShifts';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { supabase } from './supabase';
 import {
-    CENTRAL_ITEMS_LIMIT, MAINTENANCE_STATUS_ID, scheduleSummary,
+    MAINTENANCE_STATUS_ID, scheduleSummary,
     type BudgetWaiting, type CentralSchedule, type MaterialBelowMin, type OverdueOrders,
     type MaintenanceAssets, type VisitInProgress, type VisitToApprove,
 } from '../../utils/managementCentral';
@@ -18,6 +18,8 @@ export interface CentralUser { id: string; isAdminSuper: boolean }
 
 /** Etapa do relatório do ativo: aprovado (a movimentação já foi para o cadastro). */
 const APPROVED_PROCESSING_ID = 5;
+/** `fn_central_orders_overdue` exige um limite; este traz todas. */
+const ALL_ORDERS = 10_000;
 const PAGE = 1000;
 const ID_CHUNK = 200;
 
@@ -64,7 +66,7 @@ const exactCount = async (query: PromiseLike<{ count: number | null; error: unkn
 
 export const managementCentralService = {
     async getCentralOverdueOrders(days: number): Promise<OverdueOrders> {
-        const { data, error } = await supabase.rpc('fn_central_orders_overdue', { p_days: days, p_limit: CENTRAL_ITEMS_LIMIT });
+        const { data, error } = await supabase.rpc('fn_central_orders_overdue', { p_days: days, p_limit: ALL_ORDERS });
         if (error) throw error;
         return {
             total: Number(data.total),
@@ -95,14 +97,16 @@ export const managementCentralService = {
             const id = String(row.asset_id);
             if (row.after_status_at > (since.get(id) ?? '')) since.set(id, row.after_status_at);
         }
-        const oldest = [...since].sort(([a, x], [b, y]) => x.localeCompare(y) || Number(a) - Number(b)).slice(0, CENTRAL_ITEMS_LIMIT);
-        if (oldest.length === 0) return { total: 0, items: [] };
+        const oldest = [...since].sort(([a, x], [b, y]) => x.localeCompare(y) || Number(a) - Number(b));
 
-        const { data, error } = await supabase.from('v_assets')
-            .select('id, code, description, tag_description, tag_sub_description, unit_description')
-            .in('id', oldest.map(([id]) => id));
-        if (error) throw error;
-        const details = new Map<string, any>((data ?? []).map((a: any) => [String(a.id), a]));
+        const details = new Map<string, any>();
+        for (let i = 0; i < oldest.length; i += ID_CHUNK) {
+            const { data, error } = await supabase.from('v_assets')
+                .select('id, code, description, tag_description, tag_sub_description, unit_description')
+                .in('id', oldest.slice(i, i + ID_CHUNK).map(([id]) => id));
+            if (error) throw error;
+            (data ?? []).forEach((a: any) => details.set(String(a.id), a));
+        }
         return {
             total: since.size,
             items: oldest.map(([id, at]) => {

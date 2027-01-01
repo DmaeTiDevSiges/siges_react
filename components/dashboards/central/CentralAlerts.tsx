@@ -1,5 +1,5 @@
-import React from 'react';
-import { CENTRAL_ITEMS_LIMIT, type CentralBlock, type CentralItem } from '../../../utils/managementCentral';
+import React, { useEffect, useRef, useState } from 'react';
+import { CENTRAL_ITEMS_PAGE, type CentralBlock, type CentralItem } from '../../../utils/managementCentral';
 import { Button } from '../../ui/Button';
 import { CompanyAvatar } from '../../ui/CompanyAvatar';
 import { Skeleton } from '../../ui/Skeleton';
@@ -73,7 +73,21 @@ interface AlertItemsProps {
 }
 
 export const AlertItems: React.FC<AlertItemsProps> = ({ block, tone, panelLabel, onOpenItem, onOpenPanel }) => {
-    const items = block.items.slice(0, CENTRAL_ITEMS_LIMIT);
+    const [visible, setVisible] = useState(CENTRAL_ITEMS_PAGE);
+    const endRef = useRef<HTMLLIElement>(null);
+    const items = block.items.slice(0, visible);
+    const hasMore = block.items.length > visible;
+
+    // `visible` nas dependências: se o fim continua à vista depois de crescer, observa de novo e segue.
+    useEffect(() => {
+        if (!hasMore || !endRef.current) return;
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(e => e.isIntersecting)) setVisible(v => v + CENTRAL_ITEMS_PAGE);
+        });
+        observer.observe(endRef.current);
+        return () => observer.disconnect();
+    }, [hasMore, visible]);
+
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-4">
             {/* No computador a lista rola dentro do cartão; tabIndex permite rolar pelo teclado. */}
@@ -108,10 +122,8 @@ export const AlertItems: React.FC<AlertItemsProps> = ({ block, tone, panelLabel,
                         </li>
                     );
                 })}
+                {hasMore && <li ref={endRef} aria-hidden="true" className="h-10" />}
             </ul>}
-            {block.total > items.length && (
-                <p className="text-label font-normal text-fg-muted">Mostrando {items.length} de {block.total}</p>
-            )}
             {panelLabel && <div><Button onClick={onOpenPanel}>Abrir {panelLabel}</Button></div>}
         </div>
     );
