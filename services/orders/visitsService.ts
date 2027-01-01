@@ -1970,6 +1970,8 @@ export const visitsService = {
 
             beforeComments: data.before_comments,
             afterComments: data.after_comments,
+            activitiesDescription: data.activities_description,
+            reportedUserNameShort: data.reported_user_name_short,
 
             oTeamLeaderNameShort: data.o_team_leader_name_short,
             ovMask: data.ov_mask,

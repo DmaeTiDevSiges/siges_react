@@ -16,6 +16,8 @@ trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
 - **Dados sensíveis:** cliente, unidade, setor, local, código, série, máscaras de OS e visita, nomes de
   pessoas, placas, telefones, e-mails e CPF/CNPJ são retirados antes de ir para a IA e procurados de novo
   no texto final. Se algum aparecer, a liberação fica bloqueada até ser removido.
+  Setor só conta quando tem número ("Poço 2"), porque costuma ter nome técnico ("Bombeamento"). O que foi
+  achado só pelo formato ("SKF-6205" lembra uma placa) pode ser liberado pela pessoa.
 - **Nome do cliente:** só entra se "Pode citar o nome do cliente" estiver marcado.
 - **Conferência obrigatória:** cliente autorizou a divulgação; equipe autorizou o uso da imagem; EPI
   correto nas fotos; nada sensível nas fotos.

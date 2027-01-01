@@ -1,5 +1,5 @@
 import type { OrderVisitAssetView } from '../types';
-import { buildBrief, findSensitive, getReleaseBlockers, getSensitiveTerms, redact } from './marketingRules';
+import { buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, redact } from './marketingRules';
 
 const asset = {
     clientName: 'DMAE', beforeClientName: 'DMAE Pluvial', afterClientName: 'DMAE Água',
@@ -31,22 +31,56 @@ describe('redact', () => {
 });
 
 describe('findSensitive', () => {
-    it.each(['ABC1D23', 'ABC-1234', '(51) 99999-0000', 'a@b.com', '123.456.789-00', '12.345.678/0001-90'])('acha %s', value => {
+    it.each([
+        'ABC1D23', 'ABC 1D23', 'abc-1234', 'placa ABC 1234', 'placa: ABC1234', 'a@b.com',
+        '(51) 99999-0000', '51999990000', '(51) 999990000', '51 99999 0000', '+55 51 99999-0000', '(51) 3333.4444', '51 3333-4444', '99999-0000', '3333-4444', '0800 123 4567',
+        '123.456.789-00', '12345678900', '12.345.678/0001-90', '12345678000190',
+    ])('acha %s', value => {
         expect(findSensitive(`contato ${value} aqui`, [])).toEqual([value]);
     });
-    it('não confunde medidas e prazos', () => {
-        expect(findSensitive('Concluído em 3 dias, 120 m³/h', [])).toEqual([]);
+    it.each([
+        'Concluído em 3 dias, 120 m³/h', 'Contrato 2025-2026', 'de 1500-2000 rpm', 'de 3000-3500 rpm', 'motor WEG3000', 'bomba KSB2500',
+        'motor 1500 rpm', 'norma NBR5410', 'NBR 5410', 'NBR-5410', 'ISO9001', 'ISO 9001', 'ISO-9001',
+    ])('não confunde "%s"', text => {
+        expect(findSensitive(text, [])).toEqual([]);
+    });
+    it('ignora diferença de espaço e hífen', () => {
+        expect(findSensitive('Na EBAP-São João e na EBAP  São João', ['EBAP São João'])).toEqual(['EBAP-São João', 'EBAP  São João']);
     });
     it('devolve o trecho como está no texto, sem repetir', () => {
         expect(findSensitive('São João e São João', ['SAO JOAO'])).toEqual(['São João']);
     });
 });
 
+describe('canDismiss', () => {
+    it('só o que foi achado pelo formato, nunca um dado do relatório', () => {
+        expect(canDismiss('SKF-6205', ['DMAE'])).toBe(true);
+        expect(canDismiss('Dmae', ['DMAE'])).toBe(false);
+    });
+});
+
 describe('getSensitiveTerms', () => {
+    const terms = (data: object, allow = false) => getSensitiveTerms(data as OrderVisitAssetView, allow);
+    it.each(['-', '0', '1', '12', 'S/N', 's/n', 'N/A', 'Sem série', '---'])('ignora o valor vazio de sentido "%s"', serial => {
+        expect(terms({ serial })).toEqual([]);
+    });
+    it('setor com nome técnico comum não é sensível; com número, identifica o lugar', () => {
+        expect(terms({ beforeTagDescription: 'Bombeamento', beforeTagSubDescription: 'Bomba Centrífuga' })).toEqual([]);
+        expect(terms({ beforeTagDescription: 'Poço 2' })).toEqual(['Poço 2']);
+    });
+    it.each(['CORSAN S.A.', 'CORSAN - Companhia de Saneamento', 'CORSAN LTDA', 'CORSAN (RS)'])('acha a forma curta de "%s"', clientName => {
+        expect(findSensitive('Obra da Corsan', terms({ clientName }))).toEqual(['Corsan']);
+    });
+    it('acha só o primeiro nome da pessoa', () => {
+        expect(findSensitive('Carlos e Ana trocaram', terms({ oTeamLeaderNameShort: 'Carlos Lima', reportedUserNameShort: 'Ana Souza' }))).toEqual(['Carlos', 'Ana']);
+    });
+    it('unidade com o nome do cliente autorizado não bloqueia', () => {
+        expect(terms({ clientName: 'DMAE', beforeUnitDescription: 'Dmae', afterUnitDescription: 'EBAP Norte' }, true)).toEqual(['EBAP Norte']);
+    });
     it('reúne todos os identificadores', () => {
         expect(getSensitiveTerms(asset, false)).toEqual(expect.arrayContaining([
-            'DMAE', 'DMAE Pluvial', 'DMAE Água', 'EBAP São João', 'Oficina Central', 'Poço 2', 'Lado Norte', 'Bancada 4',
-            'Canto Sul', 'Rua A, 10', 'Rua B, 20', 'BMB-0042', 'SN998877', 'OS-120/26', 'VT-450/26', 'Carlos Lima', 'Ana Souza',
+            'DMAE', 'DMAE Pluvial', 'DMAE Água', 'EBAP São João', 'Oficina Central', 'Poço 2', 'Bancada 4',
+            'Rua A, 10', 'Rua B, 20', 'BMB-0042', 'SN998877', 'OS-120/26', 'VT-450/26', 'Carlos Lima', 'Ana Souza',
         ]));
     });
     it('ignora vazios', () => {
@@ -73,6 +107,13 @@ describe('buildBrief', () => {
     it('com autorização, leva o nome do cliente', () => {
         expect(buildBrief(asset, { ...input, allowClientName: true })).toMatchObject({ clientName: 'DMAE', after: 'Operando normalmente no DMAE.' });
     });
+});
+
+it('relatório longo é cortado para caber no limite do servidor', () => {
+    const long = 'palavra '.repeat(3000);
+    const brief = buildBrief({ beforeComments: long, activitiesDescription: long, afterComments: long } as OrderVisitAssetView,
+        { channel: 'linkedin', result: long, duration: long, allowClientName: false });
+    expect(JSON.stringify(brief).length).toBeLessThan(10_000);
 });
 
 describe('getReleaseBlockers', () => {

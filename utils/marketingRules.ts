@@ -23,26 +23,41 @@ export interface MarketingBrief {
 
 const REMOVED = '[removido]';
 
-/** CPF, CNPJ, e-mail, telefone e placa (antiga e Mercosul). */
+const PLATE = '[A-Z]{3}[- ]?\\d[A-Z\\d]\\d{2}';
+
+/**
+ * CNPJ, CPF, e-mail, telefone e placa. Formatos que também são modelo de peça, norma ou faixa de
+ * valores (KSB2500, NBR 5410, 1500-2000 rpm) só contam com um sinal a mais: DDD, hífen ou a palavra "placa".
+ * Sem lookbehind: o Safari antigo não abre o app com ele.
+ */
 const PATTERNS = [
-    /\b\d{2}\.?\d{3}\.?\d{3}\/\d{4}-?\d{2}\b/g,
-    /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g,
+    /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g,
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g,
     /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,
-    /(?:\+55\s?)?(?:\(\d{2}\)\s?|\b\d{2}\s)?\b9?\d{4}-\d{4}\b/g,
-    /\b[A-Z]{3}-?\d(?:\d|[A-Z])\d{2}\b/gi,
+    /\b0800[\s-]?\d{3}[\s-]?\d{4}\b/g,
+    /(?:\+55\s?)?\(\d{2}\)\s?\d{4,5}[\s.-]?\d{4}\b/g,
+    /(?:\+55\s?)?\b\d{2}[\s-]?9\d{4}[\s.-]?\d{4}\b/g,
+    /\b\d{2}\s[2-5]\d{3}-\d{4}\b/g,
+    /\b9\d{4}[\s.-]\d{4}\b/g,
+    /\b3\d{3}-\d{4}\b(?!\s?(?:rpm|m³|m3|l|kg|kw|cv|hp|v|h)\b)/gi,
+    new RegExp(`\\bplacas?:?\\s+${PLATE}\\b`, 'gi'),
+    /\b(?!NBR|ISO|IEC)[A-Z]{3}-\d{4}\b/gi,
+    /\b[A-Z]{3}-?\d[A-Z]\d{2}\b/gi,
+    /\b[A-Z]{3} \d[A-Z]\d{2}\b/g,
 ];
 
 interface Range { start: number; end: number }
 
 const fold = (char: string) => char.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/** Texto sem acento e sem caixa; `at[i]` é a posição, no original, de cada caractere. */
+/** Texto sem acento e sem caixa, com espaços e hífens seguidos virando um espaço; `at[i]` é a posição, no original, de cada caractere. */
 const foldText = (text: string) => {
     let folded = '';
     const at: number[] = [];
     let index = 0;
     for (const char of text) {
-        const out = fold(char);
+        let out = fold(char);
+        if (/[\s\u2010-\u2015-]/.test(out)) out = folded.endsWith(' ') ? '' : ' ';
         folded += out;
         for (let i = 0; i < out.length; i++) at.push(index);
         index += char.length;
@@ -50,6 +65,8 @@ const foldText = (text: string) => {
     at.push(text.length);
     return { folded, at };
 };
+
+const foldTerm = (term: string) => foldText(term).folded.trim();
 
 const isWordChar = (char: string | undefined) => !!char && /[\p{L}\p{N}]/u.test(char);
 
@@ -59,7 +76,7 @@ const findRanges = (text: string, terms: string[]): Range[] => {
     const add = (range: Range) => {
         if (!ranges.some(r => range.start < r.end && r.start < range.end)) ranges.push(range);
     };
-    const needles = [...new Set(terms.map(t => foldText(t.trim()).folded).filter(Boolean))].sort((a, b) => b.length - a.length);
+    const needles = [...new Set(terms.map(foldTerm).filter(Boolean))].sort((a, b) => b.length - a.length);
     for (const needle of needles) {
         for (let i = folded.indexOf(needle); i !== -1; i = folded.indexOf(needle, i + needle.length)) {
             const end = i + needle.length;
@@ -88,34 +105,67 @@ export function findSensitive(text: string, terms: string[]): string[] {
     return [...new Set(findRanges(text, terms).map(r => text.slice(r.start, r.end).trim()))];
 }
 
+/** O trecho só parece sensível pelo formato (ex.: "SKF-6205" lembra uma placa): a pessoa pode liberar. */
+export function canDismiss(excerpt: string, terms: string[]): boolean {
+    const { folded } = foldText(excerpt);
+    return !terms.some(term => foldTerm(term) && folded.includes(foldTerm(term)));
+}
+
+/** Preenchimentos que não identificam nada; virariam bloqueio de texto comum. */
+const PLACEHOLDERS = new Set(['s/n', 'n/a', 'sem serie', 'sem numero', 'sem placa', 'nao informado', 'nao identificado', 'nao se aplica']);
+const isIdentifier = (term: string) => {
+    const folded = foldTerm(term);
+    const chars = folded.replace(/[^\p{L}\p{N}]/gu, '');
+    return chars.length >= 2 && !PLACEHOLDERS.has(folded) && !/^\d{1,3}$/.test(chars);
+};
+
+/** "CORSAN - Companhia..." e "CORSAN S.A." também são citadas só como "CORSAN". */
+const withShortName = (client?: string) => {
+    const full = (client ?? '').trim();
+    const short = full.split(/\s+[-–]\s+|\s*\(/)[0].replace(/[\s,]+(?:S\.?\/?A\.?|LTDA\.?|EIRELI|EPP|ME)$/i, '').trim();
+    return [full, short];
+};
+/** Nos comentários a equipe costuma usar só o primeiro nome. */
+const withFirstName = (person?: string) => {
+    const full = (person ?? '').trim();
+    return [full, full.split(/\s+/)[0]];
+};
+/** Setor costuma ter nome técnico ("Bombeamento"); só com número ele aponta um lugar. */
+const placeOnly = (tag?: string) => (/\d/.test(tag ?? '') ? tag : '');
+
 /** Identificadores deste serviço que não podem sair no post. */
 export function getSensitiveTerms(asset: OrderVisitAssetView, allowClientName: boolean): string[] {
-    const clients = [asset.clientName, asset.beforeClientName, asset.afterClientName];
+    const clients = [asset.clientName, asset.beforeClientName, asset.afterClientName].flatMap(withShortName);
     const others = [
         asset.beforeUnitDescription, asset.afterUnitDescription,
-        asset.beforeTagDescription, asset.afterTagDescription,
-        asset.beforeTagSubDescription, asset.afterTagSubDescription,
+        ...[asset.beforeTagDescription, asset.afterTagDescription, asset.beforeTagSubDescription, asset.afterTagSubDescription].map(placeOnly),
         asset.beforeLocation, asset.afterLocation,
         asset.code, asset.serial, asset.orderMask, asset.ovMask,
-        asset.oTeamLeaderNameShort, asset.reportedUserNameShort,
+        ...withFirstName(asset.oTeamLeaderNameShort), ...withFirstName(asset.reportedUserNameShort),
     ];
-    const terms = (allowClientName ? others : [...clients, ...others]).map(t => String(t ?? '').trim()).filter(Boolean);
-    return [...new Set(terms)];
+    const clean = (list: unknown[]) => [...new Set(list.map(t => String(t ?? '').trim()).filter(isIdentifier))];
+    if (!allowClientName) return clean([...clients, ...others]);
+    const allowed = new Set(clean(clients).map(foldTerm));
+    return clean(others).filter(term => !allowed.has(foldTerm(term)));
 }
+
+/** O servidor da IA aceita até 10 mil caracteres no total. */
+const MAX_LONG = 2500;
+const MAX_SHORT = 300;
 
 export function buildBrief(
     asset: OrderVisitAssetView,
     input: { channel: MarketingChannel; result: string; duration: string; allowClientName: boolean },
 ): MarketingBrief {
     const terms = getSensitiveTerms(asset, input.allowClientName);
-    const clean = (text?: string) => redact((text ?? '').trim(), terms);
+    const clean = (text?: string, max = MAX_LONG) => redact((text ?? '').trim(), terms).slice(0, max);
     return {
         channel: input.channel,
         before: clean(asset.beforeComments),
         activities: clean(asset.activitiesDescription),
         after: clean(asset.afterComments),
-        result: clean(input.result),
-        duration: clean(input.duration),
+        result: clean(input.result, MAX_SHORT),
+        duration: clean(input.duration, MAX_SHORT),
         clientName: input.allowClientName ? (asset.clientName || asset.beforeClientName || null) : null,
     };
 }

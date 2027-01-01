@@ -1,5 +1,5 @@
 /** Assistente de divulgação: monta o post de um relatório de ativo aprovado (só Super Admin). */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
@@ -9,7 +9,7 @@ import { copyText } from '../../utils/clipboard';
 import { FileUtils } from '../../utils/FileUtils';
 import { composeMarketingImage } from '../../utils/marketingImage';
 import {
-    buildBrief, findSensitive, getReleaseBlockers, getSensitiveTerms, type MarketingChannel, type MarketingChecks,
+    buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, type MarketingChannel, type MarketingChecks,
 } from '../../utils/marketingRules';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -91,6 +91,10 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
             checks: samePhotos ? checks : { ...checks, ppeOk: false, photosSafe: false },
         };
     });
+    const formRef = useRef(form);
+    formRef.current = form;
+    /** Trechos que só lembram telefone ou placa e a pessoa liberou. */
+    const [dismissed, setDismissed] = useState<string[]>([]);
     const [questions, setQuestions] = useState<string[]>([]);
     const [dirty, setDirty] = useState(false);
     const [busy, setBusy] = useState<'generate' | 'save' | 'image' | null>(null);
@@ -104,7 +108,8 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const updatePhoto = (change: { beforePhotoUrl: string } | { afterPhotoUrl: string }) =>
         update({ ...change, checks: { ...form.checks, ppeOk: false, photosSafe: false } });
 
-    const sensitive = findSensitive(form.body, [...getSensitiveTerms(asset, form.allowClientName), '[removido]']);
+    const terms = [...getSensitiveTerms(asset, form.allowClientName), '[removido]'];
+    const sensitive = findSensitive(form.body, terms).filter(excerpt => !(dismissed.includes(excerpt) && canDismiss(excerpt, terms)));
     const blockers = getReleaseBlockers({ ...form, sensitive });
     const released = blockers.length === 0;
 
@@ -129,7 +134,8 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const save = () => run('save', async () => {
         const saved = await dataService.saveMarketingPost({ ovaId: String(asset.id), ...form }, postId);
         setPostId(saved.id);
-        setDirty(false);
+        // O que foi digitado durante o salvamento ainda não está gravado.
+        if (formRef.current === form) setDirty(false);
         void queryClient.invalidateQueries({ queryKey: ['marketing-posts'] });
         toast.success('Rascunho salvo em Divulgações.');
     }, 'Não foi possível salvar.');
@@ -143,9 +149,10 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
         const company = asset.oCompanyId ? await dataService.getCompanyById(asset.oCompanyId) : null;
         const image = await composeMarketingImage({
             channel: form.channel, beforeUrl: form.beforePhotoUrl!, afterUrl: form.afterPhotoUrl!,
-            logoUrl: company?.logoUrl, companyName: company?.name,
+            // Sem logo cadastrado, logoUrl é uma imagem genérica.
+            logoUrl: company?.logoName ? company.logoUrl : undefined, companyName: company?.name,
         });
-        await FileUtils.shareImage(image, `divulgacao-${form.channel}-${Date.now()}.jpg`);
+        await FileUtils.shareImage(image, `divulgacao-${form.channel}-${Date.now()}.jpg`, form.body);
     }, 'Não foi possível montar a imagem.');
 
     return (
@@ -189,6 +196,13 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
                         <div role="status" className="rounded-xl bg-surface-2 p-4 text-label text-fg">
                             <p>Para liberar:</p>
                             <ul className="mt-1 list-disc pl-5">{blockers.map(b => <li key={b}>{b}</li>)}</ul>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                {sensitive.filter(excerpt => canDismiss(excerpt, terms)).map(excerpt => (
+                                    <Button key={excerpt} size="sm" variant="ghost" onClick={() => setDismissed(list => [...list, excerpt])}>
+                                        {excerpt} não é dado sensível
+                                    </Button>
+                                ))}
+                            </div>
                         </div>
                     )}
 

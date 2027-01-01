@@ -39,7 +39,7 @@ beforeEach(() => {
     jest.clearAllMocks();
     mockData.generateMarketingDraft.mockResolvedValue({ body: 'Texto da IA', questions: ['Qual foi o prazo?'] });
     mockData.saveMarketingPost.mockImplementation(async (input: object, id?: string) => ({ ...input, id: id ?? '3' }));
-    mockData.getCompanyById.mockResolvedValue({ name: 'Executora', logoUrl: 'logo.png' });
+    mockData.getCompanyById.mockResolvedValue({ name: 'Executora', logoName: 'logo.png', logoUrl: 'logo.png' });
     mockCompose.mockResolvedValue('data:image/jpeg;base64,x');
     mockCopy.mockResolvedValue(true);
 });
@@ -83,7 +83,7 @@ it('só libera depois da conferência completa', async () => {
     fireEvent.click(copyButton());
     await waitFor(() => expect(mockCopy).toHaveBeenCalledWith('Texto pronto'));
     fireEvent.click(imageButton());
-    await waitFor(() => expect(mockShare).toHaveBeenCalled());
+    await waitFor(() => expect(mockShare).toHaveBeenCalledWith('data:image/jpeg;base64,x', expect.stringMatching(/\.jpg$/), 'Texto pronto'));
     expect(mockCompose).toHaveBeenCalledWith({ channel: 'linkedin', beforeUrl: 'a1.jpg', afterUrl: 'd1.jpg', logoUrl: 'logo.png', companyName: 'Executora' });
 });
 
@@ -142,4 +142,38 @@ it('fechar com texto não salvo pede confirmação', () => {
     expect(onClose).not.toHaveBeenCalled();
     click('Sair sem salvar');
     expect(onClose).toHaveBeenCalled();
+});
+
+it('o que foi digitado durante o salvamento continua pendente', async () => {
+    let finish: (v: unknown) => void = () => undefined;
+    mockData.saveMarketingPost.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    open();
+    write('Um');
+    click(/salvar rascunho/i);
+    write('Um e mais');
+    finish({ id: '3' });
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
+    click('Fechar');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Sair sem salvar' })).toBeTruthy();
+});
+
+it('código parecido com placa pode ser liberado; dado do relatório, não', () => {
+    open();
+    checkAll();
+    write('Rolamento SKF-6205 trocado no DMAE');
+    expect(screen.queryByRole('button', { name: 'DMAE não é dado sensível' })).toBeNull();
+    click('SKF-6205 não é dado sensível');
+    expect(screen.getByText('Retire do texto: DMAE.')).toBeTruthy();
+    write('Rolamento SKF-6205 trocado');
+    expect(copyButton().disabled).toBe(false);
+});
+
+it('empresa sem logo usa o nome, não a imagem genérica', async () => {
+    mockData.getCompanyById.mockResolvedValue({ name: 'Executora', logoPath: '', logoName: '', logoUrl: 'https://via.placeholder.com/150' });
+    open();
+    write('Texto pronto');
+    checkAll();
+    fireEvent.click(imageButton());
+    await waitFor(() => expect(mockCompose).toHaveBeenCalledWith(expect.objectContaining({ logoUrl: undefined, companyName: 'Executora' })));
 });
