@@ -88,25 +88,29 @@ interface NotificationBellProps {
     arrival?: ArrivalShow | null;
 }
 
-export const NotificationBell: React.FC<NotificationBellProps> = ({ count, onClick, arrival }) => (
-    <HeaderIconButton
-        icon="notifications"
-        iconSize="text-[32px]!"
-        label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'}
-        onClick={onClick}
-        iconKey={arrival ? `bell-${arrival.key}` : 'bell'}
-        iconClassName={arrival ? 'animate-notif-bell' : ''}
-    >
-        {count > 0 && (
-            <span
-                key={arrival ? `badge-${arrival.key}` : 'badge'}
-                className={`absolute top-0.5 right-0.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-caption font-semibold flex items-center justify-center ${arrival ? 'animate-notif-badge' : ''}`}
-            >
-                {count > 99 ? '99+' : count}
-            </span>
-        )}
-    </HeaderIconButton>
-);
+/** Só aparece com avisos não lidos ou durante a chegada de um. */
+export const NotificationBell: React.FC<NotificationBellProps> = ({ count, onClick, arrival }) => {
+    if (count <= 0 && !arrival) return null;
+    return (
+        <HeaderIconButton
+            icon="notifications"
+            iconSize="text-[32px]!"
+            label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'}
+            onClick={onClick}
+            iconKey={arrival ? `bell-${arrival.key}` : 'bell'}
+            iconClassName={arrival ? 'animate-notif-bell' : ''}
+        >
+            {count > 0 && (
+                <span
+                    key={arrival ? `badge-${arrival.key}` : 'badge'}
+                    className={`absolute top-0.5 right-0.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-caption font-semibold flex items-center justify-center ${arrival ? 'animate-notif-badge' : ''}`}
+                >
+                    {count > 99 ? '99+' : count}
+                </span>
+            )}
+        </HeaderIconButton>
+    );
+};
 
 interface ProfileButtonProps {
     user: Partial<User>;

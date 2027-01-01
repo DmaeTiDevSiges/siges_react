@@ -1000,6 +1000,9 @@ const AppContent: React.FC = () => {
 
   // Load and subscribe to notifications
   useEffect(() => {
+    // Outra pessoa entrou: se a consulta falhar, não pode sobrar o número da anterior.
+    setNotifications([]);
+    setUnreadCount(0);
     if (!currentUser?.id) return;
 
     const loadNotifications = async (): Promise<UserNotification[]> => {
