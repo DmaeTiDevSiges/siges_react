@@ -10,6 +10,7 @@ import { Loading } from '../../../components/ui/Loading';
 import { MonthStepper } from '../../../components/ui/MonthStepper';
 import { PDFButton } from '../../../components/ui/PDFButton';
 import { Select } from '../../../components/ui/Select';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { dataService } from '../../../services/dataService';
 import { buildDailySummary, type DailyCell, type DailySummary } from '../../../utils/dailyAvailability';
 import { buildDailyExcelRows } from '../../../utils/dailyAvailabilityExport';
@@ -52,16 +53,23 @@ const SECTOR_DIVIDER = '[&>*]:border-b [&>*]:border-fg-subtle/50 [&>*]:pb-2 [&+t
 
 const formatDay = (value: DailySummary['best']) => (value ? `${dayLabel(value.day)} (${value.percentage}%)` : '–');
 
-/** Número do mês em cartão. O contorno é próprio: no estilo Novo o `Card` é plano e some no fundo claro. */
-const SummaryCard: React.FC<{ label: string; value: string; icon: string; tone: string; className?: string }> = ({ label, value, icon, tone, className = '' }) => (
-    <div role="group" aria-label={label} className={`flex items-center gap-3 rounded-card border border-fg-subtle/40 bg-surface p-3 shadow-sm sm:p-4 ${className}`}>
-        {/* No celular o ícone sai, para a data e o % caberem em uma linha. */}
-        <div className={`hidden h-11 w-11 shrink-0 items-center justify-center rounded-full sm:flex ${tone}`} aria-hidden="true">
-            <span className="material-symbols-outlined text-[22px]">{icon}</span>
+/** Número do mês em cartão (só no celular, sem ícone para a data e o % caberem em uma linha). O contorno é próprio: no estilo Novo o `Card` é plano e some no fundo claro. */
+const SummaryCard: React.FC<{ label: string; value: string; className?: string }> = ({ label, value, className = '' }) => (
+    <div role="group" aria-label={label} className={`rounded-card border border-fg-subtle/40 bg-surface p-3 shadow-sm ${className}`}>
+        <p className="text-xs text-fg-muted">{label}</p>
+        <p className="whitespace-nowrap text-lg font-bold tabular-nums text-fg">{value}</p>
+    </div>
+);
+
+/** Número do mês à esquerda do gráfico, sem cartão próprio (telas a partir de `sm`). */
+const SummaryItem: React.FC<{ label: string; value: string; icon: string; tone: string }> = ({ label, value, icon, tone }) => (
+    <div role="group" aria-label={label} className="flex items-center gap-2 text-left">
+        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tone}`} aria-hidden="true">
+            <span className="material-symbols-outlined text-[18px]">{icon}</span>
         </div>
         <div className="min-w-0">
-            <p className="text-xs text-fg-muted">{label}</p>
-            <p className="whitespace-nowrap text-lg font-bold tabular-nums text-fg sm:text-2xl">{value}</p>
+            <p className="text-xs font-normal text-fg-muted">{label}</p>
+            <p className="whitespace-nowrap text-sm font-bold tabular-nums text-fg">{value}</p>
         </div>
     </div>
 );
@@ -83,6 +91,8 @@ const DayCell: React.FC<{ row: string; cell: DailyCell; onClick: () => void }> =
 
 /** Histórico diário: % de disponibilidade por dia do setor e de cada unidade. */
 export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> = ({ systemParentId, sectorId, sectorName, unitTypeIds, unitTypeLabel, isLoading = false }) => {
+    // No celular a coluna das unidades é estreita: os números do mês ficam em cartões acima do gráfico.
+    const isWide = useMediaQuery('(min-width: 640px)');
     const today = getBrazilDateInputValue();
     const currentMonth = today.slice(0, 7);
     const [month, setMonth] = useState(currentMonth);
@@ -159,13 +169,19 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
         if (!data) return <Loading overlay={false} />;
         if (summary.average === null) return <p className="py-10 text-center text-sm text-fg-muted">Sem dados neste mês</p>;
 
+        const monthNumbers = [
+            { label: 'Média do mês', value: formatPercentage(summary.average), icon: 'calendar_month', tone: 'bg-brand-soft text-brand' },
+            { label: 'Melhor dia', value: formatDay(summary.best), icon: 'trending_up', tone: 'bg-success-soft text-success-strong dark:text-fg' },
+            { label: 'Pior dia', value: formatDay(summary.worst), icon: 'trending_down', tone: 'bg-danger-soft text-danger-strong dark:text-fg' },
+        ];
+
         return (
             <>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <SummaryCard label="Média do mês" value={formatPercentage(summary.average)} icon="calendar_month" tone="bg-brand-soft text-brand" className="col-span-2 sm:col-span-1" />
-                    <SummaryCard label="Melhor dia" value={formatDay(summary.best)} icon="trending_up" tone="bg-success-soft text-success-strong dark:text-fg" />
-                    <SummaryCard label="Pior dia" value={formatDay(summary.worst)} icon="trending_down" tone="bg-danger-soft text-danger-strong dark:text-fg" />
-                </div>
+                {!isWide && (
+                    <div className="grid grid-cols-2 gap-3">
+                        {monthNumbers.map((item, i) => <SummaryCard key={item.label} label={item.label} value={item.value} className={i === 0 ? 'col-span-2' : ''} />)}
+                    </div>
+                )}
 
                 <Card className="p-1!">
                     <div className="overflow-x-auto">
@@ -182,7 +198,16 @@ export const AvailabilityDailyHistory: React.FC<AvailabilityDailyHistoryProps> =
                             <thead>
                                 {/* O gráfico divide as colunas com os dias: alinhado e na mesma rolagem. */}
                                 <tr>
-                                    <td className="sticky left-0 z-10 bg-surface px-3 pb-3 pt-4"><DailyAvailabilityChartAxis /></td>
+                                    <td className="sticky left-0 z-10 bg-surface px-3 pb-3 pt-4">
+                                        <div className="relative">
+                                            {isWide && (
+                                                <div className="absolute inset-y-0 left-0 flex flex-col justify-between">
+                                                    {monthNumbers.map(item => <SummaryItem key={item.label} {...item} />)}
+                                                </div>
+                                            )}
+                                            <DailyAvailabilityChartAxis />
+                                        </div>
+                                    </td>
                                     <td colSpan={summary.days.length} className="p-0 pb-3 pt-4">
                                         <DailyAvailabilityChart days={summary.days} onSelectDay={day => setSelected({ day })} />
                                     </td>

@@ -204,12 +204,25 @@ it('o gráfico usa as colunas da tabela, com um só eixo de dias', async () => {
     expect(await screen.findByTestId('daily-availability-day')).toHaveTextContent('GMB 1');
 });
 
-it.each(['Média do mês', 'Melhor dia', 'Pior dia'])('%s fica em um cartão próprio com contorno', async label => {
+it.each(['Média do mês', 'Melhor dia', 'Pior dia'])('no celular, %s fica em um cartão próprio com contorno', async label => {
     open();
     await table();
     const card = screen.getByRole('group', { name: label });
     expect(card).toHaveTextContent('%');
     expect(card).toHaveClass('border');
+});
+
+it('em tela larga, os números do mês ficam à esquerda do gráfico', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: true, media: query, addEventListener: jest.fn(), removeEventListener: jest.fn() })) as unknown as typeof window.matchMedia;
+    try {
+        open();
+        const inTable = within(await table());
+        ['Média do mês', 'Melhor dia', 'Pior dia'].forEach(label => expect(inTable.getByRole('group', { name: label })).toHaveTextContent('%'));
+        expect(screen.getAllByRole('group', { name: 'Média do mês' })).toHaveLength(1);
+    } finally {
+        window.matchMedia = original;
+    }
 });
 
 it('só a linha do setor tem a divisória embaixo', async () => {
