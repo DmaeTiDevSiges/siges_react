@@ -68,6 +68,7 @@ import { helpGuidesService } from './help/helpGuidesService';
 import { orderBudgetsService } from './orders/orderBudgetsService';
 import { visitChatService } from './orders/visitChatService';
 import { contentReportService } from './moderation/contentReportService';
+import { marketingPostsService } from './marketing/marketingPostsService';
 import { assetsService } from './assets/assetsService';
 import { assetConfigService } from './assets/assetConfigService';
 import { assetAttributesService } from './assets/assetAttributesService';
@@ -2053,6 +2054,14 @@ export const dataService = {
     reportChatMessage: (...args: Parameters<typeof contentReportService.reportChatMessage>): ReturnType<typeof contentReportService.reportChatMessage> => contentReportService.reportChatMessage(...args),
 
     reportAiAnswer: (...args: Parameters<typeof contentReportService.reportAiAnswer>): ReturnType<typeof contentReportService.reportAiAnswer> => contentReportService.reportAiAnswer(...args),
+
+    getMarketingPosts: (...args: Parameters<typeof marketingPostsService.getMarketingPosts>): ReturnType<typeof marketingPostsService.getMarketingPosts> => marketingPostsService.getMarketingPosts(...args),
+
+    saveMarketingPost: (...args: Parameters<typeof marketingPostsService.saveMarketingPost>): ReturnType<typeof marketingPostsService.saveMarketingPost> => marketingPostsService.saveMarketingPost(...args),
+
+    publishMarketingPost: (...args: Parameters<typeof marketingPostsService.publishMarketingPost>): ReturnType<typeof marketingPostsService.publishMarketingPost> => marketingPostsService.publishMarketingPost(...args),
+
+    deleteMarketingPost: (...args: Parameters<typeof marketingPostsService.deleteMarketingPost>): ReturnType<typeof marketingPostsService.deleteMarketingPost> => marketingPostsService.deleteMarketingPost(...args),
 
     getVisitChatSummaries: (...args: Parameters<typeof visitChatService.getVisitChatSummaries>): ReturnType<typeof visitChatService.getVisitChatSummaries> => visitChatService.getVisitChatSummaries(...args),
 
