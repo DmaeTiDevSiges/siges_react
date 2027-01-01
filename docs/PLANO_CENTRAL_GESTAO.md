@@ -114,7 +114,7 @@ O modelo dizia "das horas da semana" na Ociosidade, mas o painel só calcula por
 ## 3. Comportamento da tela
 
 - **Desenho:** igual ao modelo navegável, na largura toda: alertas e itens, "Hoje", mês e semanas, "Todos os painéis".
-- **Computador:** alertas à esquerda e itens do selecionado à direita, rolando dentro do cartão. **Celular:** os itens abrem em `BottomSheet`, e o botão voltar o fecha (`useBackToClose`).
+- **Alertas:** cartões numa linha no alto, que rola na horizontal quando não cabem. **Computador:** itens do selecionado logo abaixo, rolando dentro do cartão. **Celular:** os itens abrem em `BottomSheet`, e o botão voltar o fecha (`useBackToClose`).
 - Cada alerta traz a contagem **total** e a lista completa, os mais antigos primeiro. A tela desenha 20 por vez e acrescenta mais conforme a rolagem.
 - OS, visita e ativo abrem o próprio detalhe, e o voltar retorna à Central. Visitas mostram a empresa executora à esquerda. O botão que abre o painel de origem existe nos alertas de OS, materiais e orçamentos. Ele se chama "Abrir Materiais", e não "Ver os 4", porque o painel ainda não abre filtrado.
 - **Carregando:** `Skeleton` por bloco. **Erro:** "Não foi possível carregar" com "Tentar de novo", só no bloco que falhou.

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CENTRAL_ITEMS_PAGE, type CentralBlock, type CentralItem } from '../../../utils/managementCentral';
+import { useDraggableScroll } from '../../../hooks/useDraggableScroll';
 import { Button } from '../../ui/Button';
 import { CompanyAvatar } from '../../ui/CompanyAvatar';
 import { Skeleton } from '../../ui/Skeleton';
@@ -19,7 +20,26 @@ const Icon: React.FC<{ name: string; className: string }> = ({ name, className }
     </span>
 );
 
-interface AlertRowProps {
+/** Mesma largura para todos: dividem a linha quando cabem e rolam quando não cabem. */
+const CARD_SIZE = 'w-[240px] shrink-0 rounded-card lg:w-auto lg:min-w-[220px] lg:flex-1';
+
+/** Linha de cartões que rola na horizontal, também arrastando com o mouse. */
+export const AlertCards: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const scroll = useDraggableScroll();
+    return (
+        <div
+            ref={scroll.ref}
+            onMouseDown={scroll.onMouseDown}
+            onTouchStart={scroll.onTouchStart}
+            onClickCapture={scroll.onClickCapture}
+            className="no-scrollbar -mx-4 flex cursor-grab items-stretch gap-3 overflow-x-auto px-4 py-1 touch-auto active:cursor-grabbing lg:-mx-1 lg:px-1"
+        >
+            {children}
+        </div>
+    );
+};
+
+interface AlertCardProps {
     title: string;
     icon: string;
     tone: CentralTone;
@@ -28,31 +48,38 @@ interface AlertRowProps {
     onSelect: () => void;
 }
 
-export const AlertRow: React.FC<AlertRowProps> = ({ title, icon, tone, block, selected, onSelect }) => (
+export const AlertCard: React.FC<AlertCardProps> = ({ title, icon, tone, block, selected, onSelect }) => (
     <button
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
-        className={`flex min-h-[72px] w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${selected ? 'bg-brand-soft' : 'hover:bg-surface-2'}`}
+        className={`grid cursor-pointer grid-cols-[1fr_auto] content-between items-center gap-x-3 gap-y-4 p-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${CARD_SIZE} ${selected ? 'bg-brand-soft' : 'bg-surface hover:bg-surface-2'}`}
     >
         <Icon name={icon} className={TONES[tone].icon} />
-        <span className="min-w-0 flex-1">
+        {/* Título antes do número na leitura; na tela, o número fica no alto à direita. */}
+        <span className="col-span-2 row-start-2 min-w-0 self-start">
             <span className="block text-body font-medium text-fg">{title}</span>
             <span className="block text-label font-normal text-fg-muted">{block.hint}</span>
         </span>
-        <span className={`text-display tabular-nums ${block.total > 0 ? TONES[tone].text : 'text-fg-muted'}`}>{block.total}</span>
+        <span className={`col-start-2 row-start-1 text-display tabular-nums ${block.total > 0 ? TONES[tone].text : 'text-fg-muted'}`}>{block.total}</span>
     </button>
 );
 
 export const AlertLoading: React.FC<{ title: string }> = ({ title }) => (
-    <div role="status" aria-label={`Carregando: ${title}`} className="flex min-h-[72px] items-center gap-3 px-3 py-2.5">
+    <div role="status" aria-label={`Carregando: ${title}`} className={`flex flex-col gap-4 bg-surface p-4 ${CARD_SIZE}`}>
         <Skeleton variant="circular" width={44} height={44} />
-        <Skeleton className="flex-1" count={2} />
+        <Skeleton count={2} />
     </div>
 );
 
+export const AlertError: React.FC<BlockErrorProps> = props => (
+    <div className={`bg-surface p-1 ${CARD_SIZE}`}><BlockError {...props} /></div>
+);
+
+interface BlockErrorProps { title: string; onRetry: () => void; retrying?: boolean }
+
 /** Falha de UM bloco: os outros seguem na tela. */
-export const BlockError: React.FC<{ title: string; onRetry: () => void; retrying?: boolean }> = ({ title, onRetry, retrying }) => (
+export const BlockError: React.FC<BlockErrorProps> = ({ title, onRetry, retrying }) => (
     <div role="alert" className="flex min-h-[72px] flex-wrap items-center gap-3 px-3 py-2.5">
         <Icon name="cloud_off" className="bg-surface-2 text-fg-muted" />
         <span className="min-w-[180px] flex-1">

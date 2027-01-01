@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { AlertItems, AlertLoading, AlertRow, BlockError, type CentralTone } from '../../components/dashboards/central/CentralAlerts';
+import { AlertCard, AlertCards, AlertError, AlertItems, AlertLoading, type CentralTone } from '../../components/dashboards/central/CentralAlerts';
 import { CentralToday } from '../../components/dashboards/central/CentralToday';
 import { CentralMonth } from '../../components/dashboards/central/CentralMonth';
 import { CentralPanels, type CentralPanel } from '../../components/dashboards/central/CentralPanels';
@@ -133,7 +133,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     const shown = inArea.some(isPendingOrOpen) ? inArea.filter(a => isPendingOrOpen(a) || a.showZero) : [];
     const withItems = shown.flatMap(a => (a.block ? [{ ...a, block: a.block }] : []));
     const chosen = withItems.find(a => a.id === selectedId);
-    /** No computador sempre há um alerta aberto ao lado; no celular, só o tocado. */
+    /** No computador sempre há um alerta aberto abaixo; no celular, só o tocado. */
     const open = chosen ?? (isWide ? withItems[0] : undefined);
     const notes = alerts.flatMap(a => ((!area || a.area === area) && a.block?.note ? [a.block.note] : []));
 
@@ -185,17 +185,17 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
                     </div>
 
                     {shown.length > 0 ? (
-                        <section aria-label="Precisa de você" className="grid gap-5 lg:min-h-[420px] lg:flex-1 lg:grid-cols-2">
-                            <Card className="flex flex-col gap-1 p-2! lg:p-3!">
+                        <section aria-label="Precisa de você" className="flex flex-col gap-4 lg:min-h-[540px] lg:flex-1">
+                            <AlertCards>
                                 {shown.map(a => a.query.isError
-                                    ? <BlockError key={a.id} title={a.title} onRetry={() => { void a.query.refetch(); }} retrying={a.query.isFetching} />
+                                    ? <AlertError key={a.id} title={a.title} onRetry={() => { void a.query.refetch(); }} retrying={a.query.isFetching} />
                                     : a.block
-                                        ? <AlertRow key={a.id} title={a.title} icon={a.icon} tone={a.tone} block={a.block} selected={open?.id === a.id} onSelect={() => setSelectedId(a.id)} />
+                                        ? <AlertCard key={a.id} title={a.title} icon={a.icon} tone={a.tone} block={a.block} selected={open?.id === a.id} onSelect={() => setSelectedId(a.id)} />
                                         : <AlertLoading key={a.id} title={a.title} />)}
-                            </Card>
+                            </AlertCards>
                             {isWide && (
-                                // A altura vem da lista ao lado: muitos itens rolam aqui dentro, sem esticar a página.
-                                <Card className="relative">
+                                // Altura fixa pelo espaço da tela: muitos itens rolam aqui dentro, sem esticar a página.
+                                <Card className="relative flex-1">
                                     <div className="absolute inset-0 flex flex-col gap-3 p-6">
                                         {open ? <><h3 className="text-headline text-fg">{open.title}</h3>{items}</>
                                             : loading ? <Skeleton count={6} />
