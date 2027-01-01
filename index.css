@@ -490,7 +490,7 @@
 }
 
 /* ── Chegada de notificação (hooks/useNotificationArrival.ts) — 2 s ─────────
-   Chip desliza da direita (250 ms), fica 1,5 s e recolhe (250 ms); badge pulsa. */
+   Chip desliza da direita (250 ms), fica 1,5 s e recolhe (250 ms); badge pulsa e o sino balança. */
 @keyframes notif-chip-in-out {
     0%      { opacity: 0; transform: translateX(110%); }
     12.5%   { opacity: 1; transform: translateX(0); }
@@ -512,6 +512,22 @@
     100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
 }
 
+/* Balanço preso no topo do sino, perdendo força até parar */
+@keyframes notif-bell-ring {
+    0%, 100% { transform: rotate(0); }
+    12%      { transform: rotate(22deg); }
+    26%      { transform: rotate(-19deg); }
+    40%      { transform: rotate(15deg); }
+    54%      { transform: rotate(-11deg); }
+    68%      { transform: rotate(7deg); }
+    82%      { transform: rotate(-3deg); }
+}
+
+.animate-notif-bell {
+    transform-origin: 50% 10%;
+    animation: notif-bell-ring 1.2s ease-in-out both;
+}
+
 .animate-notif-chip {
     animation: notif-chip-in-out 2s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
@@ -530,7 +546,8 @@
         animation: notif-chip-fade 2s linear both;
     }
 
-    .animate-notif-badge {
+    .animate-notif-badge,
+    .animate-notif-bell {
         animation: none;
     }
 }

@@ -51,6 +51,25 @@ describe('sino', () => {
         fireEvent.click(screen.getByRole('button', { name: /^Notificações/ }));
         expect(onClick).toHaveBeenCalledTimes(1);
     });
+
+    it('o sino balança a cada chegada e recomeça na seguinte', () => {
+        const arrival = (key: string) => ({ key, avatarUrl: null, senderName: 'Bia', title: 'Nova reação', message: '' });
+        const icon = () => screen.getByText('notifications');
+        const { rerender } = render(<NotificationBell count={0} />);
+        expect(icon().className).not.toContain('animate-notif-bell');
+
+        rerender(<NotificationBell count={1} arrival={arrival('a')} />);
+        const first = icon();
+        expect(first.className).toContain('animate-notif-bell');
+
+        // Elemento novo = animação reiniciada pelo navegador.
+        rerender(<NotificationBell count={2} arrival={arrival('b')} />);
+        expect(icon()).not.toBe(first);
+        expect(icon().className).toContain('animate-notif-bell');
+
+        rerender(<NotificationBell count={2} arrival={null} />);
+        expect(icon().className).not.toContain('animate-notif-bell');
+    });
 });
 
 describe('HeroHeader', () => {

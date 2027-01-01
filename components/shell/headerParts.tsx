@@ -60,10 +60,13 @@ interface HeaderIconButtonProps {
     icon: string;
     label: string;
     onClick?: () => void;
+    /** Animação do ícone; trocar a `iconKey` faz a animação recomeçar. */
+    iconClassName?: string;
+    iconKey?: string;
     children?: React.ReactNode;
 }
 
-export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label, onClick, children }) => (
+export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label, onClick, iconClassName = '', iconKey, children }) => (
     <button
         type="button"
         onClick={onClick}
@@ -71,7 +74,7 @@ export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label,
         title={label}
         className={`relative shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 ${ON_HERO_BUTTON}`}
     >
-        <span aria-hidden="true" className="material-symbols-outlined text-[24px]">{icon}</span>
+        <span key={iconKey} aria-hidden="true" className={`material-symbols-outlined text-[24px] ${iconClassName}`}>{icon}</span>
         {children}
     </button>
 );
@@ -79,12 +82,18 @@ export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label,
 interface NotificationBellProps {
     count: number;
     onClick?: () => void;
-    /** Chegada de notificação em curso (pulsa o número). */
+    /** Chegada de notificação em curso (balança o sino e pulsa o número). */
     arrival?: ArrivalShow | null;
 }
 
 export const NotificationBell: React.FC<NotificationBellProps> = ({ count, onClick, arrival }) => (
-    <HeaderIconButton icon="notifications" label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'} onClick={onClick}>
+    <HeaderIconButton
+        icon="notifications"
+        label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'}
+        onClick={onClick}
+        iconKey={arrival ? `bell-${arrival.key}` : 'bell'}
+        iconClassName={arrival ? 'animate-notif-bell' : ''}
+    >
         {count > 0 && (
             <span
                 key={arrival ? `badge-${arrival.key}` : 'badge'}
