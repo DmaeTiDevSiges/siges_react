@@ -19,7 +19,7 @@ const POST = { ...INPUT, id: '3', status: 'draft', publishedUrl: null, published
 let query: Record<string, jest.Mock>;
 const respond = (result: unknown) => {
     query = {};
-    ['select', 'insert', 'update', 'eq', 'order', 'single'].forEach(m => { query[m] = jest.fn(() => query); });
+    ['select', 'insert', 'update', 'eq', 'order', 'single', 'maybeSingle'].forEach(m => { query[m] = jest.fn(() => query); });
     (query as any).then = (resolve: (v: unknown) => void) => resolve(result);
     mockFrom.mockReturnValue(query);
 };
@@ -70,6 +70,19 @@ it('publica com o link', async () => {
     await service.publishMarketingPost('3', ' https://linkedin.com/p/1 ');
     expect(query.update).toHaveBeenCalledWith({ status: 'published', published_url: 'https://linkedin.com/p/1' });
     expect(query.eq).toHaveBeenCalledWith('id', 3);
+});
+
+it('só publica rascunho: link de post publicado não é trocado', async () => {
+    await service.publishMarketingPost('3', 'https://linkedin.com/p/1');
+    expect(query.eq).toHaveBeenCalledWith('status', 'draft');
+    expect(query.eq).toHaveBeenCalledWith('is_deleted', false);
+});
+
+it('rascunho publicado ou excluído em outro lugar: explica', async () => {
+    respond({ data: null, error: null });
+    const message = 'Este rascunho já foi publicado ou excluído. Atualize a tela Divulgações.';
+    await expect(service.saveMarketingPost(INPUT, '3')).rejects.toThrow(message);
+    await expect(service.publishMarketingPost('3', 'https://x.com/p')).rejects.toThrow(message);
 });
 
 it('exclui de forma lógica', async () => {

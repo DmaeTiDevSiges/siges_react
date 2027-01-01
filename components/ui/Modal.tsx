@@ -16,6 +16,9 @@ const triggerHaptic = async (style: ImpactStyle = ImpactStyle.Light) => {
     }
 };
 
+/** Modais abertos agora (um pode abrir outro por cima). */
+let openModals = 0;
+
 const SWIPE_DISMISS_THRESHOLD = 120; // px downward before dismissing
 
 interface ModalProps {
@@ -74,14 +77,15 @@ export const Modal: React.FC<ModalProps> = ({
     const dialogRef = useRef<HTMLDivElement>(null);
     useDialogA11y(isOpen, onClose, dialogRef);
 
-    // Body scroll lock
+    // Body scroll lock: só solta quando o último modal aberto fecha
     useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = 'unset';
-        }
-        return () => { document.body.style.overflow = 'unset'; };
+        if (!isOpen) return;
+        openModals += 1;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            openModals -= 1;
+            if (openModals === 0) document.body.style.overflow = 'unset';
+        };
     }, [isOpen]);
 
     // --- Drag state ---

@@ -68,6 +68,9 @@ const requireOnline = () => {
     if (!isOnline()) throw new Error('Sem conexão. Conecte-se à internet para salvar a divulgação.');
 };
 
+/** Outra aba ou aparelho mudou o rascunho: a gravação não encontra mais a linha. */
+const GONE = 'Este rascunho já foi publicado ou excluído. Atualize a tela Divulgações.';
+
 /** Posts de divulgação. Só o Super Admin lê e grava (RLS da migration 20261307). */
 export const marketingPostsService = {
     async getMarketingPosts(): Promise<MarketingPost[]> {
@@ -80,10 +83,11 @@ export const marketingPostsService = {
     async saveMarketingPost(input: MarketingPostInput, id?: string): Promise<MarketingPost> {
         requireOnline();
         const query = id
-            ? supabase.from(TABLE).update(toRow(input)).eq('id', Number(id)).eq('status', 'draft')
+            ? supabase.from(TABLE).update(toRow(input)).eq('id', Number(id)).eq('status', 'draft').eq('is_deleted', false)
             : supabase.from(TABLE).insert(toRow(input));
-        const { data, error } = await query.select(COLUMNS).single();
+        const { data, error } = await query.select(COLUMNS).maybeSingle();
         if (error) throw new Error(error.message);
+        if (!data) throw new Error(GONE);
         return fromRow(data);
     },
 
@@ -92,9 +96,10 @@ export const marketingPostsService = {
         const link = url.trim();
         if (!/^https:\/\/\S+$/.test(link)) throw new Error('Informe o link do post, começando com https://');
         requireOnline();
-        const { error } = await supabase.from(TABLE)
-            .update({ status: 'published', published_url: link }).eq('id', Number(id)).select('id').single();
+        const { data, error } = await supabase.from(TABLE).update({ status: 'published', published_url: link })
+            .eq('id', Number(id)).eq('status', 'draft').eq('is_deleted', false).select('id').maybeSingle();
         if (error) throw new Error(error.message);
+        if (!data) throw new Error(GONE);
     },
 
     async deleteMarketingPost(id: string): Promise<void> {

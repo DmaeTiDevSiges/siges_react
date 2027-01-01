@@ -94,3 +94,26 @@ describe('BottomSheet — teclado', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('Modal e a rolagem da página', () => {
+    const Two: React.FC<{ first: boolean; second: boolean }> = ({ first, second }) => (
+        <>
+            <Modal isOpen={first} onClose={jest.fn()} title="Um" />
+            <Modal isOpen={second} onClose={jest.fn()} title="Dois" />
+        </>
+    );
+    const overflow = () => document.body.style.overflow;
+
+    it('fica travada enquanto houver algum modal aberto', () => {
+        const { rerender, unmount } = render(<Two first second={false} />);
+        expect(overflow()).toBe('hidden');
+        rerender(<Two first second />);
+        rerender(<Two first second={false} />);
+        expect(overflow()).toBe('hidden');
+        rerender(<Two first={false} second={false} />);
+        expect(overflow()).toBe('unset');
+        rerender(<Two first second />);
+        unmount();
+        expect(overflow()).toBe('unset');
+    });
+});
