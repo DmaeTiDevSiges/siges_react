@@ -1321,6 +1321,8 @@ export interface OrderVisit {
   totalValue?: number;
   companyId?: string;
   providerCompanyId?: string;
+  providerCompanyName?: string;
+  providerLogo?: string | null;
   providerDepartmentId?: string;
   isFiled?: boolean;
   teamCode?: string;

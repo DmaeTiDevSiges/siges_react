@@ -235,6 +235,15 @@ describe('OrderVisitCardListItem — visual novo (v2)', () => {
         expect(screen.queryByText(/^Custos/)).not.toBeInTheDocument();
     });
 
+    it('avatar da empresa antes da barra de progresso; sem empresa, nada', () => {
+        const a = renderCard(visit({ providerCompanyName: 'Alfa', providerLogo: 'https://x/a.png' }));
+        const bar = screen.getByRole('progressbar');
+        expect(screen.getByAltText('Alfa').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        a.unmount();
+        renderCard();
+        expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    });
+
     it('progresso como barra acessível (role=progressbar) com porcentagem escrita', () => {
         renderCard();
         const bar = screen.getByRole('progressbar', { name: 'Progresso da visita' });

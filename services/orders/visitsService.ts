@@ -143,8 +143,10 @@ const runOrderVisitAssetSwap = async (ovaId: string, newAssetId: string, confirm
     };
 };
 
-/** Situação dos custos para os cartões de visita da OS e da SS. */
-const costsSituation = (row: any): Partial<OrderVisit> => ({
+/** Empresa executora e situação dos custos para os cartões de visita da OS e da SS. */
+const visitCardFields = (row: any): Partial<OrderVisit> => ({
+    providerCompanyName: row.o_provider_company_description || undefined,
+    providerLogo: getPublicImageUrl(row.o_provider_company_img_file_path, row.o_provider_company_img_file_name, { width: 100, height: 100, resize: 'contain' }) || undefined,
     ovCostsStatus: row.ov_costs_status || 'pending',
     ovCostsWaitingAt: row.ov_costs_waiting_at || null,
     ovCostsApprovedAt: row.ov_costs_approved_at || null,
@@ -1266,7 +1268,7 @@ export const visitsService = {
                 materialsValue: item.ov_materials_value,
                 vehiclesValue: item.ov_vehicles_value,
                 totalValue: item.ov_total_value,
-                ...costsSituation(item),
+                ...visitCardFields(item),
                 teamCode: item.o_team_code,
                 chatStatus: item.chat_status || 'open',
                 chatClosedAt: item.chat_closed_at,
@@ -1334,7 +1336,7 @@ export const visitsService = {
                 materialsValue: item.ov_materials_value,
                 vehiclesValue: item.ov_vehicles_value,
                 totalValue: item.ov_total_value,
-                ...costsSituation(item),
+                ...visitCardFields(item),
                 teamCode: item.o_team_code,
                 chatStatus: item.chat_status || 'open',
                 chatClosedAt: item.chat_closed_at,

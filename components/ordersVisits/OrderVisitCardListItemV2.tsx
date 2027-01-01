@@ -3,6 +3,7 @@ import { OrderVisit } from '../../types';
 import { formatDateTime, formatCurrency, getStatusConfig } from '../../utils/formatters';
 import { isFinancialApprovalEnabled, type VisitCostsStatus } from '../../features';
 import { financialStatusTitle } from './OrderVisitFinancialStatus';
+import { CompanyAvatar } from '../ui/CompanyAvatar';
 import { VisitReportPDFButton } from '../reports/VisitReportPDFButton';
 
 /**
@@ -101,6 +102,9 @@ export const OrderVisitCardListItemV2: React.FC<Props> = ({ visit, onClick }) =>
             </div>
 
             <div className="mt-3 flex items-center gap-3">
+                {(visit.providerLogo || visit.providerCompanyName) && (
+                    <CompanyAvatar src={visit.providerLogo || undefined} name={visit.providerCompanyName || 'Empresa'} size="xs" className="h-8! w-8! rounded-lg!" />
+                )}
                 {visit.progress !== undefined && (
                     <div className="flex min-w-0 flex-1 items-center gap-2">
                         <div
