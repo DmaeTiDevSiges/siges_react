@@ -1,11 +1,11 @@
 // Contagem regressiva e festa da virada na landing (public/about.html), igual à do app
 // (components/shell/CelebrationOverlay.tsx + utils/celebration.ts — tests/landing/celebration.test.ts confere as duas).
-// Só na landing, no Ano Novo a numeração 42.1.2026.01 sai do topo da página, sobe, vira 42.1.2027.01 e volta ao lugar.
+// Só na landing, no Ano Novo a numeração 42.1.2026.01 sai do topo da página, sobe, vira 42.1.2027.01 e, 4 s depois da virada, volta ao lugar.
 // Horário de São Paulo: contagem 15 → 1 nos 15 s antes de 25/12/2026 00:00 e de 01/01/2027 00:00
 // e, na virada, 30 s de animação. Fica por cima da página sem bloquear cliques; só o ✕ recebe toque.
 // Para conferir: /?data=2026-12-24T23:59:40 (usa o relógio simulado de /seasonal.js).
 (function (w) {
-  var COUNTDOWN_MS = 15000, PARTY_MS = 30000, FLY_MS = 1300;
+  var COUNTDOWN_MS = 15000, PARTY_MS = 30000, FLY_MS = 1300, RETURN_MS = 4000;
   var CELEBRATIONS = [
     { kind: 'christmas', target: Date.parse('2026-12-25T00:00:00-03:00') },
     { kind: 'new-year', target: Date.parse('2027-01-01T00:00:00-03:00') }
@@ -67,6 +67,7 @@
     '.cel-pill{position:absolute;inset:0;z-index:-1;border-radius:.3em;background:rgba(10,16,48,.92);box-shadow:0 0 40px rgba(0,0,0,.35)}',
     // Enquanto a numeração voa, o lugar dela no topo fica vazio (só as legendas SS, OS, ano e Visita).
     '.cel-ticket-on .ticket .seg>span:first-child,.cel-ticket-on .ticket .sep{visibility:hidden}',
+    '.cel-ticket.cel-landed{z-index:2147483001;pointer-events:none}',
     '.cel-ticket i{font-style:normal;color:#8fa0ff}',
     '.cel-year{display:grid;overflow:hidden;color:#ffd27a}',
     '.cel-year>span{grid-area:1/1}',
@@ -75,12 +76,12 @@
     '@keyframes cel-year-out{from{transform:none;opacity:1}to{transform:translateY(-110%);opacity:0}}',
     '@keyframes cel-year-in{from{transform:translateY(110%)}to{transform:none}}',
     // Tela baixa (celular deitado): a contagem encolhe para não encostar na numeração.
-    '@media (max-height:560px){.cel-new-year .cel-disc{width:56vh;height:56vh;margin-top:24vh}.cel-new-year .cel-num{font-size:24vh}.cel-new-year .cel-label{font-size:11px}.cel-new-year .cel-title{margin-top:20vh}}',
+    '@media (max-height:560px){.cel-new-year .cel-disc{width:56vh;height:56vh;margin-top:24vh}.cel-new-year .cel-num{font-size:24vh}.cel-new-year .cel-label{font-size:11px}.cel-new-year .cel-title{margin-top:58vh}}',
     '.cel canvas{position:absolute;inset:0;width:100%;height:100%}',
     '@media (prefers-reduced-motion:reduce){.cel-num,.cel-title,.cel-turn .cel-old,.cel-turn .cel-new{animation:none}}'
   ].join('');
 
-  var root = null, shownKey = '', dismissed = null, leaving = false, stopAnim = null, timer = 0;
+  var root = null, shownKey = '', dismissed = null, leaving = false, returnAt = RETURN_MS, homing = false, landed = null, stopAnim = null, timer = 0;
 
   function el(tag, cls, text) {
     var e = doc.createElement(tag);
@@ -94,7 +95,9 @@
     stopAnim = null;
     if (root) root.parentNode.removeChild(root);
     root = null;
-    leaving = false;
+    if (landed) landed.parentNode.removeChild(landed);
+    landed = null;
+    leaving = homing = false;
     doc.documentElement.classList.remove('cel-ticket-on');
     shownKey = '';
   }
@@ -136,11 +139,48 @@
     return box.animate(frames, timing);
   }
 
-  /** Encerra a festa; no Ano Novo, a numeração volta ao lugar antes de a camada sair. */
+  /** Volta a numeração ao lugar com a festa ainda na tela. */
+  function goHome() {
+    homing = true;
+    var box = root.querySelector('.cel-ticket'), flight = box && fly(box, true);
+    if (flight) flight.onfinish = function () { if (leaving) clear(); else land(box); };
+    else if (box) release(box);
+  }
+
+  /** Tira a numeração da festa e mostra a do topo da página. */
+  function release(box) {
+    if (box.parentNode) box.parentNode.removeChild(box);
+    if (landed === box) landed = null;
+    doc.documentElement.classList.remove('cel-ticket-on');
+  }
+
+  /** Já no lugar: continua na frente do fundo escuro da festa, mas presa à página, para acompanhar a rolagem. */
+  function land(box) {
+    var before = box.getBoundingClientRect();
+    box.style.transform = w.getComputedStyle(box).transform;
+    box.getAnimations().forEach(function (a) { a.cancel(); });
+    box.removeChild(box.querySelector('.cel-pill'));
+    // Mudar de pai reinicia as animações de CSS: sem isto o ano rolaria de novo.
+    box.querySelector('.cel-year').removeChild(box.querySelector('.cel-old'));
+    box.className = 'cel-ticket cel-landed';
+    doc.body.appendChild(box);
+    landed = box;
+    var after = box.getBoundingClientRect();
+    box.style.left = box.offsetLeft + before.left - after.left + 'px';
+    box.style.top = box.offsetTop + before.top - after.top + 'px';
+    // Girou ou redimensionou a tela: o lugar mudou, então a do topo assume.
+    w.addEventListener('resize', function () { if (landed === box) release(box); }, { once: true });
+  }
+
+  /** Fecha a festa (✕); se a numeração estiver fora do lugar, ela volta antes de a camada sair. */
   function leave(target) {
-    if (leaving) return;
     dismissed = target;
-    var box = root && root.querySelector('.cel-ticket'), flight = box && fly(box, true);
+    if (leaving) return;
+    if (homing) {
+      if (landed || !root.querySelector('.cel-ticket')) clear(); else leaving = true;
+      return;
+    }
+    var box = root.querySelector('.cel-ticket'), flight = box && fly(box, true);
     if (!flight) return clear();
     leaving = true;
     flight.onfinish = clear;
@@ -175,7 +215,10 @@
       title.appendChild(el('span', '', t.sub));
       center.appendChild(title); party.appendChild(center); root.appendChild(party);
     }
-    var box = p.kind === 'new-year' ? ticket(p) : null;
+    // Quem abre depois da volta já encontra 2027 no topo da página.
+    var box = p.kind === 'new-year' && !(p.phase === 'party' && p.elapsedMs >= RETURN_MS) ? ticket(p) : null;
+    // Aberta em cima da hora: termina de subir antes de voltar.
+    returnAt = p.phase === 'party' && opening ? Math.max(RETURN_MS, p.elapsedMs + FLY_MS + 300) : RETURN_MS;
     if (box) root.appendChild(box);
     var x = el('button', 'cel-x', '✕');
     x.type = 'button';
@@ -209,7 +252,7 @@
         }
         shownKey = key;
       }
-      if (p.phase === 'party' && p.kind === 'new-year' && p.elapsedMs >= PARTY_MS - FLY_MS) leave(p.target);
+      if (p.phase === 'party' && p.kind === 'new-year' && p.elapsedMs >= returnAt && !homing) goHome();
     } else if (root && !leaving) {
       clear();
     }

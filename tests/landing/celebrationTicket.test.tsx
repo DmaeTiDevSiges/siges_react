@@ -37,9 +37,16 @@ describe('celebration.js: numeração na virada do Ano Novo', () => {
     });
 
     it('na virada troca 2026 por 2027', () => {
-        openAt('2027-01-01T00:00:05');
+        openAt('2027-01-01T00:00:02');
         expect(text('.cel-turn .cel-old')).toBe('2026');
         expect(text('.cel-turn .cel-new')).toBe('2027');
+    });
+
+    it('4 s depois da virada a numeração já voltou para o topo da página, com a festa ainda na tela', () => {
+        openAt('2027-01-01T00:00:04');
+        expect(document.querySelector('.cel-party')).not.toBeNull();
+        expect(document.querySelector('.cel-ticket')).toBeNull();
+        expect(document.documentElement.classList.contains('cel-ticket-on')).toBe(false);
     });
 
     it('no Natal não mostra a numeração', () => {
