@@ -11,11 +11,11 @@ const isLegacy = async (id: string): Promise<boolean> => {
 };
 
 describe('identidade do app Android', () => {
-    it.each(['com.ag.siges', 'br.com.sigesapp'])('%s é pacote antigo (mostra a migração)', async (id) => {
-        expect(await isLegacy(id)).toBe(true);
+    it('com.ag.siges é pacote antigo (mostra a migração)', async () => {
+        expect(await isLegacy('com.ag.siges')).toBe(true);
     });
 
-    it('br.com.sigesapp.dmae é o app atual', async () => {
-        expect(await isLegacy('br.com.sigesapp.dmae')).toBe(false);
+    it('br.com.sigesapp é o app atual', async () => {
+        expect(await isLegacy('br.com.sigesapp')).toBe(false);
     });
 });

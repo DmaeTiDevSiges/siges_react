@@ -19,7 +19,7 @@ const readSnooze = (): number => {
 };
 
 /**
- * Migração dos apps antigos (com.ag.siges, br.com.sigesapp) para o novo (br.com.sigesapp.dmae).
+ * Migração do app antigo (com.ag.siges) para o novo (br.com.sigesapp).
  *
  * Só aparece nos pacotes antigos e quando cfg_app.new_apk_url está preenchido
  * (migration 20261119). Passos: 1) sincronizar a fila offline — o app novo NÃO

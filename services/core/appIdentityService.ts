@@ -3,13 +3,12 @@ import { App } from '@capacitor/app';
 
 /**
  * Identificador do app Android (applicationId).
- * Nov/2026: com.ag.siges → br.com.sigesapp. Dez/2026: → br.com.sigesapp.dmae (o
- * anterior já estava em uso no Play Console). Pacotes diferentes são apps diferentes
+ * Nov/2026: com.ag.siges → br.com.sigesapp. Pacotes diferentes são apps diferentes
  * para o Android: o antigo continua instalado até a pessoa desinstalar, e a versão
  * de transição dele mostra a tela de migração (LegacyAppMigrationScreen).
  */
-export const CURRENT_APP_ID = 'br.com.sigesapp.dmae';
-export const LEGACY_APP_IDS: readonly string[] = ['com.ag.siges', 'br.com.sigesapp'];
+export const CURRENT_APP_ID = 'br.com.sigesapp';
+export const LEGACY_APP_IDS: readonly string[] = ['com.ag.siges'];
 
 let cachedId: Promise<string | null> | null = null;
 

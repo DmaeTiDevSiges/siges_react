@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 import type { KeyboardResize } from '@capacitor/keyboard';
 
 const config: CapacitorConfig = {
-  appId: 'br.com.sigesapp.dmae',
+  appId: 'br.com.sigesapp',
   appName: 'Siges',
   webDir: 'dist',
   server: {
