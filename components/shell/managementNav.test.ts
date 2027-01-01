@@ -8,8 +8,10 @@ describe('getManagementItems', () => {
             'calendar', 'units', 'materials', 'transport', 'contracts', 'budgets', 'evaluations', 'idleness']);
     });
 
-    it('calendário exige admin super', () => {
-        expect(getManagementItems(all, false).map(i => i.id)).not.toContain('calendar');
+    it('Central e calendário exigem admin super', () => {
+        const ids = getManagementItems(all, false).map(i => i.id);
+        expect(ids).not.toContain('central');
+        expect(ids).not.toContain('calendar');
     });
 
     it('admin super vê Contratos sem a permissão', () => {

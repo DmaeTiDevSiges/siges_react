@@ -20,10 +20,10 @@ import type { User } from '../../types';
 import { ManagementCentralScreen } from './ManagementCentralScreen';
 
 const on = { onOpenOrder: jest.fn(), onOpenVisit: jest.fn(), onOpenPanel: jest.fn() };
-const open = async () => {
+const open = async (isAdminSuper = true) => {
     render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-            <ManagementCentralScreen currentUser={{ id: '1' } as User} {...on} />
+            <ManagementCentralScreen currentUser={{ id: '1', isAdminSuper } as User} {...on} />
         </QueryClientProvider>,
     );
     await act(async () => { await Promise.resolve(); });
@@ -157,7 +157,14 @@ it('sem a permissão do painel, o alerta não aparece nem consulta', async () =>
     mockAllowed = ['dashboard_central', 'dashboard_materials'];
     await open();
     expect(await screen.findByText('Operação em dia')).toBeInTheDocument();
-    for (const [name, fn] of Object.entries(mockData)) expect([name, fn.mock.calls.length]).toEqual([name, name === 'getCentralMaterialsBelowMin' ? 1 : 0]);
+    // Contratos é sempre permitido ao admin super.
+    for (const [name, fn] of Object.entries(mockData)) expect([name, fn.mock.calls.length]).toEqual([name, ['getCentralMaterialsBelowMin', 'getCentralContractsExpiring'].includes(name) ? 1 : 0]);
+});
+
+it('quem não é admin super não vê a Central, mesmo com a permissão', async () => {
+    await open(false);
+    expect(screen.getByText('Seu perfil não tem permissão para ver a Central.')).toBeInTheDocument();
+    Object.values(mockData).forEach(fn => expect(fn).not.toHaveBeenCalled());
 });
 
 it('sem a permissão da Central, nada é consultado', async () => {

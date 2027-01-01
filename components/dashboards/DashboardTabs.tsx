@@ -70,7 +70,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   const hasTeamShifts = canView('dashboard_teams_shifts');
   const hasDailySchedule = canView('orders_daily_schedule');
   const hasBudgets = canView('dashboard_orders_budgets');
-  const hasCentral = canView('dashboard_central');
+  const hasCentral = isAdminSuper && canView('dashboard_central');
 
   const isDashboardScreen =
     currentScreen === 'management-central' ||

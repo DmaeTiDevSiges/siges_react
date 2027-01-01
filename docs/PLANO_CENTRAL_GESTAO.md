@@ -6,8 +6,7 @@
 > 1. Aplicar `dev/supabase/migrations/20261305_central_gestao.sql` e depois `20261306_central_gestao_mes.sql` no SQL Editor.
 > 2. Rodar o `_TESTE` de cada uma, que não grava nada. O da 20261306 mostra o tempo das funções.
 > 3. Reiniciar o container `rest`, para a API enxergar as funções novas.
-> 4. Dar permissão de visualizar `dashboard_central` aos perfis de gestor.
-> 5. Fazer a validação da seção 6.
+> 4. Fazer a validação da seção 6.
 >
 > As migrations só foram testadas num Postgres local com tabelas simuladas, não no banco real.
 > Protótipo (link privado do autor): <https://claude.ai/artifact/M4HFHdnbTomZLn2kHw1nmt>
@@ -70,7 +69,8 @@ O início correto é a primeira leitura indisponível depois da última leitura 
 
 ### 2.5 Acesso
 
-- Rota nova em `cfg_routes`: `dashboard_central`. Sem ela, a Central não aparece no menu.
+- **Só o admin super vê a Central** (decidido em 31/12/2026), mesmo que outro perfil tenha a permissão da rota. Para liberar aos gestores: tirar a exigência de `isAdminSuper` em `managementNav.ts`, `DashboardTabs.tsx` e `ManagementCentralScreen.tsx`.
+- Rota nova em `cfg_routes`: `dashboard_central`, que passa a valer quando a tela for liberada aos demais perfis.
 - Cada alerta também exige a permissão do painel de origem. Sem permissão, a consulta nem é feita.
 
 | Bloco | Permissão |
@@ -200,7 +200,7 @@ Cada etapa termina com `npm run lint && npm test && npm run lint:eslint` sem err
 - [ ] Testar sem internet e com um bloco falhando: não pode aparecer zero nem "Operação em dia".
 - [ ] Testar em 390 px e no computador, nos dois temas, e o botão voltar do Android.
 
-**Para desfazer:** retirar a permissão `dashboard_central` esconde a tela. O `_DOWN` remove as funções e a rota.
+**Para desfazer:** o `_DOWN` de cada migration remove as funções e a rota. A permissão não esconde a tela do admin super.
 
 ## 7. Decisões
 

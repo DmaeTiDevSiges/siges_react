@@ -38,7 +38,7 @@ const ownTab = (screen: string): ManagementTarget => ({ screen, activeTab: scree
 
 /** Na ordem de exibição. */
 const ENTRIES: ManagementEntry[] = [
-    { id: 'central', label: 'Central', icon: 'space_dashboard', group: 'service', target: ownTab('management-central'), isAllowed: needs('dashboard_central') },
+    { id: 'central', label: 'Central', icon: 'space_dashboard', group: 'service', target: ownTab('management-central'), isAllowed: (canView, isAdminSuper) => isAdminSuper && canView('dashboard_central') },
     { id: 'orders', label: "OS's", icon: 'assignment', group: 'service', target: { screen: 'orders-dashboard', ordersTab: 'OS' }, isAllowed: needs('dashboard_orders') },
     { id: 'requests', label: "SS's", icon: 'support_agent', group: 'service', target: { screen: 'ss-dashboard' }, isAllowed: needs('dashboard_services') },
     { id: 'schedule', label: 'Programação', icon: 'event_note', group: 'service', target: ownTab('orders-daily-schedule'), isAllowed: needs('orders_daily_schedule') },
@@ -122,7 +122,6 @@ const ENTRY_TABS: [permission: string, tab: string][] = [
     ['dashboard_teams_shifts', 'team-shifts'],
     ['orders_daily_schedule', 'orders-daily-schedule'],
     ['dashboard_orders_budgets', 'budgets-dashboard'],
-    ['dashboard_central', 'management-central'],
 ];
 
 export const getManagementEntryTab = (canView: CanView): string | null =>

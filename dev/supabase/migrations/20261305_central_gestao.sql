@@ -2,7 +2,7 @@
 -- Migration: 20261305_central_gestao.sql
 -- Gestão > Central: rota de permissão e duas leituras. Plano: docs/PLANO_CENTRAL_GESTAO.md
 --
--- 1. Rota 'dashboard_central' (sem ela a Central não aparece no menu).
+-- 1. Rota 'dashboard_central' (permissão para quando a tela for liberada aos perfis).
 -- 2. fn_central_orders_overdue: OS 3/4/5 autorizadas há mais de p_days dias. A data
 --    é a do último registro de situação 3 em orders_statuses_logs (a mesma do
 --    Cronograma); sem registro, status_at só se a OS ainda está na 3.
@@ -12,8 +12,8 @@
 -- Depende de: 20260925 (log de situações) e 20261286 (índices de assets_available).
 -- Só leitura, SECURITY INVOKER: vale o escopo de quem consulta.
 -- Aplicar manualmente no SQL Editor. Idempotente. Para voltar: arquivo _DOWN.
--- Depois: rodar o _TESTE, reiniciar o container rest e conceder can_view da rota
--- 'dashboard_central' aos perfis em Permissões (super admin já enxerga).
+-- Depois: rodar o _TESTE e reiniciar o container rest. Por enquanto o app mostra a
+-- Central só ao admin super, mesmo que o perfil tenha a permissão da rota.
 -- ==============================================================================
 
 BEGIN;

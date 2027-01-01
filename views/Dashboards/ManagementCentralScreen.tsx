@@ -23,7 +23,7 @@ import {
 } from '../../utils/managementCentral';
 
 /**
- * Gestão > Central: o que precisa da atenção do gestor agora. Só leitura.
+ * Gestão > Central: o que precisa da atenção do gestor agora. Só leitura, só para admin super.
  * Regras e fases: docs/PLANO_CENTRAL_GESTAO.md.
  */
 
@@ -83,7 +83,8 @@ const KEYS = [['management-central']];
 export const ManagementCentralScreen: React.FC<ManagementCentralScreenProps> = props => {
     const { canView, loading } = usePermissions();
     if (loading || !props.currentUser) return <div className="flex justify-center py-16"><Loading size="md" /></div>;
-    if (!canView('dashboard_central')) {
+    // Por enquanto só o admin super, mesmo que o perfil tenha a permissão da rota.
+    if (!props.currentUser.isAdminSuper || !canView('dashboard_central')) {
         return <p className="p-6 text-center text-label text-fg-muted">Seu perfil não tem permissão para ver a Central.</p>;
     }
     return <Central {...props} currentUser={props.currentUser} />;
