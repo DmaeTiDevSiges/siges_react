@@ -36,6 +36,14 @@ const onClose = jest.fn();
 const open = (asset = ASSET) => render(
     <QueryClientProvider client={new QueryClient()}><MarketingPostEditor asset={asset} onClose={onClose} /></QueryClientProvider>,
 );
+/** Rascunho antigo de rede social: continua abrindo no canal dele. */
+const LINKEDIN = {
+    id: '8', ovaId: '9', channel: 'linkedin', status: 'draft', body: '', result: '', duration: '', beforePhotoUrl: 'a1.jpg', afterPhotoUrl: 'd1.jpg', allowClientName: false,
+    checks: { clientAuthorized: false, teamAuthorized: false, ppeOk: false, photosSafe: false }, publishedUrl: null, publishedAt: null, createdAt: '',
+} as MarketingPost;
+const openLinkedIn = (asset = ASSET) => render(
+    <QueryClientProvider client={new QueryClient()}><MarketingPostEditor asset={asset} post={LINKEDIN} onClose={onClose} /></QueryClientProvider>,
+);
 const body = () => screen.getByLabelText('Texto do post') as HTMLTextAreaElement;
 const write = (value: string) => fireEvent.change(body(), { target: { value } });
 const click = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -87,7 +95,7 @@ it('gerar por cima de um texto pede confirmação', async () => {
 });
 
 it('só libera depois da conferência completa', async () => {
-    open();
+    openLinkedIn();
     write('Texto pronto');
     expect(copyButton().disabled).toBe(true);
     expect(imageButton().disabled).toBe(true);
@@ -102,7 +110,7 @@ it('só libera depois da conferência completa', async () => {
 });
 
 it('nome do cliente digitado depois da conferência bloqueia de novo; autorizar a citação libera', () => {
-    open();
+    openLinkedIn();
     write('Texto pronto');
     checkAll();
     write('Serviço para o Dmae');
@@ -113,14 +121,14 @@ it('nome do cliente digitado depois da conferência bloqueia de novo; autorizar 
 });
 
 it('marca de dado removido não sai no post', () => {
-    open();
+    openLinkedIn();
     checkAll();
     write('Serviço em [removido]');
     expect(copyButton().disabled).toBe(true);
 });
 
 it('trocar a foto desfaz a conferência das fotos', () => {
-    open();
+    openLinkedIn();
     write('Texto pronto');
     checkAll();
     click('Foto de antes 2');
@@ -131,7 +139,7 @@ it('trocar a foto desfaz a conferência das fotos', () => {
 });
 
 it('relatório sem foto de depois explica e não libera', () => {
-    open({ ...ASSET, finalPhotoUrls: [] } as OrderVisitAssetView);
+    openLinkedIn({ ...ASSET, finalPhotoUrls: [] } as OrderVisitAssetView);
     expect(screen.getByText('Este relatório não tem foto de depois.')).toBeTruthy();
     write('Texto pronto');
     checkAll();
@@ -173,7 +181,7 @@ it('o que foi digitado durante o salvamento continua pendente', async () => {
 });
 
 it('código parecido com placa pode ser liberado; dado do relatório, não', () => {
-    open();
+    openLinkedIn();
     checkAll();
     write('Rolamento SKF-6205 trocado no DMAE');
     expect(screen.queryByRole('button', { name: 'DMAE não é dado sensível' })).toBeNull();
@@ -185,7 +193,7 @@ it('código parecido com placa pode ser liberado; dado do relatório, não', () 
 
 it('empresa sem logo usa o nome, não a imagem genérica', async () => {
     mockData.getCompanyById.mockResolvedValue({ name: 'Executora', logoPath: '', logoName: '', logoUrl: 'https://via.placeholder.com/150' });
-    open();
+    openLinkedIn();
     write('Texto pronto');
     checkAll();
     fireEvent.click(imageButton());
@@ -202,24 +210,27 @@ describe('canal Comunidade do SIGES', () => {
     );
     const publishButton = () => screen.getByRole('button', { name: /publicar na comunidade/i }) as HTMLButtonElement;
 
-    it('escolher o canal adapta o formulário', async () => {
+    it('post novo já abre na Comunidade, o único canal oferecido', async () => {
         open();
-        expect(screen.queryByRole('group', { name: 'Quem pode ver' })).toBeNull();
-        fireEvent.click(screen.getByRole('combobox', { name: /Canal/ }));
-        fireEvent.click(await screen.findByRole('option', { name: 'Comunidade do SIGES' }));
         expect(screen.getByRole('group', { name: 'Quem pode ver' })).toBeTruthy();
         expect(publishButton().disabled).toBe(true);
         expect(screen.queryByRole('button', { name: /copiar texto/i })).toBeNull();
         expect(screen.queryByRole('button', { name: /baixar ou compartilhar/i })).toBeNull();
+        fireEvent.click(screen.getByRole('combobox', { name: /Canal/ }));
+        expect((await screen.findAllByRole('option')).map(o => o.textContent)).toEqual([expect.stringContaining('Comunidade do SIGES')]);
     });
 
-    it('sem acesso à Comunidade o canal não aparece, e o rascunho de outra pessoa não publica', async () => {
-        mockAllowed = ['marketing_posts'];
-        const { unmount } = open();
+    it('rascunho antigo do LinkedIn mantém o canal e pode passar para a Comunidade', async () => {
+        openLinkedIn();
+        expect(copyButton()).toBeTruthy();
         fireEvent.click(screen.getByRole('combobox', { name: /Canal/ }));
-        expect(await screen.findByRole('option', { name: 'Instagram' })).toBeTruthy();
-        expect(screen.queryByRole('option', { name: 'Comunidade do SIGES' })).toBeNull();
-        unmount();
+        expect(await screen.findAllByRole('option')).toHaveLength(2);
+        fireEvent.click(screen.getByRole('option', { name: 'Comunidade do SIGES' }));
+        expect(publishButton()).toBeTruthy();
+    });
+
+    it('sem acesso à Comunidade explica e não publica', () => {
+        mockAllowed = ['marketing_posts'];
         openPost();
         expect(publishButton().disabled).toBe(true);
         expect(screen.getByText('Seu perfil não tem acesso à Comunidade.')).toBeTruthy();

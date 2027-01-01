@@ -33,7 +33,8 @@ interface Props {
     onClose: () => void;
 }
 
-const CHANNELS = Object.entries(MARKETING_CHANNEL_LABEL).map(([value, label]) => ({ value, label }));
+/** Por enquanto só a Comunidade. Para voltar a oferecer as redes sociais, inclua 'linkedin' e 'instagram'. */
+const CHANNELS: MarketingChannel[] = ['community'];
 /** Um rascunho vira uma só publicação: repetir o envio, mesmo depois de reabrir, não cria outra. */
 const communityUuid = (postId: string) => `6d61726b-6574-4000-8000-${postId.padStart(12, '0')}`;
 const NO_CHECKS: MarketingChecks = { clientAuthorized: false, teamAuthorized: false, ppeOk: false, photosSafe: false };
@@ -94,7 +95,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
         const samePhotos = beforePhotoUrl === (post?.beforePhotoUrl ?? null) && afterPhotoUrl === (post?.afterPhotoUrl ?? null);
         const checks = post?.checks ?? NO_CHECKS;
         return {
-            channel: post?.channel ?? ('linkedin' as MarketingChannel),
+            channel: post?.channel ?? CHANNELS[0],
             body: post?.body ?? '',
             result: post?.result ?? '',
             duration: post?.duration ?? '',
@@ -113,6 +114,8 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const [busy, setBusy] = useState<'generate' | 'save' | 'image' | 'publish' | null>(null);
     const [confirm, setConfirm] = useState<'replace' | 'leave' | null>(null);
 
+    /** Rascunho antigo de outro canal continua podendo ser concluído nele. */
+    const channelOptions = [...new Set([...CHANNELS, ...(post ? [post.channel] : [])])].map(value => ({ value, label: MARKETING_CHANNEL_LABEL[value] }));
     const isCommunity = form.channel === 'community';
     const audienceOptions = getAudienceOptions(currentUser ?? {});
     const [audience, setAudience] = useState<CommunityAudience>(audienceOptions[0].value);
@@ -217,7 +220,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
             <Modal isOpen onClose={close} title="Divulgar serviço" maxWidth="4xl" fullScreenMobile closeOnBackdrop={false}>
                 <fieldset disabled={busy === 'publish'} className="min-w-0 space-y-6">
                     <div className="grid gap-4 sm:grid-cols-3">
-                        <Select label="Canal" options={CHANNELS.filter(c => c.value !== 'community' || canUseCommunity || isCommunity)} value={form.channel} onChange={e => update({ channel: e.target.value })} />
+                        <Select label="Canal" options={channelOptions} value={form.channel} onChange={e => update({ channel: e.target.value })} />
                         <Input label="Resultado (opcional)" placeholder="Ex.: vazão voltou ao normal" value={form.result} onChange={e => update({ result: e.target.value })} />
                         <Input label="Prazo (opcional)" placeholder="Ex.: 3 dias" value={form.duration} onChange={e => update({ duration: e.target.value })} />
                     </div>

@@ -8,6 +8,9 @@ trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
 
 ## Regras
 
+- **Canal oferecido hoje:** só Comunidade do SIGES (pedido de 01/01/2027, "por enquanto"). LinkedIn e Instagram
+  continuam no código e no banco; rascunhos antigos deles ainda abrem e podem ser concluídos. Para voltar a oferecê-los,
+  basta a lista `CHANNELS` do `MarketingPostEditor`.
 - **Quem:** quem tem a permissão `marketing_posts` no perfil, nas divulgações da própria empresa, e o Super Admin,
   em todas. Nenhum perfil nasce com ela, e só o Super Admin pode dar. A mesma pessoa prepara e publica; não há fila de
   aprovação. O banco e o servidor da IA também conferem o perfil, não só a tela.
