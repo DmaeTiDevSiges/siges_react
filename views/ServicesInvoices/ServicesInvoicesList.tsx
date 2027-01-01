@@ -6,6 +6,7 @@ import { usePermissions } from '../../contexts/PermissionsContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
+import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 import { Loading } from '../../components/ui/Loading';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { ConfirmDeleteModal } from '../../components/ui/ConfirmDeleteModal';
@@ -22,7 +23,7 @@ import { useUiVersion } from '../../contexts/UiVersionContext';
 
 const MONTH_KEY = 'siges.nfs-servico.month';
 const NO_INVOICES: ServiceInvoice[] = [];
-const NO_COMPANIES: { id: string; name: string }[] = [];
+const NO_COMPANIES: { id: string; name: string; logoUrl?: string }[] = [];
 
 export const ServicesInvoicesList: React.FC<{ onOpenVisit?: (visitId: string) => void }> = ({ onOpenVisit }) => {
     const { canCreate, canEdit, canDelete } = usePermissions();
@@ -44,7 +45,11 @@ export const ServicesInvoicesList: React.FC<{ onOpenVisit?: (visitId: string) =>
     // Empresa de outro contrato (manager/viewer): só consulta. O banco grava só na própria empresa.
     const canWrite = companyId === userCompanyId || !!currentUser?.isAdminSuper;
     const invoices = allInvoices.filter(n => n.providerCompanyId === companyId);
-    const companyOptions = companies.map(c => ({ value: c.id, label: c.name }));
+    const companyOptions = companies.map(c => ({
+        value: c.id,
+        label: c.name,
+        icon: <CompanyAvatar src={c.logoUrl} name={c.name} size="xs" />,
+    }));
 
     if (editing) {
         const initial = editing === 'new' ? undefined : editing;

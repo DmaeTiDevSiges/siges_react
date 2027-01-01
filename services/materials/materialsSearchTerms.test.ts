@@ -1,3 +1,4 @@
+jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: () => null }));
 jest.mock('../core/supabase', () => ({ supabase: { from: jest.fn() } }));
 jest.mock('../users/usersService', () => ({ usersService: { getCurrentUser: jest.fn() } }));
 

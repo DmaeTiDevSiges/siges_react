@@ -2,6 +2,7 @@ import { materialsService } from './materialsService';
 import { supabase } from '../core/supabase';
 import { usersService } from '../users/usersService';
 
+jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: (path?: string, name?: string) => (name ? `https://h.test/${path}/${name}` : null) }));
 jest.mock('../core/supabase', () => ({ supabase: { from: jest.fn() } }));
 jest.mock('../users/usersService', () => ({ usersService: { getCurrentUser: jest.fn() } }));
 
@@ -55,10 +56,13 @@ describe('getMaterialProviderCompanies: manager ou viewer', () => {
         const companies: any = {};
         companies.select = jest.fn(() => companies);
         companies.in = jest.fn(() => companies);
-        companies.order = jest.fn().mockResolvedValue({ data: [{ id: 20, description: 'Sul' }], error: null });
+        companies.order = jest.fn().mockResolvedValue({ data: [{ id: 20, description: 'Sul', img_file_path: 'companies/20', img_file_name: 'logo.png' }, { id: 7, description: 'Sem logo' }], error: null });
         (supabase.from as jest.Mock).mockImplementation((table: string) => (table === 'contracts_managers' ? managed : companies));
 
-        expect(await materialsService.getMaterialProviderCompanies()).toEqual([{ id: '20', name: 'Sul' }]);
+        expect(await materialsService.getMaterialProviderCompanies()).toEqual([
+            { id: '20', name: 'Sul', logoUrl: expect.stringContaining('logo.png') },
+            { id: '7', name: 'Sem logo', logoUrl: undefined },
+        ]);
         expect(managed.in).toHaveBeenCalledWith('role', ['manager', 'viewer']);
         expect(companies.in).toHaveBeenCalledWith('id', [7, 20]);
     });

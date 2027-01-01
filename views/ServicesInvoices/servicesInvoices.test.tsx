@@ -44,7 +44,7 @@ beforeEach(() => {
     svc.getMyPurchaseFlow.mockResolvedValue('approval');
     svc.getServiceInvoices.mockResolvedValue([nf()]);
     svc.getServiceInvoiceUses.mockResolvedValue([]);
-    svc.getMaterialProviderCompanies.mockResolvedValue([{ id: '7', name: 'Dmae' }, { id: '8', name: 'Terceirizada' }]);
+    svc.getMaterialProviderCompanies.mockResolvedValue([{ id: '7', name: 'Dmae' }, { id: '8', name: 'Terceirizada', logoUrl: 'https://h.test/logo.png' }]);
     svc.getSuppliers.mockResolvedValue([
         { id: '1', name: 'Aço Sul', supplierType: 'supplier', isAvailable: true },
         { id: '2', name: 'Mecânica Norte', supplierType: 'service', isAvailable: true },
@@ -199,7 +199,9 @@ it('filtra pela empresa prestadora, começando pela empresa do usuário', async 
     expect(await screen.findByRole('button', { name: /^NF 154/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^NF 999/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: /empresa/i }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Terceirizada' }));
+    const option = await screen.findByRole('option', { name: 'Terceirizada' });
+    expect(option.querySelector('img')).toHaveAttribute('alt', 'Terceirizada'); // logo à esquerda do nome
+    await userEvent.click(option);
     expect(await screen.findByRole('button', { name: /^NF 999/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^NF 154/ })).not.toBeInTheDocument();
 });

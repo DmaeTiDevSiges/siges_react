@@ -3,6 +3,7 @@ import { insertWithOfflineUuid } from '../core/offlineUuidInsert';
 import { offlineUuidOf } from '../offline/offlineUuid';
 import { Material, AssetMaterial } from '../../types';
 import { usersService } from '../users/usersService';
+import { getPublicImageUrl } from '../media/imageUtils';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 
 // Regras da busca: services/materials/materialSearchTerms.ts (sem dependências — a busca
@@ -112,7 +113,7 @@ export const materialsService = {
     },
 
     /** Opções do filtro: empresas dos contratos em que o usuário é manager ou viewer, mais a dele. */
-    async getMaterialProviderCompanies(): Promise<{ id: string; name: string }[]> {
+    async getMaterialProviderCompanies(): Promise<{ id: string; name: string; logoUrl?: string }[]> {
         const currentUser = await usersService.getCurrentUser();
         if (!currentUser) return [];
 
@@ -134,12 +135,16 @@ export const materialsService = {
 
         const { data, error } = await supabase
             .from('v_companies')
-            .select('id, description')
+            .select('id, description, img_file_path, img_file_name')
             .in('id', [...ids].map(Number))
             .order('description');
         if (error) throw error;
 
-        return (data || []).map((c: any) => ({ id: String(c.id), name: c.description as string }));
+        return (data || []).map((c: any) => ({
+            id: String(c.id),
+            name: c.description as string,
+            logoUrl: getPublicImageUrl(c.img_file_path, c.img_file_name, { width: 200, height: 200, resize: 'contain' }) || undefined,
+        }));
     },
 
     /** Empresa do material e se é a do usuário (só esses podem ser alterados na tela). */
