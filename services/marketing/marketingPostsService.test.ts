@@ -37,6 +37,12 @@ it('lista sem os excluídos, mais recentes primeiro', async () => {
     expect(query.order).toHaveBeenCalledWith('created_at', { ascending: false });
 });
 
+it('lista só as de um relatório', async () => {
+    respond({ data: [ROW], error: null });
+    await expect(service.getMarketingPosts('9')).resolves.toEqual([POST]);
+    expect(query.eq).toHaveBeenCalledWith('ova_id', 9);
+});
+
 it('cria com os nomes do banco', async () => {
     await expect(service.saveMarketingPost(INPUT)).resolves.toEqual(POST);
     expect(query.insert).toHaveBeenCalledWith({

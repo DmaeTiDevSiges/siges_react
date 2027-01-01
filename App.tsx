@@ -3111,6 +3111,7 @@ const AppContent: React.FC = () => {
             order={selectedOrder}
             currentUser={currentUser}
             onRefreshOrder={() => handleRefreshOrder(selectedOrder.id)}
+            onOpenCommunityPost={openCommunityPost}
             onBecomeAvailable={() => handleUserStatusChange(true, null)}
             onBack={() => {
               if (selectedOrder.id === currentUser?.oIdInProgress) {
@@ -3350,6 +3351,7 @@ const AppContent: React.FC = () => {
             initialAsset={selectedOrderVisitAsset || undefined}
             initialVisit={selectedVisitForAssetReport || undefined}
             onBack={leaveAssetReport}
+            onOpenCommunityPost={openCommunityPost}
             focusSection={assetReportFocus}
             onFocusHandled={() => setAssetReportFocus(null)}
             onApproved={() => {

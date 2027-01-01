@@ -46,6 +46,7 @@ import { AssetReportSwapPage } from '../../../components/ordersVisits/ordersVisi
 import { AssetReportSwapConfirm } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportSwapConfirm';
 import { AssetReportProgress, AssetReportSaveStatus, ReportProgressItem } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportProgress';
 import { AssetReportActions, AssetReportActionFlags, hasPrimaryReportAction } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportActions';
+import { AlreadyPublishedNotice } from '../../../components/marketing/AlreadyPublishedNotice';
 import { MarketingPostEditor } from '../../../components/marketing/MarketingPostEditor';
 import { AssetReportCopyFromModal } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportCopyFromModal';
 import {
@@ -77,11 +78,13 @@ interface OrderVisitAssetReportProps {
     onFocusHandled?: () => void;
     /** Desktop: abre o relatório do ativo anterior/seguinte da visita (setas do painel lateral). */
     onNavigateAsset?: (target: OrderVisitAssetView) => void;
+    /** Abre na Comunidade o post já divulgado deste serviço. */
+    onOpenCommunityPost?: (id: string) => void;
 }
 
 const EDITABLE_STATUSES: number[] = [OVA_PROCESSING.DRAFT, OVA_PROCESSING.REJECTED];
 
-export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ assetId, onBack, onManageActivities, onManageMaterials, onViewAsset, readOnly, initialAsset, initialVisit, onApproved, focusSection, onFocusHandled, onNavigateAsset }) => {
+export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ assetId, onBack, onManageActivities, onManageMaterials, onViewAsset, readOnly, initialAsset, initialVisit, onApproved, focusSection, onFocusHandled, onNavigateAsset, onOpenCommunityPost }) => {
     const [asset, setAsset] = useState<OrderVisitAssetView | null>(initialAsset || null);
     const [loading, setLoading] = useState(!initialAsset);
     const [dataReady, setDataReady] = useState(false);
@@ -583,6 +586,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
 
     const notices = (
         <>
+            {actionFlags.showPromote && <AlreadyPublishedNotice ovaId={String(asset.id)} onOpenCommunityPost={onOpenCommunityPost} />}
+
             {processingId === OVA_PROCESSING.REJECTED && asset.disapprovedNotes && (
                 <div className="bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-500/20 p-4 rounded-2xl">
                     <div className="flex items-center gap-2 text-red-600 dark:text-red-400 mb-2">

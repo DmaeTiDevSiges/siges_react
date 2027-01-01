@@ -76,9 +76,10 @@ const GONE = 'Este rascunho já foi publicado ou excluído. Atualize a tela Divu
 
 /** Posts de divulgação. Exige a permissão marketing_posts; cada um vê os da própria empresa (RLS da migration 20261309). */
 export const marketingPostsService = {
-    async getMarketingPosts(): Promise<MarketingPost[]> {
-        const { data, error } = await supabase.from(TABLE).select(COLUMNS)
-            .eq('is_deleted', false).order('created_at', { ascending: false });
+    /** Com `ovaId`, só as daquele relatório de ativo. */
+    async getMarketingPosts(ovaId?: string): Promise<MarketingPost[]> {
+        const query = supabase.from(TABLE).select(COLUMNS).eq('is_deleted', false);
+        const { data, error } = await (ovaId ? query.eq('ova_id', Number(ovaId)) : query).order('created_at', { ascending: false });
         if (error) throw new Error(error.message);
         return (data ?? []).map(fromRow);
     },

@@ -69,6 +69,7 @@ jest.mock('../../../contexts/PermissionsContext', () => ({
 const mockUser = { isAdmin: false, isAdminSuper: false };
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: mockUser }) }));
 jest.mock('../../../components/marketing/MarketingPostEditor', () => ({ MarketingPostEditor: () => <div data-testid="editor-divulgacao" /> }));
+jest.mock('../../../components/marketing/AlreadyPublishedNotice', () => ({ AlreadyPublishedNotice: (p: { ovaId: string }) => <div data-testid="ja-divulgado">{p.ovaId}</div> }));
 jest.mock('../../../hooks/useAssetLock', () => ({ useAssetLock: () => mockLock }));
 jest.mock('../../../hooks/useOfflineSync', () => ({ useOfflineSync: () => ({ unsentOvaIds: [] }) }));
 jest.mock('../../../hooks/useReportAutosave', () => ({ useReportAutosave: () => mockAutosave }));
@@ -1631,6 +1632,7 @@ describe('OrderVisitAssetReport — divulgar', () => {
         await open(5, true, props);
         await click('Divulgar');
         expect(screen.getByTestId('editor-divulgacao')).toBeInTheDocument();
+        expect(screen.getByTestId('ja-divulgado')).toHaveTextContent('900');
     });
 
     it('somente leitura: nenhuma outra ação aparece', async () => {
@@ -1642,5 +1644,6 @@ describe('OrderVisitAssetReport — divulgar', () => {
     it.each([['só com a permissão da Comunidade', 5, false], ['com permissão, no rascunho', 1, true], ['com permissão, no reportado', 2, true]])('%s: não aparece', async (_n, pid, canPromote) => {
         await open(pid as number, canPromote as boolean);
         expect(screen.queryByRole('button', { name: 'Divulgar' })).not.toBeInTheDocument();
+        expect(screen.queryByTestId('ja-divulgado')).not.toBeInTheDocument();
     });
 });

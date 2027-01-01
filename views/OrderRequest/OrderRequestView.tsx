@@ -49,6 +49,7 @@ interface OrderRequestViewProps {
     onBecomeAvailable?: () => Promise<void>;
     onVisitTransferred?: (info: { newMask: string; sourceOrderId: string }) => void;
     onRefreshOrder?: () => void;
+    onOpenCommunityPost?: (id: string) => void;
     activeTab?: string;
     onTabChange?: (tab: string) => void;
 }
@@ -65,6 +66,7 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
     onBecomeAvailable,
     onVisitTransferred,
     onRefreshOrder,
+    onOpenCommunityPost,
     activeTab: externalActiveTab,
     onTabChange
 }) => {
@@ -892,6 +894,7 @@ const OrderRequestViewContent: React.FC<OrderRequestViewProps> = ({
                                                                                     assetId={asset.id}
                                                                                     onBack={() => setSelectedAssetIds(prev => prev.filter(id => id !== asset.id))}
                                                                                     readOnly
+                                                                                    onOpenCommunityPost={onOpenCommunityPost}
                                                                                 />
                                                                             </div>
                                                                         </div>
