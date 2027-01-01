@@ -7,6 +7,9 @@ let mockWide = true;
 const mockData = {
     getCentralOverdueOrders: jest.fn(), getCentralUnavailableAssets: jest.fn(), getCentralVisitsToApprove: jest.fn(), getCentralMaterialsBelowMin: jest.fn(),
     getCentralBudgetsWaiting: jest.fn(), getCentralSchedule: jest.fn(), getCentralVisitsInProgress: jest.fn(),
+    getCentralOrdersMonth: jest.fn(), getCentralAvailabilityMonth: jest.fn(), getCentralVisitsMonth: jest.fn(), getCentralRequestsWaiting: jest.fn(),
+    getCentralAuthorizedOrders: jest.fn(), getCentralTransportExpenses: jest.fn(), getCentralContractsExpiring: jest.fn(),
+    getCentralEvaluationsPending: jest.fn(), getCentralIdleness: jest.fn(), getCentralTeamsTotal: jest.fn(),
 };
 jest.mock('../../services/dataService', () => ({ dataService: mockData }));
 jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: true, hideValues: false }) }));
@@ -42,6 +45,21 @@ beforeEach(() => {
     mockData.getCentralSchedule.mockResolvedValue({ total: 4, done: 1, running: 1, suspended: 0, pending: 2 });
     mockData.getCentralVisitsInProgress.mockResolvedValue([{ id: '88', unit: 'Central', teamKey: 't1', startedAt: '2020-01-01T08:00:00' }]);
 });
+beforeEach(() => {
+    mockData.getCentralOrdersMonth.mockResolvedValue({
+        open: 41, done: 128, donePrevious: 116, lead: 3.4, leadPrevious: 3.9,
+        weeks: [[30, 32], [33, 31], [36, 34], [29, 30], [24, 18], [21, 15]].map(([opened, done], i) => ({ start: `2026-12-0${i + 1}`, opened, done })),
+    });
+    mockData.getCentralAvailabilityMonth.mockResolvedValue({ current: 94.2, previous: 95.3 });
+    mockData.getCentralVisitsMonth.mockResolvedValue({ cost: 86400, costPrevious: 80000, visits: 70 });
+    mockData.getCentralRequestsWaiting.mockResolvedValue(9);
+    mockData.getCentralAuthorizedOrders.mockResolvedValue(5);
+    mockData.getCentralTransportExpenses.mockResolvedValue(18200);
+    mockData.getCentralContractsExpiring.mockResolvedValue(1);
+    mockData.getCentralEvaluationsPending.mockResolvedValue(3);
+    mockData.getCentralIdleness.mockResolvedValue(null);
+    mockData.getCentralTeamsTotal.mockResolvedValue(10);
+});
 const clear = () => {
     mockData.getCentralOverdueOrders.mockResolvedValue({ total: 0, highPriority: 0, withoutDate: 0, items: [] });
     mockData.getCentralUnavailableAssets.mockResolvedValue({ total: 0, items: [] });
@@ -72,6 +90,40 @@ it('OS, visita, orçamento e painel abrem no lugar certo', async () => {
     fireEvent.click(await alert(/^Orçamentos aguardando/));
     fireEvent.click(screen.getByRole('button', { name: /^Motor/ }));
     expect(on.onOpenOrder).toHaveBeenLastCalledWith('90', 'Orçamentos');
+});
+
+it('mês comparado ao anterior e fila das semanas; falha de um número não derruba os outros', async () => {
+    mockData.getCentralVisitsMonth.mockRejectedValue(new Error('sem rede'));
+    await open();
+    const month = within(screen.getByRole('region', { name: 'Números do mês' }));
+    expect(await month.findByText('1,1 ponto a menos')).toBeInTheDocument();
+    expect(month.getByText('12 a mais')).toBeInTheDocument();
+    expect(month.getByText('0,5 dia mais rápido')).toBeInTheDocument();
+    expect(await month.findByRole('button', { name: 'Tentar de novo: Custo das visitas' })).toBeInTheDocument();
+    expect(screen.getByText('A fila cresceu 12 OS nas duas últimas semanas')).toBeInTheDocument();
+    expect(await screen.findByText('de 10 equipes')).toBeInTheDocument();
+});
+
+it('filtro de área cuja consulta falhou não mostra zero', async () => {
+    mockData.getCentralUnavailableAssets.mockRejectedValue(new Error('sem rede'));
+    await open();
+    expect(await screen.findByRole('button', { name: 'Ativos: não carregou' })).toBeInTheDocument();
+});
+
+it('painel que não carregou diz isso, em vez de mostrar zero', async () => {
+    mockData.getCentralOrdersMonth.mockRejectedValue(new Error('sem rede'));
+    await open();
+    const panels = within(screen.getByRole('region', { name: 'Todos os painéis' }));
+    expect(await panels.findByRole('button', { name: /^OS's\s*—\s*não carregou/ })).toBeInTheDocument();
+});
+
+it('todos os painéis: só os permitidos, cada um com seu número', async () => {
+    await open();
+    const panels = within(screen.getByRole('region', { name: 'Todos os painéis' }));
+    expect(panels.queryByText('Central')).not.toBeInTheDocument();
+    expect(panels.queryByText('Transportes')).not.toBeInTheDocument();
+    fireEvent.click(await panels.findByRole('button', { name: /41\s*em aberto/ }));
+    expect(on.onOpenPanel).toHaveBeenCalledWith('orders');
 });
 
 it('filtra por área', async () => {
@@ -117,7 +169,7 @@ it('sem a permissão da Central, nada é consultado', async () => {
 
 it('hoje: andamento, dia sem programação e visita mais longa', async () => {
     await open();
-    expect(await screen.findByText('Hoje: 1 de 4 OS programadas concluídas')).toBeInTheDocument();
+    expect(await screen.findByText('Hoje: 1 das 4 OS programadas já concluídas')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Visita mais longa/ }));
     expect(on.onOpenVisit).toHaveBeenCalledWith('88');
 });

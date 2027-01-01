@@ -10,13 +10,15 @@ const chain = (...results: { data?: unknown; error?: unknown }[]) => {
     const query: any = {
         then: (ok: any, fail: any) => Promise.resolve({ data: null, error: null, ...results[Math.min(call++, results.length - 1)] }).then(ok, fail),
     };
-    for (const name of ['select', 'eq', 'in', 'not', 'or', 'gt', 'order', 'range']) query[name] = jest.fn(() => query);
+    for (const name of ['select', 'eq', 'in', 'not', 'or', 'gt', 'gte', 'lte', 'is', 'order', 'range']) query[name] = jest.fn(() => query);
     return query;
 };
 const tables = (map: Record<string, any>) => mockFrom.mockImplementation((t: string) => map[t]);
 const user = { id: '1', isAdminSuper: false };
 const boss = { id: '2', isAdminSuper: true };
 const failure = { error: new Error('sem rede') };
+
+const shifts = { companyId: '1', departmentId: '2', today: '2026-12-31', normalHours: 10, extraHours: 5 };
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -31,6 +33,16 @@ it('toda leitura propaga o erro em vez de devolver vazio', async () => {
     await expect(service.getCentralBudgetsWaiting(boss)).rejects.toThrow('sem rede');
     await expect(service.getCentralSchedule('2026-12-31')).rejects.toThrow('sem rede');
     await expect(service.getCentralVisitsInProgress(boss)).rejects.toThrow('sem rede');
+    await expect(service.getCentralOrdersMonth()).rejects.toThrow('sem rede');
+    await expect(service.getCentralAvailabilityMonth()).rejects.toThrow('sem rede');
+    await expect(service.getCentralVisitsMonth(boss, '2026-12-31')).rejects.toThrow('sem rede');
+    await expect(service.getCentralRequestsWaiting()).rejects.toThrow('sem rede');
+    await expect(service.getCentralAuthorizedOrders()).rejects.toThrow('sem rede');
+    await expect(service.getCentralTransportExpenses('2026-12-31')).rejects.toThrow('sem rede');
+    await expect(service.getCentralContractsExpiring('2026-12-31')).rejects.toThrow('sem rede');
+    await expect(service.getCentralEvaluationsPending(boss)).rejects.toThrow('sem rede');
+    await expect(service.getCentralIdleness(shifts)).rejects.toThrow('sem rede');
+    await expect(service.getCentralTeamsTotal(boss)).rejects.toThrow('sem rede');
 });
 
 it('visitas: só os contratos do usuário', async () => {
@@ -69,4 +81,33 @@ it('programação: OS repetida conta uma vez', async () => {
     tables({ orders_daily_schedules_items: chain({ data: [{ order_id: 1 }, { order_id: 1 }, { order_id: 2 }] }), v_orders: orders });
     await expect(service.getCentralSchedule('2026-12-31')).resolves.toMatchObject({ total: 2, done: 1, running: 1 });
     expect(orders.in).toHaveBeenCalledWith('id', [1, 2]);
+});
+
+it('custo das visitas: mês até hoje e o mesmo período do mês anterior, nos contratos do usuário', async () => {
+    tables({ contracts_managers: chain({ data: [{ contract_id: 7 }] }) });
+    mockRpc.mockResolvedValueOnce({ data: { all: { total: 90, count: 3 } } }).mockResolvedValueOnce({ data: { all: { total: 60, count: 2 } } });
+    await expect(service.getCentralVisitsMonth(user, '2026-12-31')).resolves.toEqual({ cost: 90, costPrevious: 60, visits: 3 });
+    expect(mockRpc.mock.calls.map(c => [c[1].p_start, c[1].p_end, c[1].p_filters])).toEqual([
+        ['2026-12-01', '2026-12-31', { contractId: ['7'] }], ['2026-11-01', '2026-11-30', { contractId: ['7'] }],
+    ]);
+});
+
+it('avaliações a preencher: só contrato com requisito e visita sem avaliação', async () => {
+    tables({
+        v_orders_visits: chain({ data: [{ id: 1, o_contract_id: 7 }, { id: 2, o_contract_id: 7 }, { id: 3, o_contract_id: 8 }] }),
+        contracts_evaluation_requirements: chain({ data: [{ id: 1, contract_id: 7 }] }),
+        orders_visits_evaluations: chain({ data: [{ id: 1, ov_id: 2 }] }),
+    });
+    await expect(service.getCentralEvaluationsPending(boss)).resolves.toBe(1);
+});
+
+it('ociosidade: média das equipes avaliáveis; sem turno lançado não há número', async () => {
+    const visits = { data: [{ id: 1, o_team_id: 1, ov_started_at: '2026-12-01T08:00:00', ov_ended_at: '2026-12-01T13:00:00' }] };
+    const teams = { data: [{ id: 1 }, { id: 2, is_evaluable: true }, { id: 3, is_evaluable: false }] };
+    const mock = (records: unknown[]) => tables({ cfg_teams: chain(teams), v_orders_visits: chain(visits), teams_shifts_records: chain({ data: records }) });
+    mock([{ id: 1, team_id: 1, normal_shifts: 1 }, { id: 2, team_id: 2, normal_shifts: 1, extra_shifts: 1 }]);
+    await expect(service.getCentralIdleness(shifts)).resolves.toBe(75);
+    mock([]);
+    await expect(service.getCentralIdleness(shifts)).resolves.toBeNull();
+    await expect(service.getCentralIdleness({ ...shifts, departmentId: undefined })).resolves.toBeNull();
 });

@@ -40,7 +40,6 @@ export const AlertRow: React.FC<AlertRowProps> = ({ title, icon, tone, block, se
             <span className="block text-label font-normal text-fg-muted">{block.hint}</span>
         </span>
         <span className={`text-display tabular-nums ${TONES[tone].text}`}>{block.total}</span>
-        <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[22px] text-fg-subtle">chevron_right</span>
     </button>
 );
 
@@ -74,8 +73,9 @@ interface AlertItemsProps {
 export const AlertItems: React.FC<AlertItemsProps> = ({ block, tone, panelLabel, onOpenItem, onOpenPanel }) => {
     const items = block.items.slice(0, CENTRAL_ITEMS_LIMIT);
     return (
-        <div className="flex flex-col gap-4">
-            <ul className="divide-y divide-line">
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+            {/* No computador a lista rola dentro do cartão; tabIndex permite rolar pelo teclado. */}
+            <ul tabIndex={0} aria-label="Itens do alerta" className="divide-y divide-line border-t border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                 {items.map(item => {
                     const opens = !!(item.orderId || item.visitId);
                     const content = (

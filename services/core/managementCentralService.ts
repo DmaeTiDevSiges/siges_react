@@ -1,3 +1,6 @@
+import { parseBrazilDate } from '../../utils/formatters';
+import { monthPeriods, type CentralAvailabilityMonth, type CentralOrdersMonth, type CentralVisitsMonth } from '../../utils/managementCentralMonth';
+import { calculateIdlePercent } from '../../utils/teamShifts';
 import { supabase } from './supabase';
 import {
     CENTRAL_ITEMS_LIMIT, scheduleSummary,
@@ -46,6 +49,14 @@ const fetchVisits = async (user: CentralUser, columns: string, filter: (query: a
         return (contracts ? query.in('o_contract_id', contracts) : query.not('o_contract_id', 'is', null))
             .order('id').range(from, to);
     });
+};
+
+const numberOrNull = (value: unknown): number | null => (value == null ? null : Number(value));
+
+const exactCount = async (query: PromiseLike<{ count: number | null; error: unknown }>): Promise<number> => {
+    const { count, error } = await query;
+    if (error) throw error;
+    return count ?? 0;
 };
 
 export const managementCentralService = {
@@ -145,5 +156,129 @@ export const managementCentralService = {
             id: String(v.id), unit: v.o_unit_description ?? '', startedAt: v.ov_started_at ?? null,
             teamKey: v.o_team_id ? `team-${v.o_team_id}` : `leader-${v.ov_team_leader_id ?? v.id}`,
         }));
+    },
+
+    /** OS em aberto, concluídas, prazo e as 6 últimas semanas (migration 20261306). */
+    async getCentralOrdersMonth(): Promise<CentralOrdersMonth> {
+        const { data, error } = await supabase.rpc('fn_central_orders_month');
+        if (error) throw error;
+        return {
+            open: Number(data.open), done: Number(data.done), donePrevious: Number(data.done_prev),
+            lead: numberOrNull(data.lead), leadPrevious: numberOrNull(data.lead_prev),
+            weeks: data.weeks.map((w: any) => ({ start: String(w.start), opened: Number(w.opened), done: Number(w.done) })),
+        };
+    },
+
+    async getCentralAvailabilityMonth(): Promise<CentralAvailabilityMonth> {
+        const { data, error } = await supabase.rpc('fn_central_availability_month');
+        if (error) throw error;
+        return { current: numberOrNull(data.current), previous: numberOrNull(data.previous) };
+    },
+
+    /** Custo e quantidade de visitas: o mesmo total do painel Visitas (todas as etapas). `today`: YYYY-MM-DD. */
+    async getCentralVisitsMonth(user: CentralUser, today: string): Promise<CentralVisitsMonth> {
+        const contracts = await contractScope(user);
+        if (contracts?.length === 0) return { cost: 0, costPrevious: 0, visits: 0 };
+        const read = async (start: string, end: string) => {
+            const { data, error } = await supabase.rpc('fn_orders_visits_dashboard_summary', {
+                p_filters: contracts ? { contractId: contracts } : {},
+                p_start: start, p_end: end, p_search: null, p_selection: [], p_is_all: true,
+            });
+            if (error) throw error;
+            return data.all;
+        };
+        const period = monthPeriods(today);
+        const [current, previous] = await Promise.all([read(period.start, today), read(period.previousStart, period.previousEnd)]);
+        return { cost: Number(current.total), costPrevious: Number(previous.total), visits: Number(current.count) };
+    },
+
+    /** SS não programadas, ainda sem OS gerada. */
+    async getCentralRequestsWaiting(): Promise<number> {
+        return exactCount(supabase.from('v_orders').select('id', { count: 'exact', head: true }).eq('status_id', 1).is('parent_id', null));
+    },
+
+    /** OS autorizadas que ainda não foram agendadas nem iniciadas. */
+    async getCentralAuthorizedOrders(): Promise<number> {
+        return exactCount(supabase.from('v_orders').select('id', { count: 'exact', head: true }).eq('status_id', 3).not('parent_id', 'is', null));
+    },
+
+    /** Total de despesas dos veículos no mês, como no painel Transportes. */
+    async getCentralTransportExpenses(today: string): Promise<number> {
+        const { data, error } = await supabase.rpc('fc_vehicle_rental_summary', { p_reference_month: monthPeriods(today).start });
+        if (error) throw error;
+        return (data ?? []).reduce((sum: number, row: any) => sum + (Number(row.variable_value) || 0), 0);
+    },
+
+    /** Contratos ativos que terminam nos próximos 30 dias. */
+    async getCentralContractsExpiring(today: string): Promise<number> {
+        const limit = new Date(`${today}T00:00:00Z`);
+        limit.setUTCDate(limit.getUTCDate() + 30);
+        return exactCount(supabase.from('contracts').select('id', { count: 'exact', head: true })
+            .eq('is_available', true).not('is_deleted', 'is', true)
+            .gte('date_end', `${today} 00:00:00`).lte('date_end', `${limit.toISOString().slice(0, 10)} 23:59:59`));
+    },
+
+    /** Visitas em aprovação técnica, de contrato com requisitos de avaliação, ainda sem avaliação. */
+    async getCentralEvaluationsPending(user: CentralUser): Promise<number> {
+        const visits = await fetchVisits(user, 'id, o_contract_id', query => query.eq('ov_processing_id', 3));
+        if (visits.length === 0) return 0;
+        const required = await fetchAll((from, to) => supabase.from('contracts_evaluation_requirements')
+            .select('id, contract_id').eq('is_available', true).order('id').range(from, to));
+        const contracts = new Set(required.map(r => String(r.contract_id)));
+        const ids = visits.filter(v => contracts.has(String(v.o_contract_id))).map(v => Number(v.id));
+        const evaluated = new Set<number>();
+        for (let i = 0; i < ids.length; i += ID_CHUNK) {
+            const chunk = ids.slice(i, i + ID_CHUNK);
+            const rows = await fetchAll((from, to) => supabase.from('orders_visits_evaluations')
+                .select('id, ov_id').in('ov_id', chunk).order('id').range(from, to));
+            rows.forEach(r => evaluated.add(Number(r.ov_id)));
+        }
+        return ids.filter(id => !evaluated.has(id)).length;
+    },
+
+    /**
+     * Ociosidade média do mês, com a conta do painel Ociosidade: turnos lançados x visitas aprovadas.
+     * `null` = usuário sem departamento, sem equipes ou nenhum turno lançado.
+     */
+    async getCentralIdleness(params: { companyId?: string; departmentId?: string; today: string; normalHours: number; extraHours: number }): Promise<number | null> {
+        const { companyId, departmentId, today, normalHours, extraHours } = params;
+        if (!companyId || !departmentId) return null;
+        const { start } = monthPeriods(today);
+        const [teams, records, visits] = await Promise.all([
+            fetchAll((from, to) => supabase.from('cfg_teams').select('id, is_evaluable')
+                .eq('is_available', true).eq('company_id', companyId).eq('department_id', departmentId).order('id').range(from, to)),
+            fetchAll((from, to) => supabase.from('teams_shifts_records').select('id, team_id, normal_shifts, extra_shifts')
+                .eq('reference_month', start).order('id').range(from, to)),
+            fetchAll((from, to) => supabase.from('v_orders_visits').select('id, o_team_id, ov_started_at, ov_ended_at')
+                .eq('o_provider_company_id', companyId).eq('ov_processing_id', 5)
+                .gte('ov_started_at', `${start} 00:00:00`).lte('ov_started_at', `${today} 23:59:59`).order('id').range(from, to)),
+        ]);
+        const minutes = new Map<string, number>();
+        visits.forEach(v => {
+            const spent = (parseBrazilDate(v.ov_ended_at ?? '').getTime() - parseBrazilDate(v.ov_started_at ?? '').getTime()) / 60_000;
+            if (v.ov_ended_at && spent > 0) minutes.set(String(v.o_team_id), (minutes.get(String(v.o_team_id)) ?? 0) + Math.round(spent));
+        });
+        const available = new Map(records.map(r => [String(r.team_id),
+            ((Number(r.normal_shifts) || 0) * normalHours + (Number(r.extra_shifts) || 0) * extraHours) * 60]));
+        const ids = teams.filter(t => t.is_evaluable !== false).map(t => String(t.id));
+        if (!ids.some(id => (available.get(id) ?? 0) > 0)) return null;
+        const total = ids.reduce((sum, id) => sum + calculateIdlePercent(minutes.get(id) ?? 0, available.get(id) ?? 0), 0);
+        return Math.round((total / ids.length) * 10) / 10;
+    },
+
+    /** Equipes de campo ativas das prestadoras dos contratos do usuário. */
+    async getCentralTeamsTotal(user: CentralUser): Promise<number> {
+        const contracts = await contractScope(user);
+        if (contracts?.length === 0) return 0;
+        let companies: string[] | null = null;
+        if (contracts) {
+            const { data, error } = await supabase.from('contracts').select('provider_company_id').in('id', contracts);
+            if (error) throw error;
+            companies = [...new Set<string>((data ?? []).filter((c: any) => c.provider_company_id).map((c: any) => String(c.provider_company_id)))];
+            if (companies.length === 0) return 0;
+        }
+        const query = supabase.from('cfg_teams').select('id', { count: 'exact', head: true })
+            .eq('is_available', true).not('is_deleted', 'is', true).not('is_evaluable', 'is', false);
+        return exactCount(companies ? query.in('company_id', companies) : query);
     },
 };

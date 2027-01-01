@@ -3,13 +3,13 @@
 > Criado em 31/12/2026. Status: **etapas 1 a 4 programadas; falta aplicar a migration e validar na tela**. A etapa 5 não foi feita.
 >
 > **Para colocar em uso (manual):**
-> 1. Aplicar `dev/supabase/migrations/20261305_central_gestao.sql` no SQL Editor.
-> 2. Rodar `20261305_central_gestao_TESTE.sql`, que não grava nada.
+> 1. Aplicar `dev/supabase/migrations/20261305_central_gestao.sql` e depois `20261306_central_gestao_mes.sql` no SQL Editor.
+> 2. Rodar o `_TESTE` de cada uma, que não grava nada. O da 20261306 mostra o tempo das funções.
 > 3. Reiniciar o container `rest`, para a API enxergar as funções novas.
 > 4. Dar permissão de visualizar `dashboard_central` aos perfis de gestor.
 > 5. Fazer a validação da seção 6.
 >
-> A migration só foi testada num Postgres local com tabelas simuladas, não no banco real.
+> As migrations só foram testadas num Postgres local com tabelas simuladas, não no banco real.
 > Protótipo (link privado do autor): <https://claude.ai/artifact/M4HFHdnbTomZLn2kHw1nmt>
 
 Nova tela em **Gestão > Central** para o **gestor da operação** responder: "o que precisa da minha atenção agora?".
@@ -19,11 +19,12 @@ Ela não substitui os painéis atuais: mostra o essencial e leva ao registro ou 
 
 | Entra na primeira versão | Fica para depois |
 |---|---|
-| **Precisa de você:** cinco alertas, com os itens de cada um | Comparativo do mês (disponibilidade, OS concluídas, prazo, custo) |
-| **Hoje:** programação do dia, equipes em visita, visita mais longa | Gráfico de OS abertas x concluídas |
+| **Precisa de você:** cinco alertas, com os itens de cada um | |
+| **Hoje:** programação do dia, equipes em visita, visita mais longa | |
+| **Mês, semanas e todos os painéis** (incluídos depois, a pedido: ver 2.6) | |
 | Filtro dos alertas por área | Filtros por cliente, contrato e mês |
 | Abrir a OS, a visita ou o painel | Abrir o painel já filtrado |
-| | Números de todos os painéis; resumo diário no WhatsApp |
+| | Resumo diário no WhatsApp |
 
 A tela só lê dados. Não aprova, não autoriza e não altera nada.
 
@@ -85,9 +86,33 @@ O início correto é a primeira leitura indisponível depois da última leitura 
 
 - Visitas e orçamentos também seguem os contratos do usuário (`contracts_managers`, papéis gestor e visualizador), como nos painéis de origem. O super admin vê todos.
 
+### 2.6 Mês, semanas e painéis
+
+O mês vai do dia 1 até hoje e é comparado aos **mesmos dias** do mês anterior.
+
+| Número | Regra |
+|---|---|
+| Disponibilidade dos ativos | Conta do Histórico (20261286) em todos os setores: peso dos disponíveis por unidade e setor no fim do dia; depois média das unidades e dos dias |
+| OS concluídas | Situação 8 com `status_at` no período |
+| Prazo médio da OS | Da última autorização até a conclusão, nas OS concluídas no período |
+| Custo das visitas | Total do painel Visitas com todas as etapas, nos contratos do usuário |
+| Semanas | Segunda a domingo, 6 últimas, a atual incompleta. Abertas = data de criação da OS, sem as canceladas |
+
+| Painel | Número |
+|---|---|
+| OS's / SS's / Programação / Visitas | em aberto / sem OS gerada / OS para hoje / em andamento |
+| Cronograma / Calendário | OS na situação Autorizada / visitas no mês |
+| Transportes | Total de despesas do mês, **sem** aluguel |
+| Contratos | Ativos que terminam em até 30 dias |
+| Avaliações | Visitas em aprovação técnica, de contrato com requisitos, ainda sem avaliação |
+| Ociosidade | Média do mês do painel, com os turnos lançados. Sem turno lançado: traço |
+
+O modelo dizia "das horas da semana" na Ociosidade, mas o painel só calcula por mês.
+
 ## 3. Comportamento da tela
 
-- **Computador:** alertas à esquerda e itens do selecionado à direita. **Celular:** os itens abrem em `BottomSheet`, e o botão voltar o fecha (`useBackToClose`).
+- **Desenho:** igual ao modelo navegável, na largura toda: alertas e itens, "Hoje", mês e semanas, "Todos os painéis".
+- **Computador:** alertas à esquerda e itens do selecionado à direita, rolando dentro do cartão. **Celular:** os itens abrem em `BottomSheet`, e o botão voltar o fecha (`useBackToClose`).
 - Cada alerta traz a contagem **total** e até 20 itens, os mais antigos primeiro. Havendo mais: "Mostrando 20 de N".
 - OS e visita abrem o próprio detalhe, e o voltar retorna à Central. Nos outros alertas, o botão abre o painel de origem. Ele se chama "Abrir Materiais", e não "Ver os 4", porque o painel ainda não abre filtrado.
 - **Carregando:** `Skeleton` por bloco. **Erro:** "Não foi possível carregar" com "Tentar de novo", só no bloco que falhou.

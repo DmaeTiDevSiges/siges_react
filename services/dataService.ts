@@ -429,6 +429,26 @@ export const dataService = {
 
     getCentralVisitsInProgress: (...args: Parameters<typeof managementCentralService.getCentralVisitsInProgress>): ReturnType<typeof managementCentralService.getCentralVisitsInProgress> => managementCentralService.getCentralVisitsInProgress(...args),
 
+    getCentralOrdersMonth: (...args: Parameters<typeof managementCentralService.getCentralOrdersMonth>): ReturnType<typeof managementCentralService.getCentralOrdersMonth> => managementCentralService.getCentralOrdersMonth(...args),
+
+    getCentralAvailabilityMonth: (...args: Parameters<typeof managementCentralService.getCentralAvailabilityMonth>): ReturnType<typeof managementCentralService.getCentralAvailabilityMonth> => managementCentralService.getCentralAvailabilityMonth(...args),
+
+    getCentralVisitsMonth: (...args: Parameters<typeof managementCentralService.getCentralVisitsMonth>): ReturnType<typeof managementCentralService.getCentralVisitsMonth> => managementCentralService.getCentralVisitsMonth(...args),
+
+    getCentralRequestsWaiting: (...args: Parameters<typeof managementCentralService.getCentralRequestsWaiting>): ReturnType<typeof managementCentralService.getCentralRequestsWaiting> => managementCentralService.getCentralRequestsWaiting(...args),
+
+    getCentralAuthorizedOrders: (...args: Parameters<typeof managementCentralService.getCentralAuthorizedOrders>): ReturnType<typeof managementCentralService.getCentralAuthorizedOrders> => managementCentralService.getCentralAuthorizedOrders(...args),
+
+    getCentralTransportExpenses: (...args: Parameters<typeof managementCentralService.getCentralTransportExpenses>): ReturnType<typeof managementCentralService.getCentralTransportExpenses> => managementCentralService.getCentralTransportExpenses(...args),
+
+    getCentralContractsExpiring: (...args: Parameters<typeof managementCentralService.getCentralContractsExpiring>): ReturnType<typeof managementCentralService.getCentralContractsExpiring> => managementCentralService.getCentralContractsExpiring(...args),
+
+    getCentralEvaluationsPending: (...args: Parameters<typeof managementCentralService.getCentralEvaluationsPending>): ReturnType<typeof managementCentralService.getCentralEvaluationsPending> => managementCentralService.getCentralEvaluationsPending(...args),
+
+    getCentralIdleness: (...args: Parameters<typeof managementCentralService.getCentralIdleness>): ReturnType<typeof managementCentralService.getCentralIdleness> => managementCentralService.getCentralIdleness(...args),
+
+    getCentralTeamsTotal: (...args: Parameters<typeof managementCentralService.getCentralTeamsTotal>): ReturnType<typeof managementCentralService.getCentralTeamsTotal> => managementCentralService.getCentralTeamsTotal(...args),
+
     getOrdersForCalendar: (...args: Parameters<typeof dashboardService.getOrdersForCalendar>): ReturnType<typeof dashboardService.getOrdersForCalendar> => dashboardService.getOrdersForCalendar(...args),
 
     deleteCompany: (...args: Parameters<typeof companiesService.deleteCompany>): ReturnType<typeof companiesService.deleteCompany> => companiesService.deleteCompany(...args),

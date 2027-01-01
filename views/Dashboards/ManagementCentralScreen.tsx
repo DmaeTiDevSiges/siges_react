@@ -1,16 +1,22 @@
 import React, { useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { AlertItems, AlertLoading, AlertRow, BlockError, type CentralTone } from '../../components/dashboards/central/CentralAlerts';
 import { CentralToday } from '../../components/dashboards/central/CentralToday';
+import { CentralMonth } from '../../components/dashboards/central/CentralMonth';
+import { CentralPanels, type CentralPanel } from '../../components/dashboards/central/CentralPanels';
+import { getManagementItems } from '../../components/shell/managementNav';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Card } from '../../components/ui/Card';
-import { CountFilterChip } from '../../components/ui/CountFilterChip';
 import { Loading } from '../../components/ui/Loading';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { useLiveInvalidation } from '../../hooks/useLiveInvalidation';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { dataService } from '../../services/dataService';
 import type { User } from '../../types';
+import { useShiftHours } from '../../hooks/useShiftHours';
+import { formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
+import { shortCurrency } from '../../utils/managementCentralMonth';
 import {
     OVERDUE_DAYS, budgetsBlock, centralTitle, materialsBlock, overdueBlock, unavailableBlock, visitsBlock,
     type CentralBlock, type CentralItem,
@@ -69,6 +75,8 @@ const ALERTS: AlertDefinition[] = [
     },
 ];
 
+const AREAS: Area[] = ['Serviços', 'Ativos', 'Materiais', 'Contratos'];
+
 const REFRESH_MS = 5 * 60_000;
 const KEYS = [['management-central']];
 
@@ -105,9 +113,14 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     });
     const totalOf = (list: typeof alerts) => list.reduce((sum, a) => sum + (a.block?.total ?? 0), 0);
     const total = totalOf(alerts);
+    /** Sem total confiável (erro ou carregando), o filtro mostra um traço, nunca zero. */
+    const areaCount = (name: Area) => {
+        const list = alerts.filter(a => a.area === name);
+        return list.some(a => a.block) ? totalOf(list) : null;
+    };
     const loading = alerts.some(a => a.query.isPending);
     const failed = alerts.some(a => a.query.isError);
-    const areas = [...new Set(definitions.map(a => a.area))];
+    const areas = AREAS.filter(name => definitions.some(a => a.area === name));
 
     const shown = alerts.filter(a => (!area || a.area === area) && (!a.block || a.block.total > 0));
     const withItems = shown.flatMap(a => (a.block ? [{ ...a, block: a.block }] : []));
@@ -115,6 +128,20 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     /** No computador sempre há um alerta aberto ao lado; no celular, só o tocado. */
     const open = chosen ?? (isWide ? withItems[0] : undefined);
     const notes = alerts.flatMap(a => ((!area || a.area === area) && a.block?.note ? [a.block.note] : []));
+
+    const updatedAt = Math.max(0, ...results.map(r => r.dataUpdatedAt));
+    const day = formatDateInBrazil(new Date(), 'date', undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    const today = getBrazilDateInputValue();
+    const metrics = useCentralMetrics(currentUser, user, today);
+    const panels: CentralPanel[] = getManagementItems(canView, user.isAdminSuper)
+        .filter(i => i.id !== 'central')
+        .map(i => ({ id: i.id, label: i.label, ...blockPanel(i.id) }));
+    /** Painéis cujo número é o próprio total do alerta. */
+    function blockPanel(id: string): Pick<CentralPanel, 'value' | 'hint'> {
+        const alert = id === 'materials' || id === 'budgets' ? alerts.find(a => a.id === id) : undefined;
+        if (!alert) return metrics.panels[id] ?? { value: null, hint: '' };
+        return { value: alert.query.isError ? null : alert.block && String(alert.block.total), hint: id === 'materials' ? 'no mínimo ou abaixo' : 'aguardando decisão' };
+    }
 
     const openItem = (item: CentralItem) => {
         if (item.visitId) onOpenVisit(item.visitId);
@@ -125,41 +152,44 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     );
 
     return (
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 pb-32">
+        <div className="flex min-h-full w-full flex-col gap-5 p-4 pb-32 lg:px-6 lg:pb-0">
             {definitions.length > 0 && (
                 <>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 aria-live="polite" className="text-title text-fg">{centralTitle({ total, loading, failed })}</h2>
+                        <div>
+                            <h2 aria-live="polite" className="text-title text-fg lg:text-display">{centralTitle({ total, loading, failed })}</h2>
+                            <p className="text-label font-normal text-fg-muted">
+                                <span className="inline-block first-letter:uppercase">{day}</span>
+                                {updatedAt > 0 && ` · atualizado às ${formatDateInBrazil(new Date(updatedAt), 'time', undefined, { hour: '2-digit', minute: '2-digit' })}`}
+                            </p>
+                        </div>
                         {areas.length > 1 && total > 0 && (
-                            <div role="group" aria-label="Filtrar alertas por área" className="no-scrollbar -mx-4 flex max-w-[calc(100%+2rem)] gap-3 overflow-x-auto px-4 py-2">
-                                <CountFilterChip label="Tudo" count={total} isSelected={!area} onClick={() => setArea(null)} memoryKey="central-all" />
+                            <div role="group" aria-label="Filtrar alertas por área" className="no-scrollbar -mx-4 flex max-w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 py-1">
+                                <AreaPill label="Tudo" count={total} isSelected={!area} onClick={() => setArea(null)} />
                                 {areas.map(name => (
-                                    <CountFilterChip
-                                        key={name}
-                                        label={name}
-                                        count={totalOf(alerts.filter(a => a.area === name))}
-                                        isSelected={area === name}
-                                        onClick={() => setArea(name)}
-                                        memoryKey={`central-${name}`}
-                                    />
+                                    <AreaPill key={name} label={name} count={areaCount(name)} isSelected={area === name} onClick={() => setArea(name)} />
                                 ))}
                             </div>
                         )}
                     </div>
 
                     {shown.length > 0 ? (
-                        <section aria-label="Precisa de você" className="grid items-start gap-4 lg:grid-cols-2">
-                            <Card className="flex flex-col gap-1 p-2!">
+                        <section aria-label="Precisa de você" className="grid gap-5 lg:min-h-[420px] lg:flex-1 lg:grid-cols-2">
+                            <Card className="flex flex-col gap-1 p-2! lg:p-3!">
                                 {shown.map(a => a.query.isError
                                     ? <BlockError key={a.id} title={a.title} onRetry={() => { void a.query.refetch(); }} retrying={a.query.isFetching} />
                                     : a.block
                                         ? <AlertRow key={a.id} title={a.title} icon={a.icon} tone={a.tone} block={a.block} selected={open?.id === a.id} onSelect={() => setSelectedId(a.id)} />
                                         : <AlertLoading key={a.id} title={a.title} />)}
                             </Card>
-                            {isWide && open && (
-                                <Card className="p-5!">
-                                    <h3 className="pb-2 text-headline text-fg">{open.title}</h3>
-                                    {items}
+                            {isWide && (
+                                // A altura vem da lista ao lado: muitos itens rolam aqui dentro, sem esticar a página.
+                                <Card className="relative">
+                                    <div className="absolute inset-0 flex flex-col gap-3 p-6">
+                                        {open ? <><h3 className="text-headline text-fg">{open.title}</h3>{items}</>
+                                            : loading ? <Skeleton count={6} />
+                                                : <p className="text-body text-fg-muted">Os itens aparecem aqui quando os alertas carregarem.</p>}
+                                    </div>
                                 </Card>
                             )}
                         </section>
@@ -186,6 +216,10 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
                 onOpenVisit={onOpenVisit}
             />
 
+            <CentralMonth today={today} orders={metrics.orders} availability={metrics.availability} visits={metrics.visits} />
+
+            <CentralPanels panels={panels} onOpen={onOpenPanel} />
+
             {definitions.length === 0 && !canView('orders_daily_schedule') && (
                 <p className="p-6 text-center text-label text-fg-muted">Seu perfil ainda não tem acesso aos painéis que alimentam a Central.</p>
             )}
@@ -204,4 +238,70 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
             )}
         </div>
     );
+};
+
+const AreaPill: React.FC<{ label: string; count: number | null; isSelected: boolean; onClick: () => void }> = ({ label, count, isSelected, onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={isSelected}
+        aria-label={`${label}: ${count ?? 'não carregou'}`}
+        className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 text-label transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${isSelected ? 'bg-brand text-on-brand' : 'bg-surface text-fg hover:bg-brand-soft'}`}
+    >
+        {label}<b className="font-bold tabular-nums">{count ?? '—'}</b>
+    </button>
+);
+
+/** Números do mês e de cada painel. Cada consulta só roda com a permissão do painel. */
+const useCentralMetrics = (currentUser: User, user: CentralUser, today: string) => {
+    const { canView } = usePermissions();
+    const { normalShiftHours, extraShiftHours } = useShiftHours();
+    const hours = (value: string) => Number(value.replace(',', '.')) || 0;
+    const allowed = new Set(getManagementItems(canView, user.isAdminSuper).map(i => i.id));
+    const options = { refetchInterval: REFRESH_MS };
+    const key = (name: string) => ['management-central', name, user.id, user.isAdminSuper, today];
+    const { companyId, departmentId } = currentUser;
+
+    const orders = useQuery({ ...options, queryKey: key('orders-month'), queryFn: () => dataService.getCentralOrdersMonth(), enabled: allowed.has('orders') });
+    const availability = useQuery({ ...options, queryKey: key('availability-month'), queryFn: () => dataService.getCentralAvailabilityMonth(), enabled: allowed.has('units') });
+    const visits = useQuery({ ...options, queryKey: key('visits-month'), queryFn: () => dataService.getCentralVisitsMonth(user, today), enabled: allowed.has('visits') });
+    const inProgress = useQuery({ ...options, queryKey: ['management-central', 'field', user.id], queryFn: () => dataService.getCentralVisitsInProgress(user), enabled: allowed.has('visits') });
+    const schedule = useQuery({ ...options, queryKey: ['management-central', 'schedule', user.id, today], queryFn: () => dataService.getCentralSchedule(today), enabled: allowed.has('schedule') });
+    const requests = useQuery({ ...options, queryKey: key('requests'), queryFn: () => dataService.getCentralRequestsWaiting(), enabled: allowed.has('requests') });
+    const authorized = useQuery({ ...options, queryKey: key('authorized'), queryFn: () => dataService.getCentralAuthorizedOrders(), enabled: allowed.has('timeline') });
+    const transport = useQuery({ ...options, queryKey: key('transport'), queryFn: () => dataService.getCentralTransportExpenses(today), enabled: allowed.has('transport') });
+    const contracts = useQuery({ ...options, queryKey: key('contracts'), queryFn: () => dataService.getCentralContractsExpiring(today), enabled: allowed.has('contracts') });
+    const evaluations = useQuery({ ...options, queryKey: key('evaluations'), queryFn: () => dataService.getCentralEvaluationsPending(user), enabled: allowed.has('evaluations') });
+    const idleness = useQuery({
+        ...options,
+        queryKey: [...key('idleness'), companyId, departmentId, normalShiftHours, extraShiftHours],
+        queryFn: () => dataService.getCentralIdleness({ companyId, departmentId, today, normalHours: hours(normalShiftHours), extraHours: hours(extraShiftHours) }),
+        enabled: allowed.has('idleness'),
+    });
+
+    /** `undefined` carregando, `null` com erro. */
+    function show<T>(query: { data: T | undefined; isError: boolean }, text: (data: T) => string): string | null | undefined {
+        return query.isError ? null : query.data === undefined ? undefined : text(query.data);
+    }
+    const count = (n: number) => n.toLocaleString('pt-BR');
+    const percent = (n: number | null) => (n === null ? '—' : `${n.toLocaleString('pt-BR')}%`);
+    const panels: Record<string, Pick<CentralPanel, 'value' | 'hint'>> = {
+        orders: { value: show(orders, d => count(d.open)), hint: 'em aberto' },
+        requests: { value: show(requests, count), hint: 'sem OS gerada' },
+        schedule: { value: show(schedule, d => count(d.total)), hint: 'OS para hoje' },
+        visits: { value: show(inProgress, d => count(d.length)), hint: 'em andamento' },
+        timeline: { value: show(authorized, count), hint: 'OS autorizadas' },
+        calendar: { value: show(visits, d => count(d.visits)), hint: 'visitas no mês' },
+        units: { value: show(availability, d => percent(d.current)), hint: 'no mês' },
+        transport: { value: show(transport, shortCurrency), hint: 'de despesas no mês' },
+        contracts: { value: show(contracts, count), hint: contracts.data === 1 ? 'vence em 30 dias' : 'vencem em 30 dias' },
+        evaluations: { value: show(evaluations, count), hint: 'a preencher' },
+        idleness: { value: show(idleness, percent), hint: idleness.data === null ? 'sem turnos lançados' : 'das horas do mês' },
+    };
+    return {
+        panels,
+        orders: allowed.has('orders') ? orders : undefined,
+        availability: allowed.has('units') ? availability : undefined,
+        visits: allowed.has('visits') ? visits : undefined,
+    };
 };

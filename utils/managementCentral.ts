@@ -1,6 +1,7 @@
 import { daysWaiting } from './orderBudgetsDashboard';
+import { shortCurrency } from './managementCentralMonth';
 import { daysSince } from './orderAttention';
-import { formatCurrency, getBrazilDateInputValue, parseBrazilDate } from './formatters';
+import { getBrazilDateInputValue, parseBrazilDate } from './formatters';
 
 /** Central de Gestão: textos, ordem e contas dos alertas. Regras em docs/PLANO_CENTRAL_GESTAO.md. */
 
@@ -118,7 +119,7 @@ export const materialsBlock = (materials: MaterialBelowMin[]): CentralBlock => {
 
 export const budgetsBlock = (budgets: BudgetWaiting[], today: string = getBrazilDateInputValue()): CentralBlock => ({
     total: budgets.length,
-    hint: `Somam ${formatCurrency(budgets.reduce((sum, b) => sum + Math.round(b.total * 100), 0) / 100)}`,
+    hint: `Somam ${shortCurrency(budgets.reduce((sum, b) => sum + Math.round(b.total * 100), 0) / 100)}`,
     items: budgets
         .map(b => ({ b, days: b.submittedAt ? daysWaiting(b.submittedAt, today) : null }))
         .sort(byDays)
@@ -126,7 +127,7 @@ export const budgetsBlock = (budgets: BudgetWaiting[], today: string = getBrazil
             id: b.id,
             orderId: b.orderId,
             title: b.description,
-            subtitle: joinParts(b.orderMask, formatCurrency(b.total)),
+            subtitle: joinParts(b.orderMask, shortCurrency(b.total)),
             value: daysText(days),
         })),
 });
