@@ -63,7 +63,7 @@ interface HeaderIconButtonProps {
     /** Animação do ícone; trocar a `iconKey` faz a animação recomeçar. */
     iconClassName?: string;
     iconKey?: string;
-    /** Tamanho do ícone (classe de texto). */
+    /** Tamanho do ícone; precisa de `!` para vencer os 24 px do fonts.css, que está fora das camadas do Tailwind. */
     iconSize?: string;
     children?: React.ReactNode;
 }
@@ -91,7 +91,7 @@ interface NotificationBellProps {
 export const NotificationBell: React.FC<NotificationBellProps> = ({ count, onClick, arrival }) => (
     <HeaderIconButton
         icon="notifications"
-        iconSize="text-[32px]"
+        iconSize="text-[32px]!"
         label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'}
         onClick={onClick}
         iconKey={arrival ? `bell-${arrival.key}` : 'bell'}
