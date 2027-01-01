@@ -8,7 +8,7 @@
 
 **Tech Stack:** React 19, TypeScript, TanStack Query, Supabase (Postgres), Cloudflare Workers e R2, Jest.
 
-**Spec:** `docs/superpowers/specs/2027-01-01-comunidade-design.md`
+**Spec:** `docs/superpowers/specs/2027-01-01-community-design.md`
 
 ## Global Constraints
 

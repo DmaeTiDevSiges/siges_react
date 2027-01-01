@@ -1,7 +1,7 @@
 -- ============================================================================
 -- Migration: 20261308_community.sql
 -- Depende de: 20261208 (cfg_companies_jobs), 20261304 (content_reports)
--- Spec: docs/superpowers/specs/2027-01-01-comunidade-design.md
+-- Spec: docs/superpowers/specs/2027-01-01-community-design.md
 --
 -- Comunidade: rede social interna do SIGES.
 --   1. Permissão `community` em cfg_routes (nenhum perfil marcado: liberar em Ajustes)

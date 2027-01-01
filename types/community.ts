@@ -1,4 +1,4 @@
-/** Comunidade: rede social interna (docs/superpowers/specs/2027-01-01-comunidade-design.md). */
+/** Comunidade: rede social interna (docs/superpowers/specs/2027-01-01-community-design.md). */
 export type CommunityAudience = 'ALL' | 'COMPANY' | 'TEAM';
 export type CommunityScope = 'all' | 'company' | 'team';
 export type CommunityReaction = 'CLAP' | 'LOVE' | 'IDEA';
