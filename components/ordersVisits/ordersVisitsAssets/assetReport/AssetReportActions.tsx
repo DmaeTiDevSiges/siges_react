@@ -20,7 +20,7 @@ export interface AssetReportActionFlags {
     showRemove: boolean;
     /** Rascunho editável: copiar as informações do relatório de outro ativo. */
     showCopyFrom?: boolean;
-    /** Relatório aprovado, para o Super Admin: montar o post de divulgação. */
+    /** Relatório aprovado, para quem tem a permissão de divulgar: montar o post de divulgação. */
     showPromote?: boolean;
     canDisapprove: boolean;
     canReview: boolean;

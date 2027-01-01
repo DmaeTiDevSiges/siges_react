@@ -3,7 +3,7 @@ import worker from './index';
 const BRIEF = { channel: 'linkedin', before: 'Bomba travada', activities: 'Troca', after: 'Operando', result: '', duration: '', clientName: null };
 const env = { SUPABASE_URL: 'https://supabase.exemplo', SUPABASE_ANON_KEY: 'anon', GEMINI_API_KEY: 'segredo', ALLOWED_ORIGINS: 'https://app.exemplo' };
 
-let isSuper: boolean;
+let allowed: boolean;
 let loginOk: boolean;
 let gemini: () => Response;
 let calls: { url: string; init?: RequestInit }[];
@@ -11,7 +11,7 @@ let calls: { url: string; init?: RequestInit }[];
 const answer = (text: string) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }));
 
 beforeEach(() => {
-    isSuper = true;
+    allowed = true;
     loginOk = true;
     calls = [];
     gemini = () => answer(JSON.stringify({ body: 'Post', questions: ['Qual o prazo?'] }));
@@ -19,7 +19,7 @@ beforeEach(() => {
     jest.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: RequestInit) => {
         calls.push({ url: String(url), init });
         if (String(url).includes('/auth/v1/user')) return new Response('{"id":"u"}', { status: loginOk ? 200 : 401 });
-        if (String(url).includes('/rpc/fc_is_admin_super')) return new Response(JSON.stringify(isSuper));
+        if (String(url).includes('/rpc/fc_has_route_permission')) return new Response(JSON.stringify(allowed));
         return gemini();
     });
 });
@@ -41,6 +41,13 @@ it('a chave vai no header, nunca na URL', async () => {
     expect((geminiCall()!.init!.headers as Record<string, string>)['x-goog-api-key']).toBe('segredo');
 });
 
+it('pergunta ao banco pela permissão de divulgar', async () => {
+    await post();
+    const call = calls.find(c => c.url.includes('/rpc/'))!;
+    expect(JSON.parse(String(call.init!.body))).toEqual({ p_route_key: 'marketing_posts', p_action: 'view' });
+    expect((call.init!.headers as Record<string, string>).Authorization).toBe('Bearer t');
+});
+
 it('sem login: 401 e não chama a IA', async () => {
     expect((await post(BRIEF, {})).status).toBe(401);
     loginOk = false;
@@ -48,8 +55,8 @@ it('sem login: 401 e não chama a IA', async () => {
     expect(geminiCall()).toBeUndefined();
 });
 
-it('quem não é super admin: 403 e não chama a IA', async () => {
-    isSuper = false;
+it('sem a permissão de divulgar: 403 e não chama a IA', async () => {
+    allowed = false;
     expect((await post()).status).toBe(403);
     expect(geminiCall()).toBeUndefined();
 });

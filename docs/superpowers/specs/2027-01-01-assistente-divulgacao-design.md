@@ -1,13 +1,15 @@
 # Assistente de divulgação
 
-Desenho confirmado na conversa em 01/01/2027. Acesso, por enquanto, só do Super Admin (`is_admin_super`).
+Desenho confirmado na conversa em 01/01/2027. O acesso começou só com o Super Admin e, no mesmo dia,
+passou a uma permissão de perfil (`marketing_posts`), separada da que dá acesso à Comunidade (`community`).
 
 **Objetivo:** transformar um serviço concluído em um post de LinkedIn ou Instagram, para divulgar os
 trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
 
 ## Regras
 
-- **Quem:** só o Super Admin vê, cria, edita e libera. A mesma pessoa prepara e publica; não há fila de
+- **Quem:** quem tem a permissão `marketing_posts` no perfil, nas divulgações da própria empresa, e o Super Admin,
+  em todas. Nenhum perfil nasce com ela, e só o Super Admin pode dar. A mesma pessoa prepara e publica; não há fila de
   aprovação. O banco e o servidor da IA também conferem o perfil, não só a tela.
 - **De onde:** botão **Divulgar** no relatório do ativo **aprovado**.
 - **Entrada:** canal, uma foto de antes, uma de depois, resultado e prazo (os dois opcionais).

@@ -8,15 +8,20 @@ describe('getManagementItems', () => {
             'calendar', 'marketing', 'units', 'materials', 'transport', 'contracts', 'budgets', 'evaluations', 'idleness']);
     });
 
-    it('Central, calendário e Divulgações exigem admin super', () => {
+    it('Central e calendário exigem admin super', () => {
         const ids = getManagementItems(all, false).map(i => i.id);
         expect(ids).not.toContain('central');
         expect(ids).not.toContain('calendar');
-        expect(ids).not.toContain('marketing');
     });
 
-    it('admin super vê Divulgações e Contratos sem a permissão', () => {
-        expect(getManagementItems(() => false, true).map(i => i.id)).toEqual(['marketing', 'contracts']);
+    it('Divulgações segue a permissão de divulgar', () => {
+        const ids = (key: string) => getManagementItems(k => k === key, false).map(i => i.id);
+        expect(ids('marketing_posts')).toEqual(['marketing']);
+        expect(ids('community')).toEqual([]);
+    });
+
+    it('admin super vê Contratos sem a permissão', () => {
+        expect(getManagementItems(() => false, true).map(i => i.id)).toEqual(['contracts']);
     });
 });
 

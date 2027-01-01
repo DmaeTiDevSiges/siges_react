@@ -71,7 +71,7 @@ const requireOnline = () => {
 /** Outra aba ou aparelho mudou o rascunho: a gravação não encontra mais a linha. */
 const GONE = 'Este rascunho já foi publicado ou excluído. Atualize a tela Divulgações.';
 
-/** Posts de divulgação. Só o Super Admin lê e grava (RLS da migration 20261307). */
+/** Posts de divulgação. Exige a permissão marketing_posts; cada um vê os da própria empresa (RLS da migration 20261309). */
 export const marketingPostsService = {
     async getMarketingPosts(): Promise<MarketingPost[]> {
         const { data, error } = await supabase.from(TABLE).select(COLUMNS)

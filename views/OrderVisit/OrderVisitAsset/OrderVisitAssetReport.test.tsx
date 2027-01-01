@@ -1621,13 +1621,13 @@ describe('OrderVisitAssetReport — registrador obrigatório', () => {
 });
 
 describe('OrderVisitAssetReport — divulgar', () => {
-    const open = async (processingId: number, isAdminSuper: boolean, props = {}) => {
-        mockUser.isAdminSuper = isAdminSuper;
+    const open = async (processingId: number, canPromote: boolean, props = {}) => {
+        mockPerms.view = new Set(canPromote ? ['marketing_posts'] : ['community']);
         mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId }));
         await setup(props);
     };
 
-    it.each([{}, { readOnly: true }])('aprovado e Super Admin: abre o assistente (%j)', async props => {
+    it.each([{}, { readOnly: true }])('aprovado e com permissão de divulgar: abre o assistente (%j)', async props => {
         await open(5, true, props);
         await click('Divulgar');
         expect(screen.getByTestId('editor-divulgacao')).toBeInTheDocument();
@@ -1639,8 +1639,8 @@ describe('OrderVisitAssetReport — divulgar', () => {
         expect(screen.queryByRole('button', { name: 'Trocar ativo' })).not.toBeInTheDocument();
     });
 
-    it.each([['usuário comum no aprovado', 5, false], ['Super Admin no rascunho', 1, true], ['Super Admin no reportado', 2, true]])('%s: não aparece', async (_n, pid, isSuper) => {
-        await open(pid as number, isSuper as boolean);
+    it.each([['só com a permissão da Comunidade', 5, false], ['com permissão, no rascunho', 1, true], ['com permissão, no reportado', 2, true]])('%s: não aparece', async (_n, pid, canPromote) => {
+        await open(pid as number, canPromote as boolean);
         expect(screen.queryByRole('button', { name: 'Divulgar' })).not.toBeInTheDocument();
     });
 });

@@ -1,4 +1,4 @@
-/** Assistente de divulgação: monta o post de um relatório de ativo aprovado (só Super Admin). */
+/** Assistente de divulgação: monta o post de um relatório de ativo aprovado (permissão marketing_posts). */
 import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';

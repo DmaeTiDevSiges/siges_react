@@ -2675,7 +2675,7 @@ const AppContent: React.FC = () => {
           />
         );
       case 'marketing-posts':
-        return <MarketingPostsScreen currentUser={currentUser} />;
+        return <MarketingPostsScreen />;
       case 'management-central':
         return (
           <ManagementCentralScreen

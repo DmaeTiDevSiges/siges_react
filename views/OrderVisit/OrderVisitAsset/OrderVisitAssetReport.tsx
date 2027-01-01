@@ -539,7 +539,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         showSwap: !isVisitFiled && !asset.isFiled && !isLockedByOther,
         showRemove: Number(visitProcessingId) !== OVA_PROCESSING.APPROVED && (!asset.isFiled || !isMoved),
         showCopyFrom: processingId === OVA_PROCESSING.DRAFT && !isReadOnly && !localEditMode,
-        showPromote: currentUserIsAdminSuper && processingId === OVA_PROCESSING.APPROVED,
+        showPromote: canView('marketing_posts') && processingId === OVA_PROCESSING.APPROVED,
         canDisapprove: canView('orders_visits_processing_disapprove'),
         canReview: canView('orders_visits_processing_review'),
         canApprove: isContractManager,

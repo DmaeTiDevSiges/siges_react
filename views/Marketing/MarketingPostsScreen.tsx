@@ -1,10 +1,11 @@
-/** Divulgações: rascunhos e publicados do assistente de divulgação (só Super Admin). */
+/** Divulgações: rascunhos e publicados do assistente de divulgação (permissão marketing_posts). */
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { usePermissions } from '../../contexts/PermissionsContext';
 import { dataService } from '../../services/dataService';
 import type { MarketingPost } from '../../services/marketing/marketingPostsService';
-import type { OrderVisitAssetView, User } from '../../types';
+import type { OrderVisitAssetView } from '../../types';
 import { formatDateInBrazil } from '../../utils/formatters';
 import { getReleaseBlockers } from '../../utils/marketingRules';
 import { MarketingPostEditor } from '../../components/marketing/MarketingPostEditor';
@@ -20,10 +21,10 @@ import { TabsBar } from '../../components/ui/TabsBar';
 const CHANNEL_LABEL = { linkedin: 'LinkedIn', instagram: 'Instagram' };
 const errorText = (error: unknown, fallback: string) => (error instanceof Error && error.message) || fallback;
 
-export const MarketingPostsScreen: React.FC<{ currentUser: User | null }> = ({ currentUser }) => {
-    const isAdminSuper = currentUser?.isAdminSuper === true;
+export const MarketingPostsScreen: React.FC = () => {
+    const canPromote = usePermissions().canView('marketing_posts');
     const queryClient = useQueryClient();
-    const posts = useQuery({ queryKey: ['marketing-posts'], queryFn: () => dataService.getMarketingPosts(), enabled: isAdminSuper });
+    const posts = useQuery({ queryKey: ['marketing-posts'], queryFn: () => dataService.getMarketingPosts(), enabled: canPromote });
     const [tab, setTab] = useState<MarketingPost['status']>('draft');
     const [editing, setEditing] = useState<{ post: MarketingPost; asset: OrderVisitAssetView } | null>(null);
     const [publishing, setPublishing] = useState<MarketingPost | null>(null);
@@ -32,7 +33,7 @@ export const MarketingPostsScreen: React.FC<{ currentUser: User | null }> = ({ c
     const [linkError, setLinkError] = useState('');
     const [busy, setBusy] = useState(false);
 
-    if (!isAdminSuper) return <EmptyState icon="lock" message="Acesso restrito ao Super Admin." />;
+    if (!canPromote) return <EmptyState icon="lock" message="Seu perfil não tem permissão para divulgar." />;
 
     const run = async (action: () => Promise<void>, fallback: string) => {
         setBusy(true);

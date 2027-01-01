@@ -221,7 +221,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
             )}
           </button>
         )}
-        {isAdminSuper && (
+        {canView('marketing_posts') && (
           <button
             onClick={() => { setCurrentScreen('marketing-posts'); setActiveTab('marketing-posts' as any); }}
             className={`pb-4 px-2 flex items-center gap-1.5 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${currentScreen === 'marketing-posts' ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}

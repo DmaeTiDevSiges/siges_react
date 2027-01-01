@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockData = { getMarketingPosts: jest.fn(), publishMarketingPost: jest.fn(), deleteMarketingPost: jest.fn(), getOrderVisitAssetById: jest.fn() };
+let mockAllowed: string[] = [];
+jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: (k: string) => mockAllowed.includes(k) }) }));
 const mockToast = { success: jest.fn(), error: jest.fn() };
 jest.mock('../../services/dataService', () => ({
     dataService: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => (mockData as Record<string, jest.Mock>)[name](...a) }),
@@ -13,7 +15,6 @@ jest.mock('../../components/marketing/MarketingPostEditor', () => ({
 }));
 
 import { MarketingPostsScreen } from './MarketingPostsScreen';
-import type { User } from '../../types';
 
 const checks = { clientAuthorized: true, teamAuthorized: true, ppeOk: true, photosSafe: true };
 const draft = {
@@ -22,25 +23,27 @@ const draft = {
 };
 const published = { ...draft, id: '2', channel: 'instagram', status: 'published', body: 'Motor reformado', publishedUrl: 'https://instagram.com/p/1', publishedAt: '2027-01-02T10:00:00' };
 
-const open = (isAdminSuper = true) => render(
+const open = () => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MarketingPostsScreen currentUser={{ id: '1', isAdminSuper } as User} />
+        <MarketingPostsScreen />
     </QueryClientProvider>,
 );
 const click = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }));
 
 beforeEach(() => {
     jest.clearAllMocks();
+    mockAllowed = ['marketing_posts'];
     mockData.getMarketingPosts.mockResolvedValue([draft, published]);
     mockData.getOrderVisitAssetById.mockResolvedValue({ id: '9' });
     mockData.publishMarketingPost.mockResolvedValue(undefined);
     mockData.deleteMarketingPost.mockResolvedValue(undefined);
 });
 
-it('quem não é Super Admin não carrega nada', () => {
-    open(false);
+it('sem a permissão de divulgar não carrega nada, mesmo vendo a Comunidade', () => {
+    mockAllowed = ['community'];
+    open();
     expect(mockData.getMarketingPosts).not.toHaveBeenCalled();
-    expect(screen.getByText('Acesso restrito ao Super Admin.')).toBeInTheDocument();
+    expect(screen.getByText('Seu perfil não tem permissão para divulgar.')).toBeInTheDocument();
 });
 
 it('separa rascunhos e publicados', async () => {

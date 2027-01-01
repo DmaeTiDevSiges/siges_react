@@ -45,7 +45,7 @@ const ENTRIES: ManagementEntry[] = [
     { id: 'visits', label: 'Visitas', icon: 'engineering', group: 'service', target: { screen: 'visits-dashboard', ordersTab: 'VISITAS' }, isAllowed: needs('dashboard_orders_visits') },
     { id: 'timeline', label: 'Cronograma', icon: 'view_timeline', group: 'service', target: ownTab('grant-dashboard'), isAllowed: needs('orders_timeline') },
     { id: 'calendar', label: 'Calendário', icon: 'calendar_view_week', group: 'service', target: { screen: 'dashboard-orders-admin-calendar' }, isAllowed: (canView, isAdminSuper) => isAdminSuper && canView('dashboard_orders_visits') },
-    { id: 'marketing', label: 'Divulgações', icon: 'campaign', group: 'service', target: ownTab('marketing-posts'), isAllowed: (_canView, isAdminSuper) => isAdminSuper },
+    { id: 'marketing', label: 'Divulgações', icon: 'campaign', group: 'service', target: ownTab('marketing-posts'), isAllowed: needs('marketing_posts') },
     { id: 'units', label: 'Disponibilidade', icon: 'apartment', group: 'resources', target: ownTab('dashboard-units-assets-tags'), isAllowed: needs('dashboard_units_assets_tags') },
     { id: 'materials', label: 'Materiais', icon: 'trolley', group: 'resources', target: { screen: 'materials-dashboard' }, isAllowed: needs('dashboard_materials') },
     { id: 'transport', label: 'Transportes', icon: 'local_shipping', group: 'resources', target: ownTab('rental-apportionment'), isAllowed: needs('dashboard_vehicles') },

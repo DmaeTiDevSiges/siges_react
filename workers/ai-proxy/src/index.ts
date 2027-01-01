@@ -4,7 +4,7 @@
  * Por quê: toda variável VITE_* vai para o JavaScript público e para o APK. Aqui a
  * chave do Gemini é um secret, e só quem está logado e tem permissão é atendido.
  *
- * Rota (exige `Authorization: Bearer <access_token do Supabase>` de um Super Admin):
+ * Rota (exige `Authorization: Bearer <access_token do Supabase>` de quem pode divulgar):
  *   POST /marketing-draft   corpo = MarketingBrief (utils/marketingRules.ts)
  *                           resposta = { body, questions }
  *
@@ -58,7 +58,8 @@ Regras:
 - Se "result" ou "duration" estiver vazio, ou faltar um fato importante, não suponha: faça uma pergunta curta em "questions". Sem nada a perguntar, devolva a lista vazia.
 - ${CHANNEL_RULES[channel]}`;
 
-async function assertSuperAdmin(request: Request, env: Env): Promise<void> {
+/** Permissão de perfil 'marketing_posts'; o banco já inclui o Super Admin. */
+async function assertCanPromote(request: Request, env: Env): Promise<void> {
     const header = request.headers.get('Authorization') || '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     if (!token) throw new HttpError(401, 'Login necessário');
@@ -68,12 +69,12 @@ async function assertSuperAdmin(request: Request, env: Env): Promise<void> {
     const auth = await fetch(`${base}/auth/v1/user`, { headers });
     if (!auth.ok) throw new HttpError(401, 'Sessão inválida ou expirada');
 
-    const role = await fetch(`${base}/rest/v1/rpc/fc_is_admin_super`, {
+    const allowed = await fetch(`${base}/rest/v1/rpc/fc_has_route_permission`, {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
-        body: '{}',
+        body: JSON.stringify({ p_route_key: 'marketing_posts', p_action: 'view' }),
     });
-    if (!role.ok || (await role.json().catch(() => false)) !== true) throw new HttpError(403, 'Sem permissão');
+    if (!allowed.ok || (await allowed.json().catch(() => false)) !== true) throw new HttpError(403, 'Sem permissão');
 }
 
 async function readBrief(request: Request): Promise<Brief> {
@@ -157,7 +158,7 @@ export default {
             if (new URL(request.url).pathname !== '/marketing-draft' || request.method !== 'POST') {
                 throw new HttpError(404, 'Rota não encontrada');
             }
-            await assertSuperAdmin(request, env);
+            await assertCanPromote(request, env);
             return json(await writeDraft(await readBrief(request), env), 200, cors);
         } catch (error) {
             if (error instanceof HttpError) return json({ error: error.message }, error.status, cors);
