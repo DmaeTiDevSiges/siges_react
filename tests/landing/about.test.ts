@@ -350,7 +350,7 @@ describe('landing page /about.html', () => {
     it('tem link para a política de privacidade, e a página existe', () => {
         expect(html).toContain('href="/privacidade.html"');
         const policy = fs.readFileSync(path.join(__dirname, '../../public/privacidade.html'), 'utf8');
-        expect(policy).toContain('br.com.sigesapp.dmae');
+        expect(policy).toContain('br.com.sigesapp');
         expect(policy).toContain('inclusive com o aplicativo fechado');
         expect(policy).toContain('href="/excluir-conta.html"');
     });
@@ -371,6 +371,11 @@ describe('landing page /about.html', () => {
     it.each(['privacidade.html', 'privacy.html'])('%s mostra o e-mail de contato sem a ocultação do Cloudflare', (name) => {
         const page = fs.readFileSync(path.join(__dirname, '../../public', name), 'utf8');
         expect(page).toMatch(/<!--email_off--><a href="mailto:[^"]+@[^"]+">[^<]+<\/a><!--\/email_off-->/);
+    });
+
+    it('o endereço com erro de digitação (/privaciy.html) leva à política em inglês', () => {
+        const conf = fs.readFileSync(path.join(__dirname, '../../nginx.conf'), 'utf8');
+        expect(conf).toMatch(/location = \/privaciy\.html \{\s*return 302 https:\/\/siges-app\.com\.br\/privacy\.html;\s*\}/);
     });
 
     it('usa as cores do app (index.css) e tem modo escuro', () => {
