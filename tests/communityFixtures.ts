@@ -11,6 +11,6 @@ export const makePost = (extra: Partial<CommunityPost> = {}): CommunityPost => (
 });
 
 export const makeComment = (extra: Partial<CommunityComment> = {}): CommunityComment => ({
-    id: '5', postId: '10', body: 'Muito bom', author: person('3', 'Bruno'), mentions: [],
+    id: '5', postId: '10', body: 'Muito bom', photos: [], author: person('3', 'Bruno'), mentions: [],
     createdAt: '2026-12-31T11:00:00', editedAt: null, canEdit: false, canDelete: false, ...extra,
 });

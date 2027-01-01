@@ -18,6 +18,12 @@ export const getPostError = (p: { body: string; photosCount: number; kind: Commu
     return null;
 };
 
+/** O que impede de comentar, ou null. */
+export const getCommentError = (length: number, photosCount: number): string | null => {
+    if (!length && !photosCount) return 'Escreva algo ou adicione uma foto.';
+    return length > MAX_COMMENT_LENGTH ? 'O comentário pode ter até 1.000 caracteres.' : null;
+};
+
 /** De quanto em quanto tempo o feed e a publicação aberta se atualizam, com o app visível. */
 export const COMMUNITY_REFRESH_MS = 60_000;
 

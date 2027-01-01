@@ -14,7 +14,7 @@
 --
 -- Aplicar manualmente no SQL Editor e reiniciar o container rest. Idempotente.
 -- Aplicar ANTES de publicar o Worker r2-files e o app com a Comunidade.
--- ATENÇÃO: se reaplicar este arquivo, reaplique logo em seguida, nesta ordem: 20261311, 20261314 e 20261316.
+-- ATENÇÃO: se reaplicar este arquivo, reaplique logo em seguida, nesta ordem: 20261311, 20261314, 20261316 e 20261317.
 -- Ele traz de volta funções antigas: quem foi desmarcado volta a ver a publicação da equipe, os grupos
 -- param de funcionar e fn_community_people fica duplicada ("Could not choose the best candidate function").
 -- Reverter: 20261308_community_DOWN.sql · Teste: 20261308_community_TESTE.sql

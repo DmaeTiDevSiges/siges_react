@@ -20,7 +20,7 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
   vê a publicação, nem é avisado (migration `20261311`). Administrador da empresa e Super Admin sempre veem.
   O público não muda depois de publicar. **(minha decisão)**
 - **Reações:** 👏, ❤️ e 💡; uma por pessoa em cada publicação. **(minha decisão: a lista)**
-- **Comentários:** até 1.000 caracteres, sem respostas aninhadas.
+- **Comentários:** até 1.000 caracteres e até 4 fotos, sem respostas aninhadas (fotos: migration `20261317`).
 - **Menção com @:** só sugere e avisa quem pode ver a publicação.
 - **Elogio:** tipo de publicação dirigido a um colega, que precisa poder vê-la. Ninguém elogia a si mesmo.
 - **Notificações:** menção, elogio, comentário e reação na sua publicação (reação: migration `20261316`). Só no sininho, sem
@@ -57,7 +57,8 @@ O armazenamento atual (`siges`) é público: quem tem o link abre sem login. As 
 um bucket separado, sem endereço público. O Worker de arquivos só entrega a foto depois de o banco confirmar
 que a pessoa pode ver a publicação. Excluir a publicação bloqueia a foto na hora. O arquivo é apagado de vez 30 dias
 depois, por uma limpeza diária do Worker, que também apaga foto enviada há mais de 30 dias e nunca publicada. Foto de
-publicação denunciada (ou com comentário denunciado) fica guardada (migration `20261313`).
+publicação denunciada (ou com comentário denunciado) fica guardada (migration `20261313`). As fotos de comentários seguem as
+mesmas regras (migration `20261317`).
 
 As fotos de **perfil** continuam onde estão hoje, com endereço público.
 

@@ -44,7 +44,7 @@ describe('leitura', () => {
     it('comentários', async () => {
         respond([{ id: 1, post_id: 3, body: 'x', author: PERSON, mentions: [], created_at: 'c', edited_at: 'e', can_edit: false, can_delete: true }]);
         await expect(service.getCommunityComments('3')).resolves.toEqual([
-            { id: '1', postId: '3', body: 'x', author: ANA, mentions: [], createdAt: 'c', editedAt: 'e', canEdit: false, canDelete: true }]);
+            { id: '1', postId: '3', body: 'x', photos: [], author: ANA, mentions: [], createdAt: 'c', editedAt: 'e', canEdit: false, canDelete: true }]);
     });
 
     it('busca por público ou pela publicação', async () => {
@@ -131,6 +131,8 @@ describe('gravação', () => {
         ['tira a reação', () => service.reactToCommunityPost('3', null), 'fn_community_react', { p_post_id: 3, p_reaction: null }],
         ['comenta', () => service.saveCommunityComment({ postId: '3', body: 'x', mentionIds: [] }), 'fn_community_comment_save',
             { p_comment_id: null, p_post_id: 3, p_body: 'x', p_mention_ids: [] }],
+        ['comenta com foto', () => service.saveCommunityComment({ postId: '3', body: '', mentionIds: [], photos: ['community/7/x.webp'] }), 'fn_community_comment_save',
+            { p_comment_id: null, p_post_id: 3, p_body: '', p_mention_ids: [], p_photos: ['community/7/x.webp'] }],
         ['edita comentário', () => service.saveCommunityComment({ id: '5', postId: '3', body: 'x', mentionIds: [] }), 'fn_community_comment_save',
             { p_comment_id: 5, p_post_id: 3, p_body: 'x', p_mention_ids: [] }],
         ['exclui comentário', () => service.deleteCommunityComment('5'), 'fn_community_comment_delete', { p_comment_id: 5 }],

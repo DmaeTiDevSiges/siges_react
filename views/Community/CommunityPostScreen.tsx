@@ -9,12 +9,13 @@ import { COMMUNITY_REFRESH_MS } from '../../utils/communityRules';
 
 interface CommunityPostScreenProps {
     postId: string;
+    currentUserId: string;
     onOpenProfile(userId: string): void;
     onOpenFeed(): void;
 }
 
 /** Publicação aberta, com os comentários. */
-export const CommunityPostScreen: React.FC<CommunityPostScreenProps> = ({ postId, onOpenProfile, onOpenFeed }) => {
+export const CommunityPostScreen: React.FC<CommunityPostScreenProps> = ({ postId, currentUserId, onOpenProfile, onOpenFeed }) => {
     const commentsRef = useRef<HTMLDivElement>(null);
     const { data: post, isLoading, error, refetch } = useQuery({
         queryKey: ['community', 'post-detail', postId],
@@ -39,7 +40,7 @@ export const CommunityPostScreen: React.FC<CommunityPostScreenProps> = ({ postId
                         onRemoved={onOpenFeed}
                     />
                     <div ref={commentsRef}>
-                        <CommunityComments postId={postId} onOpenProfile={onOpenProfile} />
+                        <CommunityComments postId={postId} currentUserId={currentUserId} onOpenProfile={onOpenProfile} />
                     </div>
                 </>
             )}

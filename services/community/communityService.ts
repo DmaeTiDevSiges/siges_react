@@ -54,6 +54,7 @@ const toComment = (row: any): CommunityComment => ({
     id: String(row.id),
     postId: String(row.post_id),
     body: row.body,
+    photos: row.photos ?? [],
     author: toPerson(row.author),
     mentions: toMentions(row.mentions),
     createdAt: row.created_at,
@@ -112,10 +113,11 @@ export const communityService = {
         return ((await call('fn_community_comments', { p_post_id: Number(postId) })) ?? []).map(toComment);
     },
 
-    /** Sem `id`, comentário novo. */
-    async saveCommunityComment(p: { id?: string; postId: string; body: string; mentionIds: string[] }): Promise<string> {
+    /** Sem `id`, comentário novo. Editar não troca as fotos. */
+    async saveCommunityComment(p: { id?: string; postId: string; body: string; mentionIds: string[]; photos?: string[] }): Promise<string> {
         return String(await call('fn_community_comment_save', {
             p_comment_id: toId(p.id), p_post_id: Number(p.postId), p_body: p.body.trim(), p_mention_ids: p.mentionIds.map(Number),
+            ...(p.photos?.length ? { p_photos: p.photos } : {}), // só com foto: comentar funciona antes da migration 20261317
         }));
     },
 

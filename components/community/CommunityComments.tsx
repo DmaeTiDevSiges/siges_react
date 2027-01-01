@@ -4,22 +4,24 @@ import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
 import type { CommunityComment } from '../../types/community';
 import { formatRelativeTime, parseBrazilDate } from '../../utils/formatters';
-import { COMMUNITY_REFRESH_MS, MAX_COMMENT_LENGTH } from '../../utils/communityRules';
+import { COMMUNITY_REFRESH_MS, getCommentError } from '../../utils/communityRules';
 import { ReportContentButton } from '../moderation/ReportContentButton';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { EmptyState } from '../ui/EmptyState';
 import { IconButton } from '../ui/IconButton';
 import { Skeleton } from '../ui/Skeleton';
 import { UserAvatar } from '../ui/UserAvatar';
+import { CommunityPhotos } from './CommunityPhotos';
 import { CommunityText } from './CommunityText';
 import { CommunityTextForm } from './CommunityTextForm';
 
-const validate = (length: number): string | null => {
-    if (!length) return 'Escreva um comentário.';
-    return length > MAX_COMMENT_LENGTH ? 'O comentário pode ter até 1.000 caracteres.' : null;
-};
+interface CommunityCommentsProps {
+    postId: string;
+    currentUserId: string;
+    onOpenProfile(userId: string): void;
+}
 
-export const CommunityComments: React.FC<{ postId: string; onOpenProfile(userId: string): void }> = ({ postId, onOpenProfile }) => {
+export const CommunityComments: React.FC<CommunityCommentsProps> = ({ postId, currentUserId, onOpenProfile }) => {
     const client = useQueryClient();
     const [editingId, setEditingId] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<CommunityComment | null>(null);
@@ -38,8 +40,8 @@ export const CommunityComments: React.FC<{ postId: string; onOpenProfile(userId:
         void client.invalidateQueries({ queryKey: ['community', 'feed'] });
     };
 
-    const save = async (body: string, mentionIds: string[], id?: string) => {
-        await dataService.saveCommunityComment({ id, postId, body, mentionIds });
+    const save = async (comment: { id?: string; body: string; mentionIds: string[]; photos?: string[] }) => {
+        await dataService.saveCommunityComment({ postId, ...comment });
         setEditingId(null);
         refresh();
     };
@@ -65,8 +67,9 @@ export const CommunityComments: React.FC<{ postId: string; onOpenProfile(userId:
                 submitLabel="Comentar"
                 postId={postId}
                 rows={2}
-                validate={validate}
-                onSubmit={(body, mentionIds) => save(body, mentionIds)}
+                photosUserId={currentUserId}
+                validate={getCommentError}
+                onSubmit={(body, mentionIds, photos) => save({ body, mentionIds, photos })}
             />
 
             {isLoading && <Skeleton count={3} height={48} variant="rectangular" />}
@@ -97,11 +100,12 @@ export const CommunityComments: React.FC<{ postId: string; onOpenProfile(userId:
                                     rows={2}
                                     initialBody={comment.body}
                                     initialMentions={comment.mentions}
-                                    validate={validate}
+                                    validate={length => getCommentError(length, comment.photos.length)}
                                     onCancel={() => setEditingId(null)}
-                                    onSubmit={(body, mentionIds) => save(body, mentionIds, comment.id)}
+                                    onSubmit={(body, mentionIds) => save({ id: comment.id, body, mentionIds })}
                                 />
-                            ) : <CommunityText body={comment.body} mentions={comment.mentions} onOpenProfile={onOpenProfile} />}
+                            ) : comment.body && <CommunityText body={comment.body} mentions={comment.mentions} onOpenProfile={onOpenProfile} />}
+                            <CommunityPhotos photos={comment.photos} authorName={comment.author.name} small />
                             {!comment.canEdit && ( // só o autor edita
                                 <ReportContentButton
                                     subject={`comentário de ${comment.author.name}`}

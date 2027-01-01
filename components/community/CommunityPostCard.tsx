@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useCommunityReaction } from '../../hooks/useCommunityReaction';
@@ -13,13 +13,12 @@ import { Card } from '../ui/Card';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { IconButton } from '../ui/IconButton';
 import { Modal } from '../ui/Modal';
-import { PhotoViewer } from '../ui/PhotoViewer';
 import { UserAvatar } from '../ui/UserAvatar';
 import { BlockPersonModal } from './BlockPersonModal';
+import { CommunityPhotos } from './CommunityPhotos';
 import { CommunityText } from './CommunityText';
 import { CommunityTextForm } from './CommunityTextForm';
 import { getPersonDetails } from './PeopleSuggestions';
-import { PrivatePhoto } from './PrivatePhoto';
 
 const REACTIONS: { id: CommunityReaction; label: string; icon: string }[] = [
     { id: 'CLAP', label: 'Aplaudir', icon: 'celebration' },
@@ -50,10 +49,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
     const rules = useCommunityRules();
     const [openWindow, setOpenWindow] = useState<'menu' | 'edit' | 'delete' | 'block' | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    const [photoUrls, setPhotoUrls] = useState<Record<string, string | null>>({});
-    const [openPhoto, setOpenPhoto] = useState<string | null>(null);
 
-    const handleUrlChange = useCallback((path: string, url: string | null) => setPhotoUrls(urls => ({ ...urls, [path]: url })), []);
     const refresh = () => { void client.invalidateQueries({ queryKey: ['community'] }); };
     const close = () => setOpenWindow(null);
 
@@ -72,7 +68,6 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
         }
     };
 
-    const readyPhotos = post.photos.filter(path => photoUrls[path]);
     const audience = AUDIENCES[post.audience];
 
     return (
@@ -122,21 +117,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
 
                 {post.body && <CommunityText body={post.body} mentions={post.mentions} onOpenProfile={onOpenProfile} />}
 
-                {post.photos.length > 0 && (
-                    <div className={`grid gap-2 ${post.photos.length > 1 ? 'grid-cols-2' : ''}`}>
-                        {post.photos.map((path, index) => (
-                            <PrivatePhoto
-                                key={path}
-                                path={path}
-                                alt={`Foto ${index + 1} de ${post.author.name}`}
-                                openLabel={`Ampliar foto ${index + 1} de ${post.author.name}`}
-                                onOpen={() => setOpenPhoto(path)}
-                                onUrlChange={handleUrlChange}
-                                className={post.photos.length > 1 ? 'aspect-square' : 'aspect-[4/3]'}
-                            />
-                        ))}
-                    </div>
-                )}
+                <CommunityPhotos photos={post.photos} authorName={post.author.name} />
 
                 <footer className="flex flex-wrap items-center gap-2">
                     {REACTIONS.map(({ id, label, icon }) => {
@@ -230,15 +211,6 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
 
             <BlockPersonModal person={post.author} isOpen={openWindow === 'block'} onClose={close} onBlocked={onRemoved} />
             {rules.modal}
-
-            {openPhoto && photoUrls[openPhoto] && (
-                <PhotoViewer
-                    images={readyPhotos.map(path => photoUrls[path]!)}
-                    initialIndex={readyPhotos.indexOf(openPhoto)}
-                    alt={`Foto de ${post.author.name}`}
-                    onClose={() => setOpenPhoto(null)}
-                />
-            )}
         </Card>
     );
 };

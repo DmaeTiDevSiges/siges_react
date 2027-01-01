@@ -50,6 +50,8 @@ export interface CommunityComment {
     id: string;
     postId: string;
     body: string;
+    /** Caminhos no bucket privado, como na publicação. */
+    photos: string[];
     author: CommunityPerson;
     mentions: CommunityMention[];
     createdAt: string;

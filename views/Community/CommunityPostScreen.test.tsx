@@ -13,7 +13,7 @@ import { CommunityPostScreen } from './CommunityPostScreen';
 import { makeComment, makePost } from '../../tests/communityFixtures';
 
 const open = () => {
-    const props = { postId: '10', onOpenProfile: jest.fn(), onOpenFeed: jest.fn() };
+    const props = { postId: '10', currentUserId: '7', onOpenProfile: jest.fn(), onOpenFeed: jest.fn() };
     render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
             <CommunityPostScreen {...props} />
