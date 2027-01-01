@@ -9,11 +9,11 @@ compatibility_date = "2026-09-01"
 binding = "BUCKET"
 bucket_name = "siges"
 
-# Fotos da Comunidade: bucket PRIVADO. Criar antes do deploy (npx wrangler r2 bucket create siges-comunity)
+# Fotos da Comunidade: bucket PRIVADO. Criar antes do deploy (npx wrangler r2 bucket create siges-community)
 # e nunca ligar domínio próprio nem r2.dev: só este Worker lê, depois de o banco confirmar o acesso.
 [[r2_buckets]]
 binding = "PRIVATE_BUCKET"
-bucket_name = "siges-comunity"
+bucket_name = "siges-community"
 
 [vars]
 # Supabase auto-hospedado — o Worker valida o login em /auth/v1/user.

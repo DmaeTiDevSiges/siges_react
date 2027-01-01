@@ -110,7 +110,7 @@ uploadCommunityPhoto(file: File, userId: string): Promise<string>   // community
 - [ ] **Step 3: implementar** reaproveitando `authenticate` e o limite de tamanho. O GET consulta o RPC com o token da pessoa, sem cache.
 - [ ] **Step 4: serviço do app,** com teste: o caminho segue `community/<id>/<uuid>.<ext>` e a extensão corresponde ao arquivo comprimido. Usar `compressForUpload`.
 - [ ] **Step 5:** testes passam; commit `feat(comunidade): fotos em armazenamento privado`.
-- [ ] **Step 6: publicar, com o aval do usuário:** `npx wrangler r2 bucket create siges-comunity`, sem domínio nem `r2.dev`; depois `npx wrangler deploy`. Conferir que GET sem login devolve 401.
+- [ ] **Step 6: publicar, com o aval do usuário:** `npx wrangler r2 bucket create siges-community`, sem domínio nem `r2.dev`; depois `npx wrangler deploy`. Conferir que GET sem login devolve 401.
 
 ### Task 3: Serviço, regras e permissão
 
