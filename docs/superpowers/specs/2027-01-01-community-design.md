@@ -57,8 +57,8 @@ As fotos de **perfil** continuam onde estão hoje, com endereço público.
 
 ## Fora da primeira versão
 
-Mensagens privadas, stories, vídeos, grupos, publicação sem internet, atualização ao vivo (o feed atualiza ao
-abrir, ao voltar para o app e no botão Atualizar), tela de denúncias e limpeza de fotos sem publicação.
+Mensagens privadas, stories, vídeos, grupos, publicação sem internet, atualização instantânea (o feed e a publicação
+aberta atualizam ao abrir, ao voltar para o app e a cada minuto com o app visível; o feed, também no botão Atualizar), tela de denúncias e limpeza de fotos sem publicação.
 
 ## Exigências da Google Play
 

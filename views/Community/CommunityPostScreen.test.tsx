@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockData: Record<string, jest.Mock> = { getCommunityPost: jest.fn(), getCommunityComments: jest.fn(), deleteCommunityPost: jest.fn(), getCommunityRulesAccepted: jest.fn(), setCommunityBlock: jest.fn() };
@@ -83,4 +83,26 @@ it('bloquear quem publicou volta à Comunidade', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bloquear Ana' }));
     fireEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
     await waitFor(() => expect(onOpenFeed).toHaveBeenCalled());
+});
+
+describe('atualiza sozinha a cada minuto', () => {
+    const setVisible = (state: 'visible' | 'hidden') => {
+        Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+    beforeEach(() => { jest.useFakeTimers(); });
+    afterEach(() => { setVisible('visible'); jest.useRealTimers(); });
+
+    it('mostra comentário novo e percebe a exclusão', async () => {
+        open();
+        await wait(100);
+        expect(screen.getByText('Muito bom')).toBeTruthy();
+        mockData.getCommunityComments.mockResolvedValue([makeComment(), makeComment({ id: '99', body: 'Chegou agora' })]);
+        await wait(60_000);
+        expect(screen.getByText('Chegou agora')).toBeTruthy();
+        mockData.getCommunityPost.mockResolvedValue(null);
+        await wait(60_000);
+        expect(screen.getByText('Publicação não disponível')).toBeTruthy();
+    });
 });

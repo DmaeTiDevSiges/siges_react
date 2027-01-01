@@ -18,6 +18,9 @@ export const getPostError = (p: { body: string; photosCount: number; kind: Commu
     return null;
 };
 
+/** De quanto em quanto tempo o feed e a publicação aberta se atualizam, com o app visível. */
+export const COMMUNITY_REFRESH_MS = 60_000;
+
 /** Opções de "quem vê"; a primeira é a padrão. */
 export const getAudienceOptions = (user: { companyId?: string | null; teamId?: string | null }): { value: CommunityAudience; label: string }[] => [
     ...(user.companyId ? [{ value: 'COMPANY' as const, label: 'Minha empresa' }] : []),

@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { dataService } from '../../services/dataService';
 import type { CommunityComment } from '../../types/community';
 import { formatRelativeTime, parseBrazilDate } from '../../utils/formatters';
-import { MAX_COMMENT_LENGTH } from '../../utils/communityRules';
+import { COMMUNITY_REFRESH_MS, MAX_COMMENT_LENGTH } from '../../utils/communityRules';
 import { ReportContentButton } from '../moderation/ReportContentButton';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { EmptyState } from '../ui/EmptyState';
@@ -27,6 +27,8 @@ export const CommunityComments: React.FC<{ postId: string; onOpenProfile(userId:
     const { data: comments, isLoading, error, refetch } = useQuery({
         queryKey: ['community', 'comments', postId],
         queryFn: () => dataService.getCommunityComments(postId),
+        refetchOnWindowFocus: true,
+        refetchInterval: COMMUNITY_REFRESH_MS,
     });
 
     /** A quantidade aparece também no cartão. */

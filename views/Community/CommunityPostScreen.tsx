@@ -5,6 +5,7 @@ import { CommunityPostCard } from '../../components/community/CommunityPostCard'
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { dataService } from '../../services/dataService';
+import { COMMUNITY_REFRESH_MS } from '../../utils/communityRules';
 
 interface CommunityPostScreenProps {
     postId: string;
@@ -18,6 +19,8 @@ export const CommunityPostScreen: React.FC<CommunityPostScreenProps> = ({ postId
     const { data: post, isLoading, error, refetch } = useQuery({
         queryKey: ['community', 'post-detail', postId],
         queryFn: () => dataService.getCommunityPost(postId),
+        refetchOnWindowFocus: true,
+        refetchInterval: COMMUNITY_REFRESH_MS,
     });
 
     return (

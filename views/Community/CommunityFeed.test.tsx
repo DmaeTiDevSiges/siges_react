@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockData: Record<string, jest.Mock> = {
@@ -125,4 +125,31 @@ it('o menu da Comunidade abre as pessoas bloqueadas', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Opções da Comunidade' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pessoas bloqueadas' }));
     expect(await screen.findByText('Você não bloqueou ninguém')).toBeTruthy();
+});
+
+describe('atualiza sozinha a cada minuto', () => {
+    const setVisible = (state: 'visible' | 'hidden') => {
+        Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+    beforeEach(() => { jest.useFakeTimers(); });
+    afterEach(() => { setVisible('visible'); jest.useRealTimers(); });
+
+    it('post excluído por outra pessoa some', async () => {
+        open();
+        await wait(100);
+        expect(bodies()).toEqual(['Post 2', 'Post 1']);
+        mockData.getCommunityFeed.mockResolvedValue({ pinned: [], posts: page(1, 1) });
+        await wait(60_000);
+        expect(bodies()).toEqual(['Post 1']);
+    });
+
+    it('com o app em segundo plano, não busca', async () => {
+        open();
+        await wait(100);
+        setVisible('hidden');
+        await wait(180_000);
+        expect(mockData.getCommunityFeed).toHaveBeenCalledTimes(1);
+    });
 });
