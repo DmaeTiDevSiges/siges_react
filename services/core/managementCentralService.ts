@@ -5,7 +5,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { supabase } from './supabase';
 import {
     MAINTENANCE_STATUS_ID, scheduleSummary,
-    type BudgetWaiting, type CentralSchedule, type MaterialBelowMin, type OverdueOrders,
+    type BudgetWaiting, type CentralCompany, type CentralSchedule, type MaterialBelowMin, type OverdueOrders,
     type MaintenanceAssets, type VisitInProgress, type VisitToApprove,
 } from '../../utils/managementCentral';
 
@@ -56,6 +56,23 @@ const fetchVisits = async (user: CentralUser, columns: string, filter: (query: a
     });
 };
 
+/** Empresa executora para o avatar. */
+const companyOf = (name?: string | null, path?: string | null, file?: string | null): CentralCompany => ({
+    name: name ?? '',
+    logo: getPublicImageUrl(path, file, { width: 100, height: 100, resize: 'contain' }) || undefined,
+});
+
+/** Linhas de uma view pelos ids, em lotes, indexadas pelo id. */
+const fetchByIds = async (view: string, columns: string, ids: string[]): Promise<Map<string, any>> => {
+    const rows = new Map<string, any>();
+    for (let i = 0; i < ids.length; i += ID_CHUNK) {
+        const { data, error } = await supabase.from(view).select(columns).in('id', ids.slice(i, i + ID_CHUNK));
+        if (error) throw error;
+        (data ?? []).forEach((row: any) => rows.set(String(row.id), row));
+    }
+    return rows;
+};
+
 const numberOrNull = (value: unknown): number | null => (value == null ? null : Number(value));
 
 const exactCount = async (query: PromiseLike<{ count: number | null; error: unknown }>): Promise<number> => {
@@ -68,14 +85,24 @@ export const managementCentralService = {
     async getCentralOverdueOrders(days: number): Promise<OverdueOrders> {
         const { data, error } = await supabase.rpc('fn_central_orders_overdue', { p_days: days, p_limit: ALL_ORDERS });
         if (error) throw error;
+        // A função não devolve a empresa.
+        const orders = await fetchByIds(
+            'v_orders',
+            'id, provider_company_description, provider_company_img_file_path, provider_company_img_file_name',
+            data.items.map((o: any) => String(o.id)),
+        );
         return {
             total: Number(data.total),
             highPriority: Number(data.high_priority),
             withoutDate: Number(data.without_date),
-            items: data.items.map((o: any) => ({
-                id: String(o.id), mask: o.mask ?? '', unit: o.unit ?? '', services: o.services ?? '',
-                priorityCode: o.priority_code ?? '', days: Number(o.days),
-            })),
+            items: data.items.map((o: any) => {
+                const order = orders.get(String(o.id));
+                return {
+                    id: String(o.id), mask: o.mask ?? '', unit: o.unit ?? '', services: o.services ?? '',
+                    priorityCode: o.priority_code ?? '', days: Number(o.days),
+                    company: companyOf(order?.provider_company_description, order?.provider_company_img_file_path, order?.provider_company_img_file_name),
+                };
+            }),
         };
     },
 
@@ -99,14 +126,9 @@ export const managementCentralService = {
         }
         const oldest = [...since].sort(([a, x], [b, y]) => x.localeCompare(y) || Number(a) - Number(b));
 
-        const details = new Map<string, any>();
-        for (let i = 0; i < oldest.length; i += ID_CHUNK) {
-            const { data, error } = await supabase.from('v_assets')
-                .select('id, code, description, tag_description, tag_sub_description, unit_description')
-                .in('id', oldest.slice(i, i + ID_CHUNK).map(([id]) => id));
-            if (error) throw error;
-            (data ?? []).forEach((a: any) => details.set(String(a.id), a));
-        }
+        const details = await fetchByIds(
+            'v_assets', 'id, code, description, tag_description, tag_sub_description, unit_description', oldest.map(([id]) => id),
+        );
         return {
             total: since.size,
             items: oldest.map(([id, at]) => {
@@ -131,10 +153,7 @@ export const managementCentralService = {
             const technical = Number(v.ov_processing_id) === 3;
             return {
                 id: String(v.id), mask: v.ov_mask ?? '', unit: v.o_unit_description ?? '', leader: v.ov_team_leader_name_short ?? '',
-                company: {
-                    name: v.o_provider_company_description ?? '',
-                    logo: getPublicImageUrl(v.o_provider_company_img_file_path, v.o_provider_company_img_file_name, { width: 100, height: 100, resize: 'contain' }) || undefined,
-                },
+                company: companyOf(v.o_provider_company_description, v.o_provider_company_img_file_path, v.o_provider_company_img_file_name),
                 stage: technical ? 'technical' as const : 'financial' as const,
                 since: (technical ? v.ov_revised_at : v.ov_costs_waiting_at) ?? null,
             };

@@ -16,11 +16,11 @@ describe('OS atrasadas', () => {
     it('conta todas e mostra a prioridade alta', () => {
         const block = overdueBlock(overdue({
             total: 7, highPriority: 2,
-            items: [{ id: '5', mask: 'OS-5', unit: 'Estação', services: 'Revisão', priorityCode: 'AT', days: 58 }],
+            items: [{ id: '5', mask: 'OS-5', unit: 'Estação', services: 'Revisão', priorityCode: 'AT', days: 58, company: { name: 'Alfa' } }],
         }));
         expect(block.total).toBe(7);
         expect(block.hint).toBe('Autorizadas há mais de 30 dias · 2 de prioridade alta');
-        expect(block.items[0]).toMatchObject({ orderId: '5', title: 'OS-5', subtitle: 'Estação · Revisão · prioridade alta', value: '58 dias' });
+        expect(block.items[0]).toMatchObject({ orderId: '5', company: { name: 'Alfa' }, title: 'OS-5', subtitle: 'Estação · Revisão · prioridade alta', value: '58 dias' });
         expect(block.note).toBeUndefined();
     });
 

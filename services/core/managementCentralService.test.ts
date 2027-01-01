@@ -71,6 +71,18 @@ it('ativos em manutenção: falha ao buscar os nomes também vira erro', async (
     await expect(service.getCentralMaintenanceAssets('2026-12-31')).rejects.toThrow('sem rede');
 });
 
+it('OS atrasadas: vêm todas, com a empresa executora', async () => {
+    mockRpc.mockResolvedValue({ error: null, data: { total: 2, high_priority: 1, without_date: 0, items: [{ id: 5, mask: 'OS-5', days: 58 }, { id: 6, mask: 'OS-6', days: 40 }] } });
+    const orders = chain({ data: [{ id: 5, provider_company_description: 'Alfa', provider_company_img_file_path: 'logos', provider_company_img_file_name: 'a.png' }] });
+    tables({ v_orders: orders });
+    const { total, items } = await service.getCentralOverdueOrders(30);
+    expect(total).toBe(2);
+    expect(items.map(o => [o.id, o.company])).toEqual([['5', { name: 'Alfa', logo: 'logos/a.png' }], ['6', { name: '', logo: undefined }]]);
+    expect(orders.in).toHaveBeenCalledWith('id', ['5', '6']);
+    tables({ v_orders: chain(failure) });
+    await expect(service.getCentralOverdueOrders(30)).rejects.toThrow('sem rede');
+});
+
 it('visitas: só os contratos do usuário', async () => {
     const visits = chain({ data: [
         { id: 1, ov_processing_id: 3, ov_revised_at: 'r', ov_costs_waiting_at: null, o_provider_company_description: 'Alfa', o_provider_company_img_file_path: 'logos', o_provider_company_img_file_name: 'a.png' },

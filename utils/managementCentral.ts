@@ -12,6 +12,8 @@ export const MAINTENANCE_STATUS_ID = 3;
 /** Itens desenhados por vez em cada alerta; os demais entram conforme a rolagem. */
 export const CENTRAL_ITEMS_PAGE = 20;
 
+export interface CentralCompany { name: string; logo?: string }
+
 export interface CentralItem {
     id: string;
     title: string;
@@ -22,7 +24,7 @@ export interface CentralItem {
     visitId?: string;
     assetId?: string;
     /** Empresa executora: avatar à esquerda. */
-    company?: { name: string; logo?: string };
+    company?: CentralCompany;
 }
 
 export interface CentralBlock {
@@ -38,14 +40,14 @@ export interface OverdueOrders {
     total: number;
     highPriority: number;
     withoutDate: number;
-    items: { id: string; mask: string; unit: string; services: string; priorityCode: string; days: number }[];
+    items: { id: string; mask: string; unit: string; services: string; priorityCode: string; days: number; company: CentralCompany }[];
 }
 export interface MaintenanceAssets {
     total: number;
     /** Do mais antigo ao mais novo; sem data por último. */
     items: { id: string; code: string; description: string; place: string; unit: string; since: string | null }[];
 }
-export interface VisitToApprove { id: string; mask: string; unit: string; leader: string; company: { name: string; logo?: string }; stage: 'technical' | 'financial'; since: string | null }
+export interface VisitToApprove { id: string; mask: string; unit: string; leader: string; company: CentralCompany; stage: 'technical' | 'financial'; since: string | null }
 export interface MaterialBelowMin { id: string; description: string; unit: string; warehouse: string; quantity: number; minStock: number }
 export interface BudgetWaiting { id: string; orderId: string; orderMask: string; description: string; total: number; submittedAt?: string }
 export interface CentralSchedule { total: number; done: number; running: number; suspended: number; pending: number }
@@ -72,6 +74,7 @@ export const overdueBlock = (data: OverdueOrders): CentralBlock => ({
     items: data.items.map(o => ({
         id: o.id,
         orderId: o.id,
+        company: o.company,
         title: o.mask,
         subtitle: joinParts(o.unit, o.services, o.priorityCode.trim().toUpperCase() === 'AT' && 'prioridade alta'),
         value: daysText(o.days),

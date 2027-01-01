@@ -63,7 +63,7 @@ const ALERTS: AlertDefinition[] = [
     },
     {
         id: 'orders', area: 'Serviços', permission: 'dashboard_orders', title: 'OS atrasadas', icon: 'assignment_late', tone: 'danger',
-        panel: { id: 'orders', label: "OS's" }, load: () => dataService.getCentralOverdueOrders(OVERDUE_DAYS).then(overdueBlock),
+        load: () => dataService.getCentralOverdueOrders(OVERDUE_DAYS).then(overdueBlock),
     },
     {
         id: 'visits', area: 'Serviços', permission: 'dashboard_orders_visits', title: 'Visitas aguardando aprovação', icon: 'fact_check', tone: 'warning',
