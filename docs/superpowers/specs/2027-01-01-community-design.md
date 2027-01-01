@@ -42,7 +42,9 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
 
 O armazenamento atual (`siges`) é público: quem tem o link abre sem login. As fotos da Comunidade vão para
 um bucket separado, sem endereço público. O Worker de arquivos só entrega a foto depois de o banco confirmar
-que a pessoa pode ver a publicação. Excluir a publicação bloqueia a foto na hora; o arquivo continua guardado.
+que a pessoa pode ver a publicação. Excluir a publicação bloqueia a foto na hora. O arquivo é apagado de vez 30 dias
+depois, por uma limpeza diária do Worker, que também apaga foto enviada há mais de 30 dias e nunca publicada. Foto de
+publicação denunciada (ou com comentário denunciado) fica guardada (migration `20261313`).
 
 As fotos de **perfil** continuam onde estão hoje, com endereço público.
 
@@ -58,7 +60,7 @@ As fotos de **perfil** continuam onde estão hoje, com endereço público.
 ## Fora da primeira versão
 
 Mensagens privadas, stories, vídeos, grupos, publicação sem internet, atualização instantânea (o feed e a publicação
-aberta atualizam ao abrir, ao voltar para o app e a cada minuto com o app visível; o feed, também no botão Atualizar), tela de denúncias e limpeza de fotos sem publicação.
+aberta atualizam ao abrir, ao voltar para o app e a cada minuto com o app visível; o feed, também no botão Atualizar) e tela de denúncias.
 
 ## Exigências da Google Play
 

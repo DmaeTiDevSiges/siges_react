@@ -4,6 +4,10 @@ name = "siges-files"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
 
+[triggers]
+# Cron em UTC: 3h30 de Brasília. Apaga as fotos da Comunidade fora de uso há mais de 30 dias (migration 20261313).
+crons = ["30 6 * * *"]
+
 # Binding direto ao bucket (nenhuma chave de acesso é necessária).
 [[r2_buckets]]
 binding = "BUCKET"

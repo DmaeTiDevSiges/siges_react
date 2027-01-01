@@ -47,7 +47,8 @@ interface R2Bucket {
     head(key: string): Promise<unknown | null>;
     get(key: string): Promise<R2ObjectBody | null>;
     put(key: string, value: ReadableStream | ArrayBuffer | null, options?: { httpMetadata?: R2HttpMetadata; customMetadata?: Record<string, string> }): Promise<unknown>;
-    delete(key: string): Promise<void>;
+    delete(keys: string | string[]): Promise<void>;
+    list(options: { prefix: string; cursor?: string }): Promise<{ objects: { key: string; uploaded: Date }[]; truncated: boolean; cursor?: string }>;
 }
 
 export interface Env {
@@ -242,6 +243,40 @@ async function handlePrivateDownload(request: Request, env: Env, key: string, co
     });
 }
 
+// ── Limpeza diária das fotos da Comunidade ───────────────────────────────────
+/** O banco repete este prazo para as publicações excluídas (fn_community_photos_to_purge, migration 20261313). */
+const PURGE_AFTER_MS = 30 * 86_400_000;
+/** Limita o estrago se o banco responder errado (ex.: restaurado de um backup antigo). */
+const MAX_PURGE_PER_RUN = 200;
+
+/**
+ * Apaga de vez as fotos de publicações excluídas e as enviadas que nunca foram publicadas. Quem decide é o
+ * banco, com os caminhos na mão; qualquer resposta estranha interrompe sem apagar, e a execução aparece como falha.
+ */
+async function purgeCommunityPhotos(env: Env): Promise<void> {
+    let purged = 0;
+    let cursor: string | undefined;
+    do {
+        const page = await env.PRIVATE_BUCKET.list({ prefix: 'community/', cursor });
+        const old = page.objects.filter(o => PRIVATE_KEY.test(o.key) && o.uploaded.getTime() < Date.now() - PURGE_AFTER_MS).map(o => o.key);
+        if (old.length) {
+            const res = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/rpc/fn_community_photos_to_purge`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, apikey: env.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_paths: old }),
+            });
+            if (!res.ok) throw new Error(`Limpeza da Comunidade: o banco respondeu HTTP ${res.status}`);
+            const answer: unknown = await res.json();
+            if (!Array.isArray(answer)) throw new Error('Limpeza da Comunidade: resposta inesperada do banco');
+            const keys = old.filter(key => answer.includes(key)).slice(0, MAX_PURGE_PER_RUN - purged);
+            if (keys.length) await env.PRIVATE_BUCKET.delete(keys);
+            purged += keys.length;
+        }
+        cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor && purged < MAX_PURGE_PER_RUN);
+    console.log(`[siges-files] limpeza da Comunidade: ${purged} foto(s) apagada(s)`);
+}
+
 // ── CORS ─────────────────────────────────────────────────────────────────────
 function corsHeaders(request: Request, env: Env): Record<string, string> {
     const origin = request.headers.get('Origin') || '';
@@ -350,6 +385,11 @@ async function handleTrash(request: Request, env: Env, user: AuthUser) {
 }
 
 export default {
+    /** Cron do wrangler.toml. */
+    async scheduled(_controller: unknown, env: Env): Promise<void> {
+        await purgeCommunityPhotos(env);
+    },
+
     async fetch(request: Request, env: Env): Promise<Response> {
         const cors = corsHeaders(request, env);
         if (request.method === 'OPTIONS') {
