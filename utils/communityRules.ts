@@ -56,3 +56,7 @@ export const splitMentions = (body: string, mentions: CommunityMention[]): { tex
     if (last < body.length) parts.push({ text: body.slice(last) });
     return parts;
 };
+
+/** Ids de quem continua mencionado no texto: quem escolheu e depois apagou o nome não avisa a pessoa. */
+export const getMentionIds = (body: string, mentions: CommunityMention[]): string[] =>
+    [...new Set(splitMentions(body, mentions).flatMap(part => part.userId ?? []))];

@@ -1,0 +1,180 @@
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+
+const mockData: Record<string, jest.Mock> = {
+    getCommunityPost: jest.fn(), reactToCommunityPost: jest.fn(), deleteCommunityPost: jest.fn(), pinCommunityPost: jest.fn(),
+    updateCommunityPost: jest.fn(), reportCommunityContent: jest.fn(), searchCommunityPeople: jest.fn(),
+};
+const mockToast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
+const mockDownload = jest.fn();
+jest.mock('../../services/dataService', () => ({
+    dataService: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => mockData[name](...a) }),
+}));
+jest.mock('../../services/media/r2Service', () => ({ r2Service: { downloadPrivateFile: (...a: unknown[]) => mockDownload(...a) } }));
+jest.mock('sonner', () => ({
+    toast: {
+        success: (...a: unknown[]) => mockToast.success(...a), error: (...a: unknown[]) => mockToast.error(...a),
+        info: (...a: unknown[]) => mockToast.info(...a),
+    },
+}));
+
+import { CommunityPostCard } from './CommunityPostCard';
+import { makePost, person } from '../../tests/communityFixtures';
+import type { CommunityPost } from '../../types/community';
+
+const onOpenPost = jest.fn();
+const onOpenProfile = jest.fn();
+
+/** O cartão recebe a publicação do cache, como nas telas. */
+const Harness = () => {
+    const { data } = useQuery<CommunityPost | null>({ queryKey: ['community', 'post-detail', '10'], queryFn: () => mockData.getCommunityPost('10'), staleTime: Infinity });
+    return data ? <CommunityPostCard post={data} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} /> : null;
+};
+const open = (extra: Partial<CommunityPost> = {}) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['community', 'post-detail', '10'], makePost(extra));
+    return render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>);
+};
+const button = (name: RegExp | string) => screen.getByRole('button', { name });
+const openMenu = () => fireEvent.click(button(/mais opções/i));
+
+let notifyVisible: (() => void)[] = [];
+const OriginalObserver = globalThis.IntersectionObserver;
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    Object.values(mockData).forEach(fn => fn.mockResolvedValue(undefined));
+    mockData.getCommunityPost.mockResolvedValue(makePost());
+    mockDownload.mockResolvedValue(new Blob(['x'], { type: 'image/webp' }));
+    notifyVisible = [];
+    (globalThis as any).IntersectionObserver = class {
+        constructor(private cb: (e: { isIntersecting: boolean }[]) => void) {}
+        observe() { notifyVisible.push(() => this.cb([{ isIntersecting: true }])); }
+        disconnect() {}
+    };
+    let n = 0;
+    (URL as any).createObjectURL = jest.fn(() => `blob:${++n}`);
+    (URL as any).revokeObjectURL = jest.fn();
+});
+afterAll(() => { globalThis.IntersectionObserver = OriginalObserver; });
+
+it('reagir atualiza na hora, antes da resposta do banco', async () => {
+    mockData.reactToCommunityPost.mockReturnValue(new Promise(() => {}));
+    open();
+    fireEvent.click(button('Aplaudir, 1'));
+    await waitFor(() => expect(button('Aplaudir, 2')).toHaveAttribute('aria-pressed', 'true'));
+    expect(mockData.reactToCommunityPost).toHaveBeenCalledWith('10', 'CLAP');
+});
+
+it('tocar de novo tira a reação', async () => {
+    open({ myReaction: 'CLAP' });
+    fireEvent.click(button('Aplaudir, 1'));
+    await waitFor(() => expect(mockData.reactToCommunityPost).toHaveBeenCalledWith('10', null));
+    expect(button('Aplaudir, 0')).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('reação que falha volta atrás e avisa', async () => {
+    mockData.reactToCommunityPost.mockRejectedValue(new Error('Sem conexão.'));
+    open();
+    fireEvent.click(button('Amei, 0'));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Sem conexão.'));
+    await waitFor(() => expect(button('Amei, 0')).toHaveAttribute('aria-pressed', 'false'));
+});
+
+it('sem permissão, não há menu de opções', () => {
+    open();
+    expect(screen.queryByRole('button', { name: /mais opções/i })).toBeNull();
+});
+
+it.each([
+    ['canEdit', 'Editar'], ['canDelete', 'Excluir'], ['canPin', 'Fixar no topo'],
+] as const)('%s mostra só %s', (flag, label) => {
+    open({ [flag]: true });
+    openMenu();
+    const menu = within(screen.getByRole('dialog'));
+    ['Editar', 'Excluir', 'Fixar no topo'].forEach(name =>
+        expect(!!menu.queryByRole('button', { name })).toBe(name === label));
+});
+
+it('excluir pede confirmação', async () => {
+    open({ canDelete: true });
+    openMenu();
+    fireEvent.click(button('Excluir'));
+    expect(mockData.deleteCommunityPost).not.toHaveBeenCalled();
+    fireEvent.click(button('Excluir publicação'));
+    await waitFor(() => expect(mockData.deleteCommunityPost).toHaveBeenCalledWith('10'));
+});
+
+it('fixada oferece desafixar', async () => {
+    open({ canPin: true, isPinned: true });
+    expect(screen.getByText('Fixada')).toBeTruthy();
+    openMenu();
+    fireEvent.click(button('Desafixar'));
+    await waitFor(() => expect(mockData.pinCommunityPost).toHaveBeenCalledWith('10', false));
+});
+
+it('editar salva o texto novo; erro mantém o que foi escrito', async () => {
+    mockData.updateCommunityPost.mockRejectedValueOnce(new Error('Sem conexão.'));
+    open({ canEdit: true });
+    openMenu();
+    fireEvent.click(button('Editar'));
+    const field = screen.getByLabelText('Texto da publicação') as HTMLTextAreaElement;
+    expect(field.value).toBe('Bom dia, pessoal');
+    fireEvent.change(field, { target: { value: 'Boa tarde' } });
+    fireEvent.click(button('Salvar'));
+    expect(await screen.findByText('Sem conexão.')).toBeTruthy();
+    expect(field.value).toBe('Boa tarde');
+    fireEvent.click(button('Salvar'));
+    await waitFor(() => expect(screen.queryByLabelText('Texto da publicação')).toBeNull());
+    expect(mockData.updateCommunityPost).toHaveBeenLastCalledWith('10', 'Boa tarde', []);
+});
+
+it('denunciar aparece na publicação dos outros e não na própria', async () => {
+    const { unmount } = open();
+    fireEvent.click(button('Denunciar publicação de Ana'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Outro' }));
+    fireEvent.click(button('Enviar denúncia'));
+    await waitFor(() => expect(mockData.reportCommunityContent).toHaveBeenCalledWith({ target: { postId: '10' }, reason: 'OTHER', comments: '' }));
+    unmount();
+    open({ canEdit: true });
+    expect(screen.queryByRole('button', { name: /denunciar/i })).toBeNull();
+});
+
+it('texto é mostrado como texto puro e a menção abre o perfil', () => {
+    open({ body: '<b>oi</b> @Bruno', mentions: [{ id: '3', name: 'Bruno' }] });
+    expect(screen.getByText(/<b>oi<\/b>/)).toBeTruthy();
+    fireEvent.click(button('@Bruno'));
+    expect(onOpenProfile).toHaveBeenCalledWith('3');
+});
+
+it('elogio diz quem foi elogiado; autor e comentários abrem as telas', () => {
+    open({ kind: 'PRAISE', praised: person('4', 'Carla') });
+    expect(screen.getByText(/elogiou/i)).toBeTruthy();
+    fireEvent.click(button('Carla'));
+    expect(onOpenProfile).toHaveBeenCalledWith('4');
+    fireEvent.click(button('Ver perfil de Ana'));
+    expect(onOpenProfile).toHaveBeenCalledWith('2');
+    fireEvent.click(button('2 comentários'));
+    expect(onOpenPost).toHaveBeenCalledWith('10');
+});
+
+it('foto só é baixada quando aparece na tela, abre ampliada e libera o endereço ao sair', async () => {
+    const { unmount } = open({ photos: ['community/2/a.webp'] });
+    expect(mockDownload).not.toHaveBeenCalled();
+    act(() => notifyVisible.forEach(fn => fn()));
+    const photo = await screen.findByRole('button', { name: 'Ampliar foto 1 de Ana' });
+    expect(mockDownload).toHaveBeenCalledWith('community/2/a.webp');
+    fireEvent.click(photo);
+    expect(screen.getByRole('button', { name: 'Baixar' })).toBeTruthy();
+    unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1');
+});
+
+it('foto que não abre oferece tentar de novo', async () => {
+    mockDownload.mockRejectedValueOnce(new Error('404'));
+    open({ photos: ['community/2/a.webp'] });
+    act(() => notifyVisible.forEach(fn => fn()));
+    fireEvent.click(await screen.findByRole('button', { name: /foto indisponível/i }));
+    expect(await screen.findByRole('button', { name: 'Ampliar foto 1 de Ana' })).toBeTruthy();
+});

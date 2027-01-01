@@ -1,4 +1,4 @@
-import { applyReaction, getActiveMentionQuery, getAudienceOptions, getPostError, splitMentions } from './communityRules';
+import { applyReaction, getActiveMentionQuery, getAudienceOptions, getMentionIds, getPostError, splitMentions } from './communityRules';
 import type { CommunityPost } from '../types/community';
 
 describe('getPostError', () => {
@@ -54,4 +54,12 @@ describe('splitMentions', () => {
     it('nome com pontuação', () => expect(splitMentions('@J. (TI) oi', people)).toEqual([{ text: '@J. (TI)', userId: '3' }, { text: ' oi' }]));
     it('sem menções, devolve o texto', () => expect(splitMentions('oi @Ana', [])).toEqual([{ text: 'oi @Ana' }]));
     it('texto vazio', () => expect(splitMentions('', people)).toEqual([]));
+});
+
+describe('getMentionIds', () => {
+    const people = [{ id: '1', name: 'Ana' }, { id: '2', name: 'Bruno Lima' }];
+    it('só quem continua no texto, uma vez cada', () => {
+        expect(getMentionIds('oi @Bruno Lima e @Bruno Lima', people)).toEqual(['2']);
+        expect(getMentionIds('oi', people)).toEqual([]);
+    });
 });
