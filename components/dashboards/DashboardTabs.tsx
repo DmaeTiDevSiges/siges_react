@@ -74,6 +74,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
 
   const isDashboardScreen =
     currentScreen === 'management-central' ||
+    currentScreen === 'marketing-posts' ||
     currentScreen === 'ss-dashboard' ||
     currentScreen === 'ss-dashboard-period' ||
     currentScreen === 'orders-dashboard' ||
@@ -216,6 +217,18 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
             <span className="material-symbols-outlined text-[14px]">calendar_view_week</span>
             Calendário
             {currentScreen === 'dashboard-orders-admin-calendar' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
+            )}
+          </button>
+        )}
+        {isAdminSuper && (
+          <button
+            onClick={() => { setCurrentScreen('marketing-posts'); setActiveTab('marketing-posts' as any); }}
+            className={`pb-4 px-2 flex items-center gap-1.5 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${currentScreen === 'marketing-posts' ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}
+          >
+            <span className="material-symbols-outlined text-sm">campaign</span>
+            Divulgações
+            {currentScreen === 'marketing-posts' && (
               <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
             )}
           </button>

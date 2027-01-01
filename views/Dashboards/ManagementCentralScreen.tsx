@@ -163,7 +163,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     const today = getBrazilDateInputValue();
     const metrics = useCentralMetrics(currentUser, user, today);
     const panels: CentralPanel[] = getManagementItems(canView, user.isAdminSuper)
-        .filter(i => i.id !== 'central')
+        .filter(i => i.id !== 'central' && i.id !== 'marketing') // Divulgações não tem número para mostrar
         .map(i => ({ id: i.id, label: i.label, ...blockPanel(i.id) }));
     /** Painéis cujo número é o próprio total do alerta. */
     function blockPanel(id: string): Pick<CentralPanel, 'value' | 'hint'> {

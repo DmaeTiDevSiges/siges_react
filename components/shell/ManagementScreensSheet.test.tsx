@@ -6,13 +6,13 @@ import { ManagementScreensSheet } from './ManagementScreensSheet';
 const items = getManagementItems(() => true, true);
 
 describe('ManagementScreensSheet', () => {
-    it('separa as 14 telas em 3 grupos; tocar fecha antes de abrir a tela', () => {
+    it('separa as 15 telas em 3 grupos; tocar fecha antes de abrir a tela', () => {
         const calls: string[] = [];
         render(<ManagementScreensSheet isOpen onClose={() => calls.push('close')} items={items} activeId="orders"
             onSelect={i => calls.push(i.id)} />);
         expect(screen.getByRole('dialog', { name: 'Telas de Gestão' })).toBeInTheDocument();
         const groups = ['Atendimento', 'Recursos', 'Contratos'].map(name => screen.getByRole('region', { name }));
-        expect(groups.map(g => within(g).getAllByRole('button').length)).toEqual([7, 3, 4]);
+        expect(groups.map(g => within(g).getAllByRole('button').length)).toEqual([8, 3, 4]);
         expect(screen.getByRole('button', { name: "OS's" })).toHaveAttribute('aria-current', 'page');
         fireEvent.click(screen.getByRole('button', { name: 'Avaliações' }));
         expect(calls).toEqual(['close', 'evaluations']);

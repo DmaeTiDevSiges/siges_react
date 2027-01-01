@@ -1,0 +1,107 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const mockData = { getMarketingPosts: jest.fn(), publishMarketingPost: jest.fn(), deleteMarketingPost: jest.fn(), getOrderVisitAssetById: jest.fn() };
+const mockToast = { success: jest.fn(), error: jest.fn() };
+jest.mock('../../services/dataService', () => ({
+    dataService: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => (mockData as Record<string, jest.Mock>)[name](...a) }),
+}));
+jest.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => mockToast.success(...a), error: (...a: unknown[]) => mockToast.error(...a) } }));
+jest.mock('../../components/marketing/MarketingPostEditor', () => ({
+    MarketingPostEditor: (p: { asset: { id: string }; post: { id: string } }) => <div data-testid="editor">{p.asset.id}/{p.post.id}</div>,
+}));
+
+import { MarketingPostsScreen } from './MarketingPostsScreen';
+import type { User } from '../../types';
+
+const checks = { clientAuthorized: true, teamAuthorized: true, ppeOk: true, photosSafe: true };
+const draft = {
+    id: '1', ovaId: '9', channel: 'linkedin', status: 'draft', body: 'Bomba recuperada', result: '', duration: '', beforePhotoUrl: 'a', afterPhotoUrl: 'b',
+    allowClientName: false, checks, publishedUrl: null, publishedAt: null, createdAt: '2027-01-01T10:00:00',
+};
+const published = { ...draft, id: '2', channel: 'instagram', status: 'published', body: 'Motor reformado', publishedUrl: 'https://instagram.com/p/1', publishedAt: '2027-01-02T10:00:00' };
+
+const open = (isAdminSuper = true) => render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MarketingPostsScreen currentUser={{ id: '1', isAdminSuper } as User} />
+    </QueryClientProvider>,
+);
+const click = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }));
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    mockData.getMarketingPosts.mockResolvedValue([draft, published]);
+    mockData.getOrderVisitAssetById.mockResolvedValue({ id: '9' });
+    mockData.publishMarketingPost.mockResolvedValue(undefined);
+    mockData.deleteMarketingPost.mockResolvedValue(undefined);
+});
+
+it('quem não é Super Admin não carrega nada', () => {
+    open(false);
+    expect(mockData.getMarketingPosts).not.toHaveBeenCalled();
+    expect(screen.getByText('Acesso restrito ao Super Admin.')).toBeInTheDocument();
+});
+
+it('separa rascunhos e publicados', async () => {
+    open();
+    expect(await screen.findByText('Bomba recuperada')).toBeInTheDocument();
+    expect(screen.queryByText('Motor reformado')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Publicados/ }));
+    expect(screen.getByText('Motor reformado')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver post' })).toHaveAttribute('href', 'https://instagram.com/p/1');
+    expect(screen.queryByRole('button', { name: 'Abrir' })).not.toBeInTheDocument();
+});
+
+it('lista vazia ensina a começar', async () => {
+    mockData.getMarketingPosts.mockResolvedValue([]);
+    open();
+    expect(await screen.findByText('Abra um relatório de ativo aprovado e toque em Divulgar.')).toBeInTheDocument();
+});
+
+it('erro ao carregar deixa tentar de novo', async () => {
+    mockData.getMarketingPosts.mockRejectedValueOnce(new Error('x'));
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByText('Bomba recuperada')).toBeInTheDocument();
+});
+
+it('abrir rascunho busca o relatório e mostra o editor', async () => {
+    open();
+    await screen.findByText('Bomba recuperada');
+    click('Abrir');
+    expect(await screen.findByTestId('editor')).toHaveTextContent('9/1');
+    expect(mockData.getOrderVisitAssetById).toHaveBeenCalledWith('9');
+});
+
+it('publicar pede link https', async () => {
+    open();
+    await screen.findByText('Bomba recuperada');
+    click('Marcar como publicado');
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/p' } });
+    click('Salvar');
+    expect(screen.getByText('Informe o link do post, começando com https://')).toBeInTheDocument();
+    expect(mockData.publishMarketingPost).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://linkedin.com/p' } });
+    click('Salvar');
+    await waitFor(() => expect(mockData.publishMarketingPost).toHaveBeenCalledWith('1', 'https://linkedin.com/p'));
+    await waitFor(() => expect(mockData.getMarketingPosts).toHaveBeenCalledTimes(2));
+});
+
+it('rascunho sem conferência não pode ser marcado como publicado', async () => {
+    mockData.getMarketingPosts.mockResolvedValue([{ ...draft, checks: { ...checks, ppeOk: false } }]);
+    open();
+    await screen.findByText('Bomba recuperada');
+    click('Marcar como publicado');
+    expect(mockToast.error).toHaveBeenCalledWith('Abra o rascunho e conclua a conferência antes de publicar.');
+    expect(screen.queryByLabelText('Link do post')).not.toBeInTheDocument();
+});
+
+it('excluir pede confirmação', async () => {
+    open();
+    await screen.findByText('Bomba recuperada');
+    click('Excluir');
+    expect(mockData.deleteMarketingPost).not.toHaveBeenCalled();
+    click('EXCLUIR');
+    await waitFor(() => expect(mockData.deleteMarketingPost).toHaveBeenCalledWith('1'));
+});

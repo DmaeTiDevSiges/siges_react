@@ -25,7 +25,7 @@ const cases = combos.flatMap(keys => [true, false].map(superAdmin => ({
 /** Telas renomeadas só no visual novo: nome na aba atual → nome no menu. */
 const RENAMED: Record<string, string> = { Unidades: 'Disponibilidade' };
 const tabName = (b: HTMLElement) => {
-    const name = (b.textContent ?? '').replace('calendar_view_week', '').trim();
+    const name = (b.textContent ?? '').replace(/calendar_view_week|campaign/, '').trim();
     return RENAMED[name] ?? name;
 };
 

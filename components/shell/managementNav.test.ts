@@ -5,17 +5,18 @@ const all = () => true;
 describe('getManagementItems', () => {
     it('ordem completa para admin super', () => {
         expect(getManagementItems(all, true).map(i => i.id)).toEqual(['central', 'orders', 'requests', 'schedule', 'visits', 'timeline',
-            'calendar', 'units', 'materials', 'transport', 'contracts', 'budgets', 'evaluations', 'idleness']);
+            'calendar', 'marketing', 'units', 'materials', 'transport', 'contracts', 'budgets', 'evaluations', 'idleness']);
     });
 
-    it('Central e calendário exigem admin super', () => {
+    it('Central, calendário e Divulgações exigem admin super', () => {
         const ids = getManagementItems(all, false).map(i => i.id);
         expect(ids).not.toContain('central');
         expect(ids).not.toContain('calendar');
+        expect(ids).not.toContain('marketing');
     });
 
-    it('admin super vê Contratos sem a permissão', () => {
-        expect(getManagementItems(() => false, true).map(i => i.id)).toEqual(['contracts']);
+    it('admin super vê Divulgações e Contratos sem a permissão', () => {
+        expect(getManagementItems(() => false, true).map(i => i.id)).toEqual(['marketing', 'contracts']);
     });
 });
 
