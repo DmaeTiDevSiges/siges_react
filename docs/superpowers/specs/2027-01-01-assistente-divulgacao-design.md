@@ -1,0 +1,37 @@
+# Assistente de divulgação
+
+Desenho confirmado na conversa em 01/01/2027. Acesso, por enquanto, só do Super Admin (`is_admin_super`).
+
+**Objetivo:** transformar um serviço concluído em um post de LinkedIn ou Instagram, para divulgar os
+trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
+
+## Regras
+
+- **Quem:** só o Super Admin vê, cria, edita e libera. A mesma pessoa prepara e publica; não há fila de
+  aprovação. O banco e o servidor da IA também conferem o perfil, não só a tela.
+- **De onde:** botão **Divulgar** no relatório do ativo **aprovado**.
+- **Entrada:** canal, uma foto de antes, uma de depois, resultado e prazo (os dois opcionais).
+- **Texto:** a IA usa só o que está no relatório e nos campos preenchidos. O que faltar volta como
+  pergunta; ela não inventa número, prazo nem resultado. O texto é sempre editável.
+- **Dados sensíveis:** cliente, unidade, setor, local, código, série, máscaras de OS e visita, nomes de
+  pessoas, placas, telefones, e-mails e CPF/CNPJ são retirados antes de ir para a IA e procurados de novo
+  no texto final. Se algum aparecer, a liberação fica bloqueada até ser removido.
+- **Nome do cliente:** só entra se "Pode citar o nome do cliente" estiver marcado.
+- **Conferência obrigatória:** cliente autorizou a divulgação; equipe autorizou o uso da imagem; EPI
+  correto nas fotos; nada sensível nas fotos.
+- **Saída, só após a conferência:** copiar o texto e baixar ou compartilhar a imagem de antes e depois com
+  o logo da empresa executora. LinkedIn 1200×1200, lado a lado; Instagram 1080×1350, uma sobre a outra.
+- **Tela Divulgações** (em Gestão): rascunhos e publicados. Marcar como publicado pede o link do post.
+- Exige internet; não entra na fila offline.
+
+## Alternativas
+
+- **Worker próprio na Cloudflare (escolhida):** guarda a chave da IA no servidor, confere login e perfil, e
+  repete o padrão do `r2-files`. Pede um deploy a mais.
+- n8n: já em uso, mas os webhooks atuais não conferem login.
+- IA direto do app: mais rápido de fazer, mas a chave fica exposta (item 5 do plano de segurança).
+
+## Fora do escopo
+
+Publicar direto nas redes, agendar, aprovação por outra pessoa, vídeo, borrar fotos automaticamente, métricas
+dos posts e migrar os outros usos de IA para o Worker.
