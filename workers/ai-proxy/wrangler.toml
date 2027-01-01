@@ -1,0 +1,13 @@
+# siges-ai — chamadas de IA com a chave guardada no servidor.
+# Publicar:  cd workers/ai-proxy
+#            npx wrangler secret put SUPABASE_ANON_KEY
+#            npx wrangler secret put GEMINI_API_KEY   (chave nova; não usar a que está no app)
+#            npx wrangler deploy
+name = "siges-ai"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+
+[vars]
+SUPABASE_URL = "https://vps.supabase.siges-app.com.br"
+# Mesmas origens do workers/r2-files.
+ALLOWED_ORIGINS = "https://siges-app.com.br,https://www.siges-app.com.br,https://siges.app,https://www.siges.app,https://localhost,app://siges,http://localhost:3000,http://localhost:5173"

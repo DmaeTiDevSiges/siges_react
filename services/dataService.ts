@@ -69,6 +69,7 @@ import { orderBudgetsService } from './orders/orderBudgetsService';
 import { visitChatService } from './orders/visitChatService';
 import { contentReportService } from './moderation/contentReportService';
 import { marketingPostsService } from './marketing/marketingPostsService';
+import { marketingAiService } from './marketing/marketingAiService';
 import { assetsService } from './assets/assetsService';
 import { assetConfigService } from './assets/assetConfigService';
 import { assetAttributesService } from './assets/assetAttributesService';
@@ -2062,6 +2063,8 @@ export const dataService = {
     publishMarketingPost: (...args: Parameters<typeof marketingPostsService.publishMarketingPost>): ReturnType<typeof marketingPostsService.publishMarketingPost> => marketingPostsService.publishMarketingPost(...args),
 
     deleteMarketingPost: (...args: Parameters<typeof marketingPostsService.deleteMarketingPost>): ReturnType<typeof marketingPostsService.deleteMarketingPost> => marketingPostsService.deleteMarketingPost(...args),
+
+    generateMarketingDraft: (...args: Parameters<typeof marketingAiService.generateMarketingDraft>): ReturnType<typeof marketingAiService.generateMarketingDraft> => marketingAiService.generateMarketingDraft(...args),
 
     getVisitChatSummaries: (...args: Parameters<typeof visitChatService.getVisitChatSummaries>): ReturnType<typeof visitChatService.getVisitChatSummaries> => visitChatService.getVisitChatSummaries(...args),
 
