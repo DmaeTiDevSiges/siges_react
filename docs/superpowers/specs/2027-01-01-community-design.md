@@ -30,8 +30,8 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
 - **Moderação:** o autor edita e exclui o que é seu. O administrador remove e fixa o que é da própria empresa;
   publicação para todos só o Super Admin fixa. Denúncias avisam o Super Admin e os administradores da empresa do autor.
 - **Acesso:** usuário ativo com a permissão `community` no perfil. Liberar aos poucos = marcar a permissão
-  perfil a perfil. O Super Admin sempre tem acesso. Só ele dá essa permissão: a Comunidade é
-  da equipe interna, e administradores de empresa não a veem em Ajustes.
+  perfil a perfil. O Super Admin sempre tem acesso. O administrador
+  da empresa também dá essa permissão, só aos perfis da própria empresa (migration `20261315`).
 - **Página inicial do site:** botão "Entrar na Comunidade" ao lado de "Entrar no SIGES" (pedido em 01/01/2027).
   Abre o mesmo login e leva direto à Comunidade. Sem permissão, a pessoa cai no painel com um aviso. Vai ao ar
   junto com a Comunidade, não antes.

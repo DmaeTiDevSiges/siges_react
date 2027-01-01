@@ -27,10 +27,11 @@
 BEGIN;
 
 -- ── 1) Permissão ────────────────────────────────────────────────────────────
--- is_visible_to_admin = false: só o Super Admin dá este acesso (20261259); a Comunidade é da equipe interna.
+-- Nasce com is_visible_to_admin = false (só o Super Admin dá o acesso); a 20261315 libera ao administrador
+-- da empresa. DO NOTHING: reaplicar este arquivo não desfaz a 20261315.
 INSERT INTO public.cfg_routes (route_key, route_path, description, icon, order_index, is_available, is_visible_to_admin)
 VALUES ('community', '/community', 'Comunidade', 'diversity_3', 50, true, false)
-ON CONFLICT (route_key) DO UPDATE SET is_visible_to_admin = false;
+ON CONFLICT (route_key) DO NOTHING;
 
 -- ── 2) Tabelas ──────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.community_posts (
