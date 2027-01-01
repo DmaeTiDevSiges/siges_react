@@ -37,9 +37,11 @@ interface CommunityPostCardProps {
     post: CommunityPost;
     onOpenPost(id: string): void;
     onOpenProfile(userId: string): void;
+    /** A tela da publicação aberta sai dela depois de excluir. */
+    onDeleted?(): void;
 }
 
-export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOpenPost, onOpenProfile }) => {
+export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOpenPost, onOpenProfile, onDeleted }) => {
     const client = useQueryClient();
     const reaction = useCommunityReaction(post.id);
     const [openWindow, setOpenWindow] = useState<'menu' | 'edit' | 'delete' | null>(null);
@@ -51,13 +53,14 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
     const refresh = () => { void client.invalidateQueries({ queryKey: ['community'] }); };
     const close = () => setOpenWindow(null);
 
-    const run = async (action: () => Promise<void>, success: string) => {
+    const run = async (action: () => Promise<void>, success: string, onSuccess?: () => void) => {
         setIsSaving(true);
         try {
             await action();
             toast.success(success);
             close();
             refresh();
+            onSuccess?.();
         } catch (error) {
             toast.error(error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
         } finally {
@@ -212,7 +215,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
             <ConfirmDeleteModal
                 isOpen={openWindow === 'delete'}
                 onClose={close}
-                onConfirm={() => run(() => dataService.deleteCommunityPost(post.id), 'Publicação excluída.')}
+                onConfirm={() => run(() => dataService.deleteCommunityPost(post.id), 'Publicação excluída.', onDeleted)}
                 title="Excluir publicação?"
                 description="As fotos e os comentários deixam de aparecer para todos. Não dá para desfazer."
                 confirmText="Excluir publicação"

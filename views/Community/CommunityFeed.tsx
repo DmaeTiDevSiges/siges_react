@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
 import { CommunityComposer } from '../../components/community/CommunityComposer';
 import { CommunityPills } from '../../components/community/CommunityPills';
-import { CommunityPostCard } from '../../components/community/CommunityPostCard';
-import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/EmptyState';
+import { CommunityPostList } from '../../components/community/CommunityPostList';
 import { IconButton } from '../../components/ui/IconButton';
-import { Skeleton } from '../../components/ui/Skeleton';
 import { useCommunityFeed } from '../../hooks/useCommunityFeed';
 import type { User } from '../../types';
 import type { CommunityScope } from '../../types/community';
@@ -20,8 +17,7 @@ interface CommunityFeedProps {
 export const CommunityFeed: React.FC<CommunityFeedProps> = ({ currentUser, onOpenPost, onOpenProfile }) => {
     const [scope, setScope] = useState<CommunityScope>('all');
     const [isComposerOpen, setIsComposerOpen] = useState(false);
-    const { pinned, posts, isLoading, isRefreshing, error, hasMore, loadMore, refresh } = useCommunityFeed({ scope });
-    const list = [...pinned, ...posts];
+    const feed = useCommunityFeed({ scope });
 
     const scopes: { value: CommunityScope; label: string }[] = [
         { value: 'all', label: 'Todos' },
@@ -42,17 +38,10 @@ export const CommunityFeed: React.FC<CommunityFeedProps> = ({ currentUser, onOpe
 
             <div className="flex items-start justify-between gap-2">
                 <CommunityPills label="Mostrar" options={scopes} value={scope} onChange={next => setScope(next)} />
-                <IconButton icon="refresh" ariaLabel="Atualizar" disabled={isRefreshing} onClick={refresh} />
+                <IconButton icon="refresh" ariaLabel="Atualizar" disabled={feed.isRefreshing} onClick={feed.refresh} />
             </div>
 
-            {isLoading && <Skeleton count={3} height={180} variant="rectangular" />}
-            {error && !list.length && <EmptyState icon="cloud_off" message={error.message} action={{ label: 'Tentar de novo', onClick: refresh }} />}
-            {!isLoading && !error && !list.length && <EmptyState icon="forum" message="Nenhuma publicação ainda" />}
-
-            {list.map(post => <CommunityPostCard key={post.id} post={post} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} />)}
-
-            {error && list.length > 0 && <p role="alert" className="text-center text-label text-danger-strong">{error.message}</p>}
-            {hasMore && <Button variant="secondary" loading={isRefreshing} onClick={loadMore}>Ver mais publicações</Button>}
+            <CommunityPostList feed={feed} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} />
 
             <CommunityComposer currentUser={currentUser} isOpen={isComposerOpen} onClose={() => setIsComposerOpen(false)} />
         </div>

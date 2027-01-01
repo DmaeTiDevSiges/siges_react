@@ -2698,6 +2698,7 @@ export type ActiveTab =
   | 'materials'
   | 'manuals'
   | 'app-notices'
+  | 'community'
   | 'extra-workers'
   | 'grant-dashboard'
   | 'team-shifts';

@@ -181,6 +181,9 @@ export const OrdersRequestsPeriodDashboardAdmin = lazyWithRetry(() => import('..
 export const NotificationsList = lazyWithRetry(() => import('../views/Notifications/NotificationsList').then(m => ({ default: m.NotificationsList })));
 export const HelpScreen = lazyWithRetry(() => import('../views/Help/HelpScreen').then(m => ({ default: m.HelpScreen })));
 export const AppNoticesList = lazyWithRetry(() => import('../views/AppNotices/AppNoticesList').then(m => ({ default: m.AppNoticesList })));
+export const CommunityFeed = lazyWithRetry(() => import('../views/Community/CommunityFeed').then(m => ({ default: m.CommunityFeed })));
+export const CommunityPostScreen = lazyWithRetry(() => import('../views/Community/CommunityPostScreen').then(m => ({ default: m.CommunityPostScreen })));
+export const CommunityProfileScreen = lazyWithRetry(() => import('../views/Community/CommunityProfileScreen').then(m => ({ default: m.CommunityProfileScreen })));
 export const ExtraWorkersList = lazyWithRetry(() => import('../views/AppNotices/ExtraWorkersList').then(m => ({ default: m.ExtraWorkersList })));
 export const AppTipsList = lazyWithRetry(() => import('../views/Settings/AppTips/AppTipsList').then(m => ({ default: m.AppTipsList })));
 export const AuditLogList = lazyWithRetry(() => import('../views/Settings/Audit/AuditLogList').then(m => ({ default: m.AuditLogList })));

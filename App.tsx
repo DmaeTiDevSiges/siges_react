@@ -7,6 +7,8 @@ import { announceNotificationArrival } from './hooks/useNotificationArrival';
 import { useNetworkStatus, useNetworkAndQuality, useQualityNotifications } from './hooks/useNetworkStatus';
 import { useNetworkAndQuality as useCombinedNetwork } from './hooks/useNetworkAndQuality';
 import { AppLayout } from './components/shell/AppLayout';
+import { CommunityGate } from './components/community/CommunityGate';
+import { getNotificationPostId } from './utils/communityRules';
 import { HelpButton } from './components/help/HelpButton';
 import { HelpGuidesSync } from './components/help/HelpGuidesSync';
 import { useHelpGuides } from './hooks/useHelpGuides';
@@ -97,6 +99,9 @@ import {
   OrdersRequestsPeriodDashboardAdmin,
   NotificationsList,
   AppNoticesList,
+  CommunityFeed,
+  CommunityPostScreen,
+  CommunityProfileScreen,
   HelpScreen,
   ExtraWorkersList,
   ServiceRequestDetail,
@@ -137,7 +142,7 @@ import { GamificationHistoryModal } from './components/ui/GamificationHistoryMod
 type Screen = 'ss-dashboard' | 'management-central' | 'marketing-posts' | 'budgets-dashboard' | 'dashboard' | 'orders-dashboard' | 'visits-dashboard' | 'dashboard-units-power-electric' | 'dashboard-units-assets-tags' | 'dashboard-contracts-evaluations' | 'leader-ranking' | 'companies' | 'company-details' | 'company-form' | 'company-edit' | 'department-form' | 'department-details' | 'department-edit' | 'team-form' | 'team-details' | 'team-edit' | 'user-form' | 'all-users' | 'users-review' | 'profile' | 'notifications' | 'contracts' | 'contracts-dashboard' | 'contract-form' | 'contract-edit' | 'contract-details' | 'units-search' | 'unit-create' | 'assets-search' | 'assets-alerts' | 'asset-details' | 'asset-form' | 'asset-edit' | 'asset-clone-wizard' | 'settings' | 'ai-admin' | 'systems' | 'system-form' | 'system-edit' | 'unit-types' | 'unit-type-form' | 'unit-type-edit' | 'unit-document-types' | 'clients' | 'client-details' | 'client-form' | 'client-edit' | 'client-units' | 'client-unit-form' | 'client-unit-edit' | 'unit-details' | 'unit-structure' | 'unit-asset-tag-details' | 'activities'
   | 'asset-loan-checklist-types' | 'asset-loan-checklist-type-form' | 'asset-loan-checklist-type-edit'
   | 'loans-checklists' | 'loans-checklist-form' | 'loans-checklist-edit'
-  | 'help' | 'help-guides' | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'material-suppliers' | 'services-invoices' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-locations' | 'asset-tag-sub-location-form' | 'asset-tag-sub-location-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'company-jobs' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
+  | 'help' | 'help-guides' | 'activity-form' | 'activity-edit' | 'services' | 'service-form' | 'service-edit' | 'materials' | 'materials-search' | 'material-form' | 'material-edit' | 'material-details' | 'materials-dashboard' | 'material-suppliers' | 'services-invoices' | 'evaluation-requirements' | 'priorities' | 'priority-form' | 'priority-edit' | 'order-types' | 'order-type-form' | 'order-type-edit' | 'order-sub-types' | 'order-sub-type-form' | 'order-sub-type-edit' | 'order-plans' | 'order-plan-form' | 'order-plan-edit' | 'order-objects' | 'order-object-form' | 'order-object-edit' | 'asset-types' | 'asset-type-form' | 'asset-type-edit' | 'asset-type-attributes' | 'asset-attributes-brands' | 'asset-statuses' | 'asset-status-form' | 'asset-status-edit' | 'asset-priorities' | 'asset-priority-form' | 'asset-priority-edit' | 'asset-tags' | 'asset-tag-form' | 'asset-tag-edit' | 'asset-tag-subs' | 'asset-tag-sub-form' | 'asset-tag-sub-edit' | 'asset-tag-sub-locations' | 'asset-tag-sub-location-form' | 'asset-tag-sub-location-edit' | 'technical-manuals' | 'technical-manual-form' | 'technical-manual-edit' | 'technical-manual-details' | 'service-request-detail' | 'service-request-create' | 'services-history' | 'order-detail' | 'order-create' | 'users-tracker'   | 'order-visit-execute' | 'order-visit-asset-report' | 'order-visit-asset-activities' | 'order-visit-asset-materials'   | 'profile-permissions' | 'order-visit-approve' | 'order-visit-evaluation' | 'maintenance-plans' | 'maintenance-plan-form' | 'maintenance-plan-edit' | 'maintenance-plan-details' | 'visits-today' | 'tools' | 'dashboard-orders-admin-calendar'   | 'app-notices' | 'community' | 'community-post' | 'community-profile' | 'extra-workers' | 'app-tips' | 'audit-log' | 'audit-config' | 'route-management' | 'route-form' | 'route-edit' | 'orders-dashboard-period' | 'ss-dashboard-period'   | 'vehicle-cost-types' | 'company-jobs' | 'rental-contracts' | 'rental-apportionment' | 'rate-contracts' | 'vehicles' | 'fuel-expense' | 'grant-dashboard' | 'team-shifts' | 'orders-daily-schedule' | 'settings-api-guaibaflow';
 
 import { ActionIcon } from './components/ui/ActionIcon';
 import { imgproxyService } from './services/media/imgproxyService';
@@ -306,7 +311,7 @@ const AppContent: React.FC = () => {
 
 
 
-  const [activeTab, setActiveTab] = useState<'help' | 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'contracts-dashboard' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'team-shifts' | 'budgets-dashboard'>(() => {
+  const [activeTab, setActiveTab] = useState<'help' | 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'tools' | 'contracts' | 'contracts-dashboard' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'community' | 'extra-workers' | 'team-shifts' | 'budgets-dashboard'>(() => {
     const saved = localStorage.getItem('app_active_tab');
     // Aba removida de Gestão (a tela foi para Ajustes > APIs externas).
     if (saved === 'dashboard-assets-available-integrations') return 'dashboard';
@@ -368,6 +373,8 @@ const AppContent: React.FC = () => {
       setCurrentScreen('help');
     } else if (normalizedTab === 'app-notices') {
       setCurrentScreen('app-notices');
+    } else if (normalizedTab === 'community') {
+      setCurrentScreen('community');
     } else if (normalizedTab === 'extra-workers') {
       setCurrentScreen('extra-workers');
     } else if (normalizedTab === 'team-shifts') {
@@ -412,6 +419,7 @@ const AppContent: React.FC = () => {
     if (savedTab === 'dashboard-contracts-evaluations') return 'dashboard-contracts-evaluations';
     if (savedTab === 'contracts-dashboard') return 'contracts-dashboard';
     if (savedTab === 'app-notices') return 'app-notices';
+    if (savedTab === 'community') return 'community';
     if (savedTab === 'help') return 'help';
     if (savedTab === 'extra-workers') return 'extra-workers';
     if (savedTab === 'budgets-dashboard') return 'budgets-dashboard';
@@ -425,6 +433,9 @@ const AppContent: React.FC = () => {
   }, [currentScreen]);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  /** Comunidade: publicação e perfil abertos. */
+  const [communityPostId, setCommunityPostId] = useState<string | null>(null);
+  const [communityUserId, setCommunityUserId] = useState<string | null>(null);
   /** O lembrete da foto pediu para o Perfil abrir já com a câmera. */
   const [openProfileCamera, setOpenProfileCamera] = useState(false);
   const profileCameraOpened = useCallback(() => setOpenProfileCamera(false), []);
@@ -1071,7 +1082,17 @@ const AppContent: React.FC = () => {
     setUnreadCount(prev => Math.max(prev - 1, 0));
   };
 
+  const openCommunityPost = (id: string) => {
+    setCommunityPostId(id);
+    setCurrentScreen('community-post');
+  };
+  const openCommunityProfile = (userId: string) => {
+    setCommunityUserId(userId);
+    setCurrentScreen('community-profile');
+  };
+
   const handleNotificationClick = async (notification: UserNotification) => {
+    const communityNotificationPostId = getNotificationPostId(notification);
     // 'chat_report': denúncia de mensagem (migration 20261304), abre o chat da visita
     if ((notification.type === 'visit_chat' || notification.type === 'chat_report') && notification.ovId) {
       setSelectedVisit({ id: notification.ovId } as any);
@@ -1095,6 +1116,9 @@ const AppContent: React.FC = () => {
       } catch (error) {
         console.error('Error loading order for budget notification:', error);
       }
+    } else if (communityNotificationPostId) {
+      // Menção, elogio, comentário ou denúncia na Comunidade (migration 20261308)
+      openCommunityPost(communityNotificationPostId);
     } else if (notification.type === 'profile_photo_rejected') {
       // Aviso da revisão de fotos (Ajustes → Usuários): abre o perfil para trocar a foto
       setSelectedUser(null);
@@ -1583,6 +1607,10 @@ const AppContent: React.FC = () => {
     } else if (currentScreen === 'app-notices') {
       const lastTab = localStorage.getItem('last_main_tab') || 'dashboard';
       handleMainTabChange(lastTab);
+    } else if (currentScreen === 'community-post' || currentScreen === 'community-profile') {
+      // Publicação e perfil abrem um ao outro, o feed e os avisos: volta para de onde veio.
+      if (window.history.state?.idx > 0) window.history.back();
+      else setCurrentScreen('community');
     } else if (currentScreen === 'extra-workers') {
       const lastTab = localStorage.getItem('last_main_tab') || 'dashboard';
       handleMainTabChange(lastTab);
@@ -2874,6 +2902,35 @@ const AppContent: React.FC = () => {
         return <HelpScreen />;
       case 'app-notices':
         return <AppNoticesList onBack={handleBack} />;
+      case 'community':
+        return (
+          <CommunityGate>
+            <CommunityFeed currentUser={currentUser} onOpenPost={openCommunityPost} onOpenProfile={openCommunityProfile} />
+          </CommunityGate>
+        );
+      case 'community-post':
+        return communityPostId ? (
+          <CommunityGate>
+            <CommunityPostScreen
+              key={communityPostId}
+              postId={communityPostId}
+              onOpenProfile={openCommunityProfile}
+              onOpenFeed={() => setCurrentScreen('community')}
+            />
+          </CommunityGate>
+        ) : null;
+      case 'community-profile':
+        return communityUserId ? (
+          <CommunityGate>
+            <CommunityProfileScreen
+              key={communityUserId}
+              userId={communityUserId}
+              onOpenPost={openCommunityPost}
+              onOpenProfile={openCommunityProfile}
+              onOpenFeed={() => setCurrentScreen('community')}
+            />
+          </CommunityGate>
+        ) : null;
       case 'extra-workers':
         return <ExtraWorkersList onNavigate={handleNavigate} />;
       case 'tools':
@@ -3540,6 +3597,9 @@ const AppContent: React.FC = () => {
       case 'services-history': return 'Histórico de SS';
       case 'help': return 'Ajuda';
       case 'app-notices': return 'Avisos';
+      case 'community': return 'Comunidade';
+      case 'community-post': return 'Publicação';
+      case 'community-profile': return 'Perfil';
       case 'extra-workers': return 'MO Extra';
       case 'audit-log': return 'Auditoria';
       case 'audit-config': return 'Tabelas auditadas';
@@ -3571,6 +3631,8 @@ const AppContent: React.FC = () => {
   });
   const canViewScreen = (routeKey: string): boolean =>
     !!currentUser?.isAdminSuper || !!screenPermissions?.find(p => p.routeKey === routeKey)?.canView;
+  // Enquanto as permissões carregam, não derruba: a CommunityGate confere ao abrir.
+  const canEnterCommunity = screenPermissionsLoading || canViewScreen('community');
   const canEnterScreen = (s: Screen): boolean => {
     switch (s as string) {
       case 'company-details': case 'company-edit': case 'department-form': return !!selectedCompany;
@@ -3587,6 +3649,9 @@ const AppContent: React.FC = () => {
       case 'order-visit-asset-report': case 'order-visit-asset-materials': return !!selectedOrderVisitAssetId;
       case 'order-visit-asset-activities': return !!(selectedOrderVisitAssetId && selectedOrderTypeId);
       case 'users-tracker': return !!selectedCompanyForTracker;
+      case 'community': return canEnterCommunity;
+      case 'community-post': return canEnterCommunity && !!communityPostId;
+      case 'community-profile': return canEnterCommunity && !!communityUserId;
       case 'rental-apportionment': case 'rental-contracts': case 'rate-contracts': case 'vehicles':
         // Transportes exige dashboard_vehicles (enquanto as permissões carregam, não derruba o deep link).
         if (!screenPermissionsLoading && !canViewScreen('dashboard_vehicles')) return false;
@@ -3671,6 +3736,8 @@ const AppContent: React.FC = () => {
     departmentId: routeDepartment.pendingId ?? (selectedDepartment?.id != null ? String(selectedDepartment.id) : null),
     teamId: routeTeam.pendingId ?? (selectedTeam?.id != null ? String(selectedTeam.id) : null),
     assetId: routeAsset.pendingId ?? (selectedAsset?.id != null ? String(selectedAsset.id) : null),
+    communityPostId,
+    communityUserId,
   };
   const applyRouteSelection = (sel: Selection) => {
     if (sel.visitId) {
@@ -3693,6 +3760,8 @@ const AppContent: React.FC = () => {
     if (sel.clientId) routeClient.load(sel.clientId);
     if (sel.departmentId) routeDepartment.load(sel.departmentId);
     if (sel.teamId) routeTeam.load(sel.teamId);
+    if (sel.communityPostId) setCommunityPostId(sel.communityPostId);
+    if (sel.communityUserId) setCommunityUserId(sel.communityUserId);
     if (sel.approvalVisitId) {
       const id = sel.approvalVisitId;
       // A tela da visita (destino do "voltar" e do aprovar) é a mesma visita.
@@ -3860,6 +3929,8 @@ const AppContent: React.FC = () => {
     currentScreen === 'users-tracker';
 
   const hideMainNavigation = isInVisitContext || isFullPageScreen;
+  // Aberta por um aviso, a aba salva é outra: o menu marca a tela que está na frente.
+  const menuTab = currentScreen.startsWith('community') ? 'community' : activeTab;
 
   const sidebarContent = (
     <Sidebar
@@ -3869,7 +3940,7 @@ const AppContent: React.FC = () => {
       onManagementSelect={handleManagementSelect}
       isAdminSuper={currentUser?.isAdminSuper}
       isAdmin={currentUser?.isAdmin}
-      activeTab={activeTab}
+      activeTab={menuTab}
       isCollapsed={isSidebarCollapsed}
       onToggleCollapse={toggleSidebarCollapse}
       currentUser={currentUser}
@@ -4020,7 +4091,7 @@ const AppContent: React.FC = () => {
           {!hideMainNavigation && !isKeyboardVisible && (
             <div className="md:hidden fixed bottom-0 left-0 right-0 z-30">
               <BottomNav
-                activeTab={activeTab}
+                activeTab={menuTab}
                 isAdminSuper={currentUser?.isAdminSuper}
                 isAdmin={currentUser?.isAdmin}
                 currentUser={currentUser}

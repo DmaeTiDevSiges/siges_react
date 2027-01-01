@@ -102,6 +102,19 @@ describe('cadastros do grupo B (cliente, departamento, equipe)', () => {
     });
 });
 
+describe('Comunidade', () => {
+    it.each([
+        ['community-post', { communityPostId: '10' }, '/community/post/10', '/community/post'],
+        ['community-profile', { communityUserId: '2' }, '/community/profile/2', '/community/profile'],
+    ])('%s: ida e volta, e o modo oculto não mostra o id', (screen, selection, path, hidden) => {
+        expect(toPath(screen, selection)).toBe(path);
+        expect(fromPath(path)).toEqual({ screen, selection });
+        expect(toUrl(screen, selection, false)).toBe(hidden);
+        expect(fromLocation(hidden, { screen, selection }, false)).toEqual({ screen, selection });
+        expect(fromLocation(path, null, false)).toBeNull();
+    });
+});
+
 describe('caminhos antigos', () => {
     it('caminhos antigos em português não são mais rotas', () => {
         expect(fromPath('/visita/12')).toBeNull();

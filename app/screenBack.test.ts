@@ -2,7 +2,7 @@ import { fixedBackTarget, hasHeaderBack, isViewingOtherUser, profileBackTarget, 
 
 describe('hasHeaderBack', () => {
     it('abas principais não têm seta', () => {
-        for (const s of ['dashboard', 'orders-dashboard', 'visits-dashboard', 'units-search', 'assets-search', 'settings', 'services-invoices', 'marketing-posts']) {
+        for (const s of ['dashboard', 'orders-dashboard', 'visits-dashboard', 'units-search', 'assets-search', 'settings', 'services-invoices', 'marketing-posts', 'community']) {
             expect(hasHeaderBack(s)).toBe(false);
         }
     });
@@ -13,7 +13,7 @@ describe('hasHeaderBack', () => {
     });
 
     it('telas internas têm seta', () => {
-        for (const s of ['order-detail', 'order-visit-execute', 'order-visit-asset-report', 'asset-details', 'company-details']) {
+        for (const s of ['order-detail', 'order-visit-execute', 'order-visit-asset-report', 'asset-details', 'company-details', 'community-post', 'community-profile']) {
             expect(hasHeaderBack(s)).toBe(true);
         }
     });

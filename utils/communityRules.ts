@@ -60,3 +60,7 @@ export const splitMentions = (body: string, mentions: CommunityMention[]): { tex
 /** Ids de quem continua mencionado no texto: quem escolheu e depois apagou o nome não avisa a pessoa. */
 export const getMentionIds = (body: string, mentions: CommunityMention[]): string[] =>
     [...new Set(splitMentions(body, mentions).flatMap(part => part.userId ?? []))];
+
+/** Publicação que o aviso abre, ou null. Denúncia de pessoa vem sem publicação. */
+export const getNotificationPostId = (notification: { type: string; tableId?: string }): string | null =>
+    (notification.type.startsWith('community_') && notification.tableId) || null;

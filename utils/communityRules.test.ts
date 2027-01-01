@@ -1,4 +1,4 @@
-import { applyReaction, getActiveMentionQuery, getAudienceOptions, getMentionIds, getPostError, splitMentions } from './communityRules';
+import { applyReaction, getActiveMentionQuery, getAudienceOptions, getMentionIds, getNotificationPostId, getPostError, splitMentions } from './communityRules';
 import type { CommunityPost } from '../types/community';
 
 describe('getPostError', () => {
@@ -61,5 +61,19 @@ describe('getMentionIds', () => {
     it('só quem continua no texto, uma vez cada', () => {
         expect(getMentionIds('oi @Bruno Lima e @Bruno Lima', people)).toEqual(['2']);
         expect(getMentionIds('oi', people)).toEqual([]);
+    });
+});
+
+describe('getNotificationPostId', () => {
+    it.each(['community_mention', 'community_praise', 'community_comment', 'community_report'])('%s abre a publicação', type => {
+        expect(getNotificationPostId({ type, tableId: '10' })).toBe('10');
+    });
+
+    it('denúncia de pessoa vem sem publicação: não abre tela', () => {
+        expect(getNotificationPostId({ type: 'community_report' })).toBeNull();
+    });
+
+    it('aviso de outro assunto não abre a Comunidade', () => {
+        expect(getNotificationPostId({ type: 'visit_chat', tableId: '10' })).toBeNull();
     });
 });

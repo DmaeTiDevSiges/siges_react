@@ -41,6 +41,9 @@ export type Selection = {
     clientId?: string | null;
     departmentId?: string | null;
     teamId?: string | null;
+    /** Comunidade: publicação aberta e perfil de uma pessoa. */
+    communityPostId?: string | null;
+    communityUserId?: string | null;
 };
 
 type SelectionKey = keyof Selection;
@@ -72,6 +75,8 @@ const ROUTES: RouteDef[] = [
     { screen: 'client-details', pattern: '/client/:clientId', hidden: '/client', params: ['clientId'] },
     { screen: 'department-details', pattern: '/department/:departmentId', hidden: '/department', params: ['departmentId'] },
     { screen: 'team-details', pattern: '/team/:teamId', hidden: '/team', params: ['teamId'] },
+    { screen: 'community-post', pattern: '/community/post/:communityPostId', hidden: '/community/post', params: ['communityPostId'] },
+    { screen: 'community-profile', pattern: '/community/profile/:communityUserId', hidden: '/community/profile', params: ['communityUserId'] },
 ];
 
 /** Rota da tela, se ela tem uma e a seleção traz todos os ids dela. */
