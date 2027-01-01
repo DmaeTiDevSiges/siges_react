@@ -38,6 +38,19 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
 - **Segurança:** as tabelas ficam fechadas ao app; tudo passa por funções que conferem o acesso no banco.
 - **Internet:** exige conexão; não entra na fila offline.
 
+## Grupos
+
+Pedido em 01/01/2027 (migration `20261314`). Em "Quem pode ver", a opção **Grupo** usa grupos de pessoas criados por
+quem publica, em Nova publicação e em Divulgar serviço.
+
+- **Particular:** só quem criou vê, edita e exclui o grupo. A publicação mostra apenas "Grupo", sem nome nem lista.
+- **Quem entra:** qualquer pessoa com acesso à Comunidade, de qualquer equipe ou empresa, até 200. Dá para desmarcar
+  alguém só naquela publicação.
+- **Lista fixa (escolhida):** a publicação guarda quem estava marcado ao publicar. Mudar ou excluir o grupo vale só para as
+  próximas: quem entra depois não vê as antigas e quem sai continua vendo as que já via. A alternativa, a publicação
+  acompanhar o grupo, abriria todas as antigas a quem fosse incluído.
+- Autor, administrador da empresa do autor e Super Admin sempre veem. Bloqueios continuam valendo.
+
 ## Fotos
 
 O armazenamento atual (`siges`) é público: quem tem o link abre sem login. As fotos da Comunidade vão para
@@ -59,7 +72,7 @@ As fotos de **perfil** continuam onde estão hoje, com endereço público.
 
 ## Fora da primeira versão
 
-Mensagens privadas, stories, vídeos, grupos, publicação sem internet, atualização instantânea (o feed e a publicação
+Mensagens privadas, stories, vídeos, publicação sem internet, atualização instantânea (o feed e a publicação
 aberta atualizam ao abrir, ao voltar para o app e a cada minuto com o app visível; o feed, também no botão Atualizar) e tela de denúncias.
 
 ## Exigências da Google Play

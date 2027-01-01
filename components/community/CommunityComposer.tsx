@@ -14,6 +14,7 @@ import { ImageUploadSheet } from '../ui/ImageUploadSheet';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { CommunityPills } from './CommunityPills';
+import { GroupPicker, useGroupAudience } from './GroupPicker';
 import { MentionTextarea } from './MentionTextarea';
 import { PeopleSuggestions, useCommunityPeople } from './PeopleSuggestions';
 
@@ -26,6 +27,8 @@ interface ChosenPhoto {
 }
 
 const KINDS: { value: CommunityPostKind; label: string }[] = [{ value: 'POST', label: 'Publicação' }, { value: 'PRAISE', label: 'Elogio' }];
+
+const cannotSee = (name: string) => `${name} não vê publicações para esse público. Escolha outra pessoa.`;
 
 interface CommunityComposerProps {
     currentUser: User;
@@ -56,9 +59,12 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
     const audience = chosenAudience ?? audienceOptions[0].value;
     const latestAudience = useRef(audience);
     latestAudience.current = audience;
+    const isGroup = audience === 'GROUP';
+    const group = useGroupAudience(isOpen && isGroup);
+    const target = isGroup ? { audience, visibleUserIds: group.viewerIds } : { audience };
     const isSending = progress !== null;
     const isPraise = kind === 'PRAISE';
-    const { people, isEmpty, error: peopleError } = useCommunityPeople(isOpen && isPraise && !praised ? personQuery : null, { audience });
+    const { people, isEmpty, error: peopleError } = useCommunityPeople(isOpen && isPraise && !praised ? personQuery : null, target);
 
     const currentPhotos = useRef(photos);
     currentPhotos.current = photos;
@@ -67,12 +73,13 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
     const changeAudience = async (next: CommunityAudience) => {
         setChosenAudience(next);
         setError(null);
-        if (!praised) return;
+        // No grupo, quem vê depende de quem ficar marcado: confere ao publicar.
+        if (!praised || next === 'GROUP') return;
         try {
             const allowed = await dataService.searchCommunityPeople(praised.name, { audience: next });
             if (latestAudience.current !== next || allowed.some(person => person.id === praised.id)) return;
             setPraised(current => (current?.id === praised.id ? null : current));
-            setError(`${praised.name} não vê publicações para esse público. Escolha outra pessoa.`);
+            setError(cannotSee(praised.name));
         } catch {
             // Sem resposta, mantém a pessoa: o banco confere de novo ao publicar.
         }
@@ -97,6 +104,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
         clientUuid.current = newOfflineUuid();
         setKind('POST');
         setChosenAudience(null);
+        group.select('');
         setBody('');
         setMentions([]);
         setPraised(null);
@@ -107,7 +115,9 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const praisedUserId = isPraise ? praised?.id ?? null : null;
-        const problem = getPostError({ body, photosCount: photos.length, kind, praisedUserId });
+        const problem = getPostError({ body, photosCount: photos.length, kind, praisedUserId })
+            ?? (isGroup ? group.problem : null)
+            ?? (isGroup && isPraise && praised && !group.viewerIds.includes(praised.id) ? cannotSee(praised.name) : null);
         setError(problem);
         if (!problem) rules.requireAcceptance(() => void publish(praisedUserId));
     };
@@ -125,6 +135,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
             setProgress('Publicando…');
             await dataService.createCommunityPost({
                 clientUuid: clientUuid.current, kind, audience, body, photos: paths, praisedUserId, mentionIds: getMentionIds(body, mentions),
+                ...(isGroup ? { visibleUserIds: group.viewerIds } : {}),
             });
             reset();
             toast.success('Publicação enviada.');
@@ -147,6 +158,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
                 <div className="flex flex-col gap-1">
                     <p className="text-label text-fg-muted">Quem pode ver</p>
                     <CommunityPills label="Quem pode ver" options={audienceOptions} value={audience} disabled={isSending} onChange={changeAudience} />
+                    {isGroup && <GroupPicker choice={group} disabled={isSending} />}
                 </div>
 
                 {isPraise && praised && (
@@ -177,7 +189,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
                         onChange={setBody}
                         mentions={mentions}
                         onMentionsChange={setMentions}
-                        target={{ audience }}
+                        target={target}
                         disabled={isSending}
                     />
                     <p className={`mt-1 text-right text-caption tabular-nums ${length > MAX_POST_LENGTH ? 'text-danger-strong' : 'text-fg-muted'}`}>

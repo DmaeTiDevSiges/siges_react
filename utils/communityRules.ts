@@ -26,6 +26,7 @@ export const getAudienceOptions = (user: { companyId?: string | null; teamId?: s
     ...(user.companyId ? [{ value: 'COMPANY' as const, label: 'Minha empresa' }] : []),
     ...(user.teamId ? [{ value: 'TEAM' as const, label: 'Minha equipe' }] : []),
     { value: 'ALL' as const, label: 'Todos' },
+    { value: 'GROUP' as const, label: 'Grupo' },
 ];
 
 /** A publicação com a minha reação trocada, para a tela responder antes do banco. */

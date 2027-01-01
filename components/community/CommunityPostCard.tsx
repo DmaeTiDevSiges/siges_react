@@ -31,6 +31,7 @@ const AUDIENCES: Record<CommunityAudience, { label: string; icon: string }> = {
     ALL: { label: 'Todos', icon: 'public' },
     COMPANY: { label: 'Empresa', icon: 'apartment' },
     TEAM: { label: 'Equipe', icon: 'groups' },
+    GROUP: { label: 'Grupo', icon: 'group' },
 };
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';

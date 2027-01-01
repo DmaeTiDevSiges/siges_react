@@ -18,9 +18,9 @@ describe('getPostError', () => {
 
 describe('getAudienceOptions', () => {
     const values = (user: Parameters<typeof getAudienceOptions>[0]) => getAudienceOptions(user).map(o => o.value);
-    it('a empresa vem primeiro', () => expect(values({ companyId: '1', teamId: '2' })).toEqual(['COMPANY', 'TEAM', 'ALL']));
-    it('sem equipe', () => expect(values({ companyId: '1', teamId: null })).toEqual(['COMPANY', 'ALL']));
-    it('sem empresa', () => expect(values({ teamId: undefined })).toEqual(['ALL']));
+    it('a empresa vem primeiro', () => expect(values({ companyId: '1', teamId: '2' })).toEqual(['COMPANY', 'TEAM', 'ALL', 'GROUP']));
+    it('sem equipe', () => expect(values({ companyId: '1', teamId: null })).toEqual(['COMPANY', 'ALL', 'GROUP']));
+    it('sem empresa', () => expect(values({ teamId: undefined })).toEqual(['ALL', 'GROUP']));
 });
 
 describe('applyReaction', () => {

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockData = {
     generateMarketingDraft: jest.fn(), saveMarketingPost: jest.fn(), getCompanyById: jest.fn(),
-    getCommunityRulesAccepted: jest.fn(), createCommunityPost: jest.fn(), publishMarketingPost: jest.fn(), getCommunityTeam: jest.fn(),
+    getCommunityRulesAccepted: jest.fn(), createCommunityPost: jest.fn(), publishMarketingPost: jest.fn(), getCommunityTeam: jest.fn(), getCommunityGroups: jest.fn(),
 };
 let mockAllowed: string[] = [];
 const mockUpload = jest.fn();
@@ -59,6 +59,7 @@ beforeEach(() => {
     mockData.getCommunityRulesAccepted.mockResolvedValue(true);
     mockData.createCommunityPost.mockResolvedValue('55');
     mockData.getCommunityTeam.mockResolvedValue([{ id: '1', name: 'Ana', avatarUrl: null, alwaysSees: false }, { id: '2', name: 'Bia', avatarUrl: null, alwaysSees: false }]);
+    mockData.getCommunityGroups.mockResolvedValue([{ id: '6', name: 'Obras', people: [{ id: '1', name: 'Ana', avatarUrl: null, alwaysSees: false }, { id: '2', name: 'Bia', avatarUrl: null, alwaysSees: false }] }]);
     mockData.publishMarketingPost.mockResolvedValue(undefined);
     mockData.generateMarketingDraft.mockResolvedValue({ body: 'Texto da IA', questions: ['Qual foi o prazo?'] });
     mockData.saveMarketingPost.mockImplementation(async (input: object, id?: string) => ({ ...input, id: id ?? '3' }));
@@ -264,6 +265,18 @@ describe('canal Comunidade do SIGES', () => {
         fireEvent.click(await screen.findByRole('checkbox', { name: 'Bia' }));
         fireEvent.click(publishButton());
         await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'TEAM', hiddenUserIds: ['2'] })));
+    });
+
+    it('Grupo: exige a escolha e publica só para quem está marcado', async () => {
+        openPost();
+        click('Grupo');
+        expect(publishButton().disabled).toBe(true);
+        fireEvent.click(await screen.findByText('Escolha um grupo'));
+        fireEvent.click(await screen.findByRole('option', { name: 'Obras' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Bia' }));
+        fireEvent.click(publishButton());
+        await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(
+            expect.objectContaining({ audience: 'GROUP', visibleUserIds: ['1'], hiddenUserIds: [] })));
     });
 
     it('desmarcar todos bloqueia; trocar o público descarta a seleção', async () => {

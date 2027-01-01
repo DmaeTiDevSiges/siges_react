@@ -92,6 +92,32 @@ describe('gravação', () => {
         expect(mockRpc.mock.calls.at(-1)[1]).not.toHaveProperty('p_hidden_user_ids');
     });
 
+    it('só manda quem vê em publicação para grupo', async () => {
+        const input = { clientUuid: 'u', kind: 'POST' as const, body: 'oi', photos: [], praisedUserId: null, mentionIds: [] };
+        await service.createCommunityPost({ ...input, audience: 'GROUP', visibleUserIds: ['4', '5'] });
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_post_create', expect.objectContaining({ p_audience: 'GROUP', p_visible_user_ids: [4, 5] }));
+        await service.createCommunityPost({ ...input, audience: 'ALL', visibleUserIds: [] });
+        expect(mockRpc.mock.calls.at(-1)[1]).not.toHaveProperty('p_visible_user_ids');
+    });
+
+    it('grupos: lista, grava e exclui', async () => {
+        respond([{ id: 6, name: 'Obras', people: [{ ...PERSON, always_sees: true }] }]);
+        await expect(service.getCommunityGroups()).resolves.toEqual([{ id: '6', name: 'Obras', people: [{ ...ANA, alwaysSees: true }] }]);
+        respond(6);
+        await expect(service.saveCommunityGroup({ name: ' Obras ', userIds: ['7'] })).resolves.toBe('6');
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_group_save', { p_group_id: null, p_name: 'Obras', p_user_ids: [7] });
+        await service.saveCommunityGroup({ id: '6', name: 'Obras', userIds: ['7'] });
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_group_save', { p_group_id: 6, p_name: 'Obras', p_user_ids: [7] });
+        await service.deleteCommunityGroup('6');
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_group_delete', { p_group_id: 6 });
+    });
+
+    it('busca de pessoas do grupo leva a lista', async () => {
+        respond([]);
+        await service.searchCommunityPeople('a', { audience: 'GROUP', visibleUserIds: ['4'] });
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_people', { p_query: 'a', p_audience: 'GROUP', p_post_id: null, p_visible_user_ids: [4] });
+    });
+
     it('lista a equipe, com quem sempre vê', async () => {
         mockRpc.mockResolvedValue({ data: [{ id: 4, name: 'Ana', always_sees: true }], error: null });
         await expect(service.getCommunityTeam()).resolves.toEqual([expect.objectContaining({ id: '4', name: 'Ana', alwaysSees: true })]);
