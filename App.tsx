@@ -1123,7 +1123,7 @@ const AppContent: React.FC = () => {
         console.error('Error loading order for budget notification:', error);
       }
     } else if (communityNotificationPostId) {
-      // Menção, elogio, comentário ou denúncia na Comunidade (migration 20261308)
+      // Menção, elogio, comentário, reação ou denúncia na Comunidade (migrations 20261308/20261316)
       openCommunityPost(communityNotificationPostId);
     } else if (notification.type === 'profile_photo_rejected') {
       // Aviso da revisão de fotos (Ajustes → Usuários): abre o perfil para trocar a foto

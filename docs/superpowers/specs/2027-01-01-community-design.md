@@ -23,7 +23,7 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
 - **Comentários:** até 1.000 caracteres, sem respostas aninhadas.
 - **Menção com @:** só sugere e avisa quem pode ver a publicação.
 - **Elogio:** tipo de publicação dirigido a um colega, que precisa poder vê-la. Ninguém elogia a si mesmo.
-- **Notificações:** menção, elogio e comentário na sua publicação. Reação não avisa. Só no sininho, sem
+- **Notificações:** menção, elogio, comentário e reação na sua publicação (reação: migration `20261316`). Só no sininho, sem
   WhatsApp e sem trecho do texto, porque a tabela de notificações hoje não restringe leitura.
 - **Perfil:** foto, cargo, equipe, empresa, conquistas e as publicações que quem olha pode ver. Abre para
   pessoas da mesma empresa ou que tenham publicação visível. **(minha decisão)**
