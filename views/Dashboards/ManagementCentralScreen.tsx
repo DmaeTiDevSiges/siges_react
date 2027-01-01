@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { AlertCard, AlertCards, AlertError, AlertItems, AlertLoading, type CentralTone } from '../../components/dashboards/central/CentralAlerts';
+import { AlertCard, AlertCards, AlertError, AlertHeader, AlertItems, AlertLoading, type CentralTone } from '../../components/dashboards/central/CentralAlerts';
 import { CentralToday } from '../../components/dashboards/central/CentralToday';
 import { CentralMonth } from '../../components/dashboards/central/CentralMonth';
 import { CentralPanels, type CentralPanel } from '../../components/dashboards/central/CentralPanels';
@@ -18,7 +18,7 @@ import { useShiftHours } from '../../hooks/useShiftHours';
 import { formatDateInBrazil, getBrazilDateInputValue } from '../../utils/formatters';
 import { shortCurrency } from '../../utils/managementCentralMonth';
 import {
-    OVERDUE_DAYS, budgetsBlock, centralTitle, materialsBlock, overdueBlock, maintenanceBlock, visitsBlock,
+    OVERDUE_DAYS, budgetsBlock, centralTitle, companyNameOf, materialsBlock, overdueBlock, maintenanceBlock, visitsBlock,
     type CentralBlock, type CentralItem,
 } from '../../utils/managementCentral';
 
@@ -85,6 +85,18 @@ const REFRESH_MS = 5 * 60_000;
 const KEYS = [['management-central']];
 /** Cartão aberto: vale até fechar o app, para voltar ao mesmo lugar depois de abrir um item. */
 const SELECTED_KEY = 'management_central_selected';
+/** Empresa que filtra a lista do cartão aberto. */
+const COMPANY_KEY = 'management_central_company';
+
+const readSession = (key: string): string | null => {
+    try { return sessionStorage.getItem(key); } catch { return null; }
+};
+const writeSession = (key: string, value: string | null) => {
+    try {
+        if (value) sessionStorage.setItem(key, value);
+        else sessionStorage.removeItem(key);
+    } catch { /* sem armazenamento, a escolha só não é lembrada */ }
+};
 
 export const ManagementCentralScreen: React.FC<ManagementCentralScreenProps> = props => {
     const { canView, loading } = usePermissions();
@@ -100,15 +112,13 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     const { canView } = usePermissions();
     const isWide = useMediaQuery('(min-width: 1024px)');
     const [area, setArea] = useState<Area | null>(null);
-    const [selectedId, setSelectedId] = useState<string | null>(() => {
-        try { return sessionStorage.getItem(SELECTED_KEY); } catch { return null; }
-    });
-    const select = (id: string | null) => {
+    const [selectedId, setSelectedId] = useState(() => readSession(SELECTED_KEY));
+    const [savedCompany, setSavedCompany] = useState(() => readSession(COMPANY_KEY));
+    const select = (id: string | null, companyName: string | null = null) => {
         setSelectedId(id);
-        try {
-            if (id) sessionStorage.setItem(SELECTED_KEY, id);
-            else sessionStorage.removeItem(SELECTED_KEY);
-        } catch { /* sem armazenamento, a escolha só não é lembrada */ }
+        writeSession(SELECTED_KEY, id);
+        setSavedCompany(companyName);
+        writeSession(COMPANY_KEY, companyName);
     };
     const user: CentralUser = { id: String(currentUser.id), isAdminSuper: !!currentUser.isAdminSuper };
 
@@ -168,9 +178,15 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
         else if (item.orderId) onOpenOrder(item.orderId, open?.id === 'budgets' ? 'Orçamentos' : undefined);
     };
     const panel = open?.panel;
-    const items = open && (
-        // A chave volta a lista ao começo ao trocar de alerta.
-        <AlertItems key={open.id} block={open.block} tone={open.tone} panelLabel={panel?.label} onOpenItem={openItem} onOpenPanel={() => { if (panel) onOpenPanel(panel.id); }} />
+    // Empresa sem mais nenhum item (a lista atualizou): o filtro deixa de valer.
+    const company = open?.block.items.some(i => companyNameOf(i) === savedCompany) ? savedCompany : null;
+    const openBlock = open && (company ? { ...open.block, items: open.block.items.filter(i => companyNameOf(i) === company) } : open.block);
+    const header = open && (
+        <AlertHeader title={open.title} items={open.block.items} company={company} onSelectCompany={name => select(open.id, name)} />
+    );
+    const items = open && openBlock && (
+        // A chave volta a lista ao começo ao trocar de alerta ou de empresa.
+        <AlertItems key={`${open.id}:${company ?? ''}`} block={openBlock} tone={open.tone} panelLabel={panel?.label} onOpenItem={openItem} onOpenPanel={() => { if (panel) onOpenPanel(panel.id); }} />
     );
 
     return (
@@ -208,7 +224,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
                                 // Altura fixa pelo espaço da tela: muitos itens rolam aqui dentro, sem esticar a página.
                                 <Card className="relative flex-1">
                                     <div className="absolute inset-0 flex flex-col gap-3 p-6">
-                                        {open ? <><h3 className="text-headline text-fg">{open.title}</h3>{items}</>
+                                        {open ? <>{header}{items}</>
                                             : loading ? <Skeleton count={6} />
                                                 : <p className="text-body text-fg-muted">Os itens aparecem aqui quando os alertas carregarem.</p>}
                                     </div>
@@ -253,7 +269,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
                     height="auto"
                     compact
                     ariaLabel={open?.title}
-                    title={<h3 className="text-headline text-fg">{open?.title}</h3>}
+                    title={header}
                 >
                     <div className="bg-bg px-5 pb-6">{items}</div>
                 </BottomSheet>

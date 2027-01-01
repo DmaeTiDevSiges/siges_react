@@ -1,5 +1,5 @@
 import {
-    budgetsBlock, centralTitle, daysText, fieldSummary, materialsBlock, overdueBlock, scheduleSummary, maintenanceBlock, visitsBlock,
+    budgetsBlock, centralTitle, companyCounts, daysText, fieldSummary, materialsBlock, overdueBlock, scheduleSummary, maintenanceBlock, visitsBlock,
     type OverdueOrders, type VisitToApprove,
 } from './managementCentral';
 
@@ -10,6 +10,13 @@ const visit = (extra: Partial<VisitToApprove>): VisitToApprove =>
 
 it('dias por extenso', () => {
     expect([null, 0, 1, 12].map(daysText)).toEqual(['Sem data', 'Hoje', '1 dia', '12 dias']);
+});
+
+it('itens por empresa: a que tem mais vem primeiro; sem empresa também conta', () => {
+    const item = (name?: string) => ({ id: '1', title: '', subtitle: '', value: '', company: name === undefined ? undefined : { name } });
+    expect(companyCounts([item('Beta'), item('Alfa'), item(''), item('Beta')]))
+        .toEqual([{ name: 'Beta', count: 2 }, { name: 'Alfa', count: 1 }, { name: 'Sem empresa', count: 1 }]);
+    expect(companyCounts([item()])).toEqual([]);
 });
 
 describe('OS atrasadas', () => {

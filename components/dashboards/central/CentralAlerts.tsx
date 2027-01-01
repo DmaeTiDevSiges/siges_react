@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CENTRAL_ITEMS_PAGE, type CentralBlock, type CentralItem } from '../../../utils/managementCentral';
+import { CENTRAL_ITEMS_PAGE, companyCounts, type CentralBlock, type CentralItem } from '../../../utils/managementCentral';
 import { useDraggableScroll } from '../../../hooks/useDraggableScroll';
 import { Button } from '../../ui/Button';
 import { CompanyAvatar } from '../../ui/CompanyAvatar';
@@ -89,6 +89,44 @@ export const BlockError: React.FC<BlockErrorProps> = ({ title, onRetry, retrying
         <Button variant="secondary" onClick={onRetry} loading={retrying} aria-label={`Tentar de novo: ${title}`}>Tentar de novo</Button>
     </div>
 );
+
+interface AlertHeaderProps {
+    title: string;
+    /** Todos os itens do alerta: o filtro não muda as quantidades. */
+    items: CentralItem[];
+    /** Empresa que filtra a lista. */
+    company: string | null;
+    onSelectCompany: (name: string | null) => void;
+}
+
+/** Cabeçalho da lista: título e, à direita, as empresas com a quantidade de cada uma. Tocar filtra; tocar de novo desfaz. */
+export const AlertHeader: React.FC<AlertHeaderProps> = ({ title, items, company, onSelectCompany }) => {
+    const companies = companyCounts(items);
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h3 className="text-headline text-fg">{title}</h3>
+            {companies.length > 0 && (
+                <ul aria-label="Filtrar por empresa" className="flex flex-wrap gap-3 pr-2 pt-2">
+                    {companies.map(({ name, logo, count }) => (
+                        <li key={name}>
+                            <button
+                                type="button"
+                                onClick={() => onSelectCompany(company === name ? null : name)}
+                                aria-pressed={company === name}
+                                aria-label={`${name}: ${count}`}
+                                title={name}
+                                className={`relative block cursor-pointer rounded-2xl p-0.5 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${company === name ? 'ring-2 ring-brand' : company ? 'opacity-50 hover:opacity-100' : ''}`}
+                            >
+                                <CompanyAvatar src={logo} name={name} size="sm" />
+                                <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-caption font-semibold tabular-nums text-on-brand">{count}</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+};
 
 interface AlertItemsProps {
     block: CentralBlock;

@@ -96,6 +96,27 @@ it('a lista cresce conforme a rolagem chega ao fim', async () => {
     }
 });
 
+it('tocar na empresa filtra a lista, vale ao voltar e some ao tocar de novo ou trocar de cartão', async () => {
+    const visit = (id: string, unit: string, name: string) => ({ id, mask: `V-${id}`, unit, leader: 'Ana', company: { name }, stage: 'technical', since: null });
+    mockData.getCentralVisitsToApprove.mockResolvedValue([visit('1', 'Norte', 'Alfa'), visit('2', 'Sul', 'Beta'), visit('3', 'Leste', 'Beta')]);
+    await open();
+    fireEvent.click(await alert(/^Visitas aguardando/));
+    fireEvent.click(screen.getByRole('button', { name: 'Beta: 2' }));
+    expect(screen.queryByText('Norte')).not.toBeInTheDocument();
+    expect(screen.getByText('Sul')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Alfa: 1' })).toBeInTheDocument();
+    cleanup();
+    await open();
+    expect(await screen.findByRole('button', { name: 'Beta: 2' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Norte')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Beta: 2' }));
+    expect(screen.getByText('Norte')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Alfa: 1' }));
+    fireEvent.click(await alert(/^OS atrasadas/));
+    fireEvent.click(await alert(/^Visitas aguardando/));
+    expect(screen.getByText('Sul')).toBeInTheDocument();
+});
+
 it('ao voltar para a tela, o cartão escolhido continua aberto', async () => {
     await open();
     fireEvent.click(await alert(/^Visitas aguardando/));
@@ -134,10 +155,11 @@ it('OS, visita, orçamento e painel abrem no lugar certo', async () => {
     expect(screen.queryByText(/^Mostrando/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /OS-1\b/ }));
     expect(on.onOpenOrder).toHaveBeenLastCalledWith('1', undefined);
-    expect(screen.getByAltText('Empresa 1')).toBeInTheDocument();
+    expect(screen.getAllByAltText('Empresa 1')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /^Abrir/ })).not.toBeInTheDocument();
     fireEvent.click(await alert(/^Visitas aguardando/));
-    expect(screen.getByAltText('Alfa')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Alfa: 1' })).toHaveTextContent('1');
+    expect(screen.getAllByAltText('Alfa')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /^Abrir/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Reservatório/ }));
     expect(on.onOpenVisit).toHaveBeenCalledWith('77');

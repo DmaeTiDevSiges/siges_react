@@ -116,7 +116,7 @@ O modelo dizia "das horas da semana" na Ociosidade, mas o painel só calcula por
 - **Desenho:** igual ao modelo navegável, na largura toda: alertas e itens, "Hoje", mês e semanas, "Todos os painéis".
 - **Alertas:** cartões numa linha no alto, que rola na horizontal quando não cabem. **Computador:** itens do selecionado logo abaixo, rolando dentro do cartão. **Celular:** os itens abrem em `BottomSheet`, e o botão voltar o fecha (`useBackToClose`).
 - Cada alerta traz a contagem **total** e a lista completa, os mais antigos primeiro. A tela desenha 20 por vez e acrescenta mais conforme a rolagem.
-- OS, visita e ativo abrem o próprio detalhe, e o voltar retorna à Central com o mesmo cartão aberto. OS e visitas mostram a empresa executora à esquerda. Só o alerta de orçamentos tem o botão que abre o painel de origem; os demais painéis ficam em "Todos os painéis".
+- OS, visita e ativo abrem o próprio detalhe, e o voltar retorna à Central com o mesmo cartão aberto. OS e visitas mostram a empresa executora à esquerda e, no cabeçalho da lista, as empresas com a quantidade de cada uma no badge; tocar na empresa filtra a lista. Só o alerta de orçamentos tem o botão que abre o painel de origem; os demais painéis ficam em "Todos os painéis".
 - **Carregando:** `Skeleton` por bloco. **Erro:** "Não foi possível carregar" com "Tentar de novo", só no bloco que falhou.
 - **Sem internet:** aviso de que a Central precisa de conexão. Nunca mostrar zero no lugar de um dado que não carregou.
 - Atualização: ao voltar à tela, pelo evento `refresh_dashboard` e a cada 5 minutos. Não assina o tempo real.

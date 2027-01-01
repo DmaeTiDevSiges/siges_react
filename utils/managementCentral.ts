@@ -62,6 +62,22 @@ const number = (value: number) => value.toLocaleString('pt-BR', { maximumFractio
 /** Mais tempo primeiro; sem data vai para o fim. */
 const byDays = (a: { days: number | null }, b: { days: number | null }) => (b.days ?? -1) - (a.days ?? -1);
 
+/** Nome da empresa do item, como aparece no cabeçalho e no filtro. */
+export const companyNameOf = (item: CentralItem): string | undefined => item.company && (item.company.name || 'Sem empresa');
+
+/** Quantos itens do alerta são de cada empresa, da que tem mais para a que tem menos. */
+export const companyCounts = (items: CentralItem[]): (CentralCompany & { count: number })[] => {
+    const companies = new Map<string, CentralCompany & { count: number }>();
+    for (const item of items) {
+        const name = companyNameOf(item);
+        if (!name) continue;
+        const current = companies.get(name);
+        if (current) current.count += 1;
+        else companies.set(name, { ...item.company, name, count: 1 });
+    }
+    return [...companies.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'pt-BR'));
+};
+
 export const overdueBlock = (data: OverdueOrders): CentralBlock => ({
     total: data.total,
     hint: joinParts(
