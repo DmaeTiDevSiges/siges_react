@@ -28,7 +28,8 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
 - **Moderação:** o autor edita e exclui o que é seu. O administrador remove e fixa o que é da própria empresa;
   publicação para todos só o Super Admin fixa. Denúncias avisam o Super Admin e os administradores da empresa do autor.
 - **Acesso:** usuário ativo com a permissão `community` no perfil. Liberar aos poucos = marcar a permissão
-  perfil a perfil. O Super Admin sempre tem acesso.
+  perfil a perfil. O Super Admin sempre tem acesso. Só ele dá essa permissão: a Comunidade é
+  da equipe interna, e administradores de empresa não a veem em Ajustes.
 - **Página inicial do site:** botão "Entrar na Comunidade" ao lado de "Entrar no SIGES" (pedido em 01/01/2027).
   Abre o mesmo login e leva direto à Comunidade. Sem permissão, a pessoa cai no painel com um aviso. Vai ao ar
   junto com a Comunidade, não antes.
@@ -70,7 +71,7 @@ pessoas, e aceite das regras antes de publicar. Comportamento proposto:
 - **Regras da Comunidade:** aceite único antes da primeira publicação, comentário ou reação. Ler não exige aceite. Se o
   texto mudar, o aceite é pedido de novo.
 
-Texto proposto das regras, **para o usuário aprovar**:
+Texto das regras, **aprovado pelo usuário em 01/01/2027**:
 
 > Este espaço é para quem trabalha com o SIGES. Trate todos com respeito. Não publique ofensa, assédio,
 > discriminação, ameaça, conteúdo sexual ou violento, nem informação falsa. Não exponha dados pessoais, de clientes ou

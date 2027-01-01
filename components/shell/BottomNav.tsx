@@ -6,7 +6,7 @@ import { getLastManagementItem, getManagementEntryTab, isManagementTab, type Man
 import { useSuppliersMenu } from './useSuppliersMenu';
 
 interface BottomNavProps {
-  activeTab: 'help' | 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'tools' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'extra-workers' | 'grant-dashboard' | 'team-shifts' | 'budgets-dashboard';
+  activeTab: 'help' | 'ss' | 'dashboard' | 'orders' | 'units' | 'assets' | 'contracts' | 'companies' | 'profile' | 'settings' | 'dashboard-orders-admin' | 'visits' | 'maintenance-plans' | 'profile-permissions' | 'dashboard-units-assets-tags' | 'dashboard-units-power-electric' | 'dashboard-contracts-evaluations' | 'contracts-dashboard' | 'leader-ranking' | 'tools' | 'materials' | 'material-suppliers' | 'services-invoices' | 'manuals' | 'app-notices' | 'community' | 'extra-workers' | 'grant-dashboard' | 'team-shifts' | 'budgets-dashboard';
   setActiveTab: (tab: any) => void;
   /** Botão "Gestão": reabre a última tela usada. */
   onManagementSelect: (item: ManagementItem) => void;
@@ -181,6 +181,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, o
           </span>
           <span className="text-[10px] font-bold uppercase tracking-widest">Avisos</span>
         </button>
+      )}
+
+      {(isAdminSuper || canView('community')) && (
+        <NavItem icon="forum" label="Comunidade" isActive={activeTab === 'community'} onClick={() => setActiveTab('community')} />
       )}
 
       {showTools && (

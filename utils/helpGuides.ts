@@ -21,6 +21,7 @@ export const HELP_SCREENS: { value: string; label: string }[] = [
     { value: 'services-invoices', label: 'Serviços de Terceiros' },
     { value: 'tools', label: 'Ferramentas' },
     { value: 'app-notices', label: 'Avisos' },
+    { value: 'community', label: 'Comunidade' },
     { value: 'settings', label: 'Ajustes' },
 ];
 

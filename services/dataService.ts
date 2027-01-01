@@ -68,6 +68,7 @@ import { helpGuidesService } from './help/helpGuidesService';
 import { orderBudgetsService } from './orders/orderBudgetsService';
 import { visitChatService } from './orders/visitChatService';
 import { contentReportService } from './moderation/contentReportService';
+import { communityService } from './community/communityService';
 import { marketingPostsService } from './marketing/marketingPostsService';
 import { marketingAiService } from './marketing/marketingAiService';
 import { assetsService } from './assets/assetsService';
@@ -2055,6 +2056,40 @@ export const dataService = {
     reportChatMessage: (...args: Parameters<typeof contentReportService.reportChatMessage>): ReturnType<typeof contentReportService.reportChatMessage> => contentReportService.reportChatMessage(...args),
 
     reportAiAnswer: (...args: Parameters<typeof contentReportService.reportAiAnswer>): ReturnType<typeof contentReportService.reportAiAnswer> => contentReportService.reportAiAnswer(...args),
+
+    getCommunityFeed: (...args: Parameters<typeof communityService.getCommunityFeed>): ReturnType<typeof communityService.getCommunityFeed> => communityService.getCommunityFeed(...args),
+
+    getCommunityPost: (...args: Parameters<typeof communityService.getCommunityPost>): ReturnType<typeof communityService.getCommunityPost> => communityService.getCommunityPost(...args),
+
+    createCommunityPost: (...args: Parameters<typeof communityService.createCommunityPost>): ReturnType<typeof communityService.createCommunityPost> => communityService.createCommunityPost(...args),
+
+    updateCommunityPost: (...args: Parameters<typeof communityService.updateCommunityPost>): ReturnType<typeof communityService.updateCommunityPost> => communityService.updateCommunityPost(...args),
+
+    deleteCommunityPost: (...args: Parameters<typeof communityService.deleteCommunityPost>): ReturnType<typeof communityService.deleteCommunityPost> => communityService.deleteCommunityPost(...args),
+
+    pinCommunityPost: (...args: Parameters<typeof communityService.pinCommunityPost>): ReturnType<typeof communityService.pinCommunityPost> => communityService.pinCommunityPost(...args),
+
+    reactToCommunityPost: (...args: Parameters<typeof communityService.reactToCommunityPost>): ReturnType<typeof communityService.reactToCommunityPost> => communityService.reactToCommunityPost(...args),
+
+    getCommunityComments: (...args: Parameters<typeof communityService.getCommunityComments>): ReturnType<typeof communityService.getCommunityComments> => communityService.getCommunityComments(...args),
+
+    saveCommunityComment: (...args: Parameters<typeof communityService.saveCommunityComment>): ReturnType<typeof communityService.saveCommunityComment> => communityService.saveCommunityComment(...args),
+
+    deleteCommunityComment: (...args: Parameters<typeof communityService.deleteCommunityComment>): ReturnType<typeof communityService.deleteCommunityComment> => communityService.deleteCommunityComment(...args),
+
+    searchCommunityPeople: (...args: Parameters<typeof communityService.searchCommunityPeople>): ReturnType<typeof communityService.searchCommunityPeople> => communityService.searchCommunityPeople(...args),
+
+    getCommunityProfile: (...args: Parameters<typeof communityService.getCommunityProfile>): ReturnType<typeof communityService.getCommunityProfile> => communityService.getCommunityProfile(...args),
+
+    reportCommunityContent: (...args: Parameters<typeof communityService.reportCommunityContent>): ReturnType<typeof communityService.reportCommunityContent> => communityService.reportCommunityContent(...args),
+
+    setCommunityBlock: (...args: Parameters<typeof communityService.setCommunityBlock>): ReturnType<typeof communityService.setCommunityBlock> => communityService.setCommunityBlock(...args),
+
+    getCommunityBlocked: (...args: Parameters<typeof communityService.getCommunityBlocked>): ReturnType<typeof communityService.getCommunityBlocked> => communityService.getCommunityBlocked(...args),
+
+    getCommunityRulesAccepted: (...args: Parameters<typeof communityService.getCommunityRulesAccepted>): ReturnType<typeof communityService.getCommunityRulesAccepted> => communityService.getCommunityRulesAccepted(...args),
+
+    acceptCommunityRules: (...args: Parameters<typeof communityService.acceptCommunityRules>): ReturnType<typeof communityService.acceptCommunityRules> => communityService.acceptCommunityRules(...args),
 
     getMarketingPosts: (...args: Parameters<typeof marketingPostsService.getMarketingPosts>): ReturnType<typeof marketingPostsService.getMarketingPosts> => marketingPostsService.getMarketingPosts(...args),
 
