@@ -31,8 +31,10 @@ trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
 - **Tela Divulgações** (em Gestão): rascunhos e publicados. Marcar como publicado pede o link do post.
 - **Canal Comunidade do SIGES** (só para quem também tem a permissão `community`): o formulário pede quem pode ver
   (minha empresa, minha equipe ou todos), limita o texto a 3.000 caracteres e, no lugar de copiar e baixar, tem
-  **Publicar na Comunidade**. Vão o texto e a imagem 1200×1200 de antes e depois. Valem a mesma conferência e o mesmo
-  bloqueio de dados sensíveis, e é preciso ter aceito as regras da Comunidade. O post fica em Publicados, com link para
+  **Publicar na Comunidade**. Vão o texto e a imagem 1200×1200 de antes e depois. Vale a mesma conferência. Por ser
+  interna, o texto pode citar unidade, setor, local, código, série e números de OS e visita (pedido de 01/01/2027);
+  nomes de pessoas, contatos, documentos, placas e o cliente não autorizado continuam bloqueados, e a IA segue sem
+  receber nenhum deles. É preciso ter aceito as regras da Comunidade. O post fica em Publicados, com link para
   a publicação dentro do app. Um rascunho gera uma só publicação, mesmo se o envio for repetido. A IA escreve para a
   equipe interna, sem convite para contratar. No banco: migration `20261310`.
 - Exige internet; não entra na fila offline.

@@ -138,16 +138,26 @@ const withFirstName = (person?: string) => {
 /** Setor costuma ter nome técnico ("Bombeamento"); só com número ele aponta um lugar. */
 const placeOnly = (tag?: string) => (/\d/.test(tag ?? '') ? tag : '');
 
-/** Identificadores deste serviço que não podem sair no post. */
-export function getSensitiveTerms(asset: OrderVisitAssetView, allowClientName: boolean): string[] {
+const getCodes = (asset: OrderVisitAssetView) => [asset.code, asset.serial, asset.orderMask, asset.ovMask];
+
+/** Na Comunidade, código deste relatório é liberado mesmo com formato de placa ("BMB-0042"). */
+export function isReleasedCode(excerpt: string, asset: OrderVisitAssetView, channel: MarketingChannel): boolean {
+    return channel === 'community' && getCodes(asset).some(code => foldTerm(String(code ?? '')).includes(foldTerm(excerpt)));
+}
+
+/**
+ * Identificadores deste serviço que não podem sair no post. Na Comunidade (equipe interna) só cliente e pessoas;
+ * sem canal, vale a regra completa.
+ */
+export function getSensitiveTerms(asset: OrderVisitAssetView, allowClientName: boolean, channel?: MarketingChannel): string[] {
     const clients = [asset.clientName, asset.beforeClientName, asset.afterClientName].flatMap(withShortName);
-    const others = [
+    const places = channel === 'community' ? [] : [
         asset.beforeUnitDescription, asset.afterUnitDescription,
         ...[asset.beforeTagDescription, asset.afterTagDescription, asset.beforeTagSubDescription, asset.afterTagSubDescription].map(placeOnly),
         asset.beforeLocation, asset.afterLocation,
-        asset.code, asset.serial, asset.orderMask, asset.ovMask,
-        ...withFirstName(asset.oTeamLeaderNameShort), ...withFirstName(asset.reportedUserNameShort),
+        ...getCodes(asset),
     ];
+    const others = [...places, ...withFirstName(asset.oTeamLeaderNameShort), ...withFirstName(asset.reportedUserNameShort)];
     const clean = (list: unknown[]) => [...new Set(list.map(t => String(t ?? '').trim()).filter(isIdentifier))];
     if (!allowClientName) return clean([...clients, ...others]);
     const allowed = new Set(clean(clients).map(foldTerm));
@@ -162,6 +172,7 @@ export function buildBrief(
     asset: OrderVisitAssetView,
     input: { channel: MarketingChannel; result: string; duration: string; allowClientName: boolean },
 ): MarketingBrief {
+    // Sem canal: a IA é um serviço externo e recebe o texto com a regra completa, também na Comunidade.
     const terms = getSensitiveTerms(asset, input.allowClientName);
     const clean = (text?: string, max = MAX_LONG) => redact((text ?? '').trim(), terms).slice(0, max);
     return {

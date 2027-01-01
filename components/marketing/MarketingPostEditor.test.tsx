@@ -317,6 +317,19 @@ describe('canal Comunidade do SIGES', () => {
         expect(second).toBe(first);
     });
 
+    it('setor e código do relatório liberados; pessoa continua bloqueando', () => {
+        const asset = { ...ASSET, beforeTagDescription: 'GMB 04', code: 'BMB-0042', oTeamLeaderNameShort: 'Carlos Lima' } as OrderVisitAssetView;
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MarketingPostEditor asset={asset} post={{ ...POST, body: 'Painel GMB 04, bomba BMB-0042, funcionando.' }} onClose={onClose} />
+            </QueryClientProvider>,
+        );
+        expect(publishButton().disabled).toBe(false);
+        write('Painel GMB 04 rearmado por Carlos');
+        expect(publishButton().disabled).toBe(true);
+        expect(screen.getByText('Retire do texto: Carlos.')).toBeTruthy();
+    });
+
     it('texto acima do limite bloqueia', () => {
         openPost({ ...POST, body: 'a'.repeat(3001) });
         expect(publishButton().disabled).toBe(true);

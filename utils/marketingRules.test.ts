@@ -1,5 +1,5 @@
 import type { OrderVisitAssetView } from '../types';
-import { buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, redact } from './marketingRules';
+import { buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, isReleasedCode, redact } from './marketingRules';
 
 const asset = {
     clientName: 'DMAE', beforeClientName: 'DMAE Pluvial', afterClientName: 'DMAE Água',
@@ -114,6 +114,28 @@ it('relatório longo é cortado para caber no limite do servidor', () => {
     const brief = buildBrief({ beforeComments: long, activitiesDescription: long, afterComments: long } as OrderVisitAssetView,
         { channel: 'linkedin', result: long, duration: long, allowClientName: false });
     expect(JSON.stringify(brief).length).toBeLessThan(10_000);
+});
+
+describe('canal Comunidade', () => {
+    const terms = getSensitiveTerms(asset, false, 'community');
+    it('libera unidade, setor, local, código, série e números de OS e visita', () => {
+        const text = 'EBAP São João, Poço 2, Lado Norte 3, Rua A, 10, SN998877, OS-120/26, VT-450/26';
+        expect(findSensitive(text, terms)).toEqual([]);
+        expect(findSensitive(text, getSensitiveTerms(asset, false, 'linkedin')).length).toBeGreaterThan(4);
+    });
+    it('continua achando pessoas, cliente e contatos', () => {
+        expect(findSensitive('Carlos e Ana Souza no DMAE, (51) 99999-1234, a@b.com', terms)).toEqual(['Carlos', 'Ana Souza', 'DMAE', '(51) 99999-1234', 'a@b.com']);
+        expect(findSensitive('No DMAE', getSensitiveTerms(asset, true, 'community'))).toEqual([]);
+    });
+    it('código do relatório com formato de placa passa; outra placa, não', () => {
+        expect(isReleasedCode('BMB-0042', asset, 'community')).toBe(true);
+        expect(isReleasedCode('BMB-0042', asset, 'linkedin')).toBe(false);
+        expect(isReleasedCode('XYZ-1234', asset, 'community')).toBe(false);
+    });
+    it('a IA continua sem receber esses dados', () => {
+        const brief = buildBrief(asset, { channel: 'community', result: '', duration: '', allowClientName: false });
+        expect(JSON.stringify(brief)).not.toMatch(/BMB-0042|EBAP/);
+    });
 });
 
 describe('getReleaseBlockers', () => {

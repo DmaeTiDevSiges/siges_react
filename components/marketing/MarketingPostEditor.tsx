@@ -15,7 +15,7 @@ import { FileUtils } from '../../utils/FileUtils';
 import { dataUrlToBlob } from '../../utils/imageClipboard';
 import { composeMarketingImage } from '../../utils/marketingImage';
 import {
-    buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, MARKETING_CHANNEL_LABEL,
+    buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, isReleasedCode, MARKETING_CHANNEL_LABEL,
     type MarketingChannel, type MarketingChecks,
 } from '../../utils/marketingRules';
 import { CommunityPills } from '../community/CommunityPills';
@@ -135,8 +135,9 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const updatePhoto = (change: { beforePhotoUrl: string } | { afterPhotoUrl: string }) =>
         update({ ...change, checks: { ...form.checks, ppeOk: false, photosSafe: false } });
 
-    const terms = [...getSensitiveTerms(asset, form.allowClientName), '[removido]'];
-    const sensitive = findSensitive(form.body, terms).filter(excerpt => !(dismissed.includes(excerpt) && canDismiss(excerpt, terms)));
+    const terms = [...getSensitiveTerms(asset, form.allowClientName, form.channel), '[removido]'];
+    const sensitive = findSensitive(form.body, terms)
+        .filter(excerpt => !((dismissed.includes(excerpt) || isReleasedCode(excerpt, asset, form.channel)) && canDismiss(excerpt, terms)));
     const blockers = [
         ...(isCommunity && !canUseCommunity ? ['Seu perfil não tem acesso à Comunidade.'] : []),
         ...(isTeamPost && team?.length && team.every(p => hiddenUserIds.includes(p.id)) ? ['Escolha pelo menos uma pessoa da equipe.'] : []),
