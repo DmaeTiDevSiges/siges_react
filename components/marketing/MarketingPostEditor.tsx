@@ -15,7 +15,7 @@ import { FileUtils } from '../../utils/FileUtils';
 import { dataUrlToBlob } from '../../utils/imageClipboard';
 import { composeMarketingImage } from '../../utils/marketingImage';
 import {
-    buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, isReleasedCode, MARKETING_CHANNEL_LABEL,
+    buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, getServicePlace, isReleasedCode, MARKETING_CHANNEL_LABEL,
     type MarketingChannel, type MarketingChecks,
 } from '../../utils/marketingRules';
 import { CommunityPills } from '../community/CommunityPills';
@@ -138,10 +138,13 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const terms = [...getSensitiveTerms(asset, form.allowClientName, form.channel), '[removido]'];
     const sensitive = findSensitive(form.body, terms)
         .filter(excerpt => !((dismissed.includes(excerpt) || isReleasedCode(excerpt, asset, form.channel)) && canDismiss(excerpt, terms)));
+    const place = isCommunity ? getServicePlace(asset, terms) : [];
+    /** O que vai para o post: na Comunidade, abre com o local do serviço. */
+    const fullBody = place.length && form.body.trim() ? `${place.join('\n')}\n\n${form.body.trim()}` : form.body;
     const blockers = [
         ...(isCommunity && !canUseCommunity ? ['Seu perfil não tem acesso à Comunidade.'] : []),
         ...(isTeamPost && team?.length && team.every(p => hiddenUserIds.includes(p.id)) ? ['Escolha pelo menos uma pessoa da equipe.'] : []),
-        ...getReleaseBlockers({ ...form, sensitive }),
+        ...getReleaseBlockers({ ...form, body: fullBody, sensitive }),
     ];
     const released = blockers.length === 0;
 
@@ -203,7 +206,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
             sentImage.current = { photos, path: await uploadCommunityPhoto(image, currentUser!.id) };
         }
         const communityPostId = await dataService.createCommunityPost({
-            clientUuid: communityUuid(id), kind: 'POST', audience, body: form.body, photos: [sentImage.current.path], praisedUserId: null, mentionIds: [],
+            clientUuid: communityUuid(id), kind: 'POST', audience, body: fullBody, photos: [sentImage.current.path], praisedUserId: null, mentionIds: [],
             hiddenUserIds: isTeamPost ? hiddenUserIds : [],
         });
         void queryClient.invalidateQueries({ queryKey: ['community', 'feed'] });
@@ -257,10 +260,16 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
                                 <ul className="mt-1 list-disc pl-5">{questions.map(q => <li key={q}>{q}</li>)}</ul>
                             </div>
                         )}
+                        {place.length > 0 && (
+                            <div className="rounded-xl bg-surface-2 p-3 text-label text-fg">
+                                <p className="text-caption text-fg-muted">O post começa com:</p>
+                                {place.map(line => <p key={line}>{line}</p>)}
+                            </div>
+                        )}
                         <Textarea label="Texto do post" rows={8} autoGrow value={form.body} disabled={busy === 'generate'} onChange={e => update({ body: e.target.value })} />
                         {isCommunity && (
-                            <p className={`text-right text-caption tabular-nums ${countChars(form.body) > MAX_POST_LENGTH ? 'text-danger-strong' : 'text-fg-muted'}`}>
-                                {countChars(form.body)}/{MAX_POST_LENGTH}
+                            <p className={`text-right text-caption tabular-nums ${countChars(fullBody) > MAX_POST_LENGTH ? 'text-danger-strong' : 'text-fg-muted'}`}>
+                                {countChars(fullBody)}/{MAX_POST_LENGTH}
                             </p>
                         )}
                         <p className="text-caption text-fg-muted">Leia antes de publicar: nomes de pessoas escritos nos comentários podem não ser detectados.</p>

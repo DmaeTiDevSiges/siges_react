@@ -1,5 +1,5 @@
 import type { OrderVisitAssetView } from '../types';
-import { buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, isReleasedCode, redact } from './marketingRules';
+import { buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, getServicePlace, isReleasedCode, redact } from './marketingRules';
 
 const asset = {
     clientName: 'DMAE', beforeClientName: 'DMAE Pluvial', afterClientName: 'DMAE Água',
@@ -131,6 +131,16 @@ describe('canal Comunidade', () => {
         expect(isReleasedCode('BMB-0042', asset, 'community')).toBe(true);
         expect(isReleasedCode('BMB-0042', asset, 'linkedin')).toBe(false);
         expect(isReleasedCode('XYZ-1234', asset, 'community')).toBe(false);
+    });
+    it('local do serviço: unidade e setor/posição de onde o ativo foi atendido', () => {
+        expect(getServicePlace({ ...asset, beforeTagSubLocationCode: 'P1' } as OrderVisitAssetView, terms))
+            .toEqual(['Unidade: EBAP São João', 'Setor/Posição: Poço 2 > Lado Norte > P1']);
+        expect(getServicePlace({ beforeUnitDescription: ' ' } as OrderVisitAssetView, terms)).toEqual([]);
+    });
+    it('unidade com o nome do cliente só aparece se ele puder ser citado', () => {
+        const withClient = { ...asset, beforeUnitDescription: 'Sede DMAE' } as OrderVisitAssetView;
+        expect(getServicePlace(withClient, terms)).toEqual(['Setor/Posição: Poço 2 > Lado Norte']);
+        expect(getServicePlace(withClient, getSensitiveTerms(asset, true, 'community'))[0]).toBe('Unidade: Sede DMAE');
     });
     it('a IA continua sem receber esses dados', () => {
         const brief = buildBrief(asset, { channel: 'community', result: '', duration: '', allowClientName: false });

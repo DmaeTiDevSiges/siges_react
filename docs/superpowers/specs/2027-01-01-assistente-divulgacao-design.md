@@ -28,6 +28,8 @@ trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
   correto nas fotos; nada sensível nas fotos.
 - **Saída, só após a conferência:** copiar o texto e baixar ou compartilhar a imagem de antes e depois com
   o logo da empresa executora. LinkedIn 1200×1200, lado a lado; Instagram 1080×1350, uma sobre a outra.
+- **Local no post da Comunidade:** a publicação abre com "Unidade" e "Setor/Posição" de onde o ativo foi atendido,
+  à vista no formulário. A linha que citar cliente não autorizado ou pessoa não entra. O rascunho guarda só o texto digitado.
 - **Já divulgado:** para quem pode divulgar, o relatório do ativo mostra no topo onde e quando o serviço já foi publicado,
   com link para o post. É só aviso: divulgar de novo continua permitido.
 - **Tela Divulgações** (em Gestão): rascunhos e publicados. Marcar como publicado pede o link do post.

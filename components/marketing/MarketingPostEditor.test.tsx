@@ -330,6 +330,29 @@ describe('canal Comunidade do SIGES', () => {
         expect(screen.getByText('Retire do texto: Carlos.')).toBeTruthy();
     });
 
+    it('unidade e setor/posição aparecem no form e abrem o texto publicado', async () => {
+        const asset = { ...ASSET, beforeUnitDescription: 'EBAP 1', beforeTagDescription: 'GMB 04', beforeTagSubDescription: 'Painel' } as OrderVisitAssetView;
+        render(
+            <QueryClientProvider client={new QueryClient()}><MarketingPostEditor asset={asset} post={POST} onClose={onClose} /></QueryClientProvider>,
+        );
+        expect(screen.getByText('Unidade: EBAP 1')).toBeTruthy();
+        expect(screen.getByText('Setor/Posição: GMB 04 > Painel')).toBeTruthy();
+        fireEvent.click(publishButton());
+        await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({
+            body: 'Unidade: EBAP 1\nSetor/Posição: GMB 04 > Painel\n\nBomba recuperada',
+        })));
+        expect(mockData.saveMarketingPost).toHaveBeenCalledWith(expect.objectContaining({ body: 'Bomba recuperada' }), '3');
+    });
+
+    it('sem texto continua bloqueado, mesmo com o local', () => {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MarketingPostEditor asset={{ ...ASSET, beforeUnitDescription: 'EBAP 1' } as OrderVisitAssetView} post={{ ...POST, body: '' }} onClose={onClose} />
+            </QueryClientProvider>,
+        );
+        expect(publishButton().disabled).toBe(true);
+    });
+
     it('texto acima do limite bloqueia', () => {
         openPost({ ...POST, body: 'a'.repeat(3001) });
         expect(publishButton().disabled).toBe(true);

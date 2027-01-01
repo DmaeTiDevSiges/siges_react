@@ -164,6 +164,15 @@ export function getSensitiveTerms(asset: OrderVisitAssetView, allowClientName: b
     return clean(others).filter(term => !allowed.has(foldTerm(term)));
 }
 
+/** Linhas que abrem o post na Comunidade: onde o ativo foi atendido. Fica de fora o que citar cliente não autorizado ou pessoa. */
+export function getServicePlace(asset: OrderVisitAssetView, terms: string[]): string[] {
+    const position = [asset.beforeTagDescription, asset.beforeTagSubDescription, asset.beforeTagSubLocationCode]
+        .map(part => part?.trim()).filter(Boolean).join(' > ');
+    return [['Unidade', asset.beforeUnitDescription?.trim()], ['Setor/Posição', position]]
+        .filter(([, value]) => value && findSensitive(value, terms).every(excerpt => canDismiss(excerpt, terms)))
+        .map(([label, value]) => `${label}: ${value}`);
+}
+
 /** O servidor da IA aceita até 10 mil caracteres no total. */
 const MAX_LONG = 2500;
 const MAX_SHORT = 300;
