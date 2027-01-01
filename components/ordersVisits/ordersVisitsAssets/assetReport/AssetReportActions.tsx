@@ -140,14 +140,6 @@ export const AssetReportActions: React.FC<Props> = (p) => {
         }
     }
 
-    if (p.showPromote && p.onPromote) {
-        secondary.push(
-            <button key="promote" type="button" onClick={p.onPromote} className={`${base} bg-brand text-on-brand hover:bg-brand-strong`}>
-                Divulgar
-            </button>
-        );
-    }
-
     if (p.showCopyFrom && p.onCopyFrom) {
         secondary.push(
             <button
@@ -183,6 +175,14 @@ export const AssetReportActions: React.FC<Props> = (p) => {
                 className={`${base} bg-danger text-on-danger hover:brightness-90`}
             >
                 Remover Ativo da Visita
+            </button>
+        );
+    }
+
+    if (p.showPromote && p.onPromote) {
+        secondary.push(
+            <button key="promote" type="button" onClick={p.onPromote} className={`${base} bg-brand text-on-brand hover:bg-brand-strong`}>
+                Divulgar
             </button>
         );
     }
