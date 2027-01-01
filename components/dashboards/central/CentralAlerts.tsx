@@ -1,6 +1,7 @@
 import React from 'react';
 import { CENTRAL_ITEMS_LIMIT, type CentralBlock, type CentralItem } from '../../../utils/managementCentral';
 import { Button } from '../../ui/Button';
+import { CompanyAvatar } from '../../ui/CompanyAvatar';
 import { Skeleton } from '../../ui/Skeleton';
 
 /** Peças do bloco "Precisa de você" da Central de Gestão. */
@@ -82,6 +83,7 @@ export const AlertItems: React.FC<AlertItemsProps> = ({ block, tone, panelLabel,
                     const opens = !!(item.orderId || item.visitId || item.assetId);
                     const content = (
                         <>
+                            {item.company && <CompanyAvatar src={item.company.logo} name={item.company.name} size="sm" />}
                             <span className="min-w-0 flex-1">
                                 <span className="block text-body font-medium text-fg">{item.title}</span>
                                 <span className="line-clamp-2 text-label font-normal text-fg-muted">{item.subtitle}</span>

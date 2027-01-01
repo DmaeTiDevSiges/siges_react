@@ -1,6 +1,7 @@
 import { parseBrazilDate } from '../../utils/formatters';
 import { monthPeriods, type CentralAvailabilityMonth, type CentralOrdersMonth, type CentralVisitsMonth } from '../../utils/managementCentralMonth';
 import { calculateIdlePercent } from '../../utils/teamShifts';
+import { getPublicImageUrl } from '../media/imageUtils';
 import { supabase } from './supabase';
 import {
     CENTRAL_ITEMS_LIMIT, MAINTENANCE_STATUS_ID, scheduleSummary,
@@ -119,13 +120,17 @@ export const managementCentralService = {
     async getCentralVisitsToApprove(user: CentralUser): Promise<VisitToApprove[]> {
         const rows = await fetchVisits(
             user,
-            'id, ov_mask, ov_processing_id, ov_revised_at, ov_costs_waiting_at, ov_team_leader_name_short, o_unit_description',
+            'id, ov_mask, ov_processing_id, ov_revised_at, ov_costs_waiting_at, ov_team_leader_name_short, o_unit_description, o_provider_company_description, o_provider_company_img_file_path, o_provider_company_img_file_name',
             query => query.or('ov_processing_id.eq.3,and(ov_processing_id.eq.5,ov_costs_status.eq.waiting)'),
         );
         return rows.map(v => {
             const technical = Number(v.ov_processing_id) === 3;
             return {
                 id: String(v.id), mask: v.ov_mask ?? '', unit: v.o_unit_description ?? '', leader: v.ov_team_leader_name_short ?? '',
+                company: {
+                    name: v.o_provider_company_description ?? '',
+                    logo: getPublicImageUrl(v.o_provider_company_img_file_path, v.o_provider_company_img_file_name, { width: 100, height: 100, resize: 'contain' }) || undefined,
+                },
                 stage: technical ? 'technical' as const : 'financial' as const,
                 since: (technical ? v.ov_revised_at : v.ov_costs_waiting_at) ?? null,
             };

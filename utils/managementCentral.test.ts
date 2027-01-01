@@ -6,7 +6,7 @@ import {
 const nbsp = (s: string) => s.replace(/\s/g, ' ');
 const overdue = (extra: Partial<OverdueOrders> = {}): OverdueOrders => ({ total: 0, highPriority: 0, withoutDate: 0, items: [], ...extra });
 const visit = (extra: Partial<VisitToApprove>): VisitToApprove =>
-    ({ id: '1', mask: 'V-1', unit: 'Estação', leader: 'Ana', stage: 'technical', since: null, ...extra });
+    ({ id: '1', mask: 'V-1', unit: 'Estação', leader: 'Ana', company: { name: 'Alfa' }, stage: 'technical', since: null, ...extra });
 
 it('dias por extenso', () => {
     expect([null, 0, 1, 12].map(daysText)).toEqual(['Sem data', 'Hoje', '1 dia', '12 dias']);
@@ -50,6 +50,7 @@ it('visitas: mais antiga primeiro, sem data por último, dia virando em São Pau
     expect(block.items.map(i => [i.id, i.value])).toEqual([['c', '3 dias'], ['b', 'Hoje'], ['a', 'Sem data']]);
     expect(block.hint).toBe('2 técnicas · 1 financeira');
     expect(block.items[0].subtitle).toBe('V-1 · Ana · aprovação financeira');
+    expect(block.items[0].company).toEqual({ name: 'Alfa' });
 });
 
 it('materiais: o mais crítico primeiro', () => {

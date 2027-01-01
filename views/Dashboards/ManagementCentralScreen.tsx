@@ -67,7 +67,7 @@ const ALERTS: AlertDefinition[] = [
     },
     {
         id: 'visits', area: 'Serviços', permission: 'dashboard_orders_visits', title: 'Visitas aguardando aprovação', icon: 'fact_check', tone: 'warning',
-        panel: { id: 'visits', label: 'Visitas' }, load: user => dataService.getCentralVisitsToApprove(user).then(rows => visitsBlock(rows)),
+        load: user => dataService.getCentralVisitsToApprove(user).then(rows => visitsBlock(rows)),
     },
     {
         id: 'materials', area: 'Materiais', permission: 'dashboard_materials', title: 'Materiais no mínimo ou abaixo', icon: 'trolley', tone: 'warning',

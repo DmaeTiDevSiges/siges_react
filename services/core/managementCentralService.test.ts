@@ -2,6 +2,8 @@ const mockFrom = jest.fn();
 const mockRpc = jest.fn();
 jest.mock('./supabase', () => ({ supabase: { from: (t: string) => mockFrom(t), rpc: (...a: unknown[]) => mockRpc(...a) } }));
 
+jest.mock('../media/imageUtils', () => ({ getPublicImageUrl: (path?: string, name?: string) => (name ? `${path}/${name}` : '') }));
+
 import { managementCentralService as service } from './managementCentralService';
 
 /** Consulta encadeável; cada `await` consome o próximo resultado (o último se repete). */
@@ -71,12 +73,13 @@ it('ativos em manutenção: falha ao buscar os nomes também vira erro', async (
 
 it('visitas: só os contratos do usuário', async () => {
     const visits = chain({ data: [
-        { id: 1, ov_processing_id: 3, ov_revised_at: 'r', ov_costs_waiting_at: null },
+        { id: 1, ov_processing_id: 3, ov_revised_at: 'r', ov_costs_waiting_at: null, o_provider_company_description: 'Alfa', o_provider_company_img_file_path: 'logos', o_provider_company_img_file_name: 'a.png' },
         { id: 2, ov_processing_id: 5, ov_revised_at: 'r', ov_costs_waiting_at: 'w' },
     ] });
     tables({ contracts_managers: chain({ data: [{ contract_id: 7 }, { contract_id: 7 }] }), v_orders_visits: visits });
-    expect((await service.getCentralVisitsToApprove(user)).map(v => [v.id, v.stage, v.since]))
-        .toEqual([['1', 'technical', 'r'], ['2', 'financial', 'w']]);
+    const rows = await service.getCentralVisitsToApprove(user);
+    expect(rows.map(v => [v.id, v.stage, v.since])).toEqual([['1', 'technical', 'r'], ['2', 'financial', 'w']]);
+    expect(rows.map(v => v.company)).toEqual([{ name: 'Alfa', logo: 'logos/a.png' }, { name: '', logo: undefined }]);
     expect(visits.in).toHaveBeenCalledWith('o_contract_id', ['7']);
 });
 

@@ -39,7 +39,7 @@ beforeEach(() => {
         items: Array.from({ length: 20 }, (_, i) => ({ id: String(i + 1), mask: `OS-${i + 1}`, unit: 'Estação', services: 'Revisão', priorityCode: 'AT', days: 60 - i })),
     });
     mockData.getCentralMaintenanceAssets.mockResolvedValue({ total: 1, items: [{ id: '4', code: '31061', description: 'Bomba 02', place: 'Oficina', unit: 'Elevatória', since: null }] });
-    mockData.getCentralVisitsToApprove.mockResolvedValue([{ id: '77', mask: 'V-77', unit: 'Reservatório', leader: 'Ana', stage: 'technical', since: null }]);
+    mockData.getCentralVisitsToApprove.mockResolvedValue([{ id: '77', mask: 'V-77', unit: 'Reservatório', leader: 'Ana', company: { name: 'Alfa', logo: 'https://x/a.png' }, stage: 'technical', since: null }]);
     mockData.getCentralMaterialsBelowMin.mockResolvedValue([]);
     mockData.getCentralBudgetsWaiting.mockResolvedValue([{ id: '3', orderId: '90', orderMask: 'OS-90', description: 'Motor', total: 100 }]);
     mockData.getCentralSchedule.mockResolvedValue({ total: 4, done: 1, running: 1, suspended: 0, pending: 2 });
@@ -100,7 +100,9 @@ it('OS, visita, orçamento e painel abrem no lugar certo', async () => {
     fireEvent.click(screen.getByRole('button', { name: "Abrir OS's" }));
     expect(on.onOpenPanel).toHaveBeenCalledWith('orders');
     fireEvent.click(await alert(/^Visitas aguardando/));
-    fireEvent.click(screen.getByRole('button', { name: /^Reservatório/ }));
+    expect(screen.getByAltText('Alfa')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Abrir/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Reservatório/ }));
     expect(on.onOpenVisit).toHaveBeenCalledWith('77');
     fireEvent.click(await alert(/^Orçamentos em análise/));
     fireEvent.click(screen.getByRole('button', { name: /^Motor/ }));

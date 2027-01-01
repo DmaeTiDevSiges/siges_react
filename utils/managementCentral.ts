@@ -21,6 +21,8 @@ export interface CentralItem {
     orderId?: string;
     visitId?: string;
     assetId?: string;
+    /** Empresa executora: avatar à esquerda. */
+    company?: { name: string; logo?: string };
 }
 
 export interface CentralBlock {
@@ -43,7 +45,7 @@ export interface MaintenanceAssets {
     /** Do mais antigo ao mais novo; sem data por último. */
     items: { id: string; code: string; description: string; place: string; unit: string; since: string | null }[];
 }
-export interface VisitToApprove { id: string; mask: string; unit: string; leader: string; stage: 'technical' | 'financial'; since: string | null }
+export interface VisitToApprove { id: string; mask: string; unit: string; leader: string; company: { name: string; logo?: string }; stage: 'technical' | 'financial'; since: string | null }
 export interface MaterialBelowMin { id: string; description: string; unit: string; warehouse: string; quantity: number; minStock: number }
 export interface BudgetWaiting { id: string; orderId: string; orderMask: string; description: string; total: number; submittedAt?: string }
 export interface CentralSchedule { total: number; done: number; running: number; suspended: number; pending: number }
@@ -107,6 +109,7 @@ export const visitsBlock = (visits: VisitToApprove[], now: Date = new Date()): C
             .map(({ v, days }) => ({
                 id: v.id,
                 visitId: v.id,
+                company: v.company,
                 title: v.unit || v.mask,
                 subtitle: joinParts(v.unit && v.mask, v.leader, v.stage === 'technical' ? 'aprovação técnica' : 'aprovação financeira'),
                 value: daysText(days),
