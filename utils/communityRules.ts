@@ -74,3 +74,9 @@ export const getMentionIds = (body: string, mentions: CommunityMention[]): strin
 /** Publicação que o aviso abre, ou null. Denúncia de pessoa vem sem publicação. */
 export const getNotificationPostId = (notification: { type: string; tableId?: string }): string | null =>
     (notification.type.startsWith('community_') && notification.tableId) || null;
+
+/** Publicação de serviço abre com "Unidade: …" e "Setor/Posição: …" (getServicePlace) e uma linha em branco. */
+export const splitServicePlace = (body: string): { unit: string; position: string; text: string } => {
+    const match = /^(?=Unidade: |Setor\/Posição: )(?:Unidade: (.+))?(?:\n?Setor\/Posição: (.+))?(?:\n\n([\s\S]*))?$/.exec(body);
+    return match ? { unit: match[1] ?? '', position: match[2] ?? '', text: match[3] ?? '' } : { unit: '', position: '', text: body };
+};

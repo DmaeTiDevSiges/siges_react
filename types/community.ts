@@ -44,6 +44,8 @@ export interface CommunityPost {
     canEdit: boolean;
     canDelete: boolean;
     canPin: boolean;
+    /** Foto da unidade atendida, na publicação feita pela divulgação de serviço. */
+    unitPhotoUrl: string | null;
 }
 
 export interface CommunityComment {

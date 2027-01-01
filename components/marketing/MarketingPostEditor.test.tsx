@@ -356,8 +356,9 @@ describe('canal Comunidade do SIGES', () => {
         render(
             <QueryClientProvider client={new QueryClient()}><MarketingPostEditor asset={asset} post={POST} onClose={onClose} /></QueryClientProvider>,
         );
-        expect(screen.getByText('Unidade: EBAP 1')).toBeTruthy();
-        expect(screen.getByText('Setor/Posição: GMB 04 > Painel')).toBeTruthy();
+        expect(screen.getByText('EBAP 1')).toBeTruthy();
+        expect(screen.getByText('GMB 04 > Painel')).toBeTruthy();
+        expect(screen.queryByText(/Unidade:/)).toBeNull();
         fireEvent.click(publishButton());
         await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({
             body: 'Unidade: EBAP 1\nSetor/Posição: GMB 04 > Painel\n\nBomba recuperada',

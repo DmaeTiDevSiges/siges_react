@@ -1,6 +1,6 @@
 /** Assistente de divulgação: monta o post de um relatório de ativo aprovado (permissão marketing_posts). */
 import React, { useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../contexts/PermissionsContext';
@@ -10,7 +10,7 @@ import type { MarketingPost } from '../../services/marketing/marketingPostsServi
 import type { OrderVisitAssetView } from '../../types';
 import type { CommunityAudience } from '../../types/community';
 import { copyText } from '../../utils/clipboard';
-import { countChars, getAudienceOptions, MAX_POST_LENGTH } from '../../utils/communityRules';
+import { countChars, getAudienceOptions, MAX_POST_LENGTH, splitServicePlace } from '../../utils/communityRules';
 import { FileUtils } from '../../utils/FileUtils';
 import { dataUrlToBlob } from '../../utils/imageClipboard';
 import { composeMarketingImage } from '../../utils/marketingImage';
@@ -20,6 +20,7 @@ import {
 } from '../../utils/marketingRules';
 import { CommunityPills } from '../community/CommunityPills';
 import { GroupPicker, useGroupAudience } from '../community/GroupPicker';
+import { ServicePlace } from '../community/ServicePlace';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
@@ -154,6 +155,11 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const sensitive = findSensitive(form.body, terms)
         .filter(excerpt => !((dismissed.includes(excerpt) || isReleasedCode(excerpt, asset, form.channel)) && canDismiss(excerpt, terms)));
     const place = isCommunity ? getServicePlace(asset, terms) : [];
+    const { unit, position } = splitServicePlace(place.join('\n'));
+    const unitId = asset.beforeUnitId;
+    const { data: unitInfo } = useQuery({
+        queryKey: ['unit', unitId], queryFn: () => dataService.getUnitById(unitId!), enabled: !!unit && !!unitId,
+    });
     /** O que vai para o post: na Comunidade, abre com o local do serviço. */
     const fullBody = place.length && form.body.trim() ? `${place.join('\n')}\n\n${form.body.trim()}` : form.body;
     const missingChecks = CHECKS.filter(({ key }) => !form.checks[key]).length;
@@ -281,9 +287,9 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
                                     </div>
                                 )}
                                 {place.length > 0 && (
-                                    <div className="rounded-xl bg-surface-2 p-4 text-label text-fg">
+                                    <div className="space-y-2 rounded-xl bg-surface-2 p-4">
                                         <p className="text-caption text-fg-muted">O post começa com:</p>
-                                        {place.map(line => <p key={line}>{line}</p>)}
+                                        <ServicePlace unit={unit} position={position} photoUrl={unitInfo?.imgFileName ? unitInfo.logoUrl : null} />
                                     </div>
                                 )}
                                 <Textarea

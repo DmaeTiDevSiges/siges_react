@@ -6,7 +6,7 @@ import { useCommunityRules } from '../../hooks/useCommunityRules';
 import { dataService } from '../../services/dataService';
 import type { CommunityAudience, CommunityPost, CommunityReaction } from '../../types/community';
 import { formatRelativeTime, parseBrazilDate } from '../../utils/formatters';
-import { MAX_POST_LENGTH } from '../../utils/communityRules';
+import { MAX_POST_LENGTH, splitServicePlace } from '../../utils/communityRules';
 import { ReportContentButton } from '../moderation/ReportContentButton';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -19,6 +19,7 @@ import { CommunityPhotos } from './CommunityPhotos';
 import { CommunityText } from './CommunityText';
 import { CommunityTextForm } from './CommunityTextForm';
 import { getPersonDetails } from './PeopleSuggestions';
+import { ServicePlace } from './ServicePlace';
 
 const REACTIONS: { id: CommunityReaction; label: string; icon: string }[] = [
     { id: 'CLAP', label: 'Aplaudir', icon: 'celebration' },
@@ -69,6 +70,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
     };
 
     const audience = AUDIENCES[post.audience];
+    const { unit, position, text } = splitServicePlace(post.body);
 
     return (
         <Card>
@@ -115,7 +117,9 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                     </p>
                 )}
 
-                {post.body && <CommunityText body={post.body} mentions={post.mentions} onOpenProfile={onOpenProfile} />}
+                {(unit || position) && <ServicePlace unit={unit} position={position} photoUrl={post.unitPhotoUrl} />}
+
+                {text && <CommunityText body={text} mentions={post.mentions} onOpenProfile={onOpenProfile} />}
 
                 <CommunityPhotos photos={post.photos} authorName={post.author.name} />
 

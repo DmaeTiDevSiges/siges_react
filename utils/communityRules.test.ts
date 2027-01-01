@@ -1,4 +1,4 @@
-import { applyReaction, getActiveMentionQuery, getAudienceOptions, getMentionIds, getNotificationPostId, getPostError, splitMentions } from './communityRules';
+import { applyReaction, getActiveMentionQuery, getAudienceOptions, getMentionIds, getNotificationPostId, getPostError, splitMentions, splitServicePlace } from './communityRules';
 import type { CommunityPost } from '../types/community';
 
 describe('getPostError', () => {
@@ -75,5 +75,22 @@ describe('getNotificationPostId', () => {
 
     it('aviso de outro assunto não abre a Comunidade', () => {
         expect(getNotificationPostId({ type: 'visit_chat', tableId: '10' })).toBeNull();
+    });
+});
+
+describe('splitServicePlace', () => {
+    it('separa a unidade e o setor/posição do resto do texto', () => {
+        expect(splitServicePlace('Unidade: EBAP 04\nSetor/Posição: ENT.ENERGIA > CONCESSIONARIA\n\nFaltou energia.\n\nVoltou.'))
+            .toEqual({ unit: 'EBAP 04', position: 'ENT.ENERGIA > CONCESSIONARIA', text: 'Faltou energia.\n\nVoltou.' });
+    });
+    it('só um dos dois, e sem mais texto', () => {
+        expect(splitServicePlace('Unidade: EBAP 04\n\nOi')).toEqual({ unit: 'EBAP 04', position: '', text: 'Oi' });
+        expect(splitServicePlace('Setor/Posição: GMB 1\n\nOi')).toEqual({ unit: '', position: 'GMB 1', text: 'Oi' });
+        expect(splitServicePlace('Unidade: EBAP 04')).toEqual({ unit: 'EBAP 04', position: '', text: '' });
+    });
+    it('texto comum não muda, nem quando cita a unidade no meio', () => {
+        for (const body of ['', 'Bom dia', 'Oi\nUnidade: EBAP 04', 'Unidade: EBAP 04 parou\nSegue o aviso']) {
+            expect(splitServicePlace(body)).toEqual({ unit: '', position: '', text: body });
+        }
     });
 });

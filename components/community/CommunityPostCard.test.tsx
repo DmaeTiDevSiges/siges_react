@@ -203,3 +203,24 @@ it('foto que não abre oferece tentar de novo', async () => {
     fireEvent.click(await screen.findByRole('button', { name: /foto indisponível/i }));
     expect(await screen.findByRole('button', { name: 'Ampliar foto 1 de Ana' })).toBeTruthy();
 });
+
+describe('local do serviço', () => {
+    const body = 'Unidade: EBAP 04\nSetor/Posição: ENT.ENERGIA > CONCESSIONARIA\n\nFaltou energia.';
+
+    it('mostra a foto da unidade e os nomes, sem os rótulos', () => {
+        const { container } = open({ body, unitPhotoUrl: 'https://img/u.webp' });
+        expect(screen.getByText('EBAP 04')).toBeInTheDocument();
+        expect(screen.getByText('ENT.ENERGIA > CONCESSIONARIA')).toBeInTheDocument();
+        expect(screen.getByText('Faltou energia.')).toBeInTheDocument();
+        expect(screen.queryByText(/Unidade:|Setor\/Posição:/)).toBeNull();
+        expect(container.querySelector('img[src^="https://img/u"]')).not.toBeNull();
+    });
+
+    it('unidade sem foto mostra as iniciais; editar traz o texto inteiro', () => {
+        open({ body, canEdit: true });
+        expect(screen.getByText('E0')).toBeInTheDocument();
+        openMenu();
+        fireEvent.click(button('Editar'));
+        expect(screen.getByRole('textbox')).toHaveValue(body);
+    });
+});

@@ -13,12 +13,14 @@ const ROW = {
     praised: { ...PERSON, id: 8, name: 'Bia', img_file_name: 'noImageUser.png', job_name: null }, mentions: [{ id: 8, name: 'Bia' }],
     reactions: { CLAP: 1, LOVE: 0, IDEA: 2 }, my_reaction: 'IDEA', comments_count: 4, is_pinned: true,
     created_at: '2027-01-01T10:00:00', edited_at: null, can_edit: true, can_delete: true, can_pin: false,
+    unit_img_file_path: 'clients/1/units/4', unit_img_file_name: 'u.webp',
 };
 const POST = {
     id: '3', kind: 'PRAISE', audience: 'TEAM', body: 'oi @Bia', photos: ['community/7/x.webp'], author: ANA,
     praised: { ...ANA, id: '8', name: 'Bia', avatarUrl: null, jobName: null }, mentions: [{ id: '8', name: 'Bia' }],
     reactions: { CLAP: 1, LOVE: 0, IDEA: 2 }, myReaction: 'IDEA', commentsCount: 4, isPinned: true,
     createdAt: '2027-01-01T10:00:00', editedAt: null, canEdit: true, canDelete: true, canPin: false,
+    unitPhotoUrl: 'https://img/clients/1/units/4/u.webp',
 };
 const respond = (data: unknown, error: unknown = null) => mockRpc.mockResolvedValue({ data, error });
 
@@ -39,6 +41,11 @@ describe('leitura', () => {
         await expect(service.getCommunityPost('3')).resolves.toBeNull();
         respond({ ...ROW, praised: null });
         await expect(service.getCommunityPost('3')).resolves.toEqual({ ...POST, praised: null });
+    });
+
+    it('sem foto da unidade (ou antes da migration 20261319)', async () => {
+        respond({ ...ROW, unit_img_file_path: undefined, unit_img_file_name: undefined });
+        await expect(service.getCommunityPost('3')).resolves.toMatchObject({ unitPhotoUrl: null });
     });
 
     it('comentários', async () => {

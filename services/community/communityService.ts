@@ -48,6 +48,9 @@ const toPost = (row: any): CommunityPost => ({
     canEdit: row.can_edit,
     canDelete: row.can_delete,
     canPin: row.can_pin,
+    unitPhotoUrl: row.unit_img_file_path && row.unit_img_file_name
+        ? getPublicImageUrl(row.unit_img_file_path, row.unit_img_file_name, { width: 96, height: 96, resize: 'cover' }) || null
+        : null,
 });
 
 const toComment = (row: any): CommunityComment => ({
