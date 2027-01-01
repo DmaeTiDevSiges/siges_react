@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { BlockPersonModal } from '../../components/community/BlockPersonModal';
 import { CommunityPostList } from '../../components/community/CommunityPostList';
 import { getPersonDetails } from '../../components/community/PeopleSuggestions';
+import { ReportContentButton } from '../../components/moderation/ReportContentButton';
+import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { UserAvatar } from '../../components/ui/UserAvatar';
 import { useCommunityFeed } from '../../hooks/useCommunityFeed';
 import { dataService } from '../../services/dataService';
-import type { CommunityProfile } from '../../types/community';
+import type { CommunityPerson, CommunityProfile } from '../../types/community';
 
 /** Mesmos ícones das conquistas no Perfil e no ranking. */
 const BADGE_ICONS: Record<string, string> = {
@@ -22,13 +25,14 @@ const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', '
 
 interface CommunityProfileScreenProps {
     userId: string;
+    currentUserId: string;
     onOpenPost(id: string): void;
     onOpenProfile(userId: string): void;
     onOpenFeed(): void;
 }
 
 /** Perfil de uma pessoa na Comunidade, com as publicações que quem olha pode ver. */
-export const CommunityProfileScreen: React.FC<CommunityProfileScreenProps> = ({ userId, onOpenPost, onOpenProfile, onOpenFeed }) => {
+export const CommunityProfileScreen: React.FC<CommunityProfileScreenProps> = ({ userId, currentUserId, onOpenPost, onOpenProfile, onOpenFeed }) => {
     const { data: profile, isLoading, error, refetch } = useQuery({
         queryKey: ['community', 'profile', userId],
         queryFn: () => dataService.getCommunityProfile(userId),
@@ -43,7 +47,7 @@ export const CommunityProfileScreen: React.FC<CommunityProfileScreenProps> = ({ 
             )}
             {profile && (
                 <>
-                    <ProfileCard profile={profile} />
+                    <ProfileCard profile={profile} isOwn={userId === String(currentUserId)} onBlocked={onOpenFeed} />
                     <ProfilePosts userId={userId} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} />
                 </>
             )}
@@ -51,7 +55,7 @@ export const CommunityProfileScreen: React.FC<CommunityProfileScreenProps> = ({ 
     );
 };
 
-const ProfileCard: React.FC<{ profile: CommunityProfile }> = ({ profile: { person, badges } }) => (
+const ProfileCard: React.FC<{ profile: CommunityProfile; isOwn: boolean; onBlocked(): void }> = ({ profile: { person, badges }, isOwn, onBlocked }) => (
     <Card>
         <div className="flex items-center gap-4">
             <UserAvatar src={person.avatarUrl ?? undefined} name={person.name} size="lg" visitOpen={false} />
@@ -76,8 +80,23 @@ const ProfileCard: React.FC<{ profile: CommunityProfile }> = ({ profile: { perso
                 </ul>
             </section>
         )}
+        {!isOwn && <ProfileModeration person={person} onBlocked={onBlocked} />}
     </Card>
 );
+
+const ProfileModeration: React.FC<{ person: CommunityPerson; onBlocked(): void }> = ({ person, onBlocked }) => {
+    const [isBlockOpen, setIsBlockOpen] = useState(false);
+    return (
+        <div className="mt-4 flex items-center justify-between gap-2">
+            <ReportContentButton
+                subject={`perfil de ${person.name}`}
+                onReport={(reason, comments) => dataService.reportCommunityContent({ target: { userId: person.id }, reason, comments })}
+            />
+            <Button variant="secondary" size="sm" className="h-11" aria-label={`Bloquear ${person.name}`} onClick={() => setIsBlockOpen(true)}>Bloquear</Button>
+            <BlockPersonModal person={person} isOpen={isBlockOpen} onClose={() => setIsBlockOpen(false)} onBlocked={onBlocked} />
+        </div>
+    );
+};
 
 /** Só monta (e só busca) depois que o perfil abre. */
 const ProfilePosts: React.FC<Pick<CommunityProfileScreenProps, 'userId' | 'onOpenPost' | 'onOpenProfile'>> = ({ userId, onOpenPost, onOpenProfile }) => (

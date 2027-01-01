@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const mockData: Record<string, jest.Mock> = {
     getCommunityComments: jest.fn(), saveCommunityComment: jest.fn(), deleteCommunityComment: jest.fn(),
     reportCommunityContent: jest.fn(), searchCommunityPeople: jest.fn(),
+    getCommunityRulesAccepted: jest.fn(), acceptCommunityRules: jest.fn(),
 };
 jest.mock('../../services/dataService', () => ({
     dataService: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => mockData[name](...a) }),
@@ -26,6 +27,8 @@ const field = () => screen.getByLabelText('Escreva um comentário') as HTMLTextA
 beforeEach(() => {
     jest.clearAllMocks();
     mockData.getCommunityComments.mockReset().mockResolvedValue([makeComment()]);
+    mockData.getCommunityRulesAccepted.mockReset().mockResolvedValue(true);
+    mockData.acceptCommunityRules.mockReset().mockResolvedValue(undefined);
     mockData.saveCommunityComment.mockReset().mockResolvedValue('6');
     mockData.deleteCommunityComment.mockReset().mockResolvedValue(undefined);
     mockData.reportCommunityContent.mockReset().mockResolvedValue(true);
@@ -115,4 +118,18 @@ it('erro ao carregar oferece tentar de novo', async () => {
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByText('Muito bom')).toBeTruthy();
+});
+
+it('sem aceite das regras: fechar mantém o texto; aceitar envia uma vez', async () => {
+    mockData.getCommunityRulesAccepted.mockResolvedValue(false);
+    open();
+    fireEvent.change(field(), { target: { value: 'Parabéns' } });
+    fireEvent.click(button('Comentar'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Agora não' }));
+    expect(field().value).toBe('Parabéns');
+    expect(mockData.saveCommunityComment).not.toHaveBeenCalled();
+    fireEvent.click(button('Comentar'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceitar e continuar' }));
+    await waitFor(() => expect(field().value).toBe(''));
+    expect(mockData.saveCommunityComment).toHaveBeenCalledTimes(1);
 });

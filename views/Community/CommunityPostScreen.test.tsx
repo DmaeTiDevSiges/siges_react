@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const mockData: Record<string, jest.Mock> = { getCommunityPost: jest.fn(), getCommunityComments: jest.fn(), deleteCommunityPost: jest.fn() };
+const mockData: Record<string, jest.Mock> = { getCommunityPost: jest.fn(), getCommunityComments: jest.fn(), deleteCommunityPost: jest.fn(), getCommunityRulesAccepted: jest.fn(), setCommunityBlock: jest.fn() };
 jest.mock('../../services/dataService', () => ({
     dataService: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => mockData[name](...a) }),
 }));
@@ -26,6 +26,8 @@ beforeEach(() => {
     jest.clearAllMocks();
     mockData.getCommunityPost.mockReset().mockResolvedValue(makePost({ canDelete: true }));
     mockData.getCommunityComments.mockReset().mockResolvedValue([makeComment()]);
+    mockData.getCommunityRulesAccepted.mockReset().mockResolvedValue(true);
+    mockData.setCommunityBlock.mockReset().mockResolvedValue(undefined);
     mockData.deleteCommunityPost.mockReset().mockResolvedValue(undefined);
 });
 
@@ -73,4 +75,12 @@ it('falha ao excluir mantém a publicação aberta', async () => {
     await waitFor(() => expect(mockData.deleteCommunityPost).toHaveBeenCalled());
     expect(onOpenFeed).not.toHaveBeenCalled();
     expect(screen.getByText('Bom dia, pessoal')).toBeTruthy();
+});
+
+it('bloquear quem publicou volta à Comunidade', async () => {
+    const { onOpenFeed } = open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Mais opções da publicação de Ana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear Ana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
+    await waitFor(() => expect(onOpenFeed).toHaveBeenCalled());
 });

@@ -33,7 +33,7 @@ export const CommunityPostScreen: React.FC<CommunityPostScreenProps> = ({ postId
                         post={post}
                         onOpenPost={() => commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                         onOpenProfile={onOpenProfile}
-                        onDeleted={onOpenFeed}
+                        onRemoved={onOpenFeed}
                     />
                     <div ref={commentsRef}>
                         <CommunityComments postId={postId} onOpenProfile={onOpenProfile} />

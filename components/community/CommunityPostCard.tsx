@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useCommunityReaction } from '../../hooks/useCommunityReaction';
+import { useCommunityRules } from '../../hooks/useCommunityRules';
 import { dataService } from '../../services/dataService';
 import type { CommunityAudience, CommunityPost, CommunityReaction } from '../../types/community';
 import { formatRelativeTime, parseBrazilDate } from '../../utils/formatters';
@@ -14,6 +15,7 @@ import { IconButton } from '../ui/IconButton';
 import { Modal } from '../ui/Modal';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { UserAvatar } from '../ui/UserAvatar';
+import { BlockPersonModal } from './BlockPersonModal';
 import { CommunityText } from './CommunityText';
 import { CommunityTextForm } from './CommunityTextForm';
 import { getPersonDetails } from './PeopleSuggestions';
@@ -37,14 +39,15 @@ interface CommunityPostCardProps {
     post: CommunityPost;
     onOpenPost(id: string): void;
     onOpenProfile(userId: string): void;
-    /** A tela da publicação aberta sai dela depois de excluir. */
-    onDeleted?(): void;
+    /** A tela da publicação aberta sai dela depois de excluir ou de bloquear quem publicou. */
+    onRemoved?(): void;
 }
 
-export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOpenPost, onOpenProfile, onDeleted }) => {
+export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOpenPost, onOpenProfile, onRemoved }) => {
     const client = useQueryClient();
     const reaction = useCommunityReaction(post.id);
-    const [openWindow, setOpenWindow] = useState<'menu' | 'edit' | 'delete' | null>(null);
+    const rules = useCommunityRules();
+    const [openWindow, setOpenWindow] = useState<'menu' | 'edit' | 'delete' | 'block' | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [photoUrls, setPhotoUrls] = useState<Record<string, string | null>>({});
     const [openPhoto, setOpenPhoto] = useState<string | null>(null);
@@ -101,9 +104,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                             </span>
                         </span>
                     </button>
-                    {(post.canEdit || post.canDelete || post.canPin) && (
-                        <IconButton icon="more_vert" ariaLabel={`Mais opções da publicação de ${post.author.name}`} onClick={() => setOpenWindow('menu')} />
-                    )}
+                    <IconButton icon="more_vert" ariaLabel={`Mais opções da publicação de ${post.author.name}`} onClick={() => setOpenWindow('menu')} />
                 </header>
 
                 {post.praised && (
@@ -146,7 +147,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                                 title={label}
                                 aria-label={`${label}, ${post.reactions[id]}`}
                                 aria-pressed={isMine}
-                                onClick={() => reaction.mutate({ previous: post.myReaction, next: isMine ? null : id })}
+                                onClick={() => rules.requireAcceptance(() => reaction.mutate({ previous: post.myReaction, next: isMine ? null : id }))}
                                 className={`flex h-11 min-w-11 items-center justify-center gap-1 rounded-full px-3 text-label tabular-nums transition-colors active:scale-[0.98] ${FOCUS} ${isMine ? 'bg-brand-soft font-semibold text-brand' : 'bg-surface-2 text-fg-muted'}`}
                             >
                                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true" style={{ fontVariationSettings: `'FILL' ${isMine ? 1 : 0}` }}>{icon}</span>
@@ -188,6 +189,9 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                     )}
                     {post.canEdit && <Button variant="secondary" fullWidth disabled={isSaving} onClick={() => setOpenWindow('edit')}>Editar</Button>}
                     {post.canDelete && <Button variant="danger" fullWidth disabled={isSaving} onClick={() => setOpenWindow('delete')}>Excluir</Button>}
+                    {!post.canEdit && ( // só o autor edita
+                        <Button variant="secondary" fullWidth disabled={isSaving} onClick={() => setOpenWindow('block')}>{`Bloquear ${post.author.name}`}</Button>
+                    )}
                 </div>
             </Modal>
 
@@ -215,13 +219,16 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
             <ConfirmDeleteModal
                 isOpen={openWindow === 'delete'}
                 onClose={close}
-                onConfirm={() => run(() => dataService.deleteCommunityPost(post.id), 'Publicação excluída.', onDeleted)}
+                onConfirm={() => run(() => dataService.deleteCommunityPost(post.id), 'Publicação excluída.', onRemoved)}
                 title="Excluir publicação?"
                 description="As fotos e os comentários deixam de aparecer para todos. Não dá para desfazer."
                 confirmText="Excluir publicação"
                 cancelText="Cancelar"
                 isLoading={isSaving}
             />
+
+            <BlockPersonModal person={post.author} isOpen={openWindow === 'block'} onClose={close} onBlocked={onRemoved} />
+            {rules.modal}
 
             {openPhoto && photoUrls[openPhoto] && (
                 <PhotoViewer

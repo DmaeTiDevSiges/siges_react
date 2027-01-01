@@ -2925,6 +2925,7 @@ const AppContent: React.FC = () => {
             <CommunityProfileScreen
               key={communityUserId}
               userId={communityUserId}
+              currentUserId={currentUser.id}
               onOpenPost={openCommunityPost}
               onOpenProfile={openCommunityProfile}
               onOpenFeed={() => setCurrentScreen('community')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useCommunityRules } from '../../hooks/useCommunityRules';
 import { uploadCommunityPhoto } from '../../services/community/communityPhotos';
 import { dataService } from '../../services/dataService';
 import { newOfflineUuid } from '../../services/offline/offlineUuid';
@@ -50,6 +51,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
     const galleryRef = useRef<HTMLInputElement>(null);
     const cameraRef = useRef<HTMLInputElement>(null);
     const peopleListId = useId();
+    const rules = useCommunityRules();
 
     const audience = chosenAudience ?? audienceOptions[0].value;
     const latestAudience = useRef(audience);
@@ -102,13 +104,15 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
         setPhotos([]);
     };
 
-    const publish = async (e: React.FormEvent) => {
+    const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const praisedUserId = isPraise ? praised?.id ?? null : null;
         const problem = getPostError({ body, photosCount: photos.length, kind, praisedUserId });
         setError(problem);
-        if (problem) return;
+        if (!problem) rules.requireAcceptance(() => void publish(praisedUserId));
+    };
 
+    const publish = async (praisedUserId: string | null) => {
         try {
             const paths: string[] = [];
             // Uma de cada vez: preparar várias fotos juntas pesa em celular simples.
@@ -137,7 +141,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
 
     return (
         <Modal isOpen={isOpen} onClose={isSending ? () => {} : onClose} title="Nova publicação" maxWidth="lg" compact closeOnBackdrop={false}>
-            <form onSubmit={publish} className="flex flex-col gap-4 text-left">
+            <form onSubmit={submit} className="flex flex-col gap-4 text-left">
                 <CommunityPills label="Tipo" options={KINDS} value={kind} disabled={isSending} onChange={next => { setKind(next); setError(null); }} />
 
                 <div className="flex flex-col gap-1">
@@ -215,6 +219,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
                 </div>
             </form>
 
+            {rules.modal}
             <ImageUploadSheet
                 isOpen={isPhotoSheetOpen}
                 onClose={() => setIsPhotoSheetOpen(false)}

@@ -71,7 +71,7 @@ pessoas, e aceite das regras antes de publicar. Comportamento proposto:
 - **Regras da Comunidade:** aceite único antes da primeira publicação, comentário ou reação. Ler não exige aceite. Se o
   texto mudar, o aceite é pedido de novo.
 
-Texto proposto das regras, **para o usuário aprovar**:
+Texto das regras, **aprovado pelo usuário em 01/01/2027**:
 
 > Este espaço é para quem trabalha com o SIGES. Trate todos com respeito. Não publique ofensa, assédio,
 > discriminação, ameaça, conteúdo sexual ou violento, nem informação falsa. Não exponha dados pessoais, de clientes ou

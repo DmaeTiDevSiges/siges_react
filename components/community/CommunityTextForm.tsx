@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useCommunityRules } from '../../hooks/useCommunityRules';
 import type { CommunityMention } from '../../types/community';
 import { countChars, getMentionIds } from '../../utils/communityRules';
 import { Button } from '../ui/Button';
@@ -27,12 +28,16 @@ export const CommunityTextForm: React.FC<CommunityTextFormProps> = ({
     const [mentions, setMentions] = useState(initialMentions);
     const [error, setError] = useState<string | null>(null);
     const [isSending, setIsSending] = useState(false);
+    const rules = useCommunityRules();
 
-    const submit = async (e: React.FormEvent) => {
+    const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const problem = validate(countChars(body));
         setError(problem);
-        if (problem) return;
+        if (!problem) rules.requireAcceptance(() => void send());
+    };
+
+    const send = async () => {
         setIsSending(true);
         try {
             await onSubmit(body, getMentionIds(body, mentions));
@@ -46,23 +51,26 @@ export const CommunityTextForm: React.FC<CommunityTextFormProps> = ({
     };
 
     return (
-        <form onSubmit={submit} className="flex flex-col gap-2">
-            <MentionTextarea
-                label={label}
-                value={body}
-                onChange={setBody}
-                mentions={mentions}
-                onMentionsChange={setMentions}
-                target={{ postId }}
-                placeholder={placeholder}
-                rows={rows}
-                error={error ?? undefined}
-                disabled={isSending}
-            />
-            <div className="flex justify-end gap-2">
-                {onCancel && <Button type="button" variant="ghost" disabled={isSending} onClick={onCancel}>Cancelar</Button>}
-                <Button type="submit" loading={isSending}>{submitLabel}</Button>
-            </div>
-        </form>
+        <>
+            <form onSubmit={submit} className="flex flex-col gap-2">
+                <MentionTextarea
+                    label={label}
+                    value={body}
+                    onChange={setBody}
+                    mentions={mentions}
+                    onMentionsChange={setMentions}
+                    target={{ postId }}
+                    placeholder={placeholder}
+                    rows={rows}
+                    error={error ?? undefined}
+                    disabled={isSending}
+                />
+                <div className="flex justify-end gap-2">
+                    {onCancel && <Button type="button" variant="ghost" disabled={isSending} onClick={onCancel}>Cancelar</Button>}
+                    <Button type="submit" loading={isSending}>{submitLabel}</Button>
+                </div>
+            </form>
+            {rules.modal}
+        </>
     );
 };

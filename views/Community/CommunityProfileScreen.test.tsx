@@ -1,8 +1,11 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const mockData: Record<string, jest.Mock> = { getCommunityProfile: jest.fn(), getCommunityFeed: jest.fn() };
+const mockData: Record<string, jest.Mock> = {
+    getCommunityProfile: jest.fn(), getCommunityFeed: jest.fn(), getCommunityRulesAccepted: jest.fn(),
+    setCommunityBlock: jest.fn(), reportCommunityContent: jest.fn(),
+};
 jest.mock('../../services/dataService', () => ({
     dataService: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => mockData[name](...a) }),
 }));
@@ -12,8 +15,8 @@ jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), info
 import { CommunityProfileScreen } from './CommunityProfileScreen';
 import { makePost, person } from '../../tests/communityFixtures';
 
-const open = () => {
-    const props = { userId: '2', onOpenPost: jest.fn(), onOpenProfile: jest.fn(), onOpenFeed: jest.fn() };
+const open = (currentUserId = '7') => {
+    const props = { userId: '2', currentUserId, onOpenPost: jest.fn(), onOpenProfile: jest.fn(), onOpenFeed: jest.fn() };
     render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
             <CommunityProfileScreen {...props} />
@@ -27,6 +30,9 @@ beforeEach(() => {
     mockData.getCommunityProfile.mockReset().mockResolvedValue({
         person: person('2', 'Ana'), badges: [{ code: 'TOP_1', name: 'Primeiro lugar', year: 2026, month: 11 }],
     });
+    mockData.getCommunityRulesAccepted.mockReset().mockResolvedValue(true);
+    mockData.setCommunityBlock.mockReset().mockResolvedValue(undefined);
+    mockData.reportCommunityContent.mockReset().mockResolvedValue(true);
     mockData.getCommunityFeed.mockReset().mockResolvedValue({ pinned: [], posts: [makePost()] });
 });
 
@@ -65,4 +71,38 @@ it('erro mostra a causa e tenta de novo', async () => {
     expect(await screen.findByText('Sem conexão.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByRole('heading', { name: 'Ana' })).toBeTruthy();
+});
+
+it('bloquear pede confirmação e volta ao feed', async () => {
+    const { onOpenFeed } = open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Bloquear Ana' }));
+    expect(mockData.setCommunityBlock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
+    await waitFor(() => expect(onOpenFeed).toHaveBeenCalled());
+    expect(mockData.setCommunityBlock).toHaveBeenCalledWith('2', true);
+});
+
+it('erro ao bloquear mantém o perfil', async () => {
+    mockData.setCommunityBlock.mockRejectedValue(new Error('Sem conexão.'));
+    const { onOpenFeed } = open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Bloquear Ana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
+    await waitFor(() => expect(mockData.setCommunityBlock).toHaveBeenCalled());
+    expect(onOpenFeed).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
+});
+
+it('denuncia a pessoa', async () => {
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Denunciar perfil de Ana' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Outro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar denúncia' }));
+    await waitFor(() => expect(mockData.reportCommunityContent).toHaveBeenCalledWith({ target: { userId: '2' }, reason: 'OTHER', comments: '' }));
+});
+
+it('no próprio perfil não há bloquear nem denunciar', async () => {
+    mockData.getCommunityFeed.mockResolvedValue({ pinned: [], posts: [] });
+    open('2');
+    await screen.findByRole('heading', { name: 'Ana' });
+    expect(screen.queryByRole('button', { name: /bloquear|denunciar/i })).toBeNull();
 });

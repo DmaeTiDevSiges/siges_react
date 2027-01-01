@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
+import { BlockedPeopleModal } from '../../components/community/BlockedPeopleModal';
 import { CommunityComposer } from '../../components/community/CommunityComposer';
 import { CommunityPills } from '../../components/community/CommunityPills';
 import { CommunityPostList } from '../../components/community/CommunityPostList';
+import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
+import { Modal } from '../../components/ui/Modal';
 import { useCommunityFeed } from '../../hooks/useCommunityFeed';
 import type { User } from '../../types';
 import type { CommunityScope } from '../../types/community';
@@ -17,6 +20,8 @@ interface CommunityFeedProps {
 export const CommunityFeed: React.FC<CommunityFeedProps> = ({ currentUser, onOpenPost, onOpenProfile }) => {
     const [scope, setScope] = useState<CommunityScope>('all');
     const [isComposerOpen, setIsComposerOpen] = useState(false);
+    const [openWindow, setOpenWindow] = useState<'menu' | 'blocked' | null>(null);
+    const closeWindow = () => setOpenWindow(null);
     const feed = useCommunityFeed({ scope });
 
     const scopes: { value: CommunityScope; label: string }[] = [
@@ -38,12 +43,19 @@ export const CommunityFeed: React.FC<CommunityFeedProps> = ({ currentUser, onOpe
 
             <div className="flex items-start justify-between gap-2">
                 <CommunityPills label="Mostrar" options={scopes} value={scope} onChange={next => setScope(next)} />
-                <IconButton icon="refresh" ariaLabel="Atualizar" disabled={feed.isRefreshing} onClick={feed.refresh} />
+                <div className="flex shrink-0 gap-2">
+                    <IconButton icon="refresh" ariaLabel="Atualizar" disabled={feed.isRefreshing} onClick={feed.refresh} />
+                    <IconButton icon="more_vert" ariaLabel="Opções da Comunidade" onClick={() => setOpenWindow('menu')} />
+                </div>
             </div>
 
             <CommunityPostList feed={feed} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} />
 
             <CommunityComposer currentUser={currentUser} isOpen={isComposerOpen} onClose={() => setIsComposerOpen(false)} />
+            <Modal isOpen={openWindow === 'menu'} onClose={closeWindow} title="Opções da Comunidade" compact>
+                <Button variant="secondary" fullWidth onClick={() => setOpenWindow('blocked')}>Pessoas bloqueadas</Button>
+            </Modal>
+            <BlockedPeopleModal isOpen={openWindow === 'blocked'} onClose={closeWindow} />
         </div>
     );
 };

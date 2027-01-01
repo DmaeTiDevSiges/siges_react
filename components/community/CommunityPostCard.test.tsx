@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 const mockData: Record<string, jest.Mock> = {
     getCommunityPost: jest.fn(), reactToCommunityPost: jest.fn(), deleteCommunityPost: jest.fn(), pinCommunityPost: jest.fn(),
     updateCommunityPost: jest.fn(), reportCommunityContent: jest.fn(), searchCommunityPeople: jest.fn(),
+    getCommunityRulesAccepted: jest.fn(), setCommunityBlock: jest.fn(),
 };
 const mockToast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
 const mockDownload = jest.fn();
@@ -46,6 +47,7 @@ beforeEach(() => {
     jest.clearAllMocks();
     Object.values(mockData).forEach(fn => fn.mockResolvedValue(undefined));
     mockData.getCommunityPost.mockResolvedValue(makePost());
+    mockData.getCommunityRulesAccepted.mockResolvedValue(true);
     mockDownload.mockResolvedValue(new Blob(['x'], { type: 'image/webp' }));
     notifyVisible = [];
     (globalThis as any).IntersectionObserver = class {
@@ -82,9 +84,30 @@ it('reação que falha volta atrás e avisa', async () => {
     await waitFor(() => expect(button('Amei, 0')).toHaveAttribute('aria-pressed', 'false'));
 });
 
-it('sem permissão, não há menu de opções', () => {
+it('sem permissão, o menu só oferece bloquear', () => {
     open();
-    expect(screen.queryByRole('button', { name: /mais opções/i })).toBeNull();
+    openMenu();
+    const menu = within(screen.getByRole('dialog'));
+    expect(menu.getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Fechar', 'Bloquear Ana']);
+});
+
+it('bloquear pede confirmação', async () => {
+    open();
+    openMenu();
+    fireEvent.click(button('Bloquear Ana'));
+    expect(mockData.setCommunityBlock).not.toHaveBeenCalled();
+    fireEvent.click(button('Bloquear'));
+    await waitFor(() => expect(mockData.setCommunityBlock).toHaveBeenCalledWith('2', true));
+});
+
+it('sem aceite das regras, reagir só vale depois de aceitar', async () => {
+    mockData.getCommunityRulesAccepted.mockResolvedValue(false);
+    mockData.acceptCommunityRules = jest.fn().mockResolvedValue(undefined);
+    open();
+    fireEvent.click(button('Amei, 0'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceitar e continuar' }));
+    await waitFor(() => expect(mockData.reactToCommunityPost).toHaveBeenCalledWith('10', 'LOVE'));
+    expect(mockData.reactToCommunityPost).toHaveBeenCalledTimes(1);
 });
 
 it.each([
@@ -95,6 +118,8 @@ it.each([
     const menu = within(screen.getByRole('dialog'));
     ['Editar', 'Excluir', 'Fixar no topo'].forEach(name =>
         expect(!!menu.queryByRole('button', { name })).toBe(name === label));
+    // Só o autor edita, e ninguém bloqueia a si mesmo.
+    expect(!!menu.queryByRole('button', { name: 'Bloquear Ana' })).toBe(flag !== 'canEdit');
 });
 
 it('excluir pede confirmação', async () => {

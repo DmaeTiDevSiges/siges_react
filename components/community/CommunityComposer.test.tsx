@@ -2,7 +2,9 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const mockData: Record<string, jest.Mock> = { createCommunityPost: jest.fn(), searchCommunityPeople: jest.fn() };
+const mockData: Record<string, jest.Mock> = {
+    createCommunityPost: jest.fn(), searchCommunityPeople: jest.fn(), getCommunityRulesAccepted: jest.fn(), acceptCommunityRules: jest.fn(),
+};
 const mockUpload = jest.fn();
 const mockToast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
 jest.mock('../../services/dataService', () => ({
@@ -42,6 +44,8 @@ const mention = async (query: string, name: RegExp) => {
 
 beforeEach(() => {
     jest.clearAllMocks();
+    mockData.getCommunityRulesAccepted.mockReset().mockResolvedValue(true);
+    mockData.acceptCommunityRules.mockReset().mockResolvedValue(undefined);
     mockData.createCommunityPost.mockReset().mockResolvedValue('10');
     mockData.searchCommunityPeople.mockReset().mockResolvedValue([person('3', 'Bruno Lima')]);
     mockUpload.mockReset().mockImplementation(async (file: File) => `community/7/${file.name}`);
@@ -187,4 +191,20 @@ it('trocar o público mantém o elogiado que pode ver', async () => {
     fireEvent.click(button('Minha equipe'));
     await waitFor(() => expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('Bruno Lima', { audience: 'TEAM' }));
     expect(button('Trocar Bruno Lima')).toBeTruthy();
+});
+
+it('sem aceite das regras: fechar mantém texto e fotos sem enviar; aceitar publica uma vez', async () => {
+    mockData.getCommunityRulesAccepted.mockResolvedValue(false);
+    open();
+    write('Obra pronta');
+    pick('a.jpg');
+    publish();
+    fireEvent.click(await screen.findByRole('button', { name: 'Agora não' }));
+    expect(body().value).toBe('Obra pronta');
+    expect(button('Remover foto 1')).toBeTruthy();
+    expect(mockUpload).not.toHaveBeenCalled();
+    publish();
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceitar e continuar' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mockData.createCommunityPost).toHaveBeenCalledTimes(1);
 });

@@ -2,7 +2,10 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const mockData: Record<string, jest.Mock> = { getCommunityFeed: jest.fn(), createCommunityPost: jest.fn(), searchCommunityPeople: jest.fn() };
+const mockData: Record<string, jest.Mock> = {
+    getCommunityFeed: jest.fn(), createCommunityPost: jest.fn(), searchCommunityPeople: jest.fn(),
+    getCommunityRulesAccepted: jest.fn(), setCommunityBlock: jest.fn(), getCommunityBlocked: jest.fn(),
+};
 jest.mock('../../services/dataService', () => ({
     dataService: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => mockData[name](...a) }),
 }));
@@ -26,6 +29,9 @@ const bodies = () => screen.getAllByText(/^(Post|Fixo)/).map(el => el.textConten
 beforeEach(() => {
     jest.clearAllMocks();
     mockData.getCommunityFeed.mockReset().mockResolvedValue({ pinned: [], posts: page(2, 2) });
+    mockData.getCommunityRulesAccepted.mockReset().mockResolvedValue(true);
+    mockData.setCommunityBlock.mockReset().mockResolvedValue(undefined);
+    mockData.getCommunityBlocked.mockReset().mockResolvedValue([]);
     mockData.createCommunityPost.mockReset().mockResolvedValue('3');
     mockData.searchCommunityPeople.mockReset().mockResolvedValue([]);
 });
@@ -99,4 +105,24 @@ it('Atualizar busca de novo; publicar atualiza o feed e fechar guarda o rascunho
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() => expect(mockData.getCommunityFeed).toHaveBeenCalledTimes(3));
     expect(screen.queryByLabelText('Texto da publicação')).toBeNull();
+});
+
+it('bloquear tira do feed as publicações da pessoa', async () => {
+    mockData.getCommunityFeed.mockResolvedValueOnce({ pinned: [], posts: page(1, 1) }).mockResolvedValue({ pinned: [], posts: [] });
+    open();
+    await screen.findByText('Post 1');
+    fireEvent.click(screen.getByRole('button', { name: /mais opções da publicação/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear Ana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
+    expect(await screen.findByText('Nenhuma publicação ainda')).toBeTruthy();
+    expect(screen.queryByText('Post 1')).toBeNull();
+});
+
+it('o menu da Comunidade abre as pessoas bloqueadas', async () => {
+    open();
+    await screen.findByText('Post 2');
+    expect(mockData.getCommunityBlocked).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Opções da Comunidade' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pessoas bloqueadas' }));
+    expect(await screen.findByText('Você não bloqueou ninguém')).toBeTruthy();
 });
