@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const ALL = ['dashboard_central', 'dashboard_orders', 'dashboard_orders_visits', 'dashboard_units_assets_tags', 'dashboard_materials', 'dashboard_orders_budgets', 'orders_daily_schedule'];
@@ -32,6 +32,7 @@ const alert = (name: RegExp) => screen.findByRole('button', { name });
 
 beforeEach(() => {
     jest.clearAllMocks();
+    sessionStorage.clear();
     mockAllowed = ALL;
     mockWide = true;
     mockData.getCentralOverdueOrders.mockResolvedValue({
@@ -93,6 +94,23 @@ it('a lista cresce conforme a rolagem chega ao fim', async () => {
     } finally {
         window.IntersectionObserver = original;
     }
+});
+
+it('ao voltar para a tela, o cartão escolhido continua aberto', async () => {
+    await open();
+    fireEvent.click(await alert(/^Visitas aguardando/));
+    cleanup();
+    await open();
+    expect(await alert(/^Visitas aguardando/)).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Reservatório')).toBeInTheDocument();
+});
+
+it('materiais só listam os itens, sem botão de painel', async () => {
+    mockData.getCentralMaterialsBelowMin.mockResolvedValue([{ id: '9', description: 'Rolamento', unit: 'UN', warehouse: 'Central', quantity: 0, minStock: 2 }]);
+    await open();
+    fireEvent.click(await alert(/^Materiais no mínimo/));
+    expect(screen.getByText('Rolamento')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Abrir/ })).not.toBeInTheDocument();
 });
 
 it('orçamentos em análise aparecem mesmo zerados', async () => {

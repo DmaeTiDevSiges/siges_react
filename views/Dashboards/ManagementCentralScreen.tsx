@@ -71,7 +71,7 @@ const ALERTS: AlertDefinition[] = [
     },
     {
         id: 'materials', area: 'Materiais', permission: 'dashboard_materials', title: 'Materiais no mínimo ou abaixo', icon: 'trolley', tone: 'warning',
-        panel: { id: 'materials', label: 'Materiais' }, load: () => dataService.getCentralMaterialsBelowMin().then(materialsBlock),
+        load: () => dataService.getCentralMaterialsBelowMin().then(materialsBlock),
     },
     {
         id: 'budgets', area: 'Contratos', permission: 'dashboard_orders_budgets', title: 'Orçamentos em análise', icon: 'request_quote', tone: 'warning', showZero: true,
@@ -83,6 +83,8 @@ const AREAS: Area[] = ['Serviços', 'Ativos', 'Materiais', 'Contratos'];
 
 const REFRESH_MS = 5 * 60_000;
 const KEYS = [['management-central']];
+/** Cartão aberto: vale até fechar o app, para voltar ao mesmo lugar depois de abrir um item. */
+const SELECTED_KEY = 'management_central_selected';
 
 export const ManagementCentralScreen: React.FC<ManagementCentralScreenProps> = props => {
     const { canView, loading } = usePermissions();
@@ -98,7 +100,16 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     const { canView } = usePermissions();
     const isWide = useMediaQuery('(min-width: 1024px)');
     const [area, setArea] = useState<Area | null>(null);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [selectedId, setSelectedId] = useState<string | null>(() => {
+        try { return sessionStorage.getItem(SELECTED_KEY); } catch { return null; }
+    });
+    const select = (id: string | null) => {
+        setSelectedId(id);
+        try {
+            if (id) sessionStorage.setItem(SELECTED_KEY, id);
+            else sessionStorage.removeItem(SELECTED_KEY);
+        } catch { /* sem armazenamento, a escolha só não é lembrada */ }
+    };
     const user: CentralUser = { id: String(currentUser.id), isAdminSuper: !!currentUser.isAdminSuper };
 
     useLiveInvalidation({ keys: KEYS, event: 'refresh_dashboard' });
@@ -190,7 +201,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
                                 {shown.map(a => a.query.isError
                                     ? <AlertError key={a.id} title={a.title} onRetry={() => { void a.query.refetch(); }} retrying={a.query.isFetching} />
                                     : a.block
-                                        ? <AlertCard key={a.id} title={a.title} icon={a.icon} tone={a.tone} block={a.block} selected={open?.id === a.id} onSelect={() => setSelectedId(a.id)} />
+                                        ? <AlertCard key={a.id} title={a.title} icon={a.icon} tone={a.tone} block={a.block} selected={open?.id === a.id} onSelect={() => select(a.id)} />
                                         : <AlertLoading key={a.id} title={a.title} />)}
                             </AlertCards>
                             {isWide && (
@@ -238,7 +249,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
             {!isWide && (
                 <BottomSheet
                     isOpen={!!open}
-                    onClose={() => setSelectedId(null)}
+                    onClose={() => select(null)}
                     height="auto"
                     compact
                     ariaLabel={open?.title}
