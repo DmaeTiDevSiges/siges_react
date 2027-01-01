@@ -66,7 +66,9 @@ jest.mock('../../../services/offline/offlineSync', () => ({ subscribeOfflineSync
 jest.mock('../../../contexts/PermissionsContext', () => ({
     usePermissions: () => ({ canView: (k: string) => mockPerms.view.has(k), canCreate: () => false }),
 }));
-jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { isAdmin: false, isAdminSuper: false } }) }));
+const mockUser = { isAdmin: false, isAdminSuper: false };
+jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: mockUser }) }));
+jest.mock('../../../components/marketing/MarketingPostEditor', () => ({ MarketingPostEditor: () => <div data-testid="editor-divulgacao" /> }));
 jest.mock('../../../hooks/useAssetLock', () => ({ useAssetLock: () => mockLock }));
 jest.mock('../../../hooks/useOfflineSync', () => ({ useOfflineSync: () => ({ unsentOvaIds: [] }) }));
 jest.mock('../../../hooks/useReportAutosave', () => ({ useReportAutosave: () => mockAutosave }));
@@ -193,6 +195,7 @@ jest.mock('../../../components/ordersVisits/ordersVisitsAssets/assetReport/Asset
             {p.showRemove && <button onClick={p.onRemove}>Remover ativo</button>}
             {p.showSwap && <button onClick={p.onSwap}>Trocar ativo</button>}
             {p.showCopyFrom && <button onClick={p.onCopyFrom}>Copiar de outro ativo</button>}
+            {p.showPromote && <button onClick={p.onPromote}>Divulgar</button>}
         </div>
     ),
 }));
@@ -274,6 +277,7 @@ beforeEach(() => {
     (global as any).fetch = jest.fn().mockResolvedValue({ blob: async () => new Blob(['img'], { type: 'image/jpeg' }) });
     mockPerms.view = new Set();
     mockOnline.value = true;
+    mockUser.isAdminSuper = false;
     mockData.getOrderVisitAssetById.mockResolvedValue(asset());
     mockData.getOrderVisitAssetActivities.mockResolvedValue([activity('A1')]);
     mockData.getOrderVisitAssetMaterials.mockResolvedValue([]);
@@ -1613,5 +1617,30 @@ describe('OrderVisitAssetReport — registrador obrigatório', () => {
         expect(mockAutosave.queueSave).toHaveBeenCalledWith({ before_recorder: 100 });
         await click('ligar registrador');
         expect(mockAutosave.saveNow).toHaveBeenCalledWith({ has_recorder: true });
+    });
+});
+
+describe('OrderVisitAssetReport — divulgar', () => {
+    const open = async (processingId: number, isAdminSuper: boolean, props = {}) => {
+        mockUser.isAdminSuper = isAdminSuper;
+        mockData.getOrderVisitAssetById.mockResolvedValue(asset({ processingId }));
+        await setup(props);
+    };
+
+    it.each([{}, { readOnly: true }])('aprovado e Super Admin: abre o assistente (%j)', async props => {
+        await open(5, true, props);
+        await click('Divulgar');
+        expect(screen.getByTestId('editor-divulgacao')).toBeInTheDocument();
+    });
+
+    it('somente leitura: nenhuma outra ação aparece', async () => {
+        await open(5, true, { readOnly: true });
+        expect(screen.queryByRole('button', { name: 'Remover ativo' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Trocar ativo' })).not.toBeInTheDocument();
+    });
+
+    it.each([['usuário comum no aprovado', 5, false], ['Super Admin no rascunho', 1, true], ['Super Admin no reportado', 2, true]])('%s: não aparece', async (_n, pid, isSuper) => {
+        await open(pid as number, isSuper as boolean);
+        expect(screen.queryByRole('button', { name: 'Divulgar' })).not.toBeInTheDocument();
     });
 });

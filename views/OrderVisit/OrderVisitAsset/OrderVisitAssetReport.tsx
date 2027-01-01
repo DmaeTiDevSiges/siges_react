@@ -46,6 +46,7 @@ import { AssetReportSwapPage } from '../../../components/ordersVisits/ordersVisi
 import { AssetReportSwapConfirm } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportSwapConfirm';
 import { AssetReportProgress, AssetReportSaveStatus, ReportProgressItem } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportProgress';
 import { AssetReportActions, AssetReportActionFlags, hasPrimaryReportAction } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportActions';
+import { MarketingPostEditor } from '../../../components/marketing/MarketingPostEditor';
 import { AssetReportCopyFromModal } from '../../../components/ordersVisits/ordersVisitsAssets/assetReport/AssetReportCopyFromModal';
 import {
     buildProgressSpecs, checkReport, getRecorderState, hasMaintenancePlan as planIsChosen, isPhysicalMovement, isSameMovementDestination,
@@ -126,6 +127,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     // Modais
     const [showMovementModal, setShowMovementModal] = useState(false);
     const [showRemoveModal, setShowRemoveModal] = useState(false);
+    const [showPromote, setShowPromote] = useState(false);
 
     // Fotos
     const photos = useReportPhotos(assetId, initialAsset);
@@ -537,6 +539,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         showSwap: !isVisitFiled && !asset.isFiled && !isLockedByOther,
         showRemove: Number(visitProcessingId) !== OVA_PROCESSING.APPROVED && (!asset.isFiled || !isMoved),
         showCopyFrom: processingId === OVA_PROCESSING.DRAFT && !isReadOnly && !localEditMode,
+        showPromote: currentUserIsAdminSuper && processingId === OVA_PROCESSING.APPROVED,
         canDisapprove: canView('orders_visits_processing_disapprove'),
         canReview: canView('orders_visits_processing_review'),
         canApprove: isContractManager,
@@ -557,6 +560,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
         onSwap: () => setShowSwapPage(true),
         onRemove: () => setShowRemoveModal(true),
         onCopyFrom: openCopyFrom,
+        onPromote: () => setShowPromote(true),
     };
     const showMobileBar = !readOnly && hasPrimaryReportAction(actionFlags, localEditMode);
     const showProgress = !isReadOnly;
@@ -860,6 +864,13 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                                 <AssetReportActions mode={showMobileBar ? 'secondary' : 'all'} {...actionProps} />
                             </div>
                         )}
+                        {/* Somente leitura: das ações, só a divulgação continua disponível */}
+                        {readOnly && actionFlags.showPromote && (
+                            <AssetReportActions
+                                mode="secondary" {...actionProps}
+                                showReport={false} showRevertDraft={false} showReview={false} showSwap={false} showRemove={false} showCopyFrom={false}
+                            />
+                        )}
                     </div>
                 </div>
             </div>
@@ -873,6 +884,8 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
                     </div>
                 </div>
             )}
+
+            {showPromote && <MarketingPostEditor asset={asset} onClose={() => setShowPromote(false)} />}
 
             <MaterialInvoiceDetailsModal invoice={openInvoice} onClose={closeInvoice} />
 

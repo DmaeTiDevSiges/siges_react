@@ -20,6 +20,8 @@ export interface AssetReportActionFlags {
     showRemove: boolean;
     /** Rascunho editável: copiar as informações do relatório de outro ativo. */
     showCopyFrom?: boolean;
+    /** Relatório aprovado, para o Super Admin: montar o post de divulgação. */
+    showPromote?: boolean;
     canDisapprove: boolean;
     canReview: boolean;
     canApprove: boolean;
@@ -41,6 +43,7 @@ interface Props extends AssetReportActionFlags {
     onSwap: () => void;
     onRemove: () => void;
     onCopyFrom?: () => void;
+    onPromote?: () => void;
 }
 
 const base = 'w-full min-h-[48px] py-3 rounded-2xl text-xs font-black uppercase tracking-widest active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed';
@@ -135,6 +138,14 @@ export const AssetReportActions: React.FC<Props> = (p) => {
                 </div>
             );
         }
+    }
+
+    if (p.showPromote && p.onPromote) {
+        secondary.push(
+            <button key="promote" type="button" onClick={p.onPromote} className={`${base} bg-brand text-on-brand hover:bg-brand-strong`}>
+                Divulgar
+            </button>
+        );
     }
 
     if (p.showCopyFrom && p.onCopyFrom) {
