@@ -2085,6 +2085,8 @@ export const dataService = {
 
     setCommunityBlock: (...args: Parameters<typeof communityService.setCommunityBlock>): ReturnType<typeof communityService.setCommunityBlock> => communityService.setCommunityBlock(...args),
 
+    getCommunityTeam: (...args: Parameters<typeof communityService.getCommunityTeam>): ReturnType<typeof communityService.getCommunityTeam> => communityService.getCommunityTeam(...args),
+
     getCommunityBlocked: (...args: Parameters<typeof communityService.getCommunityBlocked>): ReturnType<typeof communityService.getCommunityBlocked> => communityService.getCommunityBlocked(...args),
 
     getCommunityRulesAccepted: (...args: Parameters<typeof communityService.getCommunityRulesAccepted>): ReturnType<typeof communityService.getCommunityRulesAccepted> => communityService.getCommunityRulesAccepted(...args),

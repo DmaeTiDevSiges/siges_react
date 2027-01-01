@@ -13,6 +13,12 @@ export interface CommunityPerson {
     companyName: string | null;
 }
 
+/** Integrante da minha equipe. */
+export interface CommunityTeammate extends CommunityPerson {
+    /** Administra a Comunidade da empresa: vê mesmo se for desmarcado. */
+    alwaysSees: boolean;
+}
+
 export interface CommunityMention { id: string; name: string }
 
 export interface CommunityPost {
@@ -63,4 +69,6 @@ export interface CommunityPostInput {
     photos: string[];
     praisedUserId: string | null;
     mentionIds: string[];
+    /** Só com público TEAM: integrantes que não veem a publicação. */
+    hiddenUserIds?: string[];
 }

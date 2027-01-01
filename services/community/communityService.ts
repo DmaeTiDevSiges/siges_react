@@ -4,7 +4,7 @@ import { isOnline } from '../offline/offlineConfig';
 import type { ContentReportReason } from '../moderation/contentReportService';
 import type {
     CommunityAudience, CommunityComment, CommunityMention, CommunityPerson, CommunityPost, CommunityPostInput,
-    CommunityProfile, CommunityReaction, CommunityScope,
+    CommunityProfile, CommunityReaction, CommunityScope, CommunityTeammate,
 } from '../../types/community';
 
 /** Toda leitura e gravação passa por estas funções do banco (migration 20261308), que conferem quem pode ver. */
@@ -84,6 +84,7 @@ export const communityService = {
             p_photos: input.photos,
             p_praised_user_id: toId(input.praisedUserId),
             p_mention_ids: input.mentionIds.map(Number),
+            ...(input.hiddenUserIds?.length ? { p_hidden_user_ids: input.hiddenUserIds.map(Number) } : {}),
         }));
     },
 
@@ -127,6 +128,11 @@ export const communityService = {
             p_post_id: 'postId' in target ? Number(target.postId) : null,
         });
         return (data ?? []).map(toPerson);
+    },
+
+    /** Minha equipe: quem tem acesso à Comunidade, menos eu e os bloqueios. */
+    async getCommunityTeam(): Promise<CommunityTeammate[]> {
+        return ((await call('fn_community_team')) ?? []).map((row: any) => ({ ...toPerson(row), alwaysSees: row.always_sees === true }));
     },
 
     /** null = sem acesso ou bloqueio entre as duas pessoas. */

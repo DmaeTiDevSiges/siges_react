@@ -81,6 +81,23 @@ describe('gravação', () => {
         });
     });
 
+    it('só manda quem foi desmarcado quando há alguém', async () => {
+        await service.createCommunityPost({
+            clientUuid: 'u', kind: 'POST', audience: 'TEAM', body: 'oi', photos: [], praisedUserId: null, mentionIds: [], hiddenUserIds: ['4'],
+        });
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_post_create', expect.objectContaining({ p_hidden_user_ids: [4] }));
+        await service.createCommunityPost({
+            clientUuid: 'u', kind: 'POST', audience: 'TEAM', body: 'oi', photos: [], praisedUserId: null, mentionIds: [], hiddenUserIds: [],
+        });
+        expect(mockRpc.mock.calls.at(-1)[1]).not.toHaveProperty('p_hidden_user_ids');
+    });
+
+    it('lista a equipe, com quem sempre vê', async () => {
+        mockRpc.mockResolvedValue({ data: [{ id: 4, name: 'Ana', always_sees: true }], error: null });
+        await expect(service.getCommunityTeam()).resolves.toEqual([expect.objectContaining({ id: '4', name: 'Ana', alwaysSees: true })]);
+        expect(mockRpc).toHaveBeenCalledWith('fn_community_team', {});
+    });
+
     it.each<[string, () => Promise<unknown>, string, object]>([
         ['edita', () => service.updateCommunityPost('3', 'x', ['8']), 'fn_community_post_update', { p_post_id: 3, p_body: 'x', p_mention_ids: [8] }],
         ['exclui', () => service.deleteCommunityPost('3'), 'fn_community_post_delete', { p_post_id: 3 }],

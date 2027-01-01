@@ -25,6 +25,7 @@ import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
 import { Textarea } from '../ui/Textarea';
 import { CommunityPublishButton } from './CommunityPublishButton';
+import { TeamMembersPicker, useCommunityTeam } from './TeamMembersPicker';
 
 interface Props {
     asset: OrderVisitAssetView;
@@ -119,6 +120,10 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const isCommunity = form.channel === 'community';
     const audienceOptions = getAudienceOptions(currentUser ?? {});
     const [audience, setAudience] = useState<CommunityAudience>(audienceOptions[0].value);
+    const isTeamPost = isCommunity && audience === 'TEAM';
+    /** Integrantes desmarcados: não veem a publicação. */
+    const [hiddenUserIds, setHiddenUserIds] = useState<string[]>([]);
+    const { data: team } = useCommunityTeam(isTeamPost && canUseCommunity);
     /** Imagem já enviada à Comunidade: a nova tentativa não manda de novo. */
     const sentImage = useRef<{ photos: string; path: string } | null>(null);
 
@@ -134,6 +139,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const sensitive = findSensitive(form.body, terms).filter(excerpt => !(dismissed.includes(excerpt) && canDismiss(excerpt, terms)));
     const blockers = [
         ...(isCommunity && !canUseCommunity ? ['Seu perfil não tem acesso à Comunidade.'] : []),
+        ...(isTeamPost && team?.length && team.every(p => hiddenUserIds.includes(p.id)) ? ['Escolha pelo menos uma pessoa da equipe.'] : []),
         ...getReleaseBlockers({ ...form, sensitive }),
     ];
     const released = blockers.length === 0;
@@ -197,6 +203,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
         }
         const communityPostId = await dataService.createCommunityPost({
             clientUuid: communityUuid(id), kind: 'POST', audience, body: form.body, photos: [sentImage.current.path], praisedUserId: null, mentionIds: [],
+            hiddenUserIds: isTeamPost ? hiddenUserIds : [],
         });
         void queryClient.invalidateQueries({ queryKey: ['community', 'feed'] });
         try {
@@ -229,6 +236,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
                         <div className="space-y-1">
                             <p className="text-label text-fg-muted">Quem pode ver</p>
                             <CommunityPills<CommunityAudience> label="Quem pode ver" options={audienceOptions} value={audience} onChange={setAudience} />
+                            {isTeamPost && canUseCommunity && <TeamMembersPicker hiddenIds={hiddenUserIds} onChange={setHiddenUserIds} />}
                         </div>
                     )}
 

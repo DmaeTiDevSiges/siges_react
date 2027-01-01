@@ -16,6 +16,8 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
 - **Publicação:** texto de até 3.000 caracteres e até 4 fotos; precisa ter um dos dois. **(minha decisão: limites)**
 - **Quem vê:** todos, sua empresa (padrão) ou sua equipe. Empresa e equipe são as do autor ao publicar.
   Na equipe, vale a equipe atual de quem lê: quem muda de equipe deixa de ver as da anterior. O autor sempre vê.
+  No assistente de divulgação, "Minha equipe" lista os integrantes com acesso, todos marcados; quem for desmarcado não
+  vê a publicação, nem é avisado (migration `20261311`). Administrador da empresa e Super Admin sempre veem.
   O público não muda depois de publicar. **(minha decisão)**
 - **Reações:** 👏, ❤️ e 💡; uma por pessoa em cada publicação. **(minha decisão: a lista)**
 - **Comentários:** até 1.000 caracteres, sem respostas aninhadas.
