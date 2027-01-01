@@ -9,7 +9,7 @@ interface Props {
 
 /**
  * Chip de chegada de notificação: desliza da margem direita abaixo do header,
- * fica 1,5 s e recolhe (animação `animate-notif-chip`, 2 s no total).
+ * fica 3,5 s e recolhe (animação `animate-notif-chip`, 4 s no total).
  * Alimentado por useNotificationArrival; qualquer notificação aparece aqui.
  */
 export const NotificationArrivalToast: React.FC<Props> = ({ arrival, onClick }) => {

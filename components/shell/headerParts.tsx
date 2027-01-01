@@ -63,10 +63,12 @@ interface HeaderIconButtonProps {
     /** Animação do ícone; trocar a `iconKey` faz a animação recomeçar. */
     iconClassName?: string;
     iconKey?: string;
+    /** Tamanho do ícone (classe de texto). */
+    iconSize?: string;
     children?: React.ReactNode;
 }
 
-export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label, onClick, iconClassName = '', iconKey, children }) => (
+export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label, onClick, iconClassName = '', iconKey, iconSize = 'text-[24px]', children }) => (
     <button
         type="button"
         onClick={onClick}
@@ -74,7 +76,7 @@ export const HeaderIconButton: React.FC<HeaderIconButtonProps> = ({ icon, label,
         title={label}
         className={`relative shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 ${ON_HERO_BUTTON}`}
     >
-        <span key={iconKey} aria-hidden="true" className={`material-symbols-outlined text-[24px] ${iconClassName}`}>{icon}</span>
+        <span key={iconKey} aria-hidden="true" className={`material-symbols-outlined ${iconSize} ${iconClassName}`}>{icon}</span>
         {children}
     </button>
 );
@@ -89,6 +91,7 @@ interface NotificationBellProps {
 export const NotificationBell: React.FC<NotificationBellProps> = ({ count, onClick, arrival }) => (
     <HeaderIconButton
         icon="notifications"
+        iconSize="text-[32px]"
         label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'}
         onClick={onClick}
         iconKey={arrival ? `bell-${arrival.key}` : 'bell'}

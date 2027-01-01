@@ -489,18 +489,18 @@
     .unit-marker-updated > div        { animation: none; }
 }
 
-/* ── Chegada de notificação (hooks/useNotificationArrival.ts) — 2 s ─────────
-   Chip desliza da direita (250 ms), fica 1,5 s e recolhe (250 ms); badge pulsa e o sino balança. */
+/* ── Chegada de notificação (hooks/useNotificationArrival.ts) — 4 s ─────────
+   Chip desliza da direita (250 ms), fica 3,5 s e recolhe (250 ms); badge pulsa e o sino balança. */
 @keyframes notif-chip-in-out {
     0%      { opacity: 0; transform: translateX(110%); }
-    12.5%   { opacity: 1; transform: translateX(0); }
-    87.5%   { opacity: 1; transform: translateX(0); }
+    6.25%   { opacity: 1; transform: translateX(0); }
+    93.75%   { opacity: 1; transform: translateX(0); }
     100%    { opacity: 0; transform: translateX(110%); }
 }
 
 @keyframes notif-chip-fade {
     0%, 100% { opacity: 0; }
-    12.5%, 87.5% { opacity: 1; }
+    6.25%, 93.75% { opacity: 1; }
 }
 
 @keyframes notif-badge-pulse {
@@ -529,7 +529,7 @@
 }
 
 .animate-notif-chip {
-    animation: notif-chip-in-out 2s cubic-bezier(0.4, 0, 0.2, 1) both;
+    animation: notif-chip-in-out 4s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .animate-notif-badge {
@@ -543,7 +543,7 @@
 
     /* Só fade, sem deslize nem pulso */
     .animate-notif-chip {
-        animation: notif-chip-fade 2s linear both;
+        animation: notif-chip-fade 4s linear both;
     }
 
     .animate-notif-badge,

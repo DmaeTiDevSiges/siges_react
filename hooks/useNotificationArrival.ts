@@ -3,15 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 /**
  * Efeito de chegada de notificação no botão de notificações do cabeçalho:
  * um chip (avatar + remetente + trecho da mensagem) desliza da margem
- * direita abaixo do header, fica 1,5 s e recolhe; o badge pulsa junto.
+ * direita abaixo do header, fica 3,5 s e recolhe; o badge pulsa junto.
  *
  * App.tsx anuncia a chegada (announceNotificationArrival) e o Header consome
  * (useNotificationArrival) — evento de janela, sem prop drilling.
  */
 
 export const NOTIFICATION_ARRIVAL_EVENT = 'siges:notification-arrival';
-/** Total do efeito: 250 ms entrando + 1,5 s visível + 250 ms saindo. */
-export const ARRIVAL_DURATION_MS = 2000;
+/** Total do efeito: 250 ms entrando + 3,5 s visível + 250 ms saindo. */
+export const ARRIVAL_DURATION_MS = 4000;
 const PRELOAD_TIMEOUT_MS = 800;
 const MAX_QUEUE = 3;
 

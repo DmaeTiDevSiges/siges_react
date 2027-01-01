@@ -32,7 +32,7 @@ describe('enqueueArrival', () => {
 });
 
 describe('ARRIVAL_DURATION_MS', () => {
-    it('cobre 1,5 s visível + 250 ms de entrada + 250 ms de saída', () => {
-        expect(ARRIVAL_DURATION_MS).toBe(2000);
+    it('cobre 3,5 s visível + 250 ms de entrada + 250 ms de saída', () => {
+        expect(ARRIVAL_DURATION_MS).toBe(4000);
     });
 });
