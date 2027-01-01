@@ -70,8 +70,10 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   const hasTeamShifts = canView('dashboard_teams_shifts');
   const hasDailySchedule = canView('orders_daily_schedule');
   const hasBudgets = canView('dashboard_orders_budgets');
+  const hasCentral = canView('dashboard_central');
 
   const isDashboardScreen =
+    currentScreen === 'management-central' ||
     currentScreen === 'ss-dashboard' ||
     currentScreen === 'ss-dashboard-period' ||
     currentScreen === 'orders-dashboard' ||
@@ -118,6 +120,17 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 z-10 bg-gradient-to-l from-surface-light dark:from-card-dark to-transparent" />
       )}
       <div ref={scrollRef} className="flex items-center no-scrollbar overflow-x-auto gap-4">
+        {hasCentral && (
+          <button
+            onClick={() => { setCurrentScreen('management-central'); setActiveTab('management-central' as any); }}
+            className={`pb-4 px-2 text-xs font-black uppercase tracking-widest transition-all relative whitespace-nowrap flex-shrink-0 ${currentScreen === 'management-central' ? 'text-primary' : 'text-slate-400 hover:text-slate-300'}`}
+          >
+            Central
+            {currentScreen === 'management-central' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
+            )}
+          </button>
+        )}
         {hasOrders && (
           <button
             onClick={() => { setOrdersDashboardTab('OS'); setCurrentScreen('orders-dashboard'); }}

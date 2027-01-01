@@ -14,7 +14,7 @@ import { getManagementItems } from './managementNav';
 const KEYS = [
     'dashboard_services', 'dashboard_orders', 'dashboard_orders_visits', 'dashboard_units_assets_tags',
     'dashboard_contracts_evaluations', 'dashboard_vehicles', 'orders_timeline', 'dashboard_teams_shifts',
-    'orders_daily_schedule', 'dashboard_orders_budgets', 'dashboard_materials',
+    'orders_daily_schedule', 'dashboard_orders_budgets', 'dashboard_materials', 'dashboard_central',
 ];
 const combos: string[][] = [[], KEYS, ...KEYS.map(k => [k])];
 const cases = combos.flatMap(keys => [true, false].map(superAdmin => ({

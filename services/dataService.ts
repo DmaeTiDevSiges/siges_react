@@ -81,6 +81,7 @@ import { getTrackerPositions } from './users/userTrackerService';
 import { notificationsService } from './core/notificationsService';
 import { settingsService } from './core/settingsService';
 import { dashboardService } from './core/dashboardService';
+import { managementCentralService } from './core/managementCentralService';
 import { teamShiftsRecordsService } from './core/teamShiftsRecordsService';
 import { maintenancePlansService } from './core/maintenancePlansService';
 import { orderConfigService } from './core/orderConfigService';
@@ -412,6 +413,21 @@ export const dataService = {
     getAuthorizedOrderRows: (...args: Parameters<typeof dashboardService.getAuthorizedOrderRows>): ReturnType<typeof dashboardService.getAuthorizedOrderRows> => dashboardService.getAuthorizedOrderRows(...args),
 
     getAuthorizedOrdersFromStatusLogs: (...args: Parameters<typeof dashboardService.getAuthorizedOrdersFromStatusLogs>): ReturnType<typeof dashboardService.getAuthorizedOrdersFromStatusLogs> => dashboardService.getAuthorizedOrdersFromStatusLogs(...args),
+
+    // Central de Gestão
+    getCentralOverdueOrders: (...args: Parameters<typeof managementCentralService.getCentralOverdueOrders>): ReturnType<typeof managementCentralService.getCentralOverdueOrders> => managementCentralService.getCentralOverdueOrders(...args),
+
+    getCentralUnavailableAssets: (...args: Parameters<typeof managementCentralService.getCentralUnavailableAssets>): ReturnType<typeof managementCentralService.getCentralUnavailableAssets> => managementCentralService.getCentralUnavailableAssets(...args),
+
+    getCentralVisitsToApprove: (...args: Parameters<typeof managementCentralService.getCentralVisitsToApprove>): ReturnType<typeof managementCentralService.getCentralVisitsToApprove> => managementCentralService.getCentralVisitsToApprove(...args),
+
+    getCentralMaterialsBelowMin: (...args: Parameters<typeof managementCentralService.getCentralMaterialsBelowMin>): ReturnType<typeof managementCentralService.getCentralMaterialsBelowMin> => managementCentralService.getCentralMaterialsBelowMin(...args),
+
+    getCentralBudgetsWaiting: (...args: Parameters<typeof managementCentralService.getCentralBudgetsWaiting>): ReturnType<typeof managementCentralService.getCentralBudgetsWaiting> => managementCentralService.getCentralBudgetsWaiting(...args),
+
+    getCentralSchedule: (...args: Parameters<typeof managementCentralService.getCentralSchedule>): ReturnType<typeof managementCentralService.getCentralSchedule> => managementCentralService.getCentralSchedule(...args),
+
+    getCentralVisitsInProgress: (...args: Parameters<typeof managementCentralService.getCentralVisitsInProgress>): ReturnType<typeof managementCentralService.getCentralVisitsInProgress> => managementCentralService.getCentralVisitsInProgress(...args),
 
     getOrdersForCalendar: (...args: Parameters<typeof dashboardService.getOrdersForCalendar>): ReturnType<typeof dashboardService.getOrdersForCalendar> => dashboardService.getOrdersForCalendar(...args),
 
