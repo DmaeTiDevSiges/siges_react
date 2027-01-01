@@ -95,6 +95,9 @@ BEGIN
     INSERT INTO public.cfg_teams (code, description, department_id, company_id) VALUES ('T2', 'T2', v_dep, v_c1) RETURNING id INTO v_t2;
     INSERT INTO public.cfg_teams (code, description, department_id, company_id) VALUES ('T3', 'T3', v_dep, v_c2) RETURNING id INTO v_t3;
     INSERT INTO public.cfg_profiles (description, company_id) VALUES ('Teste', v_c1) RETURNING id INTO v_profile;
+    IF (SELECT r.is_visible_to_admin FROM public.cfg_routes r WHERE r.route_key = 'community') IS DISTINCT FROM false THEN
+        RAISE EXCEPTION 'FALHOU: o administrador da empresa poderia liberar a Comunidade.';
+    END IF;
     INSERT INTO public.cfg_profiles_access (profile_id, route_id, can_view)
     SELECT v_profile, r.id, true FROM public.cfg_routes r WHERE r.route_key = 'community';
     PERFORM pg_temp.check('rota community criada', FOUND);
