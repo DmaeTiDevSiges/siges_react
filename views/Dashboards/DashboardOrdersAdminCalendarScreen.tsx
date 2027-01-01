@@ -311,7 +311,7 @@ const VisitDetailPanel: React.FC<{
                         </div>
 
                         <div className="space-y-4">
-                            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">{visit.clientName || 'DMAE PLUVIAL'}</p>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">{visit.clientName || 'Cliente não informado'}</p>
                             <h3 className="text-3xl font-black text-white leading-tight">{visit.unitDescription || 'Unidade não informada'}</h3>
                             {visit.processingDescription && (
                                 <p className="text-sm uppercase tracking-[0.18em] text-slate-400">{visit.processingDescription}</p>

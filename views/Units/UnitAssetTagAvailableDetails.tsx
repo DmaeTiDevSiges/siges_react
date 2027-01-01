@@ -93,7 +93,7 @@ export const UnitAssetTagAvailableDetails: React.FC<UnitAssetTagAvailableDetails
                 {/* Identification Header - Precisely matched design */}
                 <div className="mb-8 ml-1 flex flex-col gap-0.5">
                     <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-[-2px]">
-                        {(unit as any)?.client?.name || 'DMAE PLUVIAL'}
+                        {(unit as any)?.client?.name || 'Cliente não informado'}
                     </span>
                     <h2 className="text-3xl font-black text-[#1E293B] dark:text-white uppercase tracking-tight leading-tight">
                         {(unit as any)?.name || unit?.description || 'EBAP 05'}
