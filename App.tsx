@@ -1086,6 +1086,12 @@ const AppContent: React.FC = () => {
     setCommunityPostId(id);
     setCurrentScreen('community-post');
   };
+  /** Abriu por endereço, aviso ou aba salva sem ter a permissão. */
+  const leaveCommunity = () => {
+    // Tempo maior: a splash ainda pode estar na frente.
+    toast.info('Seu perfil ainda não tem acesso à Comunidade.', { id: 'community-denied', duration: 8000 });
+    handleMainTabChange('dashboard');
+  };
   const openCommunityProfile = (userId: string) => {
     setCommunityUserId(userId);
     setCurrentScreen('community-profile');
@@ -2904,13 +2910,13 @@ const AppContent: React.FC = () => {
         return <AppNoticesList onBack={handleBack} />;
       case 'community':
         return (
-          <CommunityGate>
+          <CommunityGate onDenied={leaveCommunity}>
             <CommunityFeed currentUser={currentUser} onOpenPost={openCommunityPost} onOpenProfile={openCommunityProfile} />
           </CommunityGate>
         );
       case 'community-post':
         return communityPostId ? (
-          <CommunityGate>
+          <CommunityGate onDenied={leaveCommunity}>
             <CommunityPostScreen
               key={communityPostId}
               postId={communityPostId}
@@ -2921,7 +2927,7 @@ const AppContent: React.FC = () => {
         ) : null;
       case 'community-profile':
         return communityUserId ? (
-          <CommunityGate>
+          <CommunityGate onDenied={leaveCommunity}>
             <CommunityProfileScreen
               key={communityUserId}
               userId={communityUserId}
@@ -3780,6 +3786,8 @@ const AppContent: React.FC = () => {
       toUrl: (screen, sel) => toUrl(screen, sel, SHOW_IDS_IN_URL),
       fromLocation: (pathname, state) => {
         const route = fromLocation(pathname, state, SHOW_IDS_IN_URL);
+        // Sem acesso, voltar não reabre a Comunidade (ela devolveria ao painel, num vaivém sem fim).
+        if (route?.screen.startsWith('community') && !canEnterCommunity) return null;
         return route ? { screen: route.screen as Screen, selection: route.selection } : null;
       },
     },

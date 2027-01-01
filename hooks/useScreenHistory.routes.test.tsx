@@ -13,7 +13,7 @@ let open: (screen: string, sel?: Selection) => void;
 let setEnabled: (v: boolean) => void;
 const applied: Selection[] = [];
 
-const Harness: React.FC<{ canEnter?: (s: string) => boolean; startEnabled?: boolean; showIds?: boolean }> = ({ canEnter, startEnabled = true, showIds = true }) => {
+const Harness: React.FC<{ canEnter?: (s: string) => boolean; startEnabled?: boolean; showIds?: boolean; denied?: string }> = ({ canEnter, startEnabled = true, showIds = true, denied }) => {
     const [current, setCurrent] = useState('dashboard');
     const [sel, setSel] = useState<Selection>({});
     const [enabled, setEn] = useState(startEnabled);
@@ -28,7 +28,10 @@ const Harness: React.FC<{ canEnter?: (s: string) => boolean; startEnabled?: bool
         canEnter,
         selection: sel,
         applySelection: next => { applied.push(next); setSel(prev => ({ ...prev, ...next })); },
-        routing: { toPath: (s, x) => toPath(s, x), toUrl: (s, x) => toUrl(s, x, showIds), fromLocation: (p, st) => fromLocation(p, st, showIds) },
+        routing: { toPath: (s, x) => toPath(s, x), toUrl: (s, x) => toUrl(s, x, showIds), fromLocation: (p, st) => {
+            const route = fromLocation(p, st, showIds);
+            return route && route.screen === denied ? null : route;
+        } },
     });
     return <div data-testid="state">{`${current}|${sel.visitId ?? ''}|${sel.ovaId ?? ''}|${sel.orderTypeId ?? ''}`}</div>;
 };
@@ -157,5 +160,28 @@ describe('ids ocultos (fora do localhost)', () => {
         await waitFor(() => expect(hash()).toBe('#/dashboard'));
         expect(now()).toBe('dashboard|||');
         expect(applied).toEqual([]);
+    });
+});
+
+describe('feed da Comunidade pelo endereço', () => {
+    it.each([true, false])('abre no feed (ids visíveis: %s)', async showIds => {
+        window.history.replaceState(null, '', '#/community');
+        render(<HashRouter><Harness showIds={showIds} /></HashRouter>);
+        await waitFor(() => expect(now()).toBe('community|||'));
+        expect(hash()).toBe('#/community');
+    });
+
+    it('sem permissão, voltar fica no painel em vez de reabrir a Comunidade', async () => {
+        window.history.replaceState(null, '', '#/community');
+        const tree = (denied?: string) => <HashRouter><Harness showIds={false} denied={denied} canEnter={s => s !== denied} /></HashRouter>;
+        const { rerender } = render(tree());
+        await waitFor(() => expect(now()).toBe('community|||'));
+        rerender(tree('community')); // as permissões chegaram: o app leva ao painel
+        act(() => open('dashboard'));
+        await settle();
+        await back();
+        await settle();
+        expect(now()).toBe('dashboard|||');
+        expect(hash()).toBe('#/dashboard');
     });
 });

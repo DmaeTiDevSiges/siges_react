@@ -113,6 +113,15 @@ describe('Comunidade', () => {
         expect(fromLocation(hidden, { screen, selection }, false)).toEqual({ screen, selection });
         expect(fromLocation(path, null, false)).toBeNull();
     });
+
+    it('o feed abre pelo endereço, sem estado (botão da landing), nos dois modos', () => {
+        for (const showIds of [true, false]) {
+            expect(toUrl('community', {}, showIds)).toBe('/community');
+            expect(fromLocation('/community', null, showIds)).toEqual({ screen: 'community', selection: {} });
+        }
+        // As outras telas sem ids continuam abrindo só pelo menu.
+        expect(fromLocation('/settings', null, false)).toBeNull();
+    });
 });
 
 describe('caminhos antigos', () => {

@@ -75,6 +75,7 @@ const ROUTES: RouteDef[] = [
     { screen: 'client-details', pattern: '/client/:clientId', hidden: '/client', params: ['clientId'] },
     { screen: 'department-details', pattern: '/department/:departmentId', hidden: '/department', params: ['departmentId'] },
     { screen: 'team-details', pattern: '/team/:teamId', hidden: '/team', params: ['teamId'] },
+    { screen: 'community', pattern: '/community', hidden: '/community', params: [] },
     { screen: 'community-post', pattern: '/community/post/:communityPostId', hidden: '/community/post', params: ['communityPostId'] },
     { screen: 'community-profile', pattern: '/community/profile/:communityUserId', hidden: '/community/profile', params: ['communityUserId'] },
 ];
@@ -132,6 +133,9 @@ export const fromLocation = (
     pathname: string, state: unknown, showIds: boolean,
 ): { screen: string; selection: Selection } | null => {
     if (showIds) return fromPath(pathname);
+    // Sem ids a esconder: abre pelo endereço, mesmo sem estado (botão da landing).
+    const plain = ROUTES.find(r => !r.params.length && r.hidden === pathname);
+    if (plain) return { screen: plain.screen, selection: {} };
     const entry = (state ?? null) as EntryState | null;
     if (!entry?.screen || !entry.selection) return null;
     const def = routeWithIds(entry.screen, entry.selection);

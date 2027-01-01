@@ -398,6 +398,7 @@
       <p class="lead">Solicitações, ordens de serviço, visitas técnicas, ativos e almoxarifado em um só sistema. Sua equipe trabalha no celular em campo, e a gestão acompanha tudo em tempo real.</p>
       <div class="actions">
         <a class="btn btn-primary" href="/app" data-login>Entrar no SIGES</a>
+        <a class="btn btn-ghost" href="/app#/community" data-login data-next="/app#/community">Entrar na Comunidade</a>
       </div>
       <div class="downloads" id="downloads" role="group" aria-label="Baixar o SIGES" hidden>
         <a class="store android" id="download-android" target="_blank" rel="noopener"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.69-.4l-1.87 3.23a11.4 11.4 0 0 0-9.76 0L5.25 5.9a.4.4 0 0 0-.69.4L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg><span><small>Baixar para</small> <b>Android</b></span></a>
@@ -1085,9 +1086,11 @@
     }
     // #entrar: o app mandou para cá por não ter sessão válida, então o modal abre mesmo com sessão guardada.
     var forced = location.hash === '#entrar';
+    var chosen = null; // destino do botão que abriu o modal (data-next); vence a tela pedida antes do login
     function open(e) {
       if (!forced && hasSession()) return; // já logado: segue para o app
       if (e) e.preventDefault();
+      chosen = (e && e.currentTarget.dataset.next) || null;
       error.textContent = '';
       dialog.showModal();
       loadCompanies();
@@ -1150,10 +1153,11 @@
           ]).catch(function () {});
         })
         .then(function () {
-          if (native) { location.replace('/'); return; } // no pacote, a raiz é o app
+          if (native) { location.replace(chosen ? chosen.replace('/app', '/') : '/'); return; } // no pacote, a raiz é o app
           // Tela pedida antes do login (utils/landingLogin.ts); só caminhos deste site.
           var next = null;
           try { next = sessionStorage.getItem('siges_after_login'); sessionStorage.removeItem('siges_after_login'); } catch (e) {}
+          next = chosen || next;
           if (next && /^\/(?![\/\\])/.test(next)) location.assign(next);
           else location.assign('/app');
         })

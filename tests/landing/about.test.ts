@@ -61,7 +61,7 @@ describe('landing page /about.html', () => {
         };
 
         it('ficam logo depois do botão de entrar, escondidos até saber que é navegador', () => {
-            expect(html).toMatch(/Entrar no SIGES<\/a>\s*<\/div>\s*<div class="downloads" id="downloads"[^>]* hidden>/);
+            expect(html).toMatch(/Entrar na Comunidade<\/a>\s*<\/div>\s*<div class="downloads" id="downloads"[^>]* hidden>/);
             expect(html).toMatch(/id="download-android"[\s\S]*?<small>Baixar para<\/small> <b>Android<\/b>/);
             expect(html).toMatch(/id="download-windows"[\s\S]*?<small>Baixar para<\/small> <b>Windows<\/b>/);
             expect(html).toMatch(/id="download-linux"[\s\S]*?<small>Baixar para<\/small> <b>Linux <i>\.deb<\/i><\/b>/);
@@ -294,7 +294,7 @@ describe('landing page /about.html', () => {
 
     it('no app Android/iOS, entrega a sessão na chave que o app lê e abre a raiz do pacote', () => {
         expect(html).toContain(`native ? '${NATIVE_LOGIN_HANDOFF_KEY}' : STORAGE_KEY`);
-        expect(html).toContain("if (native) { location.replace('/'); return; }");
+        expect(html).toContain("if (native) { location.replace(chosen ? chosen.replace('/app', '/') : '/'); return; }");
     });
 
     it('service worker guarda a página inicial (landing) para abrir sem internet', () => {

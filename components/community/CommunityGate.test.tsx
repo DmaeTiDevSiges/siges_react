@@ -6,24 +6,28 @@ jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => mo
 
 import { CommunityGate } from './CommunityGate';
 
-const open = () => render(<CommunityGate><p>conteúdo</p></CommunityGate>);
+const onDenied = jest.fn();
+const open = () => render(<CommunityGate onDenied={onDenied}><p>conteúdo</p></CommunityGate>);
+
+beforeEach(() => onDenied.mockClear());
 
 it('com a permissão, abre', () => {
     mockPermissions = { loading: false, canView: key => key === 'community' };
     open();
     expect(screen.getByText('conteúdo')).toBeTruthy();
+    expect(onDenied).not.toHaveBeenCalled();
 });
 
-it('sem a permissão, avisa e não monta a tela', () => {
+it('sem a permissão, não monta a tela e devolve a pessoa', () => {
     mockPermissions = { loading: false, canView: () => false };
     open();
     expect(screen.queryByText('conteúdo')).toBeNull();
-    expect(screen.getByText('Seu perfil ainda não tem acesso à Comunidade.')).toBeTruthy();
+    expect(onDenied).toHaveBeenCalledTimes(1);
 });
 
-it('enquanto as permissões carregam, não mostra o aviso', () => {
+it('enquanto as permissões carregam, espera', () => {
     mockPermissions = { loading: true, canView: () => false };
     open();
     expect(screen.queryByText('conteúdo')).toBeNull();
-    expect(screen.queryByText(/não tem acesso/)).toBeNull();
+    expect(onDenied).not.toHaveBeenCalled();
 });
