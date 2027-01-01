@@ -17,6 +17,12 @@ beforeEach(() => {
             delete: jest.fn().mockResolvedValue(undefined),
             get: jest.fn().mockResolvedValue({ arrayBuffer: async () => new ArrayBuffer(3), httpMetadata: {} }),
         },
+        PRIVATE_BUCKET: {
+            head: jest.fn().mockResolvedValue(null),
+            put: jest.fn().mockResolvedValue(undefined),
+            delete: jest.fn().mockResolvedValue(undefined),
+            get: jest.fn().mockResolvedValue({ body: 'foto', httpMetadata: { contentType: 'image/webp' } }),
+        },
         SUPABASE_URL: 'https://supabase.exemplo',
         SUPABASE_ANON_KEY: 'anon',
         ALLOWED_ORIGINS: '',
@@ -178,5 +184,104 @@ describe('r2-files — lixeira (POST /trash)', () => {
     it('a lixeira não é lida pela rota de download', async () => {
         const res = await worker.fetch(new Request('https://w/objects/trash/companies/3/a.webp', { headers: auth() }), env);
         expect(res.status).toBe(403);
+    });
+});
+
+describe('r2-files — fotos privadas da Comunidade', () => {
+    const NAME = '0b8f6c1e-3d2a-4f5b-8c7d-9e0f1a2b3c4d';
+    const MINE = `community/1/${NAME}.webp`; // o login simulado é o usuário 1
+    const send = (method: string, key: string, headers: Record<string, string> = {}) =>
+        worker.fetch(new Request(`https://w/private/${key}`, {
+            method,
+            headers: { ...auth(), ...(method === 'PUT' ? { 'Content-Length': '3', 'Content-Type': 'image/webp' } : {}), ...headers },
+            ...(method === 'PUT' ? { body: 'abc' } : {}),
+        }), env);
+    const answer = (status: number, body: unknown) => jest.spyOn(global, 'fetch').mockImplementation(async (url: any) => {
+        const u = String(url);
+        if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u' }), { status: 200 });
+        if (u.includes('/rpc/fn_community_photo_can_view')) return new Response(JSON.stringify(body), { status });
+        return new Response(JSON.stringify([{ id: 1 }]), { status: 200 });
+    });
+
+    // Nada da Comunidade pode cair no bucket público.
+    afterEach(() => Object.values(env.BUCKET).forEach(fn => expect(fn).not.toHaveBeenCalled()));
+
+    it('grava a foto na pasta da própria pessoa, só no bucket privado', async () => {
+        const res = await send('PUT', MINE);
+        expect(res.status).toBe(200);
+        expect(env.PRIVATE_BUCKET.put.mock.calls[0][0]).toBe(MINE);
+        expect(env.PRIVATE_BUCKET.put.mock.calls[0][2].httpMetadata.cacheControl).toBe('private, no-store');
+    });
+
+    it.each([
+        ['pasta de outra pessoa', `community/2/${NAME}.webp`, 403],
+        ['nome fora do padrão', 'community/1/foto.webp', 403],
+        ['outra área', `companies/1/${NAME}.webp`, 403],
+        ['subpasta', `community/1/x/${NAME}.webp`, 403],
+        ['extensão que não é imagem', `community/1/${NAME}.svg`, 403],
+    ])('recusa gravar: %s', async (_n, key, status) => {
+        expect((await send('PUT', key)).status).toBe(status);
+        expect(env.PRIVATE_BUCKET.put).not.toHaveBeenCalled();
+    });
+
+    it.each(['text/html', 'image/svg+xml', 'image/png'])('recusa tipo %s num arquivo .webp', async type => {
+        expect((await send('PUT', MINE, { 'Content-Type': type })).status).toBe(415);
+        expect(env.PRIVATE_BUCKET.put).not.toHaveBeenCalled();
+    });
+
+    it('não troca foto que já existe', async () => {
+        env.PRIVATE_BUCKET.head.mockResolvedValue({});
+        expect((await send('PUT', MINE)).status).toBe(409);
+        expect(env.PRIVATE_BUCKET.put).not.toHaveBeenCalled();
+    });
+
+    it('recusa foto acima do limite', async () => {
+        expect((await send('PUT', MINE, { 'Content-Length': String(26 * 1024 * 1024) })).status).toBe(413);
+        expect(env.PRIVATE_BUCKET.put).not.toHaveBeenCalled();
+    });
+
+    it('entrega a foto a quem o banco libera, sem guardar cópia', async () => {
+        const spy = answer(200, true);
+        const res = await send('GET', `community/2/${NAME}.webp`);
+        expect(res.status).toBe(200);
+        expect(await res.text()).toBe('foto');
+        expect(res.headers.get('Content-Type')).toBe('image/webp');
+        expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+        expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+        const [, init] = spy.mock.calls.find(([u]) => String(u).includes('/rpc/'))! as [unknown, any];
+        expect(JSON.parse(init.body)).toEqual({ p_path: `community/2/${NAME}.webp` });
+        expect(init.headers.Authorization).toBe(`Bearer t${token}`);
+    });
+
+    it('pergunta ao banco a cada foto: liberação antiga não vale', async () => {
+        answer(200, true);
+        expect((await send('GET', MINE)).status).toBe(200);
+        answer(200, false);
+        expect((await send('GET', MINE)).status).toBe(404);
+    });
+
+    it.each([['banco nega', 200, false], ['banco com erro', 500, { message: 'x' }], ['resposta inesperada', 200, 'true']])(
+        '%s: não lê o bucket', async (_n, status, body) => {
+            answer(status, body);
+            expect((await send('GET', MINE)).status).toBe(404);
+            expect(env.PRIVATE_BUCKET.get).not.toHaveBeenCalled();
+        });
+
+    it('sem login: 401', async () => {
+        const res = await worker.fetch(new Request(`https://w/private/${MINE}`), env);
+        expect(res.status).toBe(401);
+        expect(env.PRIVATE_BUCKET.get).not.toHaveBeenCalled();
+    });
+
+    it('não apaga', async () => {
+        expect((await send('DELETE', MINE)).status).toBe(404);
+        expect(env.PRIVATE_BUCKET.delete).not.toHaveBeenCalled();
+    });
+
+    it('as rotas comuns não alcançam a área da Comunidade', async () => {
+        const get = await worker.fetch(new Request(`https://w/objects/${MINE}`, { headers: auth() }), env);
+        const trash = await worker.fetch(new Request('https://w/trash', { method: 'POST', headers: auth(), body: JSON.stringify({ keys: [MINE] }) }), env);
+        expect([get.status, (await call('PUT', MINE)).status, (await call('DELETE', MINE)).status, trash.status,
+            (await copy(MINE, 'companies/1/a.webp')).status, (await copy('companies/1/a.webp', MINE)).status]).toEqual([403, 403, 403, 403, 403, 403]);
     });
 });

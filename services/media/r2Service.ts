@@ -42,12 +42,13 @@ const workerUpload = async (
     body: File | Blob | Uint8Array,
     contentType: string,
     contentEncoding: string | undefined,
-    onProgress?: (progress: number) => void
+    onProgress?: (progress: number) => void,
+    route: 'objects' | 'private' = 'objects'
 ): Promise<void> => {
     const token = await getAccessToken();
     await new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        xhr.open('PUT', `${WORKER_URL}/objects/${encodeKey(path)}`);
+        xhr.open('PUT', `${WORKER_URL}/${route}/${encodeKey(path)}`);
         xhr.setRequestHeader('Authorization', `Bearer ${token}`);
         xhr.setRequestHeader('Content-Type', contentType || 'application/octet-stream');
         if (contentEncoding) xhr.setRequestHeader('X-File-Encoding', contentEncoding);
@@ -366,6 +367,22 @@ export const trashFiles = async (paths: string[]): Promise<void> => {
     }
 };
 
+/** Envia uma foto ao bucket privado (Comunidade). Não existe endereço público: leia com downloadPrivateFile. */
+export const uploadPrivateFile = async (file: File | Blob, path: string, onProgress?: (progress: number) => void): Promise<void> => {
+    requireWorker();
+    const maxBytes = getMaxUploadBytes();
+    if (file.size > maxBytes) throw new Error(`A foto passa do limite de ${Math.round(maxBytes / 1024 / 1024)} MB.`);
+    await workerUpload(path, file, file.type, undefined, onProgress, 'private');
+};
+
+/** Baixa uma foto do bucket privado. O Worker confere no banco se a pessoa pode vê-la. */
+export const downloadPrivateFile = async (path: string): Promise<Blob> => {
+    requireWorker();
+    const response = await workerRequest('GET', `/private/${encodeKey(path)}`);
+    if (!response.ok) throw await workerError(response, 'baixar a foto');
+    return response.blob();
+};
+
 export const r2Service = {
     uploadFile,
     uploadFiles,
@@ -375,6 +392,8 @@ export const r2Service = {
     deleteFiles,
     trashFiles,
     downloadFile,
+    uploadPrivateFile,
+    downloadPrivateFile,
     getPublicUrl,
     isR2Configured,
 };

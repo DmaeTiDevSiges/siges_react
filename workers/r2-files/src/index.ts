@@ -14,6 +14,8 @@
  *   POST   /trash               move para a lixeira { "keys": ["<caminho>", ...] }
  *                                (vai para trash/<caminho>; a lixeira não é lida
  *                                 nem gravada pelas outras rotas)
+ *   PUT    /private/<caminho>   foto da Comunidade (bucket privado, sem endereço público)
+ *   GET    /private/<caminho>   só se o banco confirmar que a pessoa pode ver a publicação
  *
  * Regras de caminho:
  *   - só estas áreas, sempre seguidas de um id numérico: `companies/`, `users/`,
@@ -50,6 +52,8 @@ interface R2Bucket {
 
 export interface Env {
     BUCKET: R2Bucket;
+    /** Fotos da Comunidade. Nunca dar domínio próprio nem r2.dev a este bucket. */
+    PRIVATE_BUCKET: R2Bucket;
     SUPABASE_URL: string;
     /** Chave anon (pública) — o gateway do Supabase exige o header apikey. */
     SUPABASE_ANON_KEY: string;
@@ -176,13 +180,66 @@ async function assertCanOverwrite(key: string, env: Env): Promise<void> {
     }
 }
 
-function keyFromPath(pathname: string): string {
-    const raw = pathname.slice('/objects/'.length);
+function keyFromPath(pathname: string, route = '/objects/'): string {
+    const raw = pathname.slice(route.length);
     try {
         return raw.split('/').map(decodeURIComponent).join('/');
     } catch {
         throw new HttpError(400, 'Caminho inválido');
     }
+}
+
+// ── Fotos da Comunidade (bucket privado) ─────────────────────────────────────
+const PRIVATE_KEY = /^community\/(\d+)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg|png)$/;
+const PRIVATE_TYPES: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
+const PRIVATE_CACHE_CONTROL = 'private, no-store';
+
+function assertUploadSize(request: Request, env: Env) {
+    const maxBytes = Number(env.MAX_UPLOAD_MB || '25') * 1024 * 1024;
+    const length = Number(request.headers.get('Content-Length') || '0');
+    if (!length) throw new HttpError(411, 'Content-Length obrigatório');
+    if (length > maxBytes) throw new HttpError(413, `Arquivo maior que ${env.MAX_UPLOAD_MB || '25'} MB`);
+}
+
+async function handlePrivateUpload(request: Request, env: Env, key: string, user: AuthUser) {
+    const match = PRIVATE_KEY.exec(key);
+    if (!match || match[1] !== user.userId) throw new HttpError(403, 'Caminho fora das áreas permitidas');
+    const contentType = PRIVATE_TYPES[match[2]];
+    if (request.headers.get('Content-Type') !== contentType) throw new HttpError(415, 'Envie uma foto');
+    assertUploadSize(request, env);
+    if (await env.PRIVATE_BUCKET.head(key)) throw new HttpError(409, 'Foto já existe');
+    await env.PRIVATE_BUCKET.put(key, request.body, { httpMetadata: { contentType, cacheControl: PRIVATE_CACHE_CONTROL } });
+    return { path: key };
+}
+
+/**
+ * Consulta o banco a cada foto, sem cache: excluir a publicação ou bloquear a pessoa vale na hora.
+ * Negada e inexistente têm a mesma resposta, para não revelar que a foto existe.
+ */
+async function handlePrivateDownload(request: Request, env: Env, key: string, cors: Record<string, string>) {
+    const notFound = new HttpError(404, 'Arquivo não encontrado');
+    const match = PRIVATE_KEY.exec(key);
+    if (!match) throw notFound;
+    const res = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/rpc/fn_community_photo_can_view`, {
+        method: 'POST',
+        headers: {
+            Authorization: request.headers.get('Authorization') || '',
+            apikey: env.SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ p_path: key }),
+    });
+    if (!res.ok || (await res.json().catch(() => false)) !== true) throw notFound;
+    const object = await env.PRIVATE_BUCKET.get(key);
+    if (!object) throw notFound;
+    return new Response(object.body, {
+        headers: {
+            'Content-Type': PRIVATE_TYPES[match[2]],
+            'Cache-Control': PRIVATE_CACHE_CONTROL,
+            'X-Content-Type-Options': 'nosniff',
+            ...cors,
+        },
+    });
 }
 
 // ── CORS ─────────────────────────────────────────────────────────────────────
@@ -208,11 +265,7 @@ const json = (body: unknown, status: number, extra: Record<string, string>) =>
 // ── Handlers ─────────────────────────────────────────────────────────────────
 async function handleUpload(request: Request, env: Env, key: string, user: AuthUser) {
     assertCanWrite(key, user);
-    const maxBytes = Number(env.MAX_UPLOAD_MB || '25') * 1024 * 1024;
-    const length = Number(request.headers.get('Content-Length') || '0');
-    if (!length) throw new HttpError(411, 'Content-Length obrigatório');
-    if (length > maxBytes) throw new HttpError(413, `Arquivo maior que ${env.MAX_UPLOAD_MB || '25'} MB`);
-
+    assertUploadSize(request, env);
     await assertCanOverwrite(key, env);
 
     // Encoding do arquivo vem em header próprio: um Content-Encoding no request
@@ -312,6 +365,11 @@ export default {
             }
             if (url.pathname === '/trash' && request.method === 'POST') {
                 return json(await handleTrash(request, env, user), 200, cors);
+            }
+            if (url.pathname.startsWith('/private/')) {
+                const key = keyFromPath(url.pathname, '/private/');
+                if (request.method === 'PUT') return json(await handlePrivateUpload(request, env, key, user), 200, cors);
+                if (request.method === 'GET') return await handlePrivateDownload(request, env, key, cors);
             }
             if (url.pathname.startsWith('/objects/')) {
                 const key = keyFromPath(url.pathname);
