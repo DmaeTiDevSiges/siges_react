@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const mockData = { getMarketingPosts: jest.fn(), publishMarketingPost: jest.fn(), deleteMarketingPost: jest.fn(), getOrderVisitAssetById: jest.fn() };
+const mockData = { getMarketingPosts: jest.fn(), publishMarketingPost: jest.fn(), deleteMarketingPost: jest.fn(), deleteCommunityPost: jest.fn(), getOrderVisitAssetById: jest.fn() };
 let mockAllowed: string[] = [];
 jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: (k: string) => mockAllowed.includes(k) }) }));
 const mockToast = { success: jest.fn(), error: jest.fn() };
@@ -38,6 +38,7 @@ beforeEach(() => {
     mockData.getOrderVisitAssetById.mockResolvedValue({ id: '9' });
     mockData.publishMarketingPost.mockResolvedValue(undefined);
     mockData.deleteMarketingPost.mockResolvedValue(undefined);
+    mockData.deleteCommunityPost.mockResolvedValue(undefined);
 });
 
 it('sem a permissão de divulgar não carrega nada, mesmo vendo a Comunidade', () => {
@@ -129,4 +130,37 @@ it('Comunidade: quem não tem acesso a ela não vê o atalho', async () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Publicados/ }));
     expect(await screen.findByText('Motor reformado')).toBeInTheDocument();
     expect(screen.queryByText('Ver post')).not.toBeInTheDocument();
+});
+
+describe('excluir o que foi publicado na Comunidade', () => {
+    beforeEach(async () => {
+        mockData.getMarketingPosts.mockResolvedValue([{ ...published, channel: 'community', publishedUrl: '/community/post/55' }]);
+        open();
+        fireEvent.click(await screen.findByRole('tab', { name: /Publicados/ }));
+        await screen.findByText('Motor reformado');
+        click('Excluir');
+    });
+
+    it('avisa e exclui também o post', async () => {
+        expect(screen.getByText('O post também sai da Comunidade, com os comentários e as reações.')).toBeInTheDocument();
+        click('EXCLUIR');
+        await waitFor(() => expect(mockData.deleteMarketingPost).toHaveBeenCalledWith('2'));
+        expect(mockData.deleteCommunityPost).toHaveBeenCalledWith('55');
+    });
+
+    it('sem poder excluir o post, o registro fica', async () => {
+        mockData.deleteCommunityPost.mockRejectedValue(new Error('Publicação não disponível.'));
+        click('EXCLUIR');
+        await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Publicação não disponível.'));
+        expect(mockData.deleteMarketingPost).not.toHaveBeenCalled();
+    });
+});
+
+it('excluir rascunho ou post de rede social não mexe na Comunidade', async () => {
+    open();
+    await screen.findByText('Bomba recuperada');
+    click('Excluir');
+    click('EXCLUIR');
+    await waitFor(() => expect(mockData.deleteMarketingPost).toHaveBeenCalledWith('1'));
+    expect(mockData.deleteCommunityPost).not.toHaveBeenCalled();
 });

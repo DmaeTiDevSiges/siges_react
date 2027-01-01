@@ -74,7 +74,12 @@ export const MarketingPostsScreen: React.FC<{ onOpenCommunityPost: (id: string) 
             await refresh();
         }, 'Não foi possível salvar.');
     };
+    /** Publicação na Comunidade deste registro, se houver. */
+    const communityPostId = (post: MarketingPost | null) => COMMUNITY_POST_PATH.exec(post?.publishedUrl ?? '')?.[1];
     const remove = () => run(async () => {
+        const communityId = communityPostId(deleting);
+        // Primeiro o post: se a pessoa não puder excluí-lo, o registro continua.
+        if (communityId) await dataService.deleteCommunityPost(communityId);
         await dataService.deleteMarketingPost(deleting!.id);
         setDeleting(null);
         await refresh();
@@ -118,7 +123,7 @@ export const MarketingPostsScreen: React.FC<{ onOpenCommunityPost: (id: string) 
                                 )}
                             </>
                         ) : post.channel === 'community' ? canView('community') && (
-                            <Button size="sm" variant="ghost" onClick={() => onOpenCommunityPost(COMMUNITY_POST_PATH.exec(post.publishedUrl ?? '')![1])}>Ver post</Button>
+                            <Button size="sm" variant="ghost" onClick={() => onOpenCommunityPost(communityPostId(post)!)}>Ver post</Button>
                         ) : (
                             <a href={post.publishedUrl ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center px-2 text-label text-brand">
                                 Ver post
@@ -140,7 +145,9 @@ export const MarketingPostsScreen: React.FC<{ onOpenCommunityPost: (id: string) 
 
             <ConfirmDeleteModal
                 isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={remove} isLoading={busy}
-                title="Excluir divulgação" description="O registro sai do SIGES. O post já publicado na rede social ou na Comunidade não é apagado."
+                title="Excluir divulgação" description={communityPostId(deleting)
+                    ? 'O post também sai da Comunidade, com os comentários e as reações.'
+                    : 'O registro sai do SIGES. O post já publicado na rede social não é apagado.'}
             />
         </div>
     );
