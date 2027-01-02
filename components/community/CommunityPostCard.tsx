@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useCommunityReaction } from '../../hooks/useCommunityReaction';
@@ -6,20 +6,20 @@ import { useCommunityRules } from '../../hooks/useCommunityRules';
 import { dataService } from '../../services/dataService';
 import type { CommunityAudience, CommunityPost, CommunityReaction } from '../../types/community';
 import { formatRelativeTime, parseBrazilDate } from '../../utils/formatters';
-import { MAX_POST_LENGTH } from '../../utils/communityRules';
+import { MAX_POST_LENGTH, splitServicePlace } from '../../utils/communityRules';
 import { ReportContentButton } from '../moderation/ReportContentButton';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ConfirmDeleteModal } from '../ui/ConfirmDeleteModal';
 import { IconButton } from '../ui/IconButton';
 import { Modal } from '../ui/Modal';
-import { PhotoViewer } from '../ui/PhotoViewer';
 import { UserAvatar } from '../ui/UserAvatar';
 import { BlockPersonModal } from './BlockPersonModal';
+import { CommunityPhotos } from './CommunityPhotos';
 import { CommunityText } from './CommunityText';
 import { CommunityTextForm } from './CommunityTextForm';
 import { getPersonDetails } from './PeopleSuggestions';
-import { PrivatePhoto } from './PrivatePhoto';
+import { ServicePlace } from './ServicePlace';
 
 const REACTIONS: { id: CommunityReaction; label: string; icon: string }[] = [
     { id: 'CLAP', label: 'Aplaudir', icon: 'celebration' },
@@ -28,9 +28,11 @@ const REACTIONS: { id: CommunityReaction; label: string; icon: string }[] = [
 ];
 
 const AUDIENCES: Record<CommunityAudience, { label: string; icon: string }> = {
-    ALL: { label: 'Todos', icon: 'public' },
-    COMPANY: { label: 'Empresa', icon: 'apartment' },
-    TEAM: { label: 'Equipe', icon: 'groups' },
+    ALL: { label: 'Público', icon: 'public' },
+    COMPANY: { label: 'Visível para a empresa', icon: 'apartment' },
+    TEAM: { label: 'Visível para a equipe', icon: 'groups' },
+    GROUP: { label: 'Visível para um grupo', icon: 'group' },
+    PRIVATE: { label: 'Privado', icon: 'lock' },
 };
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
@@ -39,7 +41,7 @@ interface CommunityPostCardProps {
     post: CommunityPost;
     onOpenPost(id: string): void;
     onOpenProfile(userId: string): void;
-    /** A tela da publicação aberta sai dela depois de excluir ou de bloquear quem publicou. */
+    /** A tela da postagem aberta sai dela depois de excluir ou de bloquear quem publicou. */
     onRemoved?(): void;
 }
 
@@ -49,10 +51,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
     const rules = useCommunityRules();
     const [openWindow, setOpenWindow] = useState<'menu' | 'edit' | 'delete' | 'block' | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    const [photoUrls, setPhotoUrls] = useState<Record<string, string | null>>({});
-    const [openPhoto, setOpenPhoto] = useState<string | null>(null);
 
-    const handleUrlChange = useCallback((path: string, url: string | null) => setPhotoUrls(urls => ({ ...urls, [path]: url })), []);
     const refresh = () => { void client.invalidateQueries({ queryKey: ['community'] }); };
     const close = () => setOpenWindow(null);
 
@@ -71,12 +70,12 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
         }
     };
 
-    const readyPhotos = post.photos.filter(path => photoUrls[path]);
     const audience = AUDIENCES[post.audience];
+    const { unit, position, text } = splitServicePlace(post.body);
 
     return (
         <Card>
-            <article aria-label={`Publicação de ${post.author.name}`} className="flex flex-col gap-3">
+            <article aria-label={`Postagem de ${post.author.name}`} className="flex flex-col gap-3">
                 {post.isPinned && (
                     <p className="flex items-center gap-1 text-caption font-semibold text-fg-muted">
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">keep</span>
@@ -95,7 +94,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                         <span className="min-w-0">
                             <span className="block truncate text-body font-semibold text-fg">{post.author.name}</span>
                             <span className="block truncate text-caption text-fg-muted">{getPersonDetails(post.author)}</span>
-                            <span className="flex items-center gap-1 text-caption text-fg-muted">
+                            <span className="flex flex-wrap items-center gap-x-1 text-caption text-fg-muted">
                                 {formatRelativeTime(parseBrazilDate(post.createdAt))}
                                 {post.editedAt && ' · editada'}
                                 {' · '}
@@ -104,7 +103,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                             </span>
                         </span>
                     </button>
-                    <IconButton icon="more_vert" ariaLabel={`Mais opções da publicação de ${post.author.name}`} onClick={() => setOpenWindow('menu')} />
+                    <IconButton icon="more_vert" ariaLabel={`Mais opções da postagem de ${post.author.name}`} onClick={() => setOpenWindow('menu')} />
                 </header>
 
                 {post.praised && (
@@ -119,26 +118,29 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                     </p>
                 )}
 
-                {post.body && <CommunityText body={post.body} mentions={post.mentions} onOpenProfile={onOpenProfile} />}
+                {(unit || position) && <ServicePlace unit={unit} position={position} photoUrl={post.unitPhotoUrl} />}
 
-                {post.photos.length > 0 && (
-                    <div className={`grid gap-2 ${post.photos.length > 1 ? 'grid-cols-2' : ''}`}>
-                        {post.photos.map((path, index) => (
-                            <PrivatePhoto
-                                key={path}
-                                path={path}
-                                alt={`Foto ${index + 1} de ${post.author.name}`}
-                                openLabel={`Ampliar foto ${index + 1} de ${post.author.name}`}
-                                onOpen={() => setOpenPhoto(path)}
-                                onUrlChange={handleUrlChange}
-                                className={post.photos.length > 1 ? 'aspect-square' : 'aspect-[4/3]'}
-                            />
-                        ))}
-                    </div>
-                )}
+                {text && <CommunityText body={text} mentions={post.mentions} onOpenProfile={onOpenProfile} />}
+
+                <CommunityPhotos photos={post.photos} authorName={post.author.name} />
 
                 <footer className="flex flex-wrap items-center gap-2">
                     {REACTIONS.map(({ id, label, icon }) => {
+                        // Só o autor edita: ele vê o que recebeu, mas não reage (o banco também recusa, migration 20261320).
+                        if (post.canEdit) {
+                            return post.reactions[id] > 0 && (
+                                <span
+                                    key={id}
+                                    role="img"
+                                    title={label}
+                                    aria-label={`${label}, ${post.reactions[id]}`}
+                                    className="flex h-11 items-center justify-center gap-1 px-2 text-label tabular-nums text-fg-muted"
+                                >
+                                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{icon}</span>
+                                    {post.reactions[id]}
+                                </span>
+                            );
+                        }
                         const isMine = post.myReaction === id;
                         return (
                             <button
@@ -167,7 +169,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                     {!post.canEdit && ( // só o autor edita
                         <span className="ml-auto">
                             <ReportContentButton
-                                subject={`publicação de ${post.author.name}`}
+                                subject={`postagem de ${post.author.name}`}
                                 onReport={(reason, comments) => dataService.reportCommunityContent({ target: { postId: post.id }, reason, comments })}
                             />
                         </span>
@@ -175,14 +177,14 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                 </footer>
             </article>
 
-            <Modal isOpen={openWindow === 'menu'} onClose={close} title="Opções da publicação" compact>
+            <Modal isOpen={openWindow === 'menu'} onClose={close} title="Opções da postagem" compact>
                 <div className="flex flex-col gap-2">
                     {post.canPin && (
                         <Button
                             variant="secondary"
                             fullWidth
                             loading={isSaving}
-                            onClick={() => run(() => dataService.pinCommunityPost(post.id, !post.isPinned), post.isPinned ? 'Publicação desafixada.' : 'Publicação fixada.')}
+                            onClick={() => run(() => dataService.pinCommunityPost(post.id, !post.isPinned), post.isPinned ? 'Postagem desafixada.' : 'Postagem fixada.')}
                         >
                             {post.isPinned ? 'Desafixar' : 'Fixar no topo'}
                         </Button>
@@ -195,9 +197,9 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                 </div>
             </Modal>
 
-            <Modal isOpen={openWindow === 'edit'} onClose={close} title="Editar publicação" maxWidth="lg" compact closeOnBackdrop={false}>
+            <Modal isOpen={openWindow === 'edit'} onClose={close} title="Editar postagem" maxWidth="lg" compact closeOnBackdrop={false}>
                 <CommunityTextForm
-                    label="Texto da publicação"
+                    label="Texto da postagem"
                     submitLabel="Salvar"
                     postId={post.id}
                     rows={5}
@@ -219,25 +221,16 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
             <ConfirmDeleteModal
                 isOpen={openWindow === 'delete'}
                 onClose={close}
-                onConfirm={() => run(() => dataService.deleteCommunityPost(post.id), 'Publicação excluída.', onRemoved)}
-                title="Excluir publicação?"
+                onConfirm={() => run(() => dataService.deleteCommunityPost(post.id), 'Postagem excluída.', onRemoved)}
+                title="Excluir postagem?"
                 description="As fotos e os comentários deixam de aparecer para todos. Não dá para desfazer."
-                confirmText="Excluir publicação"
+                confirmText="Excluir postagem"
                 cancelText="Cancelar"
                 isLoading={isSaving}
             />
 
             <BlockPersonModal person={post.author} isOpen={openWindow === 'block'} onClose={close} onBlocked={onRemoved} />
             {rules.modal}
-
-            {openPhoto && photoUrls[openPhoto] && (
-                <PhotoViewer
-                    images={readyPhotos.map(path => photoUrls[path]!)}
-                    initialIndex={readyPhotos.indexOf(openPhoto)}
-                    alt={`Foto de ${post.author.name}`}
-                    onClose={() => setOpenPhoto(null)}
-                />
-            )}
         </Card>
     );
 };

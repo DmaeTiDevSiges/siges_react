@@ -1,5 +1,5 @@
 /** Regras puras da Comunidade. Os limites são os mesmos da migration 20261308. */
-import type { CommunityAudience, CommunityMention, CommunityPost, CommunityPostKind, CommunityReaction } from '../types/community';
+import type { CommunityMention, CommunityPost, CommunityPostKind, CommunityReaction } from '../types/community';
 
 export const MAX_POST_LENGTH = 3000;
 export const MAX_COMMENT_LENGTH = 1000;
@@ -18,14 +18,16 @@ export const getPostError = (p: { body: string; photosCount: number; kind: Commu
     return null;
 };
 
-/** Opções de "quem vê"; a primeira é a padrão. */
-export const getAudienceOptions = (user: { companyId?: string | null; teamId?: string | null }): { value: CommunityAudience; label: string }[] => [
-    ...(user.companyId ? [{ value: 'COMPANY' as const, label: 'Minha empresa' }] : []),
-    ...(user.teamId ? [{ value: 'TEAM' as const, label: 'Minha equipe' }] : []),
-    { value: 'ALL' as const, label: 'Todos' },
-];
+/** O que impede de comentar, ou null. */
+export const getCommentError = (length: number, photosCount: number): string | null => {
+    if (!length && !photosCount) return 'Escreva algo ou adicione uma foto.';
+    return length > MAX_COMMENT_LENGTH ? 'O comentário pode ter até 1.000 caracteres.' : null;
+};
 
-/** A publicação com a minha reação trocada, para a tela responder antes do banco. */
+/** De quanto em quanto tempo o feed e a postagem aberta se atualizam, com o app visível. */
+export const COMMUNITY_REFRESH_MS = 60_000;
+
+/** A postagem com a minha reação trocada, para a tela responder antes do banco. */
 export const applyReaction = (post: CommunityPost, next: CommunityReaction | null): CommunityPost => {
     const reactions = { ...post.reactions };
     if (post.myReaction) reactions[post.myReaction] = Math.max(0, reactions[post.myReaction] - 1);
@@ -61,6 +63,12 @@ export const splitMentions = (body: string, mentions: CommunityMention[]): { tex
 export const getMentionIds = (body: string, mentions: CommunityMention[]): string[] =>
     [...new Set(splitMentions(body, mentions).flatMap(part => part.userId ?? []))];
 
-/** Publicação que o aviso abre, ou null. Denúncia de pessoa vem sem publicação. */
+/** Postagem que o aviso abre, ou null. Denúncia de pessoa vem sem postagem. */
 export const getNotificationPostId = (notification: { type: string; tableId?: string }): string | null =>
     (notification.type.startsWith('community_') && notification.tableId) || null;
+
+/** Postagem de serviço abre com "Unidade: …" e "Setor/Posição: …" (getServicePlace) e uma linha em branco. */
+export const splitServicePlace = (body: string): { unit: string; position: string; text: string } => {
+    const match = /^(?=Unidade: |Setor\/Posição: )(?:Unidade: (.+))?(?:\n?Setor\/Posição: (.+))?(?:\n\n([\s\S]*))?$/.exec(body);
+    return match ? { unit: match[1] ?? '', position: match[2] ?? '', text: match[3] ?? '' } : { unit: '', position: '', text: body };
+};

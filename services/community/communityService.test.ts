@@ -13,12 +13,14 @@ const ROW = {
     praised: { ...PERSON, id: 8, name: 'Bia', img_file_name: 'noImageUser.png', job_name: null }, mentions: [{ id: 8, name: 'Bia' }],
     reactions: { CLAP: 1, LOVE: 0, IDEA: 2 }, my_reaction: 'IDEA', comments_count: 4, is_pinned: true,
     created_at: '2027-01-01T10:00:00', edited_at: null, can_edit: true, can_delete: true, can_pin: false,
+    unit_img_file_path: 'clients/1/units/4', unit_img_file_name: 'u.webp',
 };
 const POST = {
     id: '3', kind: 'PRAISE', audience: 'TEAM', body: 'oi @Bia', photos: ['community/7/x.webp'], author: ANA,
     praised: { ...ANA, id: '8', name: 'Bia', avatarUrl: null, jobName: null }, mentions: [{ id: '8', name: 'Bia' }],
     reactions: { CLAP: 1, LOVE: 0, IDEA: 2 }, myReaction: 'IDEA', commentsCount: 4, isPinned: true,
     createdAt: '2027-01-01T10:00:00', editedAt: null, canEdit: true, canDelete: true, canPin: false,
+    unitPhotoUrl: 'https://img/clients/1/units/4/u.webp',
 };
 const respond = (data: unknown, error: unknown = null) => mockRpc.mockResolvedValue({ data, error });
 
@@ -35,19 +37,24 @@ describe('leitura', () => {
         expect(mockRpc).toHaveBeenCalledWith('fn_community_feed', { p_scope: 'team', p_author_id: null, p_before_id: 9 });
     });
 
-    it('publicação que não pode ver vem nula', async () => {
+    it('postagem que não pode ver vem nula', async () => {
         await expect(service.getCommunityPost('3')).resolves.toBeNull();
         respond({ ...ROW, praised: null });
         await expect(service.getCommunityPost('3')).resolves.toEqual({ ...POST, praised: null });
     });
 
+    it('sem foto da unidade (ou antes da migration 20261319)', async () => {
+        respond({ ...ROW, unit_img_file_path: undefined, unit_img_file_name: undefined });
+        await expect(service.getCommunityPost('3')).resolves.toMatchObject({ unitPhotoUrl: null });
+    });
+
     it('comentários', async () => {
         respond([{ id: 1, post_id: 3, body: 'x', author: PERSON, mentions: [], created_at: 'c', edited_at: 'e', can_edit: false, can_delete: true }]);
         await expect(service.getCommunityComments('3')).resolves.toEqual([
-            { id: '1', postId: '3', body: 'x', author: ANA, mentions: [], createdAt: 'c', editedAt: 'e', canEdit: false, canDelete: true }]);
+            { id: '1', postId: '3', body: 'x', photos: [], author: ANA, mentions: [], createdAt: 'c', editedAt: 'e', canEdit: false, canDelete: true }]);
     });
 
-    it('busca por público ou pela publicação', async () => {
+    it('busca por público ou pela postagem', async () => {
         respond([PERSON]);
         await expect(service.searchCommunityPeople('an', { audience: 'TEAM' })).resolves.toEqual([ANA]);
         expect(mockRpc).toHaveBeenLastCalledWith('fn_community_people', { p_query: 'an', p_audience: 'TEAM', p_post_id: null });
@@ -81,21 +88,32 @@ describe('gravação', () => {
         });
     });
 
-    it('só manda quem foi desmarcado quando há alguém', async () => {
-        await service.createCommunityPost({
-            clientUuid: 'u', kind: 'POST', audience: 'TEAM', body: 'oi', photos: [], praisedUserId: null, mentionIds: [], hiddenUserIds: ['4'],
-        });
-        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_post_create', expect.objectContaining({ p_hidden_user_ids: [4] }));
-        await service.createCommunityPost({
-            clientUuid: 'u', kind: 'POST', audience: 'TEAM', body: 'oi', photos: [], praisedUserId: null, mentionIds: [], hiddenUserIds: [],
-        });
-        expect(mockRpc.mock.calls.at(-1)[1]).not.toHaveProperty('p_hidden_user_ids');
+    it('só manda quem vê em postagem para grupo ou privada', async () => {
+        const input = { clientUuid: 'u', kind: 'POST' as const, body: 'oi', photos: [], praisedUserId: null, mentionIds: [] };
+        await service.createCommunityPost({ ...input, audience: 'GROUP', visibleUserIds: ['4', '5'] });
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_post_create', expect.objectContaining({ p_audience: 'GROUP', p_visible_user_ids: [4, 5] }));
+        await service.createCommunityPost({ ...input, audience: 'PRIVATE', visibleUserIds: ['4'] });
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_post_create', expect.objectContaining({ p_audience: 'PRIVATE', p_visible_user_ids: [4] }));
+        await service.createCommunityPost({ ...input, audience: 'ALL', visibleUserIds: [] });
+        expect(mockRpc.mock.calls.at(-1)[1]).not.toHaveProperty('p_visible_user_ids');
     });
 
-    it('lista a equipe, com quem sempre vê', async () => {
-        mockRpc.mockResolvedValue({ data: [{ id: 4, name: 'Ana', always_sees: true }], error: null });
-        await expect(service.getCommunityTeam()).resolves.toEqual([expect.objectContaining({ id: '4', name: 'Ana', alwaysSees: true })]);
-        expect(mockRpc).toHaveBeenCalledWith('fn_community_team', {});
+    it('grupos: lista, grava e exclui', async () => {
+        respond([{ id: 6, name: 'Obras', people: [{ ...PERSON, always_sees: true }] }]);
+        await expect(service.getCommunityGroups()).resolves.toEqual([{ id: '6', name: 'Obras', people: [{ ...ANA, alwaysSees: true }] }]);
+        respond(6);
+        await expect(service.saveCommunityGroup({ name: ' Obras ', userIds: ['7'] })).resolves.toBe('6');
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_group_save', { p_group_id: null, p_name: 'Obras', p_user_ids: [7] });
+        await service.saveCommunityGroup({ id: '6', name: 'Obras', userIds: ['7'] });
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_group_save', { p_group_id: 6, p_name: 'Obras', p_user_ids: [7] });
+        await service.deleteCommunityGroup('6');
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_group_delete', { p_group_id: 6 });
+    });
+
+    it('busca de pessoas do grupo leva a lista', async () => {
+        respond([]);
+        await service.searchCommunityPeople('a', { audience: 'GROUP', visibleUserIds: ['4'] });
+        expect(mockRpc).toHaveBeenLastCalledWith('fn_community_people', { p_query: 'a', p_audience: 'GROUP', p_post_id: null, p_visible_user_ids: [4] });
     });
 
     it.each<[string, () => Promise<unknown>, string, object]>([
@@ -105,6 +123,8 @@ describe('gravação', () => {
         ['tira a reação', () => service.reactToCommunityPost('3', null), 'fn_community_react', { p_post_id: 3, p_reaction: null }],
         ['comenta', () => service.saveCommunityComment({ postId: '3', body: 'x', mentionIds: [] }), 'fn_community_comment_save',
             { p_comment_id: null, p_post_id: 3, p_body: 'x', p_mention_ids: [] }],
+        ['comenta com foto', () => service.saveCommunityComment({ postId: '3', body: '', mentionIds: [], photos: ['community/7/x.webp'] }), 'fn_community_comment_save',
+            { p_comment_id: null, p_post_id: 3, p_body: '', p_mention_ids: [], p_photos: ['community/7/x.webp'] }],
         ['edita comentário', () => service.saveCommunityComment({ id: '5', postId: '3', body: 'x', mentionIds: [] }), 'fn_community_comment_save',
             { p_comment_id: 5, p_post_id: 3, p_body: 'x', p_mention_ids: [] }],
         ['exclui comentário', () => service.deleteCommunityComment('5'), 'fn_community_comment_delete', { p_comment_id: 5 }],

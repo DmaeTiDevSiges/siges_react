@@ -37,7 +37,7 @@ export const BlockPersonModal: React.FC<BlockPersonModalProps> = ({ person, isOp
         <Modal isOpen={isOpen} onClose={isSaving ? () => {} : onClose} title={`Bloquear ${person.name}?`} compact>
             <div className="flex flex-col gap-4 text-left">
                 <p className="text-body text-fg">
-                    Vocês deixam de ver as publicações, os comentários e o perfil um do outro, e não podem se mencionar nem se elogiar.
+                    Vocês deixam de ver as postagens, os comentários e o perfil um do outro, e não podem se mencionar nem se elogiar.
                 </p>
                 <p className="text-label text-fg-muted">
                     {person.name} não recebe aviso. Para desfazer, abra Pessoas bloqueadas, no menu da Comunidade.

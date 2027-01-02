@@ -4,20 +4,23 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { getBrazilNaiveTimestamp, getBrazilTimestamp } from '../../utils/dateUtils';
 
 export const notificationsService = {
+    /** Lança erro se a consulta falhar: quem chama mantém o último número. */
     async getNotificationsCount(authUserId?: string): Promise<number> {
         let userId = authUserId;
         if (!userId) {
-            const { data: { user: authUser } } = await supabase.auth.getUser();
+            const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+            if (authError) throw authError;
             if (!authUser) return 0;
             userId = authUser.id;
         }
 
-        const { data: userData } = await supabase
+        const { data: userData, error: userError } = await supabase
             .from('users')
             .select('id')
             .eq('uuid', userId)
-            .single();
+            .maybeSingle();
 
+        if (userError) throw userError;
         if (!userData) return 0;
 
         const { count, error } = await supabase
@@ -26,28 +29,30 @@ export const notificationsService = {
             .eq('user_id_to', userData.id)
             .eq('is_read', false);
 
-        if (error) {
-            console.error('Error fetching notifications count:', error);
-            return 0;
-        }
+        if (error) throw error;
+        // Resposta sem a contagem também é falha, não zero.
+        if (count === null) throw new Error('Contagem de notificações indisponível');
 
-        return count || 0;
+        return count;
     },
 
+    /** Lança erro se a consulta falhar: quem chama mantém a última lista. */
     async getNotifications(page = 0, pageSize = 20, authUserId?: string): Promise<UserNotification[]> {
         let userId = authUserId;
         if (!userId) {
-            const { data: { user: authUser } } = await supabase.auth.getUser();
+            const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+            if (authError) throw authError;
             if (!authUser) return [];
             userId = authUser.id;
         }
 
-        const { data: userData } = await supabase
+        const { data: userData, error: userError } = await supabase
             .from('users')
             .select('id')
             .eq('uuid', userId)
-            .single();
+            .maybeSingle();
 
+        if (userError) throw userError;
         if (!userData) return [];
 
         const from = page * pageSize;
@@ -70,10 +75,7 @@ export const notificationsService = {
             .order('created_at', { ascending: false })
             .range(from, to);
 
-        if (error) {
-            console.error('Error fetching notifications:', error);
-            return [];
-        }
+        if (error) throw error;
 
         return data.map((item: any) => {
             const avatarUrl = getPublicImageUrl(

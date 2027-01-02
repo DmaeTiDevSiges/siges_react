@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CENTRAL_ITEMS_PAGE, companyCounts, type CentralBlock, type CentralItem } from '../../../utils/managementCentral';
+import { CENTRAL_ITEMS_PAGE, companyCounts, type CentralBlock, type CentralItem, type CentralSection } from '../../../utils/managementCentral';
 import { useDraggableScroll } from '../../../hooks/useDraggableScroll';
 import { Button } from '../../ui/Button';
 import { CompanyAvatar } from '../../ui/CompanyAvatar';
@@ -7,11 +7,12 @@ import { Skeleton } from '../../ui/Skeleton';
 
 /** Peças do bloco "Precisa de você" da Central de Gestão. */
 
-export type CentralTone = 'danger' | 'warning';
+export type CentralTone = 'danger' | 'warning' | 'success';
 
 const TONES: Record<CentralTone, { icon: string; text: string }> = {
     danger: { icon: 'bg-danger-soft text-danger-strong', text: 'text-danger-strong' },
     warning: { icon: 'bg-warning-soft text-warning-strong', text: 'text-warning-strong' },
+    success: { icon: 'bg-success-soft text-success-strong', text: 'text-success-strong' },
 };
 
 const Icon: React.FC<{ name: string; className: string }> = ({ name, className }) => (
@@ -128,16 +129,38 @@ export const AlertHeader: React.FC<AlertHeaderProps> = ({ title, items, company,
     );
 };
 
+/** Um cartão para cada parte do alerta; tocar troca a lista abaixo. */
+export const AlertSections: React.FC<{ title: string; sections: CentralSection[]; selectedId: string; onSelect: (id: string) => void }> = ({ title, sections, selectedId, onSelect }) => (
+    <div role="group" aria-label={`Partes de ${title}`} className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
+        {sections.map(section => (
+            <button
+                key={section.id}
+                type="button"
+                onClick={() => onSelect(section.id)}
+                aria-pressed={selectedId === section.id}
+                className={`flex min-w-0 cursor-pointer flex-col justify-between gap-1 rounded-2xl px-4 py-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${selectedId === section.id ? 'bg-brand-soft ring-2 ring-inset ring-brand/40' : 'bg-surface hover:bg-brand-soft lg:bg-surface-2'}`}
+            >
+                <span className="text-label font-normal text-fg">{section.label}</span>
+                <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className={`text-title tabular-nums ${section.items.length > 0 ? TONES[section.tone].text : 'text-fg-muted'}`}>{section.items.length}</span>
+                    <span className="text-label font-semibold tabular-nums text-fg">{section.amount}</span>
+                </span>
+            </button>
+        ))}
+    </div>
+);
+
 interface AlertItemsProps {
     block: CentralBlock;
     tone: CentralTone;
+    emptyText?: string;
     /** Sem rótulo, não há botão. */
     panelLabel?: string;
     onOpenItem: (item: CentralItem) => void;
     onOpenPanel: () => void;
 }
 
-export const AlertItems: React.FC<AlertItemsProps> = ({ block, tone, panelLabel, onOpenItem, onOpenPanel }) => {
+export const AlertItems: React.FC<AlertItemsProps> = ({ block, tone, emptyText = 'Nada pendente aqui.', panelLabel, onOpenItem, onOpenPanel }) => {
     const [visible, setVisible] = useState(CENTRAL_ITEMS_PAGE);
     const endRef = useRef<HTMLLIElement>(null);
     const items = block.items.slice(0, visible);
@@ -156,7 +179,7 @@ export const AlertItems: React.FC<AlertItemsProps> = ({ block, tone, panelLabel,
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-4">
             {/* No computador a lista rola dentro do cartão; tabIndex permite rolar pelo teclado. */}
-            {items.length === 0 && <p className="text-body text-fg-muted">Nada pendente aqui.</p>}
+            {items.length === 0 && <p className="text-body text-fg-muted">{emptyText}</p>}
             {items.length > 0 && <ul tabIndex={0} aria-label="Itens do alerta" className="divide-y divide-line border-t border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                 {items.map(item => {
                     const opens = !!(item.orderId || item.visitId || item.assetId);

@@ -27,7 +27,7 @@ import type { CommunityPost } from '../../types/community';
 const onOpenPost = jest.fn();
 const onOpenProfile = jest.fn();
 
-/** O cartão recebe a publicação do cache, como nas telas. */
+/** O cartão recebe a postagem do cache, como nas telas. */
 const Harness = () => {
     const { data } = useQuery<CommunityPost | null>({ queryKey: ['community', 'post-detail', '10'], queryFn: () => mockData.getCommunityPost('10'), staleTime: Infinity });
     return data ? <CommunityPostCard post={data} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} /> : null;
@@ -84,6 +84,16 @@ it('reação que falha volta atrás e avisa', async () => {
     await waitFor(() => expect(button('Amei, 0')).toHaveAttribute('aria-pressed', 'false'));
 });
 
+it('o autor vê as reações recebidas, mas não reage à própria postagem; comentar continua', () => {
+    open({ canEdit: true });
+    expect(screen.queryByRole('button', { name: /Aplaudir|Amei|Boa ideia/ })).toBeNull();
+    fireEvent.click(screen.getByRole('img', { name: 'Aplaudir, 1' }));
+    expect(mockData.reactToCommunityPost).not.toHaveBeenCalled();
+    expect(screen.queryByRole('img', { name: 'Amei, 0' })).toBeNull();
+    fireEvent.click(button('2 comentários'));
+    expect(onOpenPost).toHaveBeenCalledWith('10');
+});
+
 it('sem permissão, o menu só oferece bloquear', () => {
     open();
     openMenu();
@@ -127,7 +137,7 @@ it('excluir pede confirmação', async () => {
     openMenu();
     fireEvent.click(button('Excluir'));
     expect(mockData.deleteCommunityPost).not.toHaveBeenCalled();
-    fireEvent.click(button('Excluir publicação'));
+    fireEvent.click(button('Excluir postagem'));
     await waitFor(() => expect(mockData.deleteCommunityPost).toHaveBeenCalledWith('10'));
 });
 
@@ -144,20 +154,20 @@ it('editar salva o texto novo; erro mantém o que foi escrito', async () => {
     open({ canEdit: true });
     openMenu();
     fireEvent.click(button('Editar'));
-    const field = screen.getByLabelText('Texto da publicação') as HTMLTextAreaElement;
+    const field = screen.getByLabelText('Texto da postagem') as HTMLTextAreaElement;
     expect(field.value).toBe('Bom dia, pessoal');
     fireEvent.change(field, { target: { value: 'Boa tarde' } });
     fireEvent.click(button('Salvar'));
     expect(await screen.findByText('Sem conexão.')).toBeTruthy();
     expect(field.value).toBe('Boa tarde');
     fireEvent.click(button('Salvar'));
-    await waitFor(() => expect(screen.queryByLabelText('Texto da publicação')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Texto da postagem')).toBeNull());
     expect(mockData.updateCommunityPost).toHaveBeenLastCalledWith('10', 'Boa tarde', []);
 });
 
-it('denunciar aparece na publicação dos outros e não na própria', async () => {
+it('denunciar aparece na postagem dos outros e não na própria', async () => {
     const { unmount } = open();
-    fireEvent.click(button('Denunciar publicação de Ana'));
+    fireEvent.click(button('Denunciar postagem de Ana'));
     fireEvent.click(screen.getByRole('radio', { name: 'Outro' }));
     fireEvent.click(button('Enviar denúncia'));
     await waitFor(() => expect(mockData.reportCommunityContent).toHaveBeenCalledWith({ target: { postId: '10' }, reason: 'OTHER', comments: '' }));
@@ -202,4 +212,32 @@ it('foto que não abre oferece tentar de novo', async () => {
     act(() => notifyVisible.forEach(fn => fn()));
     fireEvent.click(await screen.findByRole('button', { name: /foto indisponível/i }));
     expect(await screen.findByRole('button', { name: 'Ampliar foto 1 de Ana' })).toBeTruthy();
+});
+
+describe('local do serviço', () => {
+    const body = 'Unidade: EBAP 04\nSetor/Posição: ENT.ENERGIA > CONCESSIONARIA\n\nFaltou energia.';
+
+    it('mostra a foto da unidade e os nomes, sem os rótulos', () => {
+        const { container } = open({ body, unitPhotoUrl: 'https://img/u.webp' });
+        expect(screen.getByText('EBAP 04')).toBeInTheDocument();
+        expect(screen.getByText('ENT.ENERGIA > CONCESSIONARIA')).toBeInTheDocument();
+        expect(screen.getByText('Faltou energia.')).toBeInTheDocument();
+        expect(screen.queryByText(/Unidade:|Setor\/Posição:/)).toBeNull();
+        expect(container.querySelector('img[src^="https://img/u"]')).not.toBeNull();
+    });
+
+    it('unidade sem foto mostra as iniciais; editar traz o texto inteiro', () => {
+        open({ body, canEdit: true });
+        expect(screen.getByText('E0')).toBeInTheDocument();
+        openMenu();
+        fireEvent.click(button('Editar'));
+        expect(screen.getByRole('textbox')).toHaveValue(body);
+    });
+});
+
+it.each([
+    ['ALL', 'Público'], ['COMPANY', 'Visível para a empresa'], ['TEAM', 'Visível para a equipe'], ['GROUP', 'Visível para um grupo'], ['PRIVATE', 'Privado'],
+] as const)('diz quem pode ver: %s', (audience, label) => {
+    open({ audience });
+    expect(screen.getByText(new RegExp(label))).toBeInTheDocument();
 });

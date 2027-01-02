@@ -1,4 +1,4 @@
-import { applyReaction, getActiveMentionQuery, getAudienceOptions, getMentionIds, getNotificationPostId, getPostError, splitMentions } from './communityRules';
+import { applyReaction, getActiveMentionQuery, getMentionIds, getNotificationPostId, getPostError, splitMentions, splitServicePlace } from './communityRules';
 import type { CommunityPost } from '../types/community';
 
 describe('getPostError', () => {
@@ -16,13 +16,6 @@ describe('getPostError', () => {
     ])('%s', (_n, change, expected) => expect(getPostError({ ...post, ...change })).toBe(expected));
 });
 
-describe('getAudienceOptions', () => {
-    const values = (user: Parameters<typeof getAudienceOptions>[0]) => getAudienceOptions(user).map(o => o.value);
-    it('a empresa vem primeiro', () => expect(values({ companyId: '1', teamId: '2' })).toEqual(['COMPANY', 'TEAM', 'ALL']));
-    it('sem equipe', () => expect(values({ companyId: '1', teamId: null })).toEqual(['COMPANY', 'ALL']));
-    it('sem empresa', () => expect(values({ teamId: undefined })).toEqual(['ALL']));
-});
-
 describe('applyReaction', () => {
     const post = { id: '1', reactions: { CLAP: 2, LOVE: 0, IDEA: 1 }, myReaction: 'CLAP' } as CommunityPost;
     it('trocar ajusta os dois totais', () =>
@@ -31,7 +24,7 @@ describe('applyReaction', () => {
     it('repetir a mesma não soma', () => expect(applyReaction(post, 'CLAP').reactions).toEqual(post.reactions));
     it('nunca fica negativo', () =>
         expect(applyReaction({ ...post, reactions: { CLAP: 0, LOVE: 0, IDEA: 0 } }, null).reactions.CLAP).toBe(0));
-    it('não altera a publicação original', () => {
+    it('não altera a postagem original', () => {
         applyReaction(post, null);
         expect(post.reactions.CLAP).toBe(2);
     });
@@ -65,15 +58,32 @@ describe('getMentionIds', () => {
 });
 
 describe('getNotificationPostId', () => {
-    it.each(['community_mention', 'community_praise', 'community_comment', 'community_report'])('%s abre a publicação', type => {
+    it.each(['community_mention', 'community_praise', 'community_comment', 'community_report'])('%s abre a postagem', type => {
         expect(getNotificationPostId({ type, tableId: '10' })).toBe('10');
     });
 
-    it('denúncia de pessoa vem sem publicação: não abre tela', () => {
+    it('denúncia de pessoa vem sem postagem: não abre tela', () => {
         expect(getNotificationPostId({ type: 'community_report' })).toBeNull();
     });
 
     it('aviso de outro assunto não abre a Comunidade', () => {
         expect(getNotificationPostId({ type: 'visit_chat', tableId: '10' })).toBeNull();
+    });
+});
+
+describe('splitServicePlace', () => {
+    it('separa a unidade e o setor/posição do resto do texto', () => {
+        expect(splitServicePlace('Unidade: EBAP 04\nSetor/Posição: ENT.ENERGIA > CONCESSIONARIA\n\nFaltou energia.\n\nVoltou.'))
+            .toEqual({ unit: 'EBAP 04', position: 'ENT.ENERGIA > CONCESSIONARIA', text: 'Faltou energia.\n\nVoltou.' });
+    });
+    it('só um dos dois, e sem mais texto', () => {
+        expect(splitServicePlace('Unidade: EBAP 04\n\nOi')).toEqual({ unit: 'EBAP 04', position: '', text: 'Oi' });
+        expect(splitServicePlace('Setor/Posição: GMB 1\n\nOi')).toEqual({ unit: '', position: 'GMB 1', text: 'Oi' });
+        expect(splitServicePlace('Unidade: EBAP 04')).toEqual({ unit: 'EBAP 04', position: '', text: '' });
+    });
+    it('texto comum não muda, nem quando cita a unidade no meio', () => {
+        for (const body of ['', 'Bom dia', 'Oi\nUnidade: EBAP 04', 'Unidade: EBAP 04 parou\nSegue o aviso']) {
+            expect(splitServicePlace(body)).toEqual({ unit: '', position: '', text: body });
+        }
     });
 });

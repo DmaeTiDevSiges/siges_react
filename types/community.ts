@@ -1,5 +1,5 @@
 /** Comunidade: rede social interna (docs/superpowers/specs/2027-01-01-community-design.md). */
-export type CommunityAudience = 'ALL' | 'COMPANY' | 'TEAM';
+export type CommunityAudience = 'ALL' | 'COMPANY' | 'TEAM' | 'GROUP' | 'PRIVATE';
 export type CommunityScope = 'all' | 'company' | 'team';
 export type CommunityReaction = 'CLAP' | 'LOVE' | 'IDEA';
 export type CommunityPostKind = 'POST' | 'PRAISE';
@@ -13,11 +13,14 @@ export interface CommunityPerson {
     companyName: string | null;
 }
 
-/** Integrante da minha equipe. */
+/** Integrante de um grupo meu. */
 export interface CommunityTeammate extends CommunityPerson {
     /** Administra a Comunidade da empresa: vê mesmo se for desmarcado. */
     alwaysSees: boolean;
 }
+
+/** Grupo particular: só quem criou vê. */
+export interface CommunityGroup { id: string; name: string; people: CommunityTeammate[] }
 
 export interface CommunityMention { id: string; name: string }
 
@@ -41,12 +44,16 @@ export interface CommunityPost {
     canEdit: boolean;
     canDelete: boolean;
     canPin: boolean;
+    /** Foto da unidade atendida, na postagem feita pela divulgação de serviço. */
+    unitPhotoUrl: string | null;
 }
 
 export interface CommunityComment {
     id: string;
     postId: string;
     body: string;
+    /** Caminhos no bucket privado, como na postagem. */
+    photos: string[];
     author: CommunityPerson;
     mentions: CommunityMention[];
     createdAt: string;
@@ -61,7 +68,7 @@ export interface CommunityProfile {
 }
 
 export interface CommunityPostInput {
-    /** Gerado uma vez por formulário: reenviar com o mesmo não duplica a publicação. */
+    /** Gerado uma vez por formulário: reenviar com o mesmo não duplica a postagem. */
     clientUuid: string;
     kind: CommunityPostKind;
     audience: CommunityAudience;
@@ -69,6 +76,6 @@ export interface CommunityPostInput {
     photos: string[];
     praisedUserId: string | null;
     mentionIds: string[];
-    /** Só com público TEAM: integrantes que não veem a publicação. */
-    hiddenUserIds?: string[];
+    /** Só com público GROUP ou PRIVATE: quem vê a postagem. A lista fica fixa, mesmo se o grupo mudar depois. */
+    visibleUserIds?: string[];
 }

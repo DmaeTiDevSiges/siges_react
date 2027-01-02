@@ -425,6 +425,7 @@ export const dataService = {
     getCentralVisitsToApprove: (...args: Parameters<typeof managementCentralService.getCentralVisitsToApprove>): ReturnType<typeof managementCentralService.getCentralVisitsToApprove> => managementCentralService.getCentralVisitsToApprove(...args),
 
     getCentralMaterialsBelowMin: (...args: Parameters<typeof managementCentralService.getCentralMaterialsBelowMin>): ReturnType<typeof managementCentralService.getCentralMaterialsBelowMin> => managementCentralService.getCentralMaterialsBelowMin(...args),
+    getCentralMaterialMovements: (...args: Parameters<typeof managementCentralService.getCentralMaterialMovements>): ReturnType<typeof managementCentralService.getCentralMaterialMovements> => managementCentralService.getCentralMaterialMovements(...args),
 
     getCentralBudgetsWaiting: (...args: Parameters<typeof managementCentralService.getCentralBudgetsWaiting>): ReturnType<typeof managementCentralService.getCentralBudgetsWaiting> => managementCentralService.getCentralBudgetsWaiting(...args),
 
@@ -2085,7 +2086,11 @@ export const dataService = {
 
     setCommunityBlock: (...args: Parameters<typeof communityService.setCommunityBlock>): ReturnType<typeof communityService.setCommunityBlock> => communityService.setCommunityBlock(...args),
 
-    getCommunityTeam: (...args: Parameters<typeof communityService.getCommunityTeam>): ReturnType<typeof communityService.getCommunityTeam> => communityService.getCommunityTeam(...args),
+    getCommunityGroups: (...args: Parameters<typeof communityService.getCommunityGroups>): ReturnType<typeof communityService.getCommunityGroups> => communityService.getCommunityGroups(...args),
+
+    saveCommunityGroup: (...args: Parameters<typeof communityService.saveCommunityGroup>): ReturnType<typeof communityService.saveCommunityGroup> => communityService.saveCommunityGroup(...args),
+
+    deleteCommunityGroup: (...args: Parameters<typeof communityService.deleteCommunityGroup>): ReturnType<typeof communityService.deleteCommunityGroup> => communityService.deleteCommunityGroup(...args),
 
     getCommunityBlocked: (...args: Parameters<typeof communityService.getCommunityBlocked>): ReturnType<typeof communityService.getCommunityBlocked> => communityService.getCommunityBlocked(...args),
 

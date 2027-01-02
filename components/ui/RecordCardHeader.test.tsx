@@ -45,7 +45,7 @@ it('SS não programada: idade no lugar da situação; seguir e Gerar OS não abr
     expect(screen.getByText('SS MEC')).toBeInTheDocument();
     expect(topSituations()).toBeNull();
     expect(screen.queryByText('NAO PROGRAMADA')).toBeNull();
-    expect(screen.getByText('Aberta há 40 dias')).toBeInTheDocument();
+    expect(screen.getByText('40 dias')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Gerar OS' }));
     expect(onGenerateOS).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Seguir' }));
@@ -75,11 +75,11 @@ it.each([['OS', OrderRequestCardListItem], ['SS', ServiceRequestCardListItem]])(
     const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
     const suspended = { ...order, statusId: 6, statusDescription: 'SUSPENSA', statusAt: ago(12), requestedAt: ago(20), suspendedReasonDescription: 'AGUARDANDO MATERIAL' };
     const { rerender } = render(<Item order={suspended} />);
-    expect(topSituations()).toHaveTextContent('Suspensa há 12 dias · Aguardando material');
-    expect(screen.getByText('Aberta há 20 dias')).toBeInTheDocument();
+    expect(topSituations()).toHaveTextContent('Suspensa 12 dias · Aguardando material');
+    expect(screen.getByText('20 dias')).toBeInTheDocument();
     rerender(<Item order={{ ...suspended, statusId: 8, statusDescription: 'CONCLUIDA' }} />);
-    expect(topSituations()).toHaveTextContent('Concluida');
-    expect(screen.queryByText(/Aberta há|Aguardando/)).toBeNull();
+    expect(topSituations()).toHaveTextContent('Concluída');
+    expect(screen.queryByText(/Aberta|Aguardando/)).toBeNull();
 });
 
 it('SS sem a opção de seguir: sem estrela', () => {
@@ -109,4 +109,33 @@ it('estilo Atual: OS e SS continuam com o topo antigo', () => {
     render(<><OrderRequestCardListItem order={order} /><ServiceRequestCardListItem order={order} /><OrderCardDetail order={order} /><ServiceRequestCardDetail order={order} /></>);
     expect(screen.getAllByText('EXECUÇÃO')).toHaveLength(4);
     expect(screen.queryByText('Prioridade Média')).toBeNull();
+});
+
+it.each([['OS', OrderRequestCardListItem], ['SS', ServiceRequestCardListItem]])('%s: solicitante, equipe, telefone e data do pedido', (_name, Item) => {
+    render(<Item order={{ ...order, requesterName: 'Ana Souza', requesterNameShort: 'Ana', requesterTeamCode: 'EQ-01', requesterPhone: '(51) 90000-0000', requestedAt: '2026-11-01T08:00:00' }} />);
+    ['Ana Souza', 'EQ-01', '(51) 90000-0000', '01/11/2026 08:00 h'].forEach(text => expect(screen.getByText(text)).toBeInTheDocument());
+});
+
+it.each([['OS', OrderRequestCardListItem], ['SS', ServiceRequestCardListItem]])('%s: miniatura só com foto, conta as demais e não abre o cartão', (_name, Item) => {
+    const onClick = jest.fn();
+    const { rerender } = render(<Item order={order} onClick={onClick} />);
+    expect(screen.queryByRole('button', { name: /^Ver .*foto/ })).toBeNull();
+    rerender(<Item order={{ ...order, imgFilePath: 'pasta', imgFilesNames: ['a.jpg', 'b.jpg', 'c.jpg'] }} onClick={onClick} />);
+    expect(screen.getByText('+2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 3 fotos' }));
+    expect(onClick).not.toHaveBeenCalled();
+});
+
+it('OS: situação e a data em que começou ficam na mesma etiqueta', () => {
+    render(<OrderRequestCardListItem order={{ ...order, statusId: 6, statusDescription: 'SUSPENSA', suspendedReasonDescription: 'PROX.TURNO' }} />);
+    expect(topSituations()).toHaveTextContent(/Suspensa .* · Prox\.turno/);
+    expect(topSituations()).toHaveTextContent('03/11/2026 09:28 h');
+});
+
+it('SS: logos das empresas das OS agrupados, com "+N" acima de três', () => {
+    const orderCompanies = ['Alfa', 'Beta', 'Gama', 'Delta', 'Zeta'].map((name, i) => ({ id: String(i), name }));
+    const { rerender } = render(<ServiceRequestCardListItem order={{ ...order, orderCompanies }} />);
+    expect(screen.getByRole('img', { name: "Empresas das OS's: Alfa, Beta, Gama, Delta, Zeta" })).toHaveTextContent('+3');
+    rerender(<ServiceRequestCardListItem order={order} />);
+    expect(screen.queryByRole('img', { name: /^Empresas das OS/ })).toBeNull();
 });

@@ -1,11 +1,11 @@
-import { parseBrazilDate } from '../../utils/formatters';
+import { addBrazilCalendarDays, parseBrazilDate } from '../../utils/formatters';
 import { monthPeriods, type CentralAvailabilityMonth, type CentralOrdersMonth, type CentralVisitsMonth } from '../../utils/managementCentralMonth';
 import { calculateIdlePercent } from '../../utils/teamShifts';
 import { getPublicImageUrl } from '../media/imageUtils';
 import { supabase } from './supabase';
 import {
-    MAINTENANCE_STATUS_ID, scheduleSummary,
-    type BudgetWaiting, type CentralCompany, type CentralSchedule, type MaterialBelowMin, type OverdueOrders,
+    ENTRIES_DAYS, MAINTENANCE_STATUS_ID, scheduleSummary,
+    type BudgetWaiting, type CentralCompany, type CentralSchedule, type MaterialBelowMin, type MaterialMovement, type OverdueOrders,
     type MaintenanceAssets, type VisitInProgress, type VisitToApprove,
 } from '../../utils/managementCentral';
 
@@ -163,14 +163,50 @@ export const managementCentralService = {
     /** Mesma regra do painel Materiais: saldo no mínimo ou abaixo dele. */
     async getCentralMaterialsBelowMin(): Promise<MaterialBelowMin[]> {
         const rows = await fetchAll((from, to) => supabase.from('warehouses_materials')
-            .select('id, quantity, min_stock, materials!inner(description, unit, is_deleted), warehouses(description)')
+            .select('id, quantity, min_stock, cost_avg, materials!inner(description, unit, price_unit, is_deleted), warehouses(description)')
             .gt('min_stock', 0).order('id').range(from, to));
         return rows
             .filter(r => !r.materials?.is_deleted && Number(r.quantity ?? 0) <= Number(r.min_stock))
             .map(r => ({
                 id: String(r.id), description: r.materials?.description ?? '', unit: r.materials?.unit ?? '',
                 warehouse: r.warehouses?.description ?? '', quantity: Number(r.quantity ?? 0), minStock: Number(r.min_stock),
+                // Saldo que nunca teve entrada não tem custo médio: vale o preço do cadastro.
+                unitCost: Number(r.cost_avg) || Number(r.materials?.price_unit) || 0,
             }));
+    },
+
+    /**
+     * Compras pendentes e autorizadas, mais as entradas no estoque dos últimos ENTRIES_DAYS dias: compras
+     * concluídas e, nas empresas de compra direta, itens das notas finalizadas (sem saldo inicial nem ajuste).
+     */
+    async getCentralMaterialMovements(today: string): Promise<MaterialMovement[]> {
+        const since = addBrazilCalendarDays(today, -ENTRIES_DAYS);
+        const [purchases, invoiceItems] = await Promise.all([
+            fetchAll((from, to) => supabase.from('v_materials_purchases')
+                .select('id, status_id, material_description, material_unit, quantity, total_price, requester_name, warehouse_description, created_at, authorized_at, concluded_at')
+                .or(`status_id.in.(1,2),and(status_id.eq.3,concluded_at.gte.${since})`).order('id').range(from, to)),
+            fetchAll((from, to) => supabase.from('materials_invoices_items')
+                .select('id, quantity, unit_price, material:materials(description, unit), invoice:materials_invoices!inner(number, finalized_at, supplier:materials_suppliers(name))')
+                .eq('invoice.status', 'finalized').eq('invoice.is_opening', false).eq('invoice.is_adjustment', false)
+                .gte('invoice.finalized_at', since).order('id').range(from, to)),
+        ]);
+        const stages = {
+            1: { stage: 'pending', date: 'created_at' }, 2: { stage: 'authorized', date: 'authorized_at' }, 3: { stage: 'entry', date: 'concluded_at' },
+        } as const;
+        return [
+            ...purchases.map((p): MaterialMovement => {
+                const { stage, date } = stages[Number(p.status_id) as 1 | 2 | 3];
+                return {
+                    id: `compra-${p.id}`, stage, description: p.material_description ?? '', unit: p.material_unit ?? '',
+                    quantity: Number(p.quantity), total: Number(p.total_price), detail: (stage === 'entry' ? p.warehouse_description : p.requester_name) ?? '', date: p[date] ?? null,
+                };
+            }),
+            ...invoiceItems.map((i): MaterialMovement => ({
+                id: `nota-${i.id}`, stage: 'entry', description: i.material?.description ?? '', unit: i.material?.unit ?? '',
+                quantity: Number(i.quantity), total: Number(i.quantity) * Number(i.unit_price),
+                detail: [`NF ${i.invoice.number}`, i.invoice.supplier?.name].filter(Boolean).join(' · '), date: i.invoice.finalized_at,
+            })),
+        ];
     },
 
     async getCentralBudgetsWaiting(user: CentralUser): Promise<BudgetWaiting[]> {

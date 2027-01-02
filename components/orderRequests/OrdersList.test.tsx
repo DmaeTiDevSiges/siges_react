@@ -22,8 +22,8 @@ it('OS suspensa: situação com dias e motivo, idade e prioridade; ação não a
     const order = make(1, { statusId: 6, statusDescription: 'SUSPENSA', statusAt: ago(12), suspendedReasonDescription: 'AGUARDANDO MATERIAL' });
     render(<OrdersList label="OS's" record="OS" phase="open" orders={[order]} onSelect={onSelect} />);
     expect(rows()[0]).toHaveTextContent('Alta');
-    expect(screen.getByText('Suspensa há 12 dias · Aguardando material')).toBeInTheDocument();
-    expect(screen.getByText('Aberta há 40 dias')).toBeInTheDocument();
+    expect(screen.getByText('Suspensa 12 dias · Aguardando material')).toBeInTheDocument();
+    expect(screen.getByText('40 dias').parentElement).toHaveTextContent('Aberta 40 dias');
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: '1.1.2026' }));
@@ -66,7 +66,7 @@ it('SS aberta: situação e idade; recalcular só para super admin e sem abrir a
     const list = (isAdminSuper: boolean) => <OrdersList label="SS's" record="SS" phase="open" orders={[make(4)]} currentUser={{ id: '1', isAdminSuper } as any} onSelect={onSelect} onStatusSynced={onSynced} />;
     const { rerender } = render(list(false));
     expect(rows()[0]).toHaveTextContent('Execução');
-    expect(screen.getByText('Aberta há 40 dias')).toBeInTheDocument();
+    expect(screen.getByText('40 dias').parentElement).toHaveTextContent('Aberta 40 dias');
     expect(screen.queryByRole('button', { name: /Recalcular|Gerar OS|Mais ações/ })).toBeNull();
     rerender(list(true));
     fireEvent.click(screen.getByRole('button', { name: /Recalcular/ }));

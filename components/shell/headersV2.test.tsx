@@ -16,7 +16,7 @@ import { HeroHeader } from './HeroHeader';
 import { InnerHeader } from './InnerHeader';
 import { NotificationBell, ProfileButton, QualityWarning, hasQualityProblem } from './headerParts';
 
-const user = { id: '1', nameFull: 'Ana Souza', isAvailable: true, notificationsAmount: 0 };
+const user = { id: '1', nameFull: 'Ana Souza', isAvailable: true, notificationsAmount: 2 };
 const quality = (overallScore: number, latency = 50) =>
     ({ overallScore, currentMetrics: { latency, bandwidth: latency ? 5 : 0 } }) as DataQualityStatus;
 
@@ -39,7 +39,17 @@ it('conexão fraca tem nome para leitor de tela, com a nota', () => {
 });
 
 describe('sino', () => {
-    it.each([[0, ''], [7, '7'], [120, '99+']])('com %i avisos mostra "%s"', (count, text) => {
+    it('sem avisos não aparece', () => {
+        render(<NotificationBell count={0} />);
+        expect(screen.queryByRole('button', { name: /^Notificações/ })).not.toBeInTheDocument();
+    });
+
+    it('aparece durante a chegada, mesmo antes de o número atualizar', () => {
+        render(<NotificationBell count={0} arrival={{ key: 'a', avatarUrl: null, senderName: 'Bia', title: 'Nova reação', message: '' }} />);
+        expect(screen.getByRole('button', { name: 'Notificações' })).toBeInTheDocument();
+    });
+
+    it.each([[7, '7'], [120, '99+']])('com %i avisos mostra "%s"', (count, text) => {
         render(<NotificationBell count={count} />);
         const bell = screen.getByRole('button', { name: /^Notificações/ });
         expect((bell.textContent ?? '').replace('notifications', '')).toBe(text);
@@ -47,9 +57,28 @@ describe('sino', () => {
 
     it('tocar abre as notificações', () => {
         const onClick = jest.fn();
-        render(<NotificationBell count={0} onClick={onClick} />);
+        render(<NotificationBell count={1} onClick={onClick} />);
         fireEvent.click(screen.getByRole('button', { name: /^Notificações/ }));
         expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('o sino balança a cada chegada e recomeça na seguinte', () => {
+        const arrival = (key: string) => ({ key, avatarUrl: null, senderName: 'Bia', title: 'Nova reação', message: '' });
+        const icon = () => screen.getByText('notifications');
+        const { rerender } = render(<NotificationBell count={1} />);
+        expect(icon().className).not.toContain('animate-notif-bell');
+
+        rerender(<NotificationBell count={1} arrival={arrival('a')} />);
+        const first = icon();
+        expect(first.className).toContain('animate-notif-bell');
+
+        // Elemento novo = animação reiniciada pelo navegador.
+        rerender(<NotificationBell count={2} arrival={arrival('b')} />);
+        expect(icon()).not.toBe(first);
+        expect(icon().className).toContain('animate-notif-bell');
+
+        rerender(<NotificationBell count={2} arrival={null} />);
+        expect(icon().className).not.toContain('animate-notif-bell');
     });
 });
 
@@ -111,7 +140,7 @@ describe('InnerHeader', () => {
         const onBackClick = jest.fn();
         render(<InnerHeader title="Ordem" collapsed={false} currentUser={user} showBackButton onBackClick={onBackClick} />);
         expect(screen.getByRole('banner')).toHaveClass('bg-hero', 'text-on-hero');
-        expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Voltar', 'Notificações', 'Abrir perfil']);
+        expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Voltar', 'Notificações, 2 não lidas', 'Abrir perfil']);
         fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
         expect(onBackClick).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ordem');

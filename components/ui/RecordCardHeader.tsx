@@ -44,17 +44,20 @@ interface SituationChipProps {
     description?: string;
     /** Complemento ao lado da situação (ex.: motivo da suspensão). */
     detail?: string;
+    /** À direita, dentro da etiqueta, que passa a ocupar a linha toda (ex.: data em que a situação começou). */
+    trailing?: string;
     /** Informação extra ao passar o mouse. */
     title?: string;
 }
 
-export const SituationChip: React.FC<SituationChipProps> = ({ subject, isOwnSubject, situation, description, detail, title }) => (
-    <li title={title} className={`flex min-w-0 max-w-full items-center gap-1 rounded-2xl py-1 pl-1.5 pr-2.5 text-caption text-fg ${situation.chip}`}>
+export const SituationChip: React.FC<SituationChipProps> = ({ subject, isOwnSubject, situation, description, detail, trailing, title }) => (
+    <li title={title} className={`flex min-w-0 max-w-full items-center gap-1 rounded-2xl py-1 pl-1.5 pr-2.5 text-caption text-fg ${trailing ? 'w-full' : ''} ${situation.chip}`}>
         <span aria-hidden="true" className={`material-symbols-outlined shrink-0 text-[16px] ${situation.iconColor}`}>{situation.icon}</span>
         <span className="min-w-0 break-words">
             <span className={isOwnSubject ? 'sr-only' : 'text-fg-muted'}>{subject}:</span> <span className="font-semibold">{sentenceCase(description || situation.label)}</span>
             {detail && <> · {sentenceCase(detail)}</>}
         </span>
+        {trailing && <span className="ml-auto shrink-0 pl-2 tabular-nums">{trailing}</span>}
     </li>
 );
 
@@ -74,6 +77,8 @@ interface RecordCardHeaderProps {
     types: string;
     priorityCode?: string;
     priorityColor?: string;
+    /** Prioridade em linha própria, abaixo do tipo (cartões das listas de SS e OS). */
+    priorityBelow?: boolean;
     /** À direita do número: PDF, logo da empresa, seguir... */
     actions?: React.ReactNode;
     /** SituationChip de cada situação (visita e cartões de OS e SS). */
@@ -83,7 +88,7 @@ interface RecordCardHeaderProps {
 /** Número da OS/SS: mesma fonte, peso e cor da identificação da unidade, em tamanho maior. */
 const MASK_TEXT = 'text-2xl max-[429px]:text-xl font-black leading-tight text-slate-900 dark:text-white';
 
-export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, onMaskClick, maskClassName = MASK_TEXT, types, priorityCode, priorityColor, actions, children }) => (
+export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, onMaskClick, maskClassName = MASK_TEXT, types, priorityCode, priorityColor, priorityBelow, actions, children }) => (
     <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 gap-3">
@@ -93,7 +98,7 @@ export const RecordCardHeader: React.FC<RecordCardHeaderProps> = ({ mask, onMask
                         <button type="button" onClick={onMaskClick} className={`break-words ${maskClassName} cursor-pointer rounded text-left hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{mask}</button>
                     ) : <p className={`break-words transition-colors duration-150 group-hover/card:text-brand ${maskClassName}`}>{mask}</p>}
                     <p className="text-caption text-fg-muted">
-                        <span>{types}</span>{priorityCode && <> · <span className="whitespace-nowrap">Prioridade {priorityLabel(priorityCode)}</span></>}
+                        <span>{types}</span>{priorityCode && <>{!priorityBelow && ' · '}<span className={priorityBelow ? 'block' : 'whitespace-nowrap'}>Prioridade {priorityLabel(priorityCode)}</span></>}
                     </p>
                 </div>
             </div>

@@ -549,6 +549,7 @@ export const OrderVisitAssetReport: React.FC<OrderVisitAssetReportProps> = ({ as
     };
     const actionProps = {
         ...actionFlags,
+        ovaId: String(asset.id),
         localEditMode,
         isUpdatingStatus,
         uploadingCount,

@@ -20,29 +20,54 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
   vê a publicação, nem é avisado (migration `20261311`). Administrador da empresa e Super Admin sempre veem.
   O público não muda depois de publicar. **(minha decisão)**
 - **Reações:** 👏, ❤️ e 💡; uma por pessoa em cada publicação. **(minha decisão: a lista)**
-- **Comentários:** até 1.000 caracteres, sem respostas aninhadas.
+- **Comentários:** até 1.000 caracteres e até 4 fotos, sem respostas aninhadas (fotos: migration `20261317`).
 - **Menção com @:** só sugere e avisa quem pode ver a publicação.
 - **Elogio:** tipo de publicação dirigido a um colega, que precisa poder vê-la. Ninguém elogia a si mesmo.
-- **Notificações:** menção, elogio e comentário na sua publicação. Reação não avisa. Só no sininho, sem
+- **Notificações:** menção, elogio, comentário e reação na sua publicação (reação: migration `20261316`). Só no sininho, sem
   WhatsApp e sem trecho do texto, porque a tabela de notificações hoje não restringe leitura.
 - **Perfil:** foto, cargo, equipe, empresa, conquistas e as publicações que quem olha pode ver. Abre para
   pessoas da mesma empresa ou que tenham publicação visível. **(minha decisão)**
 - **Moderação:** o autor edita e exclui o que é seu. O administrador remove e fixa o que é da própria empresa;
   publicação para todos só o Super Admin fixa. Denúncias avisam o Super Admin e os administradores da empresa do autor.
 - **Acesso:** usuário ativo com a permissão `community` no perfil. Liberar aos poucos = marcar a permissão
-  perfil a perfil. O Super Admin sempre tem acesso. Só ele dá essa permissão: a Comunidade é
-  da equipe interna, e administradores de empresa não a veem em Ajustes.
+  perfil a perfil. O Super Admin sempre tem acesso. O administrador
+  da empresa também dá essa permissão, só aos perfis da própria empresa (migration `20261315`).
 - **Página inicial do site:** botão "Entrar na Comunidade" ao lado de "Entrar no SIGES" (pedido em 01/01/2027).
   Abre o mesmo login e leva direto à Comunidade. Sem permissão, a pessoa cai no painel com um aviso. Vai ao ar
   junto com a Comunidade, não antes.
 - **Segurança:** as tabelas ficam fechadas ao app; tudo passa por funções que conferem o acesso no banco.
 - **Internet:** exige conexão; não entra na fila offline.
 
+## Quem pode ver
+
+Pedido em 01/01/2027 (migration `20261322`). As opções ao postar são **Público** (padrão), **Privado** e **Grupo**.
+"Minha empresa" e "Minha equipe" saíram do app; as postagens antigas continuam com a visibilidade que tinham.
+
+- **Privado:** quem posta pesquisa e escolhe de 1 a 200 pessoas, que recebem um aviso sem o texto. A lista é fixa.
+- Administradores só veem uma postagem privada depois de uma denúncia dela ou de um comentário dela, e abrem pelo
+  aviso da denúncia: ela não entra no feed deles. Sem vê-la, também não excluem. Não pode ser fixada.
+
+## Grupos
+
+Pedido em 01/01/2027 (migration `20261314`). Em "Quem pode ver", a opção **Grupo** usa grupos de pessoas criados por
+quem publica, em Nova publicação e em Divulgar serviço.
+
+- **Particular:** só quem criou vê, edita e exclui o grupo. A publicação mostra apenas "Grupo", sem nome nem lista.
+- **Quem entra:** qualquer pessoa com acesso à Comunidade, de qualquer equipe ou empresa, até 200. Dá para desmarcar
+  alguém só naquela publicação.
+- **Lista fixa (escolhida):** a publicação guarda quem estava marcado ao publicar. Mudar ou excluir o grupo vale só para as
+  próximas: quem entra depois não vê as antigas e quem sai continua vendo as que já via. A alternativa, a publicação
+  acompanhar o grupo, abriria todas as antigas a quem fosse incluído.
+- Autor, administrador da empresa do autor e Super Admin sempre veem. Bloqueios continuam valendo.
+
 ## Fotos
 
 O armazenamento atual (`siges`) é público: quem tem o link abre sem login. As fotos da Comunidade vão para
 um bucket separado, sem endereço público. O Worker de arquivos só entrega a foto depois de o banco confirmar
-que a pessoa pode ver a publicação. Excluir a publicação bloqueia a foto na hora; o arquivo continua guardado.
+que a pessoa pode ver a publicação. Excluir a publicação bloqueia a foto na hora. O arquivo é apagado de vez 30 dias
+depois, por uma limpeza diária do Worker, que também apaga foto enviada há mais de 30 dias e nunca publicada. Foto de
+publicação denunciada (ou com comentário denunciado) fica guardada (migration `20261313`). As fotos de comentários seguem as
+mesmas regras (migration `20261317`).
 
 As fotos de **perfil** continuam onde estão hoje, com endereço público.
 
@@ -57,8 +82,8 @@ As fotos de **perfil** continuam onde estão hoje, com endereço público.
 
 ## Fora da primeira versão
 
-Mensagens privadas, stories, vídeos, grupos, publicação sem internet, atualização ao vivo (o feed atualiza ao
-abrir, ao voltar para o app e no botão Atualizar), tela de denúncias e limpeza de fotos sem publicação.
+Mensagens privadas, stories, vídeos, publicação sem internet, atualização instantânea (o feed e a publicação
+aberta atualizam ao abrir, ao voltar para o app e a cada minuto com o app visível; o feed, também no botão Atualizar) e tela de denúncias.
 
 ## Exigências da Google Play
 

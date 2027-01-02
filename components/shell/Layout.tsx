@@ -191,7 +191,7 @@ export const Layout: React.FC<LayoutProps> = ({
           <div className={`w-full h-full transition-opacity duration-300 ${loading ? 'opacity-20 pointer-events-none' : 'opacity-100'}`}>
             <HeaderFilterContext.Provider value={headerFilter}>{children}</HeaderFilterContext.Provider>
           </div>
-          {!isDashboard && <ScrollToTopButton scrollContainerRef={mainRef} />}
+          {!isDashboard && <ScrollToTopButton scrollContainerRef={mainRef} aboveFab={currentScreen === 'community'} />}
           {/* <AIAssistantBubble currentScreen={currentScreen} /> */}
         </main>
       </div>

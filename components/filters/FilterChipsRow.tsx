@@ -86,7 +86,7 @@ const useFittingChips = (chips: FilterChip[]) => {
 
 const SearchField: React.FC<{ search: FilterSearch; onClose: () => void }> = ({ search, onClose }) => (
     <form
-        className="flex min-w-0 flex-1 items-center gap-1"
+        className="flex min-w-0 flex-1 items-center gap-2"
         onSubmit={e => { e.preventDefault(); if (search.value.trim() && !search.isBusy) search.onSubmit(); }}
     >
         <input
@@ -98,7 +98,7 @@ const SearchField: React.FC<{ search: FilterSearch; onClose: () => void }> = ({ 
             value={search.value}
             onChange={e => search.onChange(e.target.value)}
             onKeyDown={e => { if (e.key === 'Escape') onClose(); }}
-            className="h-11 min-w-0 flex-1 rounded-full border-none bg-surface-2 px-4 text-body text-fg outline-none placeholder:text-fg-muted focus:ring-2 focus:ring-brand/40"
+            className="h-11 min-w-0 flex-1 rounded-full border-none bg-surface-2 px-5 text-body text-fg outline-none placeholder:text-fg-muted focus:ring-2 focus:ring-brand/40"
         />
         <button type="submit" aria-label="Pesquisar" disabled={search.isBusy || !search.value.trim()} className={`${ICON_BUTTON} disabled:opacity-40 disabled:cursor-default`}>
             <Icon name={search.isBusy ? 'progress_activity' : 'search'} className={`text-[22px] ${search.isBusy ? 'animate-spin' : ''}`} />
@@ -109,7 +109,7 @@ const SearchField: React.FC<{ search: FilterSearch; onClose: () => void }> = ({ 
     </form>
 );
 
-/** Linha de 52 px: Filtros, período, etiquetas do que está aplicado e lupa. Não rola nem quebra. */
+/** Linha de 52 px (68 com a busca aberta, para o campo respirar): Filtros, período, etiquetas do que está aplicado e lupa. Não rola nem quebra. */
 export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, period, search, leading, trailing, trailingClassName = 'md:min-w-[320px] md:max-w-[480px]', onOpenPanel, onEditChip, onRemoveChip }) => {
     const [searchOpen, setSearchOpen] = useState(false);
     const filterButtonRef = useRef<HTMLButtonElement>(null);
@@ -130,7 +130,7 @@ export const FilterChipsRow: React.FC<FilterChipsRowProps> = ({ chips, count, pe
     );
 
     return (
-        <div className="relative flex h-[52px] items-center gap-2 bg-surface px-3 md:px-4">
+        <div className={`relative flex items-center gap-2 bg-surface ${showSearch ? 'h-[68px] px-4 md:px-6' : 'h-[52px] px-3 md:px-4'}`}>
             {showSearch && <SearchField search={search} onClose={() => setSearchOpen(false)} />}
             <div hidden={showSearch} className={showSearch ? undefined : 'flex min-w-0 flex-1 items-center gap-2'}>
                 {leading}

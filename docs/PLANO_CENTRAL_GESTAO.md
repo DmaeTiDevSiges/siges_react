@@ -50,7 +50,7 @@ A tela só lê dados. Não aprova, não autoriza e não altera nada.
 |---|---|---|
 | Ativos em manutenção | Ativos distintos em `orders_visits_assets` com movimentação aprovada (`is_moved` e `processing_id = 5`), `after_status_id = 3` e `after_status_at` até hoje, que continuam em Manutenção no cadastro (`assets.status_id = 3`). Regra de 01/01/2027; antes contava posições indisponíveis | `after_status_at` mais recente do ativo |
 | Visitas aguardando aprovação | Etapa 3 (aprovação técnica) **ou** etapa 5 com custos `waiting` (aprovação financeira), não arquivadas | `getStageEnteredAt` (`utils/visitsStageAging.ts`) |
-| Materiais no mínimo ou abaixo | `min_stock > 0` e `quantity <= min_stock`, a regra atual | Não se aplica: mostra saldo e mínimo |
+| Materiais (desde 02/01/2027: quatro cartões ao abrir) | Soma de `min_stock > 0` e `quantity <= min_stock` com as compras pendentes e autorizadas. Entradas dos últimos 60 dias (compras concluídas e notas finalizadas) têm cartão, mas não entram na soma | Estoque: saldo e mínimo. Compras: dias desde o pedido ou a autorização |
 | Orçamentos em análise | Situação `waiting` | `daysWaiting` (`utils/orderBudgetsDashboard.ts`) |
 
 Alertas zerados somem, menos Orçamentos em análise, que fica com zero enquanto houver outro alerta. Sem nenhum alerta, aparece "Operação em dia", mas **somente se todas as consultas tiverem dado certo**.

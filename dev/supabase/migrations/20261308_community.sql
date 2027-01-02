@@ -14,6 +14,9 @@
 --
 -- Aplicar manualmente no SQL Editor e reiniciar o container rest. Idempotente.
 -- Aplicar ANTES de publicar o Worker r2-files e o app com a Comunidade.
+-- ATENÇÃO: se reaplicar este arquivo, reaplique logo em seguida, nesta ordem: 20261311, 20261314, 20261316 e 20261317.
+-- Ele traz de volta funções antigas: quem foi desmarcado volta a ver a publicação da equipe, os grupos
+-- param de funcionar e fn_community_people fica duplicada ("Could not choose the best candidate function").
 -- Reverter: 20261308_community_DOWN.sql · Teste: 20261308_community_TESTE.sql
 --
 -- Para consultar as denúncias:
@@ -27,10 +30,11 @@
 BEGIN;
 
 -- ── 1) Permissão ────────────────────────────────────────────────────────────
--- is_visible_to_admin = false: só o Super Admin dá este acesso (20261259); a Comunidade é da equipe interna.
+-- Nasce com is_visible_to_admin = false (só o Super Admin dá o acesso); a 20261315 libera ao administrador
+-- da empresa. DO NOTHING: reaplicar este arquivo não desfaz a 20261315.
 INSERT INTO public.cfg_routes (route_key, route_path, description, icon, order_index, is_available, is_visible_to_admin)
 VALUES ('community', '/community', 'Comunidade', 'diversity_3', 50, true, false)
-ON CONFLICT (route_key) DO UPDATE SET is_visible_to_admin = false;
+ON CONFLICT (route_key) DO NOTHING;
 
 -- ── 2) Tabelas ──────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.community_posts (

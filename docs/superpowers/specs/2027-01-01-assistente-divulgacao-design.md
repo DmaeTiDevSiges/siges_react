@@ -15,8 +15,8 @@ trabalhos da equipe e atrair contratantes, sem escrever cada texto do zero.
   em todas. Nenhum perfil nasce com ela, e só o Super Admin pode dar. A mesma pessoa prepara e publica; não há fila de
   aprovação. O banco e o servidor da IA também conferem o perfil, não só a tela.
 - **De onde:** botão **Divulgar** no relatório do ativo **aprovado**.
-- **Entrada:** canal, uma foto de antes, uma de depois, resultado e prazo (os dois opcionais).
-- **Texto:** a IA usa só o que está no relatório e nos campos preenchidos. O que faltar volta como
+- **Entrada:** canal, uma foto de antes e uma de depois.
+- **Texto:** a IA usa só o que está no relatório. O que faltar volta como
   pergunta; ela não inventa número, prazo nem resultado. O texto é sempre editável.
 - **Dados sensíveis:** cliente, unidade, setor, local, código, série, máscaras de OS e visita, nomes de
   pessoas, placas, telefones, e-mails e CPF/CNPJ são retirados antes de ir para a IA e procurados de novo

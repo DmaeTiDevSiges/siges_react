@@ -7,7 +7,7 @@ export const CommunityPublishButton: React.FC<{ disabled: boolean; loading: bool
     const rules = useCommunityRules();
     return (
         <>
-            <Button size="sm" loading={loading} disabled={disabled} onClick={() => rules.requireAcceptance(onPublish)}>Publicar na Comunidade</Button>
+            <Button size="sm" className="h-11 px-3! sm:px-4!" loading={loading} disabled={disabled} onClick={() => rules.requireAcceptance(onPublish)}>Publicar na Comunidade</Button>
             {rules.modal}
         </>
     );

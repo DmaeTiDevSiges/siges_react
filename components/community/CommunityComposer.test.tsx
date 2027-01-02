@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockData: Record<string, jest.Mock> = {
     createCommunityPost: jest.fn(), searchCommunityPeople: jest.fn(), getCommunityRulesAccepted: jest.fn(), acceptCommunityRules: jest.fn(),
+    getCommunityGroups: jest.fn(),
 };
 const mockUpload = jest.fn();
 const mockToast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
@@ -30,7 +31,7 @@ const open = (user = USER) => render(
     </QueryClientProvider>,
 );
 const button = (name: RegExp | string) => screen.getByRole('button', { name });
-const body = () => screen.getByLabelText('Texto da publicação') as HTMLTextAreaElement;
+const body = () => screen.getByLabelText('Texto da postagem') as HTMLTextAreaElement;
 const write = (value: string) => fireEvent.change(body(), { target: { value, selectionStart: value.length, selectionEnd: value.length } });
 const pick = (...names: string[]) => fireEvent.change(screen.getByLabelText('Escolher fotos da galeria'), {
     target: { files: names.map(name => new File(['x'], name, { type: 'image/jpeg' })) },
@@ -48,26 +49,63 @@ beforeEach(() => {
     mockData.acceptCommunityRules.mockReset().mockResolvedValue(undefined);
     mockData.createCommunityPost.mockReset().mockResolvedValue('10');
     mockData.searchCommunityPeople.mockReset().mockResolvedValue([person('3', 'Bruno Lima')]);
+    mockData.getCommunityGroups.mockReset().mockResolvedValue([{
+        id: '6', name: 'Obras', people: [{ ...person('3', 'Bruno Lima'), alwaysSees: false }, { ...person('4', 'Caio'), alwaysSees: false }],
+    }]);
     mockUpload.mockReset().mockImplementation(async (file: File) => `community/7/${file.name}`);
     let n = 0;
     (URL as any).createObjectURL = jest.fn(() => `blob:${++n}`);
     (URL as any).revokeObjectURL = jest.fn();
 });
 
-it('começa em "Minha empresa" e publica', async () => {
+it('começa em Público, sem oferecer empresa nem equipe, e publica', async () => {
     open();
-    expect(button('Minha empresa')).toHaveAttribute('aria-pressed', 'true');
+    const names = Array.from(screen.getByRole('group', { name: 'Quem pode ver' }).querySelectorAll('button')).map(b => b.textContent);
+    expect(names).toEqual(['Público', 'Privado', 'Grupo']);
+    expect(button('Público')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Elogio' })).toBeNull(); // tudo é postagem: sem escolha de tipo
     write('Olá');
     publish();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(lastInput()).toMatchObject({ kind: 'POST', audience: 'COMPANY', body: 'Olá', photos: [], praisedUserId: null, mentionIds: [] });
+    expect(lastInput()).toMatchObject({ kind: 'POST', audience: 'ALL', body: 'Olá', photos: [], praisedUserId: null, mentionIds: [] });
+    expect(lastInput()).not.toHaveProperty('visibleUserIds');
 });
 
-it('sem equipe e sem empresa, só oferece Todos', () => {
-    open({ id: '7' } as User);
-    expect(screen.queryByRole('button', { name: 'Minha empresa' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Minha equipe' })).toBeNull();
-    expect(button('Todos')).toHaveAttribute('aria-pressed', 'true');
+it('privado: pesquisa as pessoas, só elas vão na lista e no @', async () => {
+    open();
+    fireEvent.click(button('Privado'));
+    expect(screen.queryByRole('option')).toBeNull(); // só procura depois de digitar
+    write('Olá ');
+    publish();
+    expect(screen.getByText('Escolha quem vai ver a postagem.')).toBeTruthy();
+    expect(mockData.createCommunityPost).not.toHaveBeenCalled();
+
+    mockData.searchCommunityPeople.mockResolvedValue([person('3', 'Bruno Lima'), person('4', 'Caio')]);
+    const search = (value: string) => fireEvent.change(screen.getByLabelText('Para quem'), { target: { value } });
+    search('a');
+    fireEvent.click(await screen.findByRole('option', { name: /Bruno Lima/ }));
+    expect(mockData.searchCommunityPeople).toHaveBeenLastCalledWith('a', { audience: 'ALL' });
+    expect(screen.queryByText('Escolha quem vai ver a postagem.')).toBeNull();
+    search('c');
+    fireEvent.click(await screen.findByRole('option', { name: /Caio/ }));
+    expect(screen.getByText('2 pessoas vão ver')).toBeTruthy();
+    fireEvent.click(button('Tirar Caio da postagem'));
+    expect(screen.getByText('1 pessoa vai ver')).toBeTruthy();
+
+    await mention('bru', /Bruno Lima/);
+    expect(mockData.searchCommunityPeople).toHaveBeenLastCalledWith('bru', { audience: 'PRIVATE', visibleUserIds: ['3'] });
+    publish();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(lastInput()).toMatchObject({ audience: 'PRIVATE', visibleUserIds: ['3'], mentionIds: ['3'] });
+});
+
+it('avisa o que os administradores veem', () => {
+    open();
+    expect(screen.queryByText(/Administradores/)).toBeNull();
+    fireEvent.click(button('Grupo'));
+    expect(screen.getByText('Administradores também podem ver esta postagem.')).toBeTruthy();
+    fireEvent.click(button('Privado'));
+    expect(screen.getByText(/Administradores só veem se alguém denunciar/)).toBeTruthy();
 });
 
 it('vazio não publica e explica', () => {
@@ -77,7 +115,7 @@ it('vazio não publica e explica', () => {
     expect(mockData.createCommunityPost).not.toHaveBeenCalled();
 });
 
-it('toque duplo cria uma só publicação', async () => {
+it('toque duplo cria uma só postagem', async () => {
     open();
     write('Olá');
     const publishButton = button('Publicar');
@@ -146,7 +184,7 @@ it('menção escolhida vai em mentionIds; apagada do texto, não vai', async () 
     open();
     await mention('bru', /Bruno Lima/);
     expect(body().value).toBe('@Bruno Lima ');
-    expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('bru', { audience: 'COMPANY' });
+    expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('bru', { audience: 'ALL' });
     publish();
     await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledTimes(1));
     expect(lastInput().mentionIds).toEqual(['3']);
@@ -155,42 +193,6 @@ it('menção escolhida vai em mentionIds; apagada do texto, não vai', async () 
     publish();
     await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledTimes(2));
     expect(lastInput().mentionIds).toEqual([]);
-});
-
-const choosePraised = async () => {
-    fireEvent.click(button('Elogio'));
-    fireEvent.change(screen.getByLabelText('Quem você quer elogiar?'), { target: { value: 'bru' } });
-    fireEvent.click(await screen.findByRole('option', { name: /Bruno Lima/ }));
-};
-
-it('elogio exige a pessoa e envia quem foi escolhido', async () => {
-    open();
-    write('Mandou bem');
-    fireEvent.click(button('Elogio'));
-    publish();
-    expect(screen.getByText('Escolha quem você quer elogiar.')).toBeTruthy();
-    await choosePraised();
-    publish();
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(lastInput()).toMatchObject({ kind: 'PRAISE', praisedUserId: '3' });
-});
-
-it('trocar o público tira o elogiado que não pode ver', async () => {
-    open();
-    await choosePraised();
-    mockData.searchCommunityPeople.mockResolvedValue([]);
-    fireEvent.click(button('Minha equipe'));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Trocar Bruno Lima' })).toBeNull());
-    expect(screen.getByText(/Bruno Lima não vê publicações/)).toBeTruthy();
-});
-
-it('trocar o público mantém o elogiado que pode ver', async () => {
-    open();
-    await choosePraised();
-    mockData.searchCommunityPeople.mockClear();
-    fireEvent.click(button('Minha equipe'));
-    await waitFor(() => expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('Bruno Lima', { audience: 'TEAM' }));
-    expect(button('Trocar Bruno Lima')).toBeTruthy();
 });
 
 it('sem aceite das regras: fechar mantém texto e fotos sem enviar; aceitar publica uma vez', async () => {
@@ -207,4 +209,27 @@ it('sem aceite das regras: fechar mantém texto e fotos sem enviar; aceitar publ
     fireEvent.click(await screen.findByRole('button', { name: 'Aceitar e continuar' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(mockData.createCommunityPost).toHaveBeenCalledTimes(1);
+});
+
+const chooseGroup = async () => {
+    fireEvent.click(button('Grupo'));
+    fireEvent.click(await screen.findByText('Escolha um grupo'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Obras' }));
+};
+
+it('grupo: só quem está marcado vê, e a busca do @ usa a mesma lista', async () => {
+    open();
+    expect(mockData.getCommunityGroups).not.toHaveBeenCalled();
+    fireEvent.click(button('Grupo'));
+    write('Olá ');
+    publish();
+    expect(screen.getByText('Escolha um grupo.')).toBeTruthy();
+    expect(mockData.createCommunityPost).not.toHaveBeenCalled();
+    await chooseGroup();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Caio' }));
+    await mention('bru', /Bruno Lima/);
+    expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('bru', { audience: 'GROUP', visibleUserIds: ['3'] });
+    publish();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(lastInput()).toMatchObject({ audience: 'GROUP', visibleUserIds: ['3'], mentionIds: ['3'] });
 });

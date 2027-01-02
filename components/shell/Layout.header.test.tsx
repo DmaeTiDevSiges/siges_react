@@ -19,7 +19,7 @@ import { Layout } from './Layout';
 import { getManagementItems } from './managementNav';
 import { HeaderFilterContext } from '../../contexts/HeaderFilterContext';
 
-const user = { id: '1', nameFull: 'Ana Souza', notificationsAmount: 0 };
+const user = { id: '1', nameFull: 'Ana Souza', notificationsAmount: 2 };
 const items = getManagementItems(() => true, true);
 
 type Props = Partial<React.ComponentProps<typeof Layout>>;

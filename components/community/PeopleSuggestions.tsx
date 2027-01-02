@@ -4,8 +4,8 @@ import { dataService } from '../../services/dataService';
 import type { CommunityAudience, CommunityPerson } from '../../types/community';
 import { UserAvatar } from '../ui/UserAvatar';
 
-/** Só aparece quem pode ver a publicação (ou que a veria, com o público escolhido). */
-export type PeopleTarget = { audience: CommunityAudience } | { postId: string };
+/** Só aparece quem pode ver a postagem (ou que a veria, com o público escolhido). */
+export type PeopleTarget = { audience: CommunityAudience; visibleUserIds?: string[] } | { postId: string };
 
 const SEARCH_DELAY_MS = 250;
 

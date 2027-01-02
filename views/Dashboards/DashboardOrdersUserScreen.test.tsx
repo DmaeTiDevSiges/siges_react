@@ -4,7 +4,7 @@
  * falhas), para a migração ao TanStack Query provar que nada mudou.
  */
 import React from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 const mockData = {
@@ -15,6 +15,7 @@ const mockData = {
     getOrderById: jest.fn(),
     getTeamRanking: jest.fn(),
     getFuelExpensesByUser: jest.fn(),
+    getCommunityFeed: jest.fn(),
 };
 let ordersCb: () => void = () => undefined;
 let visitsCb: () => void = () => undefined;
@@ -23,6 +24,8 @@ const visitsChannel = { name: 'visits-channel' };
 const removeChannel = jest.fn();
 let fuelEnabled = false;
 let mockV2 = false;
+let mockCommunity = false;
+let mockPermissionsLoading = false;
 
 jest.mock('../../services/dataService', () => ({
     dataService: {
@@ -33,6 +36,7 @@ jest.mock('../../services/dataService', () => ({
         getOrderById: (...a: unknown[]) => mockData.getOrderById(...a),
         getTeamRanking: (...a: unknown[]) => mockData.getTeamRanking(...a),
         getFuelExpensesByUser: (...a: unknown[]) => mockData.getFuelExpensesByUser(...a),
+        getCommunityFeed: (...a: unknown[]) => mockData.getCommunityFeed(...a),
         subscribeToOrders: (cb: () => void) => { ordersCb = cb; return ordersChannel; },
         subscribeToVisits: (cb: () => void) => { visitsCb = cb; return visitsChannel; },
     },
@@ -42,10 +46,18 @@ jest.mock('../../services/offline/offlineSync', () => ({ subscribeOfflineSync: j
 jest.mock('../../features', () => ({ isVehicleRentalEnabled: () => fuelEnabled }));
 jest.mock('../../utils/backButton', () => ({ registerBackHandler: () => () => undefined }));
 jest.mock('../../contexts/PermissionsContext', () => ({
-    usePermissions: () => ({ canCreate: () => true, canView: () => fuelEnabled, loading: false }),
+    usePermissions: () => ({ canCreate: () => true, canView: (route: string) => (route === 'community' ? mockCommunity : fuelEnabled), loading: mockPermissionsLoading }),
 }));
 jest.mock('../../contexts/UiVersionContext', () => ({ useUiVersion: () => ({ isV2: mockV2, hideValues: true }) }));
 jest.mock('../Vehicles/FuelExpenseScreen', () => ({ FuelExpenseScreen: () => null }));
+jest.mock('../../components/community/CommunityPostCard', () => ({
+    CommunityPostCard: ({ post, onOpenPost, onOpenProfile }: { post: { id: string }; onOpenPost(id: string): void; onOpenProfile(id: string): void }) => (
+        <>
+            <button onClick={() => onOpenPost(post.id)}>Postagem {post.id}</button>
+            <button onClick={() => onOpenProfile('9')}>Pessoa 9</button>
+        </>
+    ),
+}));
 jest.mock('../../components/ai/AIContextualBar', () => ({ AIContextualBar: () => null }));
 jest.mock('../../components/ordersVisits/OrderVisitProcessingButton', () => ({ getProcessingStatus: jest.fn() }));
 jest.mock('../../components/ordersVisits/OrderVisitCardListItem', () => ({ OrderVisitCardListItem: () => <div /> }));
@@ -93,6 +105,9 @@ beforeEach(() => {
     localStorage.clear();
     fuelEnabled = false;
     mockV2 = false;
+    mockCommunity = false;
+    mockPermissionsLoading = false;
+    mockData.getCommunityFeed.mockResolvedValue({ pinned: [], posts: [] });
 });
 
 describe('DashboardOrdersUserScreen — dados do painel do líder', () => {
@@ -256,5 +271,54 @@ describe('DashboardOrdersUserScreen — abastecimentos', () => {
         renderScreen();
         const month = await screen.findByText(/^[A-ZÇ][a-zç]+ de \d{4}$/);
         expect(month).not.toHaveClass('capitalize');
+    });
+});
+
+describe('DashboardOrdersUserScreen — postagens', () => {
+    const openPost = jest.fn();
+    const openProfile = jest.fn();
+    const renderPosts = () => render(
+        <QueryClientProvider client={createQueryClient()}>
+            <DashboardScreen currentUser={leader} onOpenCommunityPost={openPost} onOpenCommunityProfile={openProfile} />
+        </QueryClientProvider>,
+    );
+    beforeEach(() => { openPost.mockReset(); openProfile.mockReset(); });
+
+    it('sem acesso à Comunidade: não mostra a aba, não busca e sai da aba salva', async () => {
+        localStorage.setItem('dashboard_active_tab', 'posts');
+        renderPosts();
+        expect(await screen.findByTestId('svc')).toBeInTheDocument();
+        expect(screen.queryByText('Postagens')).not.toBeInTheDocument();
+        expect(mockData.getCommunityFeed).not.toHaveBeenCalled();
+    });
+
+    it('enquanto as permissões carregam, mantém a aba salva', () => {
+        mockPermissionsLoading = true;
+        localStorage.setItem('dashboard_active_tab', 'posts');
+        renderPosts();
+        expect(localStorage.getItem('dashboard_active_tab')).toBe('posts');
+        expect(screen.queryByTestId('svc')).not.toBeInTheDocument();
+    });
+
+    it('só busca ao abrir a aba, pelas postagens da própria pessoa, e lembra a aba', async () => {
+        mockCommunity = true;
+        mockData.getCommunityFeed.mockResolvedValue({ pinned: [], posts: [{ id: '31' }] });
+        renderPosts();
+        await screen.findByTestId('svc');
+        expect(mockData.getCommunityFeed).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText('Postagens'));
+        fireEvent.click(await screen.findByText('Postagem 31'));
+        fireEvent.click(screen.getByText('Pessoa 9'));
+        expect(mockData.getCommunityFeed).toHaveBeenCalledWith({ scope: 'all', authorId: '7', beforeId: undefined });
+        expect(openPost).toHaveBeenCalledWith('31');
+        expect(openProfile).toHaveBeenCalledWith('9');
+        expect(localStorage.getItem('dashboard_active_tab')).toBe('posts');
+    });
+
+    it('sem postagens: avisa', async () => {
+        mockCommunity = true;
+        localStorage.setItem('dashboard_active_tab', 'posts');
+        renderPosts();
+        expect(await screen.findByText('Nenhuma postagem ainda')).toBeInTheDocument();
     });
 });

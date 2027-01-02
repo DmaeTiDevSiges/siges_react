@@ -1,42 +1,25 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { dataService } from '../../services/dataService';
-import { Button } from '../ui/Button';
-import { Loading } from '../ui/Loading';
+import type { CommunityTeammate } from '../../types/community';
 import { UserAvatar } from '../ui/UserAvatar';
 
-/** Integrantes da minha equipe com acesso à Comunidade, menos eu. */
-export const useCommunityTeam = (enabled: boolean) =>
-    useQuery({ queryKey: ['community', 'team'], queryFn: () => dataService.getCommunityTeam(), enabled });
-
-interface TeamMembersPickerProps {
-    /** Quem foi desmarcado: não vê a publicação. */
+interface MembersChecklistProps {
+    label: string;
+    people: CommunityTeammate[];
+    /** Quem foi desmarcado: não vê a postagem. */
     hiddenIds: string[];
     onChange: (hiddenIds: string[]) => void;
+    disabled?: boolean;
 }
 
 /** Todos marcados; desmarcar tira a pessoa de quem vê. */
-export const TeamMembersPicker: React.FC<TeamMembersPickerProps> = ({ hiddenIds, onChange }) => {
-    const { data: people, isError, refetch } = useCommunityTeam(true);
-
-    if (isError) {
-        return (
-            <div role="alert" className="flex flex-wrap items-center gap-2 text-label text-danger-strong">
-                Não foi possível listar a equipe.
-                <Button size="sm" variant="ghost" onClick={() => void refetch()}>Tentar de novo</Button>
-            </div>
-        );
-    }
-    if (!people) return <Loading size="sm" />;
-    if (!people.length) return <p className="text-label text-fg-muted">Ninguém mais da sua equipe tem acesso à Comunidade.</p>;
-
+export const MembersChecklist: React.FC<MembersChecklistProps> = ({ label, people, hiddenIds, onChange, disabled }) => {
     const isHidden = (id: string) => hiddenIds.includes(id);
     return (
         <div className="space-y-2">
             <p role="status" className="text-caption text-fg-muted">
                 {people.filter(p => !isHidden(p.id)).length} de {people.length} {people.length === 1 ? 'pessoa vai' : 'pessoas vão'} ver
             </p>
-            <div role="group" aria-label="Integrantes da equipe" className="flex max-h-64 flex-wrap gap-2 overflow-y-auto p-1">
+            <div role="group" aria-label={label} className="flex max-h-64 flex-wrap gap-2 overflow-y-auto p-1">
                 {people.map(person => {
                     const hidden = isHidden(person.id);
                     return (
@@ -49,7 +32,7 @@ export const TeamMembersPicker: React.FC<TeamMembersPickerProps> = ({ hiddenIds,
                                 className="sr-only"
                                 aria-label={person.name}
                                 checked={!hidden}
-                                disabled={person.alwaysSees}
+                                disabled={disabled || person.alwaysSees}
                                 onChange={() => onChange(hidden ? hiddenIds.filter(id => id !== person.id) : [...hiddenIds, person.id])}
                             />
                             <span className="relative">

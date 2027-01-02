@@ -285,3 +285,66 @@ describe('r2-files — fotos privadas da Comunidade', () => {
             (await copy(MINE, 'companies/1/a.webp')).status, (await copy('companies/1/a.webp', MINE)).status]).toEqual([403, 403, 403, 403, 403, 403]);
     });
 });
+
+describe('r2-files — limpeza diária das fotos da Comunidade', () => {
+    const DAY = 86_400_000;
+    const key = (n: number) => `community/7/11111111-1111-4111-8111-${String(n).padStart(12, '0')}.webp`;
+    const photo = (n: number, days: number) => ({ key: key(n), uploaded: new Date(Date.now() - days * DAY) });
+    /** O banco responde quais dos caminhos perguntados podem sair. */
+    let purge: (paths: string[]) => Response;
+    let asked: string[][];
+    const run = () => worker.scheduled({}, env);
+
+    beforeEach(() => {
+        asked = [];
+        purge = paths => new Response(JSON.stringify(paths));
+        jest.spyOn(console, 'log').mockImplementation(() => undefined);
+        (global.fetch as jest.Mock).mockImplementation(async (_url: string, init: RequestInit) => {
+            const { p_paths } = JSON.parse(String(init.body));
+            asked.push(p_paths);
+            return purge(p_paths);
+        });
+        env.PRIVATE_BUCKET.list = jest.fn().mockResolvedValue({ objects: [photo(1, 40), photo(2, 29), photo(3, 31)], truncated: false });
+    });
+
+    it('só pergunta pelas enviadas há mais de 30 dias e apaga as que o banco liberou', async () => {
+        purge = () => new Response(JSON.stringify([key(3)]));
+        await run();
+        expect(asked).toEqual([[key(1), key(3)]]);
+        expect(env.PRIVATE_BUCKET.list).toHaveBeenCalledWith({ prefix: 'community/', cursor: undefined });
+        expect(env.PRIVATE_BUCKET.delete).toHaveBeenCalledWith([key(3)]);
+        expect(env.BUCKET.delete).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['erro do banco', () => new Response('x', { status: 500 })],
+        ['resposta que não é lista', () => new Response('null')],
+        ['resposta que não é JSON', () => new Response('oi')],
+    ])('%s: não apaga nada e a execução falha', async (_name, response) => {
+        purge = response;
+        await expect(run()).rejects.toThrow();
+        expect(env.PRIVATE_BUCKET.delete).not.toHaveBeenCalled();
+    });
+
+    it('caminho que não foi perguntado é ignorado', async () => {
+        purge = () => new Response(JSON.stringify([key(2), key(9)]));
+        await run();
+        expect(env.PRIVATE_BUCKET.delete).not.toHaveBeenCalled();
+    });
+
+    it('percorre todas as páginas', async () => {
+        env.PRIVATE_BUCKET.list
+            .mockResolvedValueOnce({ objects: [photo(1, 40)], truncated: true, cursor: 'c' })
+            .mockResolvedValueOnce({ objects: [photo(3, 40)], truncated: false });
+        await run();
+        expect(env.PRIVATE_BUCKET.list).toHaveBeenLastCalledWith({ prefix: 'community/', cursor: 'c' });
+        expect(env.PRIVATE_BUCKET.delete.mock.calls).toEqual([[[key(1)]], [[key(3)]]]);
+    });
+
+    it('apaga no máximo 200 por dia', async () => {
+        env.PRIVATE_BUCKET.list.mockResolvedValue({ objects: Array.from({ length: 300 }, (_, i) => photo(i, 40)), truncated: true, cursor: 'c' });
+        await run();
+        expect(env.PRIVATE_BUCKET.delete).toHaveBeenCalledTimes(1);
+        expect(env.PRIVATE_BUCKET.delete.mock.calls[0][0]).toHaveLength(200);
+    });
+});

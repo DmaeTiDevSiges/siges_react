@@ -8,6 +8,7 @@
  * As regras de quando cada botão aparece ficam na tela (flags abaixo).
  */
 import React from 'react';
+import { PromoteButton } from '../../../marketing/PromoteButton';
 
 export interface AssetReportActionFlags {
     /** Rascunho, Revisado ou Rejeitado. */
@@ -28,6 +29,8 @@ export interface AssetReportActionFlags {
 }
 
 interface Props extends AssetReportActionFlags {
+    /** Relatório do ativo (orders_visits_assets). */
+    ovaId: string;
     mode: 'primary' | 'secondary' | 'all';
     localEditMode: 'review' | 'approval' | null;
     isUpdatingStatus: boolean;
@@ -140,14 +143,6 @@ export const AssetReportActions: React.FC<Props> = (p) => {
         }
     }
 
-    if (p.showPromote && p.onPromote) {
-        secondary.push(
-            <button key="promote" type="button" onClick={p.onPromote} className={`${base} bg-brand text-on-brand hover:bg-brand-strong`}>
-                Divulgar
-            </button>
-        );
-    }
-
     if (p.showCopyFrom && p.onCopyFrom) {
         secondary.push(
             <button
@@ -184,6 +179,12 @@ export const AssetReportActions: React.FC<Props> = (p) => {
             >
                 Remover Ativo da Visita
             </button>
+        );
+    }
+
+    if (p.showPromote && p.onPromote) {
+        secondary.push(
+            <PromoteButton key="promote" ovaId={p.ovaId} onClick={p.onPromote} className={`${base} bg-brand text-on-brand hover:bg-brand-strong`} />
         );
     }
 

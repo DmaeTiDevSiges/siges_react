@@ -1,4 +1,4 @@
-import { ageLabel, ageLevel, daysSince, priorityLabel, sortOrders } from './orderAttention';
+import { ageLabel, ageLevel, daysSince, priorityLabel, situationText, sortOrders } from './orderAttention';
 
 const now = new Date('2026-12-25T02:00:00Z'); // 24/12 às 23h em Brasília
 
@@ -11,7 +11,7 @@ it('conta dias de calendário no horário de Brasília', () => {
 });
 
 it('texto e nível da idade', () => {
-    expect([0, 1, 22].map(ageLabel)).toEqual(['hoje', 'ontem', 'há 22 dias']);
+    expect([0, 1, 22].map(ageLabel)).toEqual(['hoje', 'ontem', '22 dias']);
     expect([15, 16, 30, 31].map(ageLevel)).toEqual(['normal', 'warning', 'warning', 'late']);
 });
 
@@ -32,4 +32,9 @@ it('ordena sem alterar a lista original', () => {
     expect(ids('oldest')).toEqual(['semPrioridade', 'baixaVelha', 'altaVelha', 'altaNova', 'semData']);
     expect(ids('newest')).toEqual(['altaNova', 'altaVelha', 'baixaVelha', 'semPrioridade', 'semData']);
     expect(list[0].id).toBe('baixaVelha');
+});
+
+it('situação com acento, mesmo que o banco mande sem', () => {
+    expect(situationText({ statusId: 2, statusDescription: 'AVALIACAO' } as any)).toBe('Avaliação');
+    expect(situationText({ statusId: 5, statusDescription: 'EXECUCAO' } as any)).toBe('Execução');
 });

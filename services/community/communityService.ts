@@ -3,7 +3,7 @@ import { getPublicImageUrl } from '../media/imageUtils';
 import { isOnline } from '../offline/offlineConfig';
 import type { ContentReportReason } from '../moderation/contentReportService';
 import type {
-    CommunityAudience, CommunityComment, CommunityMention, CommunityPerson, CommunityPost, CommunityPostInput,
+    CommunityAudience, CommunityComment, CommunityGroup, CommunityMention, CommunityPerson, CommunityPost, CommunityPostInput,
     CommunityProfile, CommunityReaction, CommunityScope, CommunityTeammate,
 } from '../../types/community';
 
@@ -26,6 +26,8 @@ const toPerson = (row: any): CommunityPerson => ({
     companyName: row.company_name ?? null,
 });
 
+const toTeammate = (row: any): CommunityTeammate => ({ ...toPerson(row), alwaysSees: row.always_sees === true });
+
 const toMentions = (rows: any[]): CommunityMention[] => (rows ?? []).map(m => ({ id: String(m.id), name: m.name }));
 
 const toPost = (row: any): CommunityPost => ({
@@ -46,12 +48,16 @@ const toPost = (row: any): CommunityPost => ({
     canEdit: row.can_edit,
     canDelete: row.can_delete,
     canPin: row.can_pin,
+    unitPhotoUrl: row.unit_img_file_path && row.unit_img_file_name
+        ? getPublicImageUrl(row.unit_img_file_path, row.unit_img_file_name, { width: 96, height: 96, resize: 'cover' }) || null
+        : null,
 });
 
 const toComment = (row: any): CommunityComment => ({
     id: String(row.id),
     postId: String(row.post_id),
     body: row.body,
+    photos: row.photos ?? [],
     author: toPerson(row.author),
     mentions: toMentions(row.mentions),
     createdAt: row.created_at,
@@ -84,7 +90,7 @@ export const communityService = {
             p_photos: input.photos,
             p_praised_user_id: toId(input.praisedUserId),
             p_mention_ids: input.mentionIds.map(Number),
-            ...(input.hiddenUserIds?.length ? { p_hidden_user_ids: input.hiddenUserIds.map(Number) } : {}),
+            ...(input.visibleUserIds?.length ? { p_visible_user_ids: input.visibleUserIds.map(Number) } : {}),
         }));
     },
 
@@ -109,10 +115,11 @@ export const communityService = {
         return ((await call('fn_community_comments', { p_post_id: Number(postId) })) ?? []).map(toComment);
     },
 
-    /** Sem `id`, comentário novo. */
-    async saveCommunityComment(p: { id?: string; postId: string; body: string; mentionIds: string[] }): Promise<string> {
+    /** Sem `id`, comentário novo. Editar não troca as fotos. */
+    async saveCommunityComment(p: { id?: string; postId: string; body: string; mentionIds: string[]; photos?: string[] }): Promise<string> {
         return String(await call('fn_community_comment_save', {
             p_comment_id: toId(p.id), p_post_id: Number(p.postId), p_body: p.body.trim(), p_mention_ids: p.mentionIds.map(Number),
+            ...(p.photos?.length ? { p_photos: p.photos } : {}), // só com foto: comentar funciona antes da migration 20261317
         }));
     },
 
@@ -120,19 +127,29 @@ export const communityService = {
         await call('fn_community_comment_delete', { p_comment_id: Number(id) });
     },
 
-    /** Até 8 pessoas que podem ver a publicação (ou que a veriam, com o público escolhido). */
-    async searchCommunityPeople(query: string, target: { audience: CommunityAudience } | { postId: string }): Promise<CommunityPerson[]> {
+    /** Até 8 pessoas que podem ver a postagem (ou que a veriam, com o público escolhido). */
+    async searchCommunityPeople(query: string, target: { audience: CommunityAudience; visibleUserIds?: string[] } | { postId: string }): Promise<CommunityPerson[]> {
         const data = await call('fn_community_people', {
             p_query: query,
             p_audience: 'audience' in target ? target.audience : null,
             p_post_id: 'postId' in target ? Number(target.postId) : null,
+            ...('audience' in target && target.visibleUserIds ? { p_visible_user_ids: target.visibleUserIds.map(Number) } : {}),
         });
         return (data ?? []).map(toPerson);
     },
 
-    /** Minha equipe: quem tem acesso à Comunidade, menos eu e os bloqueios. */
-    async getCommunityTeam(): Promise<CommunityTeammate[]> {
-        return ((await call('fn_community_team')) ?? []).map((row: any) => ({ ...toPerson(row), alwaysSees: row.always_sees === true }));
+    /** Meus grupos, com quem ainda tem acesso à Comunidade e sem bloqueio comigo. */
+    async getCommunityGroups(): Promise<CommunityGroup[]> {
+        return ((await call('fn_community_groups')) ?? []).map((row: any) => ({ id: String(row.id), name: row.name, people: row.people.map(toTeammate) }));
+    },
+
+    /** Sem `id`, grupo novo. A lista substitui a anterior; as postagens já feitas não mudam. */
+    async saveCommunityGroup(p: { id?: string; name: string; userIds: string[] }): Promise<string> {
+        return String(await call('fn_community_group_save', { p_group_id: toId(p.id), p_name: p.name.trim(), p_user_ids: p.userIds.map(Number) }));
+    },
+
+    async deleteCommunityGroup(id: string): Promise<void> {
+        await call('fn_community_group_delete', { p_group_id: Number(id) });
     },
 
     /** null = sem acesso ou bloqueio entre as duas pessoas. */

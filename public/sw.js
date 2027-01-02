@@ -42,6 +42,12 @@ function isAssetRequest(url) {
   return url.pathname.startsWith('/assets/');
 }
 
+// Só nomes com hash do build (/assets/nome-AbCd1234.ext) são imutáveis. No servidor de
+// desenvolvimento, /assets/fonts/* não tem hash: cache-first prendia a fonte de ícones antiga.
+function isHashedAsset(url) {
+  return /^\/assets\/[^/]+-[\w-]{8}\.\w+$/.test(url.pathname);
+}
+
 function shouldBypass(request, url) {
   // Non-GET, cross-origin, Cloudflare challenge endpoints and
   // Turnstile/challenge iframes must never go through our cache.
@@ -97,7 +103,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Hashed build assets: cache-first (immutable filenames).
-  if (isAssetRequest(url)) {
+  if (isHashedAsset(url)) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>

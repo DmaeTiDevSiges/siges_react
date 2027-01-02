@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { SplashProgress, coloringDuration, FULL_COLOR_HOLD_MS, LOGO_WAIT_MS, MIN_COLORING_MS } from './SplashProgress';
+import { SplashProgress, coloringDuration, liquidClip, FULL_COLOR_HOLD_MS, LOGO_WAIT_MS, MIN_COLORING_MS } from './SplashProgress';
 
 let logo: string | null | undefined;
 jest.mock('../../hooks/useSplashCompanyLogo', () => ({ useSplashCompanyLogo: () => logo }));
@@ -16,20 +16,24 @@ afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 
 const renderIt = () => render(<SplashProgress isDarkMode isSeason={false} onComplete={onComplete} />);
 const advance = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
-const colorClip = () => screen.getByTestId('splash-logo-color').style.clipPath;
+/** Alturas da superfície do líquido, da esquerda para a direita (0 = topo, 100 = fundo). */
+const surfaceOf = (clip: string) => [...clip.matchAll(/([\d.]+)% ([\d.]+)%/g)].map(m => Number(m[2])).slice(0, -2);
+const surface = () => surfaceOf(screen.getByTestId('splash-logo-color').style.clipPath);
+const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
 describe('SplashProgress', () => {
-    it('começa cinza, colore com o progresso e só libera o app todo colorido', () => {
+    it('começa vazio, enche com o progresso e só libera o app com o logo cheio', () => {
         renderIt();
-        advance(1000); // imagem ainda baixando: continua cinza
+        advance(1000); // imagem ainda baixando: continua vazio
         expect(screen.getByTestId('splash-logo-gray')).toHaveClass('grayscale');
-        expect(colorClip()).toMatch(/^inset\(100% 0/);
+        expect(surface().every(y => y === 100)).toBe(true);
 
         fireEvent.load(screen.getByTestId('splash-logo-gray'));
         advance(MIN_COLORING_MS / 2);
-        expect(colorClip()).toMatch(/^inset\(50% 0/);
+        expect(Math.abs(average(surface()) - 50)).toBeLessThan(4);
+        expect(new Set(surface()).size).toBeGreaterThan(3); // superfície ondulada, não um corte reto
         advance(MIN_COLORING_MS / 2);
-        expect(colorClip()).toMatch(/^inset\(0% 0/);
+        expect(surface().every(y => y === 0)).toBe(true);
         expect(onComplete).not.toHaveBeenCalled();
         advance(FULL_COLOR_HOLD_MS);
         expect(onComplete).toHaveBeenCalledTimes(1);
@@ -52,5 +56,10 @@ describe('SplashProgress', () => {
     it('desconta o tempo já gasto na abertura, sem passar do mínimo', () => {
         expect(coloringDuration(1000)).toBe(6000);
         expect(coloringDuration(20_000)).toBe(MIN_COLORING_MS);
+    });
+
+    it('a onda anda com o tempo e fica parada para quem pede menos movimento', () => {
+        expect(liquidClip(50, 0)).not.toBe(liquidClip(50, 400));
+        expect(new Set(surfaceOf(liquidClip(50, 400, 0, false)))).toEqual(new Set([50]));
     });
 });

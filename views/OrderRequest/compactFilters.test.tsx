@@ -38,6 +38,7 @@ jest.mock('../../components/reports/RequestsListPDFButton', () => ({ RequestsLis
 jest.mock('../../components/reports/RequestsExcelExportButton', () => ({ RequestsExcelExportButton: () => null }));
 jest.mock('../Dashboards/OrdersVisitsDashboardAdmin', () => ({ OrdersVisitsDashboardAdmin: () => null }));
 jest.mock('../../contexts/PermissionsContext', () => ({ usePermissions: () => ({ canView: () => true, canCreate: () => false, canEdit: () => false, canDelete: () => false }) }));
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: null }) }));
 const mockScope = { clientIds: undefined, scopeReady: true };
 jest.mock('../../hooks/useClientScope', () => ({ useClientScope: () => mockScope }));
 jest.mock('../../hooks/useOrderFollow', () => ({ useOrderFollow: () => ({ isFollowing: () => false, isOrderFollowed: () => false, toggleFollow: jest.fn(), followedIds: [], followedOrderIds: [] }) }));
@@ -214,4 +215,30 @@ it('Cronograma: o painel tem PMP', async () => {
     render(<GrantDashboardScreen currentUser={user} />);
     fireEvent.click(await screen.findByRole('button', { name: /^Filtros/ }));
     expect(within(screen.getByRole('dialog', { name: 'Filtros' })).getByRole('button', { name: /^PMP/ })).toBeInTheDocument();
+});
+
+it("SS's não programadas: períodos e setores contam e filtram a lista carregada, sem nova busca", async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const ss = (id: string, days: number, sector: string) => ({
+        id, orderMask: `${id}.0.2026`, statusId: 1, requestedAt: ago(days), assetTagId: sector, assetTagDescription: `SETOR ${sector}`,
+    });
+    const list = [ss('80', 2, '1'), ss('81', 12, '1'), ss('82', 20, '2'), ss('83', 40, '2')];
+    mockDefaults.getUnscheduledSS = () => Promise.resolve(list);
+    localStorage.setItem('osdash_cachedUnscheduledSS_v2', JSON.stringify(list));
+    localStorage.setItem('cachedRecentRequests_v4', JSON.stringify(list));
+    render(<OrdersRequestsDashboardAdmin currentUser={user} activeTab="OS" />);
+    expect(await screen.findByRole('button', { name: 'Todas: 4' })).toBeInTheDocument();
+    expect(button('Até 7 dias: 1')).toBeInTheDocument();
+    expect(button('> 30 dias: 1')).toBeInTheDocument();
+    const searches = mockCalls.getUnscheduledSS?.mock.calls.length ?? 0;
+
+    fireEvent.click(button('8-30 dias: 2')!);
+    expect(screen.queryByText('80.0.2026')).toBeNull();
+    expect(screen.getByText('81.0.2026')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('combobox', { name: "Setores das SS's: todos" }));
+    fireEvent.click(screen.getByRole('option', { name: /SETOR 2 \(1\)/ }));
+    expect(screen.queryByText('81.0.2026')).toBeNull();
+    expect(screen.getByText('82.0.2026')).toBeInTheDocument();
+    expect(mockCalls.getUnscheduledSS?.mock.calls.length ?? 0).toBe(searches);
 });

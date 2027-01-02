@@ -33,6 +33,7 @@ import { useAccessCheck } from './hooks/useAccessCheck';
 import { useSuspensionHold } from './hooks/useSuspensionHold';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
 import { armInvoiceReturn, armPendingsReturn, rememberInvoice } from './utils/invoiceReturn';
+import type { DashboardTab } from './views/Dashboards/DashboardOrdersUserScreen';
 import { fixedBackTarget, hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget, usersReviewBackTarget } from './app/screenBack';
 import { fromLocation, showIdsInUrl, toPath, toUrl, type Selection } from './app/screenRoutes';
 import { useRouteEntity } from './hooks/useRouteEntity';
@@ -433,7 +434,7 @@ const AppContent: React.FC = () => {
   }, [currentScreen]);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  /** Comunidade: publicação e perfil abertos. */
+  /** Comunidade: postagem e perfil abertos. */
   const [communityPostId, setCommunityPostId] = useState<string | null>(null);
   const [communityUserId, setCommunityUserId] = useState<string | null>(null);
   /** O lembrete da foto pediu para o Perfil abrir já com a câmera. */
@@ -660,8 +661,8 @@ const AppContent: React.FC = () => {
     visitActiveTabRef.current = visitActiveTab;
   }, [visitActiveTab]);
 
-  const [dashboardInitialTab, setDashboardInitialTab] = useState<'services' | 'visits' | 'fuel'>(() => {
-    return (localStorage.getItem('dashboardInitialTab') as 'services' | 'visits' | 'fuel') || 'services';
+  const [dashboardInitialTab, setDashboardInitialTab] = useState<DashboardTab>(() => {
+    return (localStorage.getItem('dashboardInitialTab') as DashboardTab) || 'services';
   });
 
   const toggleSidebarCollapse = () => {
@@ -1000,6 +1001,9 @@ const AppContent: React.FC = () => {
 
   // Load and subscribe to notifications
   useEffect(() => {
+    // Outra pessoa entrou: se a consulta falhar, não pode sobrar o número da anterior.
+    setNotifications([]);
+    setUnreadCount(0);
     if (!currentUser?.id) return;
 
     const loadNotifications = async (): Promise<UserNotification[]> => {
@@ -1123,7 +1127,7 @@ const AppContent: React.FC = () => {
         console.error('Error loading order for budget notification:', error);
       }
     } else if (communityNotificationPostId) {
-      // Menção, elogio, comentário ou denúncia na Comunidade (migration 20261308)
+      // Menção, elogio, comentário, reação ou denúncia na Comunidade (migrations 20261308/20261316)
       openCommunityPost(communityNotificationPostId);
     } else if (notification.type === 'profile_photo_rejected') {
       // Aviso da revisão de fotos (Ajustes → Usuários): abre o perfil para trocar a foto
@@ -1614,7 +1618,7 @@ const AppContent: React.FC = () => {
       const lastTab = localStorage.getItem('last_main_tab') || 'dashboard';
       handleMainTabChange(lastTab);
     } else if (currentScreen === 'community-post' || currentScreen === 'community-profile') {
-      // Publicação e perfil abrem um ao outro, o feed e os avisos: volta para de onde veio.
+      // Postagem e perfil abrem um ao outro, o feed e os avisos: volta para de onde veio.
       if (window.history.state?.idx > 0) window.history.back();
       else setCurrentScreen('community');
     } else if (currentScreen === 'extra-workers') {
@@ -2495,6 +2499,8 @@ const AppContent: React.FC = () => {
               if (screen === 'users-review') setReviewFromDashboard(true);
               setCurrentScreen(screen as any);
             }}
+            onOpenCommunityPost={openCommunityPost}
+            onOpenCommunityProfile={openCommunityProfile}
           />
         );
         return dashboardScreen;
@@ -2920,6 +2926,7 @@ const AppContent: React.FC = () => {
             <CommunityPostScreen
               key={communityPostId}
               postId={communityPostId}
+              currentUserId={currentUser.id}
               onOpenProfile={openCommunityProfile}
               onOpenFeed={() => setCurrentScreen('community')}
             />
@@ -3607,7 +3614,7 @@ const AppContent: React.FC = () => {
       case 'help': return 'Ajuda';
       case 'app-notices': return 'Avisos';
       case 'community': return 'Comunidade';
-      case 'community-post': return 'Publicação';
+      case 'community-post': return 'Postagem';
       case 'community-profile': return 'Perfil';
       case 'extra-workers': return 'MO Extra';
       case 'audit-log': return 'Auditoria';

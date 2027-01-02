@@ -63,7 +63,7 @@ Regras:
 - Linguagem simples; explique o termo técnico que um leigo não entenderia.
 - "[removido]" marca um dado sigiloso: escreva a frase sem ele e nunca escreva "[removido]".
 - Só cite o cliente se "clientName" tiver valor.
-- Se "result" ou "duration" estiver vazio, ou faltar um fato importante, não suponha: faça uma pergunta curta em "questions". Sem nada a perguntar, devolva a lista vazia.
+- Se faltar um fato importante, não suponha: faça uma pergunta curta em "questions". Campo vazio não é motivo para perguntar, e nunca pergunte o prazo. Sem nada a perguntar, devolva a lista vazia.
 - ${CHANNEL_RULES[channel]}`;
 
 /** Permissão de perfil 'marketing_posts'; o banco já inclui o Super Admin. */

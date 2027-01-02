@@ -175,22 +175,22 @@ export function getServicePlace(asset: OrderVisitAssetView, terms: string[]): st
 
 /** O servidor da IA aceita até 10 mil caracteres no total. */
 const MAX_LONG = 2500;
-const MAX_SHORT = 300;
 
 export function buildBrief(
     asset: OrderVisitAssetView,
-    input: { channel: MarketingChannel; result: string; duration: string; allowClientName: boolean },
+    input: { channel: MarketingChannel; allowClientName: boolean },
 ): MarketingBrief {
     // Sem canal: a IA é um serviço externo e recebe o texto com a regra completa, também na Comunidade.
     const terms = getSensitiveTerms(asset, input.allowClientName);
-    const clean = (text?: string, max = MAX_LONG) => redact((text ?? '').trim(), terms).slice(0, max);
+    const clean = (text?: string) => redact((text ?? '').trim(), terms).slice(0, MAX_LONG);
     return {
         channel: input.channel,
         before: clean(asset.beforeComments),
         activities: clean(asset.activitiesDescription),
         after: clean(asset.afterComments),
-        result: clean(input.result, MAX_SHORT),
-        duration: clean(input.duration, MAX_SHORT),
+        // O servidor da IA ainda exige os dois campos, que saíram do formulário.
+        result: '',
+        duration: '',
         clientName: input.allowClientName ? (asset.clientName || asset.beforeClientName || null) : null,
     };
 }
