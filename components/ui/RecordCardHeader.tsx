@@ -44,17 +44,20 @@ interface SituationChipProps {
     description?: string;
     /** Complemento ao lado da situação (ex.: motivo da suspensão). */
     detail?: string;
+    /** À direita, dentro da etiqueta, que passa a ocupar a linha toda (ex.: data em que a situação começou). */
+    trailing?: string;
     /** Informação extra ao passar o mouse. */
     title?: string;
 }
 
-export const SituationChip: React.FC<SituationChipProps> = ({ subject, isOwnSubject, situation, description, detail, title }) => (
-    <li title={title} className={`flex min-w-0 max-w-full items-center gap-1 rounded-2xl py-1 pl-1.5 pr-2.5 text-caption text-fg ${situation.chip}`}>
+export const SituationChip: React.FC<SituationChipProps> = ({ subject, isOwnSubject, situation, description, detail, trailing, title }) => (
+    <li title={title} className={`flex min-w-0 max-w-full items-center gap-1 rounded-2xl py-1 pl-1.5 pr-2.5 text-caption text-fg ${trailing ? 'w-full' : ''} ${situation.chip}`}>
         <span aria-hidden="true" className={`material-symbols-outlined shrink-0 text-[16px] ${situation.iconColor}`}>{situation.icon}</span>
         <span className="min-w-0 break-words">
             <span className={isOwnSubject ? 'sr-only' : 'text-fg-muted'}>{subject}:</span> <span className="font-semibold">{sentenceCase(description || situation.label)}</span>
             {detail && <> · {sentenceCase(detail)}</>}
         </span>
+        {trailing && <span className="ml-auto shrink-0 pl-2 tabular-nums">{trailing}</span>}
     </li>
 );
 

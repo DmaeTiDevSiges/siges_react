@@ -145,14 +145,15 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                     order={req}
                     progress={progressValue}
                     progressClassName={isSuspended ? 'bg-warning' : statusCfg.barColor}
-                    situations={<>
+                    situation={<>
                         {situation && <SituationChip
                             subject="OS" isOwnSubject situation={situation}
                             description={situationText({ statusId, statusDescription: req.statusDescription || (req as any).status_description, statusAt: req.statusAt || (req as any).status_at })}
                             detail={isSuspended ? req.suspendedReasonDescription?.trim() || undefined : undefined}
+                            trailing={req.statusAt || (req as any).status_at ? formatDateTime(req.statusAt || (req as any).status_at) : undefined}
                         />}
-                        {isOpen && <li><OrderAge date={req.requestedAt || (req as any).requested_at} prefix="Aberta" hidePrefix /></li>}
                     </>}
+                    age={isOpen && <OrderAge date={req.requestedAt || (req as any).requested_at} prefix="Aberta" hidePrefix />}
                     actions={<OrderActionManager order={req} currentUser={currentUser ?? null} onSuccess={onSuccess} onEdit={onEdit} />}
                 />
             ) : (

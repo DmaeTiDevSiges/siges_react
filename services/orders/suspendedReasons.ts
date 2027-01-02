@@ -5,7 +5,7 @@ const SUSPENDED = 6;
 /** Limite de ids por consulta (vão na URL). */
 const CHUNK = 100;
 
-const inChunks = async <T>(ids: number[], fetch: (part: number[]) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> => {
+export const inChunks = async <T>(ids: number[], fetch: (part: number[]) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> => {
     const parts = Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) => ids.slice(i * CHUNK, (i + 1) * CHUNK));
     const results = await Promise.all(parts.map(fetch));
     return results.flatMap(({ data, error }) => {

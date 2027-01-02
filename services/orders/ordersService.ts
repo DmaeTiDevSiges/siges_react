@@ -1,5 +1,6 @@
 import { supabase } from '../core/supabase';
 import { withSuspendedReasons } from './suspendedReasons';
+import { withOrderCompanies } from './orderCompanies';
 import { getBrazilTimestamp } from '../../utils/dateUtils';
 import { formatDateTime } from '../../utils/formatters';
 import { toCoords } from '../../utils/geo';
@@ -2131,7 +2132,7 @@ export const ordersService = {
         const companies = await getCompaniesBasicCached();
         const companyMap = new Map<string, any>((companies || []).map((c: any) => [c.id?.toString(), c]));
 
-        return withSuspendedReasons((data || []).map((item: any) => {
+        return withOrderCompanies(await withSuspendedReasons((data || []).map((item: any) => {
             const providerCompanyIdStr = item.provider_company_id?.toString();
             const company = providerCompanyIdStr ? companyMap.get(providerCompanyIdStr) : null;
 
@@ -2219,7 +2220,7 @@ export const ordersService = {
                 parentId: item.parent_id ? Number(item.parent_id) : null,
                 ovCounter: item.ov_counter
             } as Order;
-        }));
+        })), companies);
     },
 
     async getOpenOS(filters?: OrderFilters & { viewName?: string }): Promise<Order[]> {
@@ -3001,7 +3002,7 @@ export const ordersService = {
             } as Order;
         });
 
-        return { data: orders, total };
+        return { data: await withOrderCompanies(orders, companies || []), total };
     },
 
     async getCanceledSS(filters?: {

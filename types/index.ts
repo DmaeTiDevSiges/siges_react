@@ -1187,6 +1187,8 @@ export interface Order {
   causeReasonId?: number | null;
   /** Motivo da suspensão, vindo da última visita que suspendeu a OS (ver services/orders/suspendedReasons.ts). */
   suspendedReasonDescription?: string;
+  /** SS: empresas das OS geradas por ela (logos no cartão). */
+  orderCompanies?: { id: string; name: string; logo?: string }[];
   cancelReasonId?: string;
   cancelReasonDescription?: string;
   cancelComments?: string;

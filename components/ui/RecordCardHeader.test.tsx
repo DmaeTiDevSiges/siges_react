@@ -126,7 +126,16 @@ it.each([['OS', OrderRequestCardListItem], ['SS', ServiceRequestCardListItem]])(
     expect(onClick).not.toHaveBeenCalled();
 });
 
-it('OS: a data da situação leva o nome dela', () => {
-    render(<OrderRequestCardListItem order={{ ...order, statusId: 6, statusDescription: 'SUSPENSA' }} />);
-    expect(screen.getByText('Suspensa', { selector: 'dt' }).nextElementSibling).toHaveTextContent('03/11/2026 09:28 h');
+it('OS: situação e a data em que começou ficam na mesma etiqueta', () => {
+    render(<OrderRequestCardListItem order={{ ...order, statusId: 6, statusDescription: 'SUSPENSA', suspendedReasonDescription: 'PROX.TURNO' }} />);
+    expect(topSituations()).toHaveTextContent(/Suspensa .* · Prox\.turno/);
+    expect(topSituations()).toHaveTextContent('03/11/2026 09:28 h');
+});
+
+it('SS: logos das empresas das OS agrupados, com "+N" acima de três', () => {
+    const orderCompanies = ['Alfa', 'Beta', 'Gama', 'Delta', 'Zeta'].map((name, i) => ({ id: String(i), name }));
+    const { rerender } = render(<ServiceRequestCardListItem order={{ ...order, orderCompanies }} />);
+    expect(screen.getByRole('img', { name: "Empresas das OS's: Alfa, Beta, Gama, Delta, Zeta" })).toHaveTextContent('+3');
+    rerender(<ServiceRequestCardListItem order={order} />);
+    expect(screen.queryByRole('img', { name: /^Empresas das OS/ })).toBeNull();
 });

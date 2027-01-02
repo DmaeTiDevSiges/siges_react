@@ -373,3 +373,26 @@ describe.each(variants)('Dashboard SS — $name (filtros compactos)', ({ Compone
         await waitFor(() => expect(lastCall('getOrdersFilters')[0].requestedServicesDoc || '').toBe(''));
     });
 });
+
+describe.each(variants)('Dashboard SS — $name (períodos e setores)', ({ Component }) => {
+    const original = defaults.getUnscheduledSS;
+    afterEach(() => { defaults.getUnscheduledSS = original; });
+
+    it('contam e filtram a lista carregada, sem nova busca', async () => {
+        mockV2 = true;
+        const ss = (id: string, days: number, sector: string) => ({
+            ...order(id), requestedAt: new Date(Date.now() - days * 86_400_000).toISOString(), assetTagId: sector, assetTagDescription: `SETOR ${sector}`,
+        });
+        defaults.getUnscheduledSS = () => Promise.resolve([ss('80', 2, '1'), ss('81', 12, '1'), ss('82', 20, '2'), ss('83', 40, '2')]);
+        render(<Component currentUser={user} />);
+        expect(await screen.findByRole('button', { name: 'Todas: 4' })).toBeInTheDocument();
+        const searches = calls.getUnscheduledSS.mock.calls.length;
+        fireEvent.click(screen.getByRole('button', { name: '8-30 dias: 2' }));
+        expect(screen.queryByText('cartao-80')).toBeNull();
+        fireEvent.click(screen.getByRole('combobox', { name: "Setores das SS's não programadas: todos" }));
+        fireEvent.click(screen.getByRole('option', { name: /SETOR 2 \(1\)/ }));
+        expect(screen.queryByText('cartao-81')).toBeNull();
+        expect(screen.getByText('cartao-82')).toBeInTheDocument();
+        expect(calls.getUnscheduledSS.mock.calls.length).toBe(searches);
+    });
+});

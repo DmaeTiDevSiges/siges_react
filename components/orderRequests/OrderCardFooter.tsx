@@ -1,31 +1,27 @@
 import React from 'react';
 import type { Order } from '../../types';
-import { formatDateTime } from '../../utils/formatters';
-import { situationText } from '../../utils/orderAttention';
-import { sentenceCase } from '../ui/RecordCardHeader';
 
 interface OrderCardFooterProps {
     order: Order;
     progress: number;
     progressClassName: string;
-    /** SituationChip e OrderAge, como itens de lista. */
-    situations: React.ReactNode;
+    /** SituationChip com a data em que a situação começou: ocupa a linha toda. */
+    situation: React.ReactNode;
+    /** Há quantos dias a OS está aberta. */
+    age: React.ReactNode;
     /** Menu de ações. */
     actions: React.ReactNode;
 }
 
 const known = (value?: string) => (value && value !== 'N/I' ? value : '');
 
-/** Rodapé do cartão de OS: andamento (como divisória), contrato e equipe e, por último, situação, idade e ações. */
-export const OrderCardFooter: React.FC<OrderCardFooterProps> = ({ order, progress, progressClassName, situations, actions }) => {
+/** Rodapé do cartão de OS: andamento (como divisória), contrato e equipe, situação com a data e, por último, idade e ações. */
+export const OrderCardFooter: React.FC<OrderCardFooterProps> = ({ order, progress, progressClassName, situation, age, actions }) => {
     const raw = order as any; // algumas telas passam a linha do banco sem converter
     const join = (...parts: string[]) => parts.filter(Boolean).join(' · ');
     const contract = join(known(order.contractDescription || raw.contract_description), known(order.planDescription || raw.plan_description));
     const team = join(order.teamCode || raw.team_code, order.teamLeaderNameShort || raw.team_leader_name_short);
     const cause = order.causeReasonDescription || raw.cause_reason_description;
-    const statusAt = order.statusAt || raw.status_at;
-    // Sem a data, `situationText` devolve só o nome ("Suspensa", sem os dias).
-    const situation = sentenceCase(situationText({ statusId: order.statusId, statusDescription: order.statusDescription || raw.status_description })) || 'Situação';
     const percent = Math.min(100, Math.max(0, Math.round(progress)));
     const cancel = Number(order.statusId) === 7
         ? join(order.canceledUserNameShort ?? '', order.cancelReasonDescription ?? '', order.cancelComments ? `"${order.cancelComments}"` : '')
@@ -42,17 +38,18 @@ export const OrderCardFooter: React.FC<OrderCardFooterProps> = ({ order, progres
             </div>
             {/* Linhas fixas: os rodapés ficam alinhados entre os cartões */}
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-caption">
-                {([['Contrato', contract], ['Equipe', team], ['Causa', cause], [situation, statusAt && formatDateTime(statusAt)]] as const).map(([label, value]) => (
+                {([['Contrato', contract], ['Equipe', team], ['Causa', cause]] as const).map(([label, value]) => (
                     <React.Fragment key={label}>
                         <dt className="text-fg-muted">{label}</dt>
                         <dd className="truncate text-right font-semibold text-fg" title={value || undefined}>{value || '—'}</dd>
                     </React.Fragment>
                 ))}
             </dl>
+            <ul aria-label="Situação">{situation}</ul>
             {cancel && <p className="text-caption text-danger-strong">{cancel}</p>}
             <div className="flex min-h-11 items-center justify-between gap-2">
-                <ul aria-label="Situação" className="flex min-w-0 flex-wrap gap-1.5">{situations}</ul>
-                <div onClick={(e) => e.stopPropagation()} className="relative z-10 shrink-0">{actions}</div>
+                {age}
+                <div onClick={(e) => e.stopPropagation()} className="relative z-10 ml-auto shrink-0">{actions}</div>
             </div>
         </div>
     );

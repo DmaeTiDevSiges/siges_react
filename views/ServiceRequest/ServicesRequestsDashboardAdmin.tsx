@@ -37,6 +37,8 @@ import { RequestsListPDFButton } from '../../components/reports/RequestsListPDFB
 import { RequestsExcelExportButton } from '../../components/reports/RequestsExcelExportButton';
 import { FilterBarResponsive, FilterBarResponsiveHandle } from '../../components/ui/FilterBarResponsive';
 import { ChevronButton } from '../../components/ui/ChevronButton';
+import { SectorSelect } from '../../components/orderRequests/SectorSelect';
+import { countBySector, filterBySSPeriod, SS_PERIODS, type SSPeriod } from '../../utils/ssPeriods';
 import { CountFilterChip } from '../../components/ui/CountFilterChip';
 import { Loading } from '../../components/ui/Loading';
 import { Modal } from '../../components/ui/Modal';
@@ -98,10 +100,9 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
     );
     const unscheduledSSScroll = useDraggableScroll();
     const openOSScroll = useDraggableScroll();
-    const osSectorScroll = useDraggableScroll();
     const openOSCarouselScroll = useDraggableScroll();
     const leadersScroll = useDraggableScroll();
-    const ssSectorScroll = useDraggableScroll();
+    const ssPeriodScroll = useDraggableScroll();
 
     const { canCreate, canView } = usePermissions();
     const { isV2 } = useUiVersion();
@@ -155,7 +156,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
         } catch { return { data: [], total: 0 }; }
     });
     const [completedAssetTagId, setCompletedAssetTagId] = useState<string[]>([]);
-    const completedOSScroll = useDraggableScroll();
     const completedOSCardsScroll = useDraggableScroll();
     // --- Canceled OS ---
     const [canceledOS, setCanceledOS] = useState<{ data: Order[]; total: number }>(() => {
@@ -165,7 +165,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
         } catch { return { data: [], total: 0 }; }
     });
     const [canceledAssetTagId, setCanceledAssetTagId] = useState<string[]>([]);
-    const canceledOSScroll = useDraggableScroll();
     const canceledOSCardsScroll = useDraggableScroll();
     const [teams, setTeams] = useState<any[]>(() => {
         try {
@@ -180,7 +179,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
         } catch { return []; }
     });
     const [selectedStatusId, setSelectedStatusId] = useState<number | null>(null);
-    const [selectedPeriod, setSelectedPeriod] = useState<string | null>('Todas');
+    const [selectedPeriod, setSelectedPeriod] = useState<SSPeriod>('all');
     const [unitSubTypes, setUnitSubTypes] = useState<any[]>(() => {
         try {
             const saved = localStorage.getItem('cachedUnitSubTypes');
@@ -407,15 +406,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
         } catch (e) { console.warn('Error reading stats from cache', e); }
 
         return {
-            unscheduled: [
-                { label: 'Hoje', count: 0, icon: 'today', color: 'text-primary' },
-                { label: 'Ontem', count: 0, icon: 'history', color: 'text-primary' },
-                { label: '2-7 dias', count: 0, icon: 'date_range', color: 'text-primary' },
-                { label: '8-15 dias', count: 0, icon: 'date_range', color: 'text-primary' },
-                { label: '16-30 dias', count: 0, icon: 'date_range', color: 'text-primary' },
-                { label: '> 30 dias', count: 0, icon: 'calendar_month', color: 'text-primary' },
-                { label: 'Todas', count: 0, icon: 'select_all', color: 'text-slate-500' },
-            ],
             openOS: [
                 { id: 2, label: 'Avaliação', count: 0, icon: 'assignment_late', color: 'text-yellow-500', bgColor: 'bg-yellow-500/10' },
                 { id: 3, label: 'Autorizadas', count: 0, icon: 'check_circle', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
@@ -423,7 +413,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                 { id: 5, label: 'Execução', count: 0, icon: 'play_circle', color: 'text-green-500', bgColor: 'bg-green-500/10' },
                 { id: 6, label: 'Suspensas', count: 0, icon: 'pause_circle', color: 'text-warning', bgColor: 'bg-warning/10' },
             ],
-            ssSectorCounts: [] as Array<{ id: string, label: string, count: number }>,
             osSectorCounts: [] as Array<{ id: string, label: string, count: number }>
         };
     });
@@ -667,54 +656,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
 
 
 
-    const parseDateString = (dateStr: string | Date) => {
-        if (!dateStr) return null;
-        if (dateStr instanceof Date) return dateStr;
-        if (dateStr.includes('-')) return new Date(dateStr);
-        const normalized = dateStr.replace(/,/g, '');
-        const parts = normalized.split(' ');
-        const datePart = parts[0];
-        const timePart = parts[1] || '00:00:00';
-        const [day, month, year] = datePart.split('/').map(Number);
-        const [hours, minutes, seconds] = timePart.split(':').map(Number);
-        if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
-        return new Date(year, month - 1, day, hours, minutes, seconds);
-    };
-
-    // Local Filtered list derived from cached full list
-    const filteredOrders = React.useMemo(() => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const yesterday = new Date(today);
-        yesterday.setDate(today.getDate() - 1);
-        const sevenDaysAgo = new Date(today);
-        sevenDaysAgo.setDate(today.getDate() - 7);
-        const fifteenDaysAgo = new Date(today);
-        fifteenDaysAgo.setDate(today.getDate() - 15);
-        const sixteenDaysAgo = new Date(today);
-        sixteenDaysAgo.setDate(today.getDate() - 16);
-        const thirtyDaysAgo = new Date(today);
-        thirtyDaysAgo.setDate(today.getDate() - 30);
-
-        return recentRequests.filter(o => {
-            // Apply Period filter (Mostly for SS's)
-            if (selectedPeriod) {
-                if (o.parentId || o.statusId !== 1) return false;
-                const date = parseDateString(o.date || o.createdDate || '');
-                if (!date) return false;
-                if (selectedPeriod === 'Todas') return true;
-                if (selectedPeriod === 'Hoje') return date >= today;
-                if (selectedPeriod === 'Ontem') return date >= yesterday && date < today;
-                if (selectedPeriod === '2-7 dias') return date >= sevenDaysAgo && date < yesterday;
-                if (selectedPeriod === '8-15 dias') return date >= fifteenDaysAgo && date < sevenDaysAgo;
-                if (selectedPeriod === '16-30 dias') return date >= thirtyDaysAgo && date < fifteenDaysAgo;
-                if (selectedPeriod === '> 30 dias') return date < thirtyDaysAgo;
-                return true;
-            }
-            return true;
-        });
-    }, [recentRequests, selectedStatusId, selectedPeriod]);
-
     // Client-side filter for the unscheduled SS carousel by selected sector (assetTagId)
     const systemFilteredUnscheduledSS = React.useMemo(
         () => filterOrdersBySystem(unscheduledSS, appliedFilters, isPeriod ? undefined : {
@@ -723,20 +664,19 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
         }),
         [unscheduledSS, appliedFilters.systemParentId, appliedFilters.systemId, scopedSystemOptions, clientIds, isPeriod]
     );
+    // Período e setor das SS's filtram a lista já carregada: sem nova busca, e os números sempre batem.
+    const baseSS = React.useMemo(() => {
+        const ids = [appliedFilters.assetTagId ?? []].flat().map(String).filter(Boolean);
+        return ids.length === 0 ? systemFilteredUnscheduledSS : systemFilteredUnscheduledSS.filter(ss => ids.includes(String(ss.assetTagId)));
+    }, [systemFilteredUnscheduledSS, appliedFilters.assetTagId]);
+    const ssPeriodCounts = React.useMemo(() => SS_PERIODS.map(p => ({ ...p, count: filterBySSPeriod(baseSS, p.id).length })), [baseSS]);
+    const periodSS = React.useMemo(() => filterBySSPeriod(baseSS, selectedPeriod), [baseSS, selectedPeriod]);
+    const ssSectorCounts = React.useMemo(() => countBySector(periodSS), [periodSS]);
     const displayedUnscheduledSS = React.useMemo(() => {
-        const activeAssetTagIds = ssAssetTagId.length > 0
-            ? ssAssetTagId
-            : appliedFilters.assetTagId
-                ? Array.isArray(appliedFilters.assetTagId)
-                    ? appliedFilters.assetTagId.filter(v => v != null && String(v) !== '')
-                    : [appliedFilters.assetTagId]
-                : [];
-        const sorted = isV2 ? sortOrders(systemFilteredUnscheduledSS, ssSort) : systemFilteredUnscheduledSS;
-        if (activeAssetTagIds.length === 0) return sorted;
-        return sorted.filter(ss =>
-            ss.assetTagId != null && activeAssetTagIds.includes(ss.assetTagId.toString())
-        );
-    }, [systemFilteredUnscheduledSS, ssAssetTagId, appliedFilters.assetTagId, ssSort, isV2]);
+        const sorted = isV2 ? sortOrders(periodSS, ssSort) : periodSS;
+        if (ssAssetTagId.length === 0) return sorted;
+        return sorted.filter(ss => ssAssetTagId.includes(String(ss.assetTagId ?? 'null')));
+    }, [periodSS, ssAssetTagId, ssSort, isV2]);
 
     const systemFilteredOpenOS = React.useMemo(
         () => filterOrdersBySystem(openOS, appliedFilters),
@@ -762,9 +702,8 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
         return {
             ...appliedFilters,
             statusId: selectedStatusId || appliedFilters.statusId,
-            period: selectedPeriod || appliedFilters.period
         };
-    }, [appliedFilters, selectedStatusId, selectedPeriod]);
+    }, [appliedFilters, selectedStatusId]);
 
     // Restricted filters specifically for Unscheduled SS's (to match dashboard widgets behavior)
     const ssEffectiveFilters = React.useMemo(() => {
@@ -779,9 +718,8 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
             assetTagId: appliedFilters.assetTagId,
             assetTagSubId: appliedFilters.assetTagSubId,
             requestedServicesDoc: appliedFilters.requestedServicesDoc,
-            period: selectedPeriod || appliedFilters.period,
         };
-    }, [appliedFilters, selectedPeriod]);
+    }, [appliedFilters]);
 
     const osEffectiveFilters = React.useMemo(() => {
         return {
@@ -905,21 +843,15 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
         const statusIdFromOverride = overrideFilters?.statusId !== undefined
             ? overrideFilters.statusId
             : selectedStatusId;
-        const periodFromOverride = overrideFilters?.period !== undefined
-            ? overrideFilters.period
-            : selectedPeriod;
         const ssAssetTagFromOverride = overrideFilters?.assetTagId !== undefined
             ? overrideFilters.assetTagId
             : appliedFilters.assetTagId;
-        const osAssetTagFromOverride = overrideFilters?.osAssetTagId !== undefined
-            ? overrideFilters.osAssetTagId
-            : osAssetTagId;
 
         const ordersListFilters: any = {
             ...appliedFilters,
             ...overrideFilters,
             statusId: statusIdFromOverride ?? undefined,
-            period: statusIdFromOverride ? undefined : (periodFromOverride ?? undefined),
+            period: undefined,
             assetTagId: statusIdFromOverride ? undefined : ssAssetTagFromOverride,
             ...(providerCompanyId ? { providerCompanyId } : {}),
             // Página de período: lista principal limitada ao range do card.
@@ -959,7 +891,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                 orderTeamId: ordersListFilters.orderTeamId,
                 assetTagId: ordersListFilters.assetTagId,
                 assetTagSubId: ordersListFilters.assetTagSubId,
-                period: periodFromOverride ?? undefined,
                 requestedServicesDoc: ordersListFilters.requestedServicesDoc,
                 search: searchQuery || undefined,
             };
@@ -986,12 +917,10 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                 search: searchQuery || undefined,
             };
 
-            // openOSFilters: WITH assetTagId and assetTagSubId to filter the carousel by selected sector/position
+            // O setor escolhido na seção é aplicado no cliente (displayedOpenOS), sem refazer a busca.
             const openOSFilters = {
                 ...statsOSFilters,
-                assetTagId: osAssetTagFromOverride?.length
-                    ? osAssetTagFromOverride
-                    : ssAssetTagFromOverride,
+                assetTagId: ssAssetTagFromOverride,
                 assetTagSubId: ordersListFilters.assetTagSubId,
             };
 
@@ -1053,15 +982,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                 // 1. Update Stats
                 if (statsResult) {
                     setStats({
-                        unscheduled: [
-                            { label: 'Hoje', count: statsResult.ssCounts.today, icon: 'today', color: 'text-primary' },
-                            { label: 'Ontem', count: statsResult.ssCounts.yesterday, icon: 'history', color: 'text-primary' },
-                            { label: '2-7 dias', count: statsResult.ssCounts.sevenDays, icon: 'date_range', color: 'text-primary' },
-                            { label: '8-15 dias', count: statsResult.ssCounts.fifteenDays, icon: 'date_range', color: 'text-primary' },
-                            { label: '16-30 dias', count: statsResult.ssCounts.between16And30, icon: 'date_range', color: 'text-primary' },
-                            { label: '> 30 dias', count: statsResult.ssCounts.moreThan30, icon: 'calendar_month', color: 'text-primary' },
-                            { label: 'Todas', count: (statsResult.ssCounts.today || 0) + (statsResult.ssCounts.yesterday || 0) + (statsResult.ssCounts.sevenDays || 0) + (statsResult.ssCounts.fifteenDays || 0) + (statsResult.ssCounts.between16And30 || 0) + (statsResult.ssCounts.moreThan30 || 0), icon: 'select_all', color: 'text-slate-500' },
-                        ],
                         openOS: [
                             { id: 2, label: 'Avaliação', count: statsResult.osCounts[2] || 0, icon: 'assignment_late', color: 'text-yellow-500', bgColor: 'bg-yellow-500/10' },
                             { id: 3, label: 'Autorizadas', count: statsResult.osCounts[3] || 0, icon: 'check_circle', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
@@ -1069,7 +989,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                             { id: 5, label: 'Execução', count: statsResult.osCounts[5] || 0, icon: 'play_circle', color: 'text-green-500', bgColor: 'bg-green-500/10' },
                             { id: 6, label: 'Suspensas', count: statsResult.osCounts[6] || 0, icon: 'pause_circle', color: 'text-warning', bgColor: 'bg-warning/10' },
                         ],
-                        ssSectorCounts: statsResult.ssSectorCounts || [],
                         osSectorCounts: statsResult.osSectorCounts || []
                     });
                 }
@@ -1095,7 +1014,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
             setIsFiltering(false);
             isLoadingMoreRef.current = false;
         }
-    }, [searchQuery, appliedFilters, selectedStatusId, selectedPeriod, osAssetTagId, hasAppliedFilters, recentRequests.length, dateRange]);
+    }, [searchQuery, appliedFilters, selectedStatusId, hasAppliedFilters, recentRequests.length, dateRange]);
 
     useEffect(() => {
         if (!scopeReady) return;
@@ -1252,7 +1171,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
     useEffect(() => {
         setCurrentPage(0);
         setHasMore(true);
-    }, [searchQuery, selectedPeriod, selectedStatusId, appliedFilters]);
+    }, [searchQuery, selectedStatusId, appliedFilters]);
 
     // Persist Advanced Filters
     useEffect(() => {
@@ -1675,69 +1594,64 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                         </div>
                     )}
 
-                    <div ref={scrollContainerRef} className="flex-1 overflow-y-auto no-scrollbar pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-6">
+                    <div ref={scrollContainerRef} className="flex-1 overflow-y-auto no-scrollbar pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-24">
                         {!isProviderMode && (
                         <div className="mx-4 mb-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/30 border border-slate-200/50 dark:border-slate-700/30 p-4">
                             <section className="pt-1 pb-0">
-                                <div className={`flex items-center gap-2 mb-2 px-1 ${isV2 ? 'flex-wrap' : ''}`}>
+                                <div className="flex items-center gap-2 mb-2 px-1">
                                     <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">SS's Não Programadas</h2>
-                                    {isV2 && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && <SortSelect label="Ordem das SS's não programadas" value={ssSort} onChange={sort => changeSort('ss', sort, unscheduledSSScroll.ref.current)} />}
-                                    <div className={`flex items-center gap-2 shrink-0 ${isV2 && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 ? '' : 'ml-auto'}`}>
-                                        {displayedUnscheduledSS.length > 0 && (
-                                            <>
-                                                <RequestsListPDFButton
-                                                    filters={ssEffectiveFilters}
-                                                    searchQuery={searchQuery}
-                                                    rows={displayedUnscheduledSS}
-                                                />
-                                                <RequestsExcelExportButton
-                                                    filters={ssEffectiveFilters}
-                                                    searchQuery={searchQuery}
-                                                    filename="relatorio-ss"
-                                                    rows={displayedUnscheduledSS}
-                                                />
-                                            </>
-                                        )}
-                                    </div>
-                                    {displayedUnscheduledSS.length > 0 && (
-                                    <ChevronButton
-                                        isOpen={isNaoProgramadasOpen}
-                                        onToggle={() => setIsNaoProgramadasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(next)); return next; })}
-                                        className={`shrink-0 ${isV2 ? 'ml-auto sm:ml-0' : ''}`}
-                                    />
+                                    {baseSS.length > 0 && (
+                                        <div className="ml-auto flex items-center gap-2">
+                                            {isV2 && isNaoProgramadasOpen && <SortSelect label="Ordem das SS's não programadas" value={ssSort} onChange={sort => changeSort('ss', sort, unscheduledSSScroll.ref.current)} />}
+                                            <ChevronButton
+                                                isOpen={isNaoProgramadasOpen}
+                                                onToggle={() => setIsNaoProgramadasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(next)); return next; })}
+                                                className="shrink-0"
+                                            />
+                                        </div>
                                     )}
                                 </div>
-
-                                {isNaoProgramadasOpen && stats.ssSectorCounts && stats.ssSectorCounts.length > 0 && (
-                                    <div className="flex items-center gap-3 pb-3 min-w-0">
-                                        <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest shrink-0">Setores</span>
-                                        <div className="flex gap-3 overflow-x-auto no-scrollbar px-1 py-1.5 cursor-grab active:cursor-grabbing touch-auto flex-1 min-w-0"
-                                            ref={ssSectorScroll.ref}
-                                            onMouseDown={ssSectorScroll.onMouseDown}
-                                            onTouchStart={ssSectorScroll.onTouchStart}
-                                            onClickCapture={ssSectorScroll.onClickCapture}>
-                                            {stats.ssSectorCounts.map((item, idx) => {
-                                                const isSelected = ssAssetTagId.includes(item.id);
-
-                                                return (
-                                                    <CountFilterChip
-                                                        key={idx}
-                                                        label={item.label}
-                                                        count={Number(item.count) || 0}
-                                                        isSelected={isSelected}
-                                                        memoryKey={`ss-painel:0:${item.label}`}
-                                                        onClick={() => {
-                                                        const newAssetTagId = isSelected
-                                                            ? ssAssetTagId.filter((id) => id !== item.id)
-                                                            : [...ssAssetTagId, item.id];
-                                                        setSsAssetTagId(newAssetTagId);
-                                                    }}
-                                                    />
-                                                );
-                                            })}
-                                        </div>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3">
+                                    <div className="flex max-w-full min-w-0 gap-3 overflow-x-auto no-scrollbar px-1 pt-2 pb-1 cursor-grab active:cursor-grabbing touch-auto"
+                                        ref={ssPeriodScroll.ref}
+                                        onMouseDown={ssPeriodScroll.onMouseDown}
+                                        onTouchStart={ssPeriodScroll.onTouchStart}
+                                        onClickCapture={ssPeriodScroll.onClickCapture}>
+                                        {ssPeriodCounts.map(item => (
+                                            <CountFilterChip
+                                                key={item.id}
+                                                label={item.label}
+                                                count={item.count}
+                                                isSelected={selectedPeriod === item.id}
+                                                icon={item.icon}
+                                                iconClassName="text-brand"
+                                                memoryKey={`ss-painel:0:${item.id}`}
+                                                onClick={() => {
+                                                    setSelectedPeriod(item.id);
+                                                    setSsAssetTagId([]);
+                                                    setIsNaoProgramadasOpen(true);
+                                                    localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(true));
+                                                }}
+                                            />
+                                        ))}
                                     </div>
-                                )}
+                                    {isNaoProgramadasOpen && <SectorSelect label="Setores das SS's não programadas" sectors={ssSectorCounts} value={ssAssetTagId} onChange={setSsAssetTagId} />}
+                                    {displayedUnscheduledSS.length > 0 && (
+                                        <div className="ml-auto flex shrink-0 items-center gap-2">
+                                            <RequestsListPDFButton
+                                                filters={ssEffectiveFilters}
+                                                searchQuery={searchQuery}
+                                                rows={displayedUnscheduledSS}
+                                            />
+                                            <RequestsExcelExportButton
+                                                filters={ssEffectiveFilters}
+                                                searchQuery={searchQuery}
+                                                filename="relatorio-ss"
+                                                rows={displayedUnscheduledSS}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
                             </section>
 
                             {isList && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
@@ -1780,111 +1694,62 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
 
                         <div className="mx-4 mb-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-800/30 p-4">
                             <section className="py-0 mt-0">
-                                {(() => {
-                                    return (
-                                        <>
-                                            <div className="flex items-center gap-2 mb-2 px-1">
-                                                <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">SS's Abertas</h2>
-                                                {isV2 && isOsAbertasOpen && displayedOpenOS.length > 0 && <SortSelect label="Ordem das SS's abertas" value={osSort} onChange={sort => changeSort('os', sort, openOSCarouselScroll.ref.current)} />}
-                                                {displayedOpenOS.length > 0 && (
-                                                <ChevronButton
-                                                    isOpen={isOsAbertasOpen}
-                                                    onToggle={() => setIsOsAbertasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(next)); return next; })}
-                                                    className={`shrink-0 ${isV2 && isOsAbertasOpen ? '' : 'ml-auto'}`}
-                                                />
-                                                )}
-                                            </div>
-                                            <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pt-3 pb-3 px-1 cursor-grab active:cursor-grabbing touch-auto w-full"
-                                                ref={openOSScroll.ref}
-                                                onMouseDown={openOSScroll.onMouseDown}
-                                                onTouchStart={openOSScroll.onTouchStart}
-                                                onClickCapture={openOSScroll.onClickCapture}>
-
-                                                <div className="flex gap-3 shrink-0">
-
-                                                    {stats.openOS.map((item, idx) => (
-                                                        <CountFilterChip
-                                                            key={idx}
-                                                            label={item.label}
-                                                            count={Number(item.count) || 0}
-                                                            isSelected={selectedStatusId === item.id}
-                                                            icon={item.icon}
-                                                            iconClassName={item.color}
-                                                            memoryKey={`ss-painel:1:${item.label}`}
-                                                            onClick={() => {
-                                                            const newStatusId = selectedStatusId === item.id ? null : item.id;
-                                                            setSelectedStatusId(newStatusId);
-                                                            setOsAssetTagId([]);
-                                                            setIsOsAbertasOpen(true);
-                                                            localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(true));
-                                                            fetchData(false, true, { ...appliedFilters, statusId: newStatusId, osAssetTagId: [] });
-                                                        }}
-                                                        />
-                                                    ))}
-                                                </div>
-
-                                                <div className="flex items-center gap-2 shrink-0 ml-auto">
-                                                    {displayedOpenOS.length > 0 && (
-                                                        <>
-                                                            <OrdersListPDFButton
-                                                                filters={osEffectiveFilters}
-                                                                searchQuery={searchQuery}
-                                                                rows={displayedOpenOS}
-                                                            />
-                                                            <ExcelExportButton
-                                                                filters={osEffectiveFilters}
-                                                                searchQuery={searchQuery}
-                                                                filename="relatorio-os"
-                                                                rows={displayedOpenOS}
-                                                            />
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </>
-                                    );
-                                })()}
-
-                                {isOsAbertasOpen && (
-                                    <>
-                                        {stats.osSectorCounts && stats.osSectorCounts.length > 0 && (
-                                            <div className="flex items-center gap-3 pb-3 min-w-0">
-                                                <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest shrink-0">Setores</span>
-                                                <div
-                                                    className="flex gap-3 overflow-x-auto no-scrollbar px-1 py-1.5 cursor-grab active:cursor-grabbing touch-auto flex-1 min-w-0"
-                                                    ref={osSectorScroll.ref}
-                                                    onMouseDown={osSectorScroll.onMouseDown}
-                                                    onTouchStart={osSectorScroll.onTouchStart}
-                                                    onClickCapture={osSectorScroll.onClickCapture}
-                                                >
-                                                    {stats.osSectorCounts.map((item, idx) => {
-                                                        const isSelected = osAssetTagId.includes(item.id);
-                                                        return (
-                                                            <CountFilterChip
-                                                                key={idx}
-                                                                label={item.label}
-                                                                count={Number(item.count) || 0}
-                                                                isSelected={isSelected}
-                                                                memoryKey={`ss-painel:2:${item.label}`}
-                                                                onClick={() => {
-                                                                    const newOsAssetTagId = isSelected
-                                                                        ? osAssetTagId.filter((id) => id !== item.id)
-                                                                        : [...osAssetTagId, item.id];
-                                                                    setOsAssetTagId(newOsAssetTagId);
-                                                                    fetchData(false, true, {
-                                                                        ...appliedFilters,
-                                                                        statusId: selectedStatusId,
-                                                                        osAssetTagId: newOsAssetTagId,
-                                                                    });
-                                                                }}
-                                                            />
-                                                        );
-                                                    })}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </>
-                                )}
+                                <div className="flex items-center gap-2 mb-2 px-1">
+                                    <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">SS's Abertas</h2>
+                                    {systemFilteredOpenOS.length > 0 && (
+                                        <div className="ml-auto flex items-center gap-2">
+                                            {isV2 && isOsAbertasOpen && <SortSelect label="Ordem das SS's abertas" value={osSort} onChange={sort => changeSort('os', sort, openOSCarouselScroll.ref.current)} />}
+                                            <ChevronButton
+                                                isOpen={isOsAbertasOpen}
+                                                onToggle={() => setIsOsAbertasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(next)); return next; })}
+                                                className="shrink-0"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3">
+                                    <div className="flex max-w-full min-w-0 gap-3 overflow-x-auto no-scrollbar px-1 pt-2 pb-1 cursor-grab active:cursor-grabbing touch-auto"
+                                        ref={openOSScroll.ref}
+                                        onMouseDown={openOSScroll.onMouseDown}
+                                        onTouchStart={openOSScroll.onTouchStart}
+                                        onClickCapture={openOSScroll.onClickCapture}>
+                                        {stats.openOS.map(item => (
+                                            <CountFilterChip
+                                                key={item.id}
+                                                label={item.label}
+                                                count={Number(item.count) || 0}
+                                                isSelected={selectedStatusId === item.id}
+                                                icon={item.icon}
+                                                iconClassName={item.color}
+                                                memoryKey={`ss-painel:1:${item.label}`}
+                                                onClick={() => {
+                                                    const newStatusId = selectedStatusId === item.id ? null : item.id;
+                                                    setSelectedStatusId(newStatusId);
+                                                    setOsAssetTagId([]);
+                                                    setIsOsAbertasOpen(true);
+                                                    localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(true));
+                                                    fetchData(false, true, { ...appliedFilters, statusId: newStatusId });
+                                                }}
+                                            />
+                                        ))}
+                                    </div>
+                                    {isOsAbertasOpen && <SectorSelect label="Setores das SS's abertas" sectors={stats.osSectorCounts ?? []} value={osAssetTagId} onChange={setOsAssetTagId} />}
+                                    {displayedOpenOS.length > 0 && (
+                                        <div className="ml-auto flex shrink-0 items-center gap-2">
+                                            <OrdersListPDFButton
+                                                filters={osEffectiveFilters}
+                                                searchQuery={searchQuery}
+                                                rows={displayedOpenOS}
+                                            />
+                                            <ExcelExportButton
+                                                filters={osEffectiveFilters}
+                                                searchQuery={searchQuery}
+                                                filename="relatorio-os"
+                                                rows={displayedOpenOS}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
                             </section>
 
                             {isList && isOsAbertasOpen && displayedOpenOS.length > 0 && (
@@ -1935,61 +1800,28 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                     />
                                     )}
                                 </div>
-                                <div
-                                    className="flex items-center gap-4 overflow-x-auto no-scrollbar pt-3 pb-3 px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
-                                    ref={completedOSScroll.ref}
-                                    onMouseDown={completedOSScroll.onMouseDown}
-                                    onTouchStart={completedOSScroll.onTouchStart}
-                                    onClickCapture={completedOSScroll.onClickCapture}
-                                >
-                                    {completedSectorCounts.length > 0 && (
-                                        <div className="flex items-center gap-3 min-w-0">
-                                            <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest shrink-0">Setores</span>
-                                            <div className="flex gap-3 overflow-x-auto no-scrollbar px-1 py-1.5 cursor-grab active:cursor-grabbing touch-auto flex-1 min-w-0">
-                                                {completedSectorCounts.map((item, idx) => {
-                                                    const isSelected = completedAssetTagId.includes(item.id);
-                                                    return (
-                                                        <CountFilterChip
-                                                            key={idx}
-                                                            label={item.label}
-                                                            count={Number(item.count) || 0}
-                                                            isSelected={isSelected}
-                                                            memoryKey={`ss-painel:3:${item.label}`}
-                                                            onClick={() => {
-                                                            const newAssetTagId = isSelected
-                                                                ? completedAssetTagId.filter((id) => id !== item.id)
-                                                                : [...completedAssetTagId, item.id];
-                                                            setCompletedAssetTagId(newAssetTagId);
-                                                        }}
-                                                        />
-                                                    );
-                                                })}
-                                            </div>
+                                {completedOS.total > 0 && (
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3">
+                                        <SectorSelect label="Setores das SS's concluídas" sectors={completedSectorCounts} value={completedAssetTagId} onChange={setCompletedAssetTagId} />
+                                        <div className="ml-auto flex shrink-0 items-center gap-2">
+                                            <OrdersListPDFButton
+                                                filters={completedOSEffectiveFilters}
+                                                searchQuery={searchQuery}
+                                                rows={exportCompletedOS}
+                                                totalCount={completedOS.total}
+                                                fetchData={(opts) => dataService.getCompletedSS({ ...opts, priorityId: undefined, search: undefined, startDate: completedOSEffectiveFilters.startDate, endDate: completedOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
+                                            />
+                                            <ExcelExportButton
+                                                filters={completedOSEffectiveFilters}
+                                                searchQuery={searchQuery}
+                                                filename="relatorio-os-concluidas"
+                                                rows={exportCompletedOS}
+                                                totalCount={completedOS.total}
+                                                fetchData={(opts) => dataService.getCompletedSS({ ...opts, priorityId: undefined, search: undefined, startDate: completedOSEffectiveFilters.startDate, endDate: completedOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
+                                            />
                                         </div>
-                                    )}
-
-                                    <div className="flex items-center gap-2 shrink-0 ml-auto">
-                                        {completedOS.total > 0 && (
-                                            <>
-                                                <OrdersListPDFButton
-                                                    filters={completedOSEffectiveFilters}
-                                                    searchQuery={searchQuery}
-                                                    rows={exportCompletedOS}
-                                                    totalCount={completedOS.total}
-                                                    fetchData={(opts) => dataService.getCompletedSS({ ...opts, priorityId: undefined, search: undefined, startDate: completedOSEffectiveFilters.startDate, endDate: completedOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
-                                                />
-                                                <ExcelExportButton
-                                                    filters={completedOSEffectiveFilters}
-                                                    searchQuery={searchQuery}
-                                                    filename="relatorio-os-concluidas"
-                                                    rows={exportCompletedOS}
-                                                    totalCount={completedOS.total}
-                                                    fetchData={(opts) => dataService.getCompletedSS({ ...opts, priorityId: undefined, search: undefined, startDate: completedOSEffectiveFilters.startDate, endDate: completedOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
-                                                />
-                                            </>
-                                        )}
                                     </div>
-                                </div>
+                                )}
 
                                 {isOsConcluidasOpen && (
                                     isList && displayedCompletedOS.length > 0 ? (
@@ -2036,61 +1868,28 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                     />
                                     )}
                                 </div>
-                                <div
-                                    className="flex items-center gap-4 overflow-x-auto no-scrollbar pt-3 pb-3 px-1 -mx-1 cursor-grab active:cursor-grabbing touch-auto"
-                                    ref={canceledOSScroll.ref}
-                                    onMouseDown={canceledOSScroll.onMouseDown}
-                                    onTouchStart={canceledOSScroll.onTouchStart}
-                                    onClickCapture={canceledOSScroll.onClickCapture}
-                                >
-                                    {canceledSectorCounts.length > 0 && (
-                                        <div className="flex items-center gap-3 min-w-0">
-                                            <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest shrink-0">Setores</span>
-                                            <div className="flex gap-3 overflow-x-auto no-scrollbar px-1 py-1.5 cursor-grab active:cursor-grabbing touch-auto flex-1 min-w-0">
-                                                {canceledSectorCounts.map((item, idx) => {
-                                                    const isSelected = canceledAssetTagId.includes(item.id);
-                                                    return (
-                                                        <CountFilterChip
-                                                            key={idx}
-                                                            label={item.label}
-                                                            count={Number(item.count) || 0}
-                                                            isSelected={isSelected}
-                                                            memoryKey={`ss-painel:4:${item.label}`}
-                                                            onClick={() => {
-                                                            const newAssetTagId = isSelected
-                                                                ? canceledAssetTagId.filter((id) => id !== item.id)
-                                                                : [...canceledAssetTagId, item.id];
-                                                            setCanceledAssetTagId(newAssetTagId);
-                                                        }}
-                                                        />
-                                                    );
-                                                })}
-                                            </div>
+                                {canceledOS.total > 0 && (
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3">
+                                        <SectorSelect label="Setores das SS's canceladas" sectors={canceledSectorCounts} value={canceledAssetTagId} onChange={setCanceledAssetTagId} />
+                                        <div className="ml-auto flex shrink-0 items-center gap-2">
+                                            <OrdersListPDFButton
+                                                filters={canceledOSEffectiveFilters}
+                                                searchQuery={searchQuery}
+                                                rows={exportCanceledOS}
+                                                totalCount={canceledOS.total}
+                                                fetchData={(opts) => dataService.getCanceledSS({ ...opts, priorityId: undefined, search: undefined, startDate: canceledOSEffectiveFilters.startDate, endDate: canceledOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
+                                            />
+                                            <ExcelExportButton
+                                                filters={canceledOSEffectiveFilters}
+                                                searchQuery={searchQuery}
+                                                filename="relatorio-os-canceladas"
+                                                rows={exportCanceledOS}
+                                                totalCount={canceledOS.total}
+                                                fetchData={(opts) => dataService.getCanceledSS({ ...opts, priorityId: undefined, search: undefined, startDate: canceledOSEffectiveFilters.startDate, endDate: canceledOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
+                                            />
                                         </div>
-                                    )}
-
-                                    <div className="flex items-center gap-2 shrink-0 ml-auto">
-                                        {canceledOS.total > 0 && (
-                                            <>
-                                                <OrdersListPDFButton
-                                                    filters={canceledOSEffectiveFilters}
-                                                    searchQuery={searchQuery}
-                                                    rows={exportCanceledOS}
-                                                    totalCount={canceledOS.total}
-                                                    fetchData={(opts) => dataService.getCanceledSS({ ...opts, priorityId: undefined, search: undefined, startDate: canceledOSEffectiveFilters.startDate, endDate: canceledOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
-                                                />
-                                                <ExcelExportButton
-                                                    filters={canceledOSEffectiveFilters}
-                                                    searchQuery={searchQuery}
-                                                    filename="relatorio-os-canceladas"
-                                                    rows={exportCanceledOS}
-                                                    totalCount={canceledOS.total}
-                                                    fetchData={(opts) => dataService.getCanceledSS({ ...opts, priorityId: undefined, search: undefined, startDate: canceledOSEffectiveFilters.startDate, endDate: canceledOSEffectiveFilters.endDate, viewName: 'v_orders_parent' })}
-                                                />
-                                            </>
-                                        )}
                                     </div>
-                                </div>
+                                )}
 
                                 {isCanceledSSOpen && (
                                     isList && displayedCanceledOS.length > 0 ? (
@@ -2157,13 +1956,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                     )}
 
                     {canCreate('services_requests_create') && !isProviderMode && (
-                        <button
-                            onClick={() => onCreateServiceRequest?.()}
-                            className="inline-flex items-center justify-center h-12 px-4 font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary hover:bg-blue-600 text-white shadow-lg shadow-primary/20 active:scale-[0.98]"
-                            title="Nova Solicitação de Serviço"
-                        >
-                            <span className="text-label font-semibold">Nova SS</span>
-                        </button>
+                        <Button className="shadow-lg" onClick={() => onCreateServiceRequest?.()} title="Nova Solicitação de Serviço">Nova SS</Button>
                     )}
                 </div>
             )}

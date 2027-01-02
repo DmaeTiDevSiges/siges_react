@@ -9,6 +9,7 @@ import { RECORD_CARD_HOVER, FollowButton, orderSituation, RecordCardHeader, Situ
 import { SyncStatusButton } from './SyncStatusButton';
 import { situationText } from '../../utils/orderAttention';
 import { CardPhotoThumb } from '../orderRequests/CardPhotoThumb';
+import { CompanyAvatarGroup } from '../ui/CompanyAvatarGroup';
 import { RequesterInfo } from '../orderRequests/RequesterInfo';
 import { OrderAge } from '../orderRequests/OrderAge';
 import { Button } from '../ui/Button';
@@ -120,15 +121,11 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                         types={['SS', req.typeCode].filter(Boolean).join(' ')}
                         priorityCode={req.priorityCode}
                         priorityColor={req.priorityColor}
-                        actions={onToggleFollow && <FollowButton isFollowed={isFollowed} onToggle={onToggleFollow} />}
-                    >
-                        {situation && <SituationChip
-                            subject="SS" isOwnSubject situation={situation}
-                            description={situationText(req)}
-                            detail={statusId === 6 ? req.suspendedReasonDescription?.trim() || undefined : undefined}
-                        />}
-                        {statusId >= 2 && statusId <= 6 && <li><OrderAge date={req.requestedAt} prefix="Aberta" hidePrefix /></li>}
-                    </RecordCardHeader>
+                        actions={<>
+                            <CompanyAvatarGroup companies={req.orderCompanies} label="Empresas das OS's" />
+                            {onToggleFollow && <FollowButton isFollowed={isFollowed} onToggle={onToggleFollow} />}
+                        </>}
+                    />
                 </div>
             ) : (
             <div className="flex justify-between items-start mb-3">
@@ -217,8 +214,33 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                 </div>
             )}
 
+            {/* Situação com a data, motivo do cancelamento e idade: igual ao cartão de OS */}
+            {isV2 && !isUnscheduled && (
+                <div className="flex flex-col gap-2 pt-1">
+                    <ul aria-label="Situação">
+                        {situation && <SituationChip
+                            subject="SS" isOwnSubject situation={situation}
+                            description={situationText(req)}
+                            detail={statusId === 6 ? req.suspendedReasonDescription?.trim() || undefined : undefined}
+                            trailing={formatGridDate(req.statusAt) || undefined}
+                        />}
+                    </ul>
+                    {statusId === 7 && (req.canceledUserNameShort || req.cancelReasonDescription || req.cancelComments) && (
+                        <p className="line-clamp-3 text-caption text-danger-strong">
+                            {[req.canceledUserNameShort, req.cancelReasonDescription, req.cancelComments && `"${req.cancelComments}"`].filter(Boolean).join(' · ')}
+                        </p>
+                    )}
+                    {(statusId <= 6 || syncButton) && (
+                        <div className="flex min-h-9 items-center justify-between gap-2">
+                            {statusId >= 2 && statusId <= 6 && <OrderAge date={req.requestedAt} prefix="Aberta" hidePrefix />}
+                            {syncButton}
+                        </div>
+                    )}
+                </div>
+            )}
+
             {/* Status Badge */}
-            {!isUnscheduled && <div className={`flex flex-col p-2.5 rounded-xl ${isV2 ? 'bg-surface-2' : statusCfg.bgColor}`}>
+            {!isV2 && <div className={`flex flex-col p-2.5 rounded-xl ${isV2 ? 'bg-surface-2' : statusCfg.bgColor}`}>
                 <div className="flex items-center gap-2">
                     {!isV2 && <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>}
                     <div className="flex flex-col min-w-0 flex-1">
