@@ -421,7 +421,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                 { id: 3, label: 'Autorizadas', count: 0, icon: 'check_circle', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
                 { id: 4, label: 'Agendadas', count: 0, icon: 'calendar_month', color: 'text-indigo-500', bgColor: 'bg-indigo-500/10' },
                 { id: 5, label: 'Execução', count: 0, icon: 'play_circle', color: 'text-green-500', bgColor: 'bg-green-500/10' },
-                { id: 6, label: 'Suspensas', count: 0, icon: 'pause_circle', color: 'text-red-500', bgColor: 'bg-red-500/10' },
+                { id: 6, label: 'Suspensas', count: 0, icon: 'pause_circle', color: 'text-warning', bgColor: 'bg-warning/10' },
             ],
             ssSectorCounts: [] as Array<{ id: string, label: string, count: number }>,
             osSectorCounts: [] as Array<{ id: string, label: string, count: number }>
@@ -1067,7 +1067,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                             { id: 3, label: 'Autorizadas', count: statsResult.osCounts[3] || 0, icon: 'check_circle', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
                             { id: 4, label: 'Agendadas', count: statsResult.osCounts[4] || 0, icon: 'calendar_month', color: 'text-indigo-500', bgColor: 'bg-indigo-500/10' },
                             { id: 5, label: 'Execução', count: statsResult.osCounts[5] || 0, icon: 'play_circle', color: 'text-green-500', bgColor: 'bg-green-500/10' },
-                            { id: 6, label: 'Suspensas', count: statsResult.osCounts[6] || 0, icon: 'pause_circle', color: 'text-red-500', bgColor: 'bg-red-500/10' },
+                            { id: 6, label: 'Suspensas', count: statsResult.osCounts[6] || 0, icon: 'pause_circle', color: 'text-warning', bgColor: 'bg-warning/10' },
                         ],
                         ssSectorCounts: statsResult.ssSectorCounts || [],
                         osSectorCounts: statsResult.osSectorCounts || []
@@ -1810,7 +1810,6 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                                                             isSelected={selectedStatusId === item.id}
                                                             icon={item.icon}
                                                             iconClassName={item.color}
-                                                            highlight={item.label === 'Execução' ? 'success' : undefined}
                                                             memoryKey={`ss-painel:1:${item.label}`}
                                                             onClick={() => {
                                                             const newStatusId = selectedStatusId === item.id ? null : item.id;
@@ -2163,7 +2162,7 @@ export const ServicesRequestsDashboardAdmin: React.FC<ServicesRequestsDashboardA
                             className="inline-flex items-center justify-center h-12 px-4 font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary hover:bg-blue-600 text-white shadow-lg shadow-primary/20 active:scale-[0.98]"
                             title="Nova Solicitação de Serviço"
                         >
-                            <span className="tracking-wide text-sm font-bold uppercase">Nova SS</span>
+                            <span className="text-label font-semibold">Nova SS</span>
                         </button>
                     )}
                 </div>

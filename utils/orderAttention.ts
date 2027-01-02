@@ -32,15 +32,19 @@ export const daysSince = (date?: string | null, now: Date = new Date()): number 
 };
 
 export const ageLabel = (days: number): string =>
-    days === 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`;
+    days === 0 ? 'hoje' : days === 1 ? 'ontem' : `${days} dias`;
 
 /** Mesmos cortes dos botões de período: acima de 15 dias, atenção; acima de 30, atrasada. */
 export const ageLevel = (days: number): AgeLevel =>
     days > 30 ? 'late' : days > 15 ? 'warning' : 'normal';
 
+/** O banco grava as situações sem acento ("AVALIACAO"). */
+const ACCENTS: [RegExp, string][] = [[/avaliacao/i, 'Avaliação'], [/execucao/i, 'Execução'], [/concluida/i, 'Concluída']];
+const withAccents = (text: string) => ACCENTS.reduce((result, [plain, accented]) => result.replace(plain, accented), text);
+
 /** Situação como veio do banco; na suspensa, com o tempo parada: "SUSPENSA há 12 dias". */
 export const situationText = (order: Pick<Order, 'statusId' | 'statusDescription' | 'statusAt'>): string => {
-    const text = order.statusDescription ?? '';
+    const text = withAccents(order.statusDescription ?? '');
     const days = Number(order.statusId) === 6 ? daysSince(order.statusAt) : null;
     return text && days !== null ? `${text} ${ageLabel(days)}` : text;
 };

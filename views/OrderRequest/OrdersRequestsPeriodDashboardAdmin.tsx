@@ -328,7 +328,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                 { id: 3, label: 'Autorizadas', count: 0, icon: 'check_circle', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
                 { id: 4, label: 'Agendadas', count: 0, icon: 'calendar_month', color: 'text-indigo-500', bgColor: 'bg-indigo-500/10' },
                 { id: 5, label: 'Execução', count: 0, icon: 'play_circle', color: 'text-green-500', bgColor: 'bg-green-500/10' },
-                { id: 6, label: 'Suspensas', count: 0, icon: 'pause_circle', color: 'text-red-500', bgColor: 'bg-red-500/10' },
+                { id: 6, label: 'Suspensas', count: 0, icon: 'pause_circle', color: 'text-warning', bgColor: 'bg-warning/10' },
             ],
             ssSectorCounts: [] as Array<{ id: string, label: string, count: number }>,
             osSectorCounts: [] as Array<{ id: string, label: string, count: number }>
@@ -1436,7 +1436,7 @@ export const OrdersRequestsPeriodDashboardAdmin: React.FC<OrdersRequestsPeriodDa
                             className="inline-flex items-center justify-center h-12 px-4 font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary hover:bg-blue-600 text-white shadow-lg shadow-primary/20 active:scale-[0.98]"
                             title="Nova Solicitação de Serviço"
                         >
-                            <span className="tracking-wide text-sm font-bold uppercase">Nova SS</span>
+                            <span className="text-label font-semibold">Nova SS</span>
                         </button>
                     )}
                 </div>

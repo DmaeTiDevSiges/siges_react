@@ -38,6 +38,8 @@ import { RequestsListPDFButton } from '../../components/reports/RequestsListPDFB
 import { RequestsExcelExportButton } from '../../components/reports/RequestsExcelExportButton';
 import { FilterBarResponsive, FilterBarResponsiveHandle } from '../../components/ui/FilterBarResponsive';
 import { ChevronButton } from '../../components/ui/ChevronButton';
+import { SectorSelect } from '../../components/orderRequests/SectorSelect';
+import { countBySector, filterBySSPeriod, SS_PERIODS, type SSPeriod } from '../../utils/ssPeriods';
 import { CountFilterChip } from '../../components/ui/CountFilterChip';
 import { Loading } from '../../components/ui/Loading';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -159,10 +161,9 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
     useEffect(() => { markCompanyScope(companyScope); }, [companyScope]);
     const unscheduledSSScroll = useDraggableScroll();
     const openOSScroll = useDraggableScroll();
-    const osSectorScroll = useDraggableScroll();
     const openOSCarouselScroll = useDraggableScroll();
     const leadersScroll = useDraggableScroll();
-    const ssSectorScroll = useDraggableScroll();
+    const ssPeriodScroll = useDraggableScroll();
 
     const { canCreate, canView } = usePermissions();
     const { isV2 } = useUiVersion();
@@ -244,7 +245,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
         } catch { return []; }
     });
     const [selectedStatusId, setSelectedStatusId] = useState<number | null>(null);
-    const [selectedPeriod, setSelectedPeriod] = useState<string | null>('Todas');
+    const [selectedPeriod, setSelectedPeriod] = useState<SSPeriod>('all');
     const [unitSubTypes, setUnitSubTypes] = useState<any[]>(() => {
         try {
             const saved = localStorage.getItem('cachedUnitSubTypes');
@@ -430,23 +431,13 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
         } catch (e) { console.warn('Error reading stats from cache', e); }
 
         return {
-            unscheduled: [
-                { label: 'Hoje', count: 0, icon: 'today', color: 'text-primary' },
-                { label: 'Ontem', count: 0, icon: 'history', color: 'text-primary' },
-                { label: '2-7 dias', count: 0, icon: 'date_range', color: 'text-primary' },
-                { label: '8-15 dias', count: 0, icon: 'date_range', color: 'text-primary' },
-                { label: '16-30 dias', count: 0, icon: 'date_range', color: 'text-primary' },
-                { label: '> 30 dias', count: 0, icon: 'calendar_month', color: 'text-primary' },
-                { label: 'Todas', count: 0, icon: 'select_all', color: 'text-slate-500' },
-            ],
             openOS: [
                 { id: 2, label: 'Avaliação', count: 0, icon: 'assignment_late', color: 'text-yellow-500', bgColor: 'bg-yellow-500/10' },
                 { id: 3, label: 'Autorizadas', count: 0, icon: 'check_circle', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
                 { id: 4, label: 'Agendadas', count: 0, icon: 'calendar_month', color: 'text-indigo-500', bgColor: 'bg-indigo-500/10' },
                 { id: 5, label: 'Execução', count: 0, icon: 'play_circle', color: 'text-green-500', bgColor: 'bg-green-500/10' },
-                { id: 6, label: 'Suspensas', count: 0, icon: 'pause_circle', color: 'text-red-500', bgColor: 'bg-red-500/10' },
+                { id: 6, label: 'Suspensas', count: 0, icon: 'pause_circle', color: 'text-warning', bgColor: 'bg-warning/10' },
             ],
-            ssSectorCounts: [] as Array<{ id: string, label: string, count: number }>,
             osSectorCounts: [] as Array<{ id: string, label: string, count: number }>
         };
     });
@@ -818,62 +809,20 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
 
 
 
-    const parseDateString = (dateStr: string | Date) => {
-        if (!dateStr) return null;
-        if (dateStr instanceof Date) return dateStr;
-        if (dateStr.includes('-')) return new Date(dateStr);
-        const normalized = dateStr.replace(/,/g, '');
-        const parts = normalized.split(' ');
-        const datePart = parts[0];
-        const timePart = parts[1] || '00:00:00';
-        const [day, month, year] = datePart.split('/').map(Number);
-        const [hours, minutes, seconds] = timePart.split(':').map(Number);
-        if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
-        return new Date(year, month - 1, day, hours, minutes, seconds);
-    };
-
-    // Local Filtered list derived from cached full list
-    const filteredOrders = React.useMemo(() => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const yesterday = new Date(today);
-        yesterday.setDate(today.getDate() - 1);
-        const sevenDaysAgo = new Date(today);
-        sevenDaysAgo.setDate(today.getDate() - 7);
-        const fifteenDaysAgo = new Date(today);
-        fifteenDaysAgo.setDate(today.getDate() - 15);
-        const sixteenDaysAgo = new Date(today);
-        sixteenDaysAgo.setDate(today.getDate() - 16);
-        const thirtyDaysAgo = new Date(today);
-        thirtyDaysAgo.setDate(today.getDate() - 30);
-
-        return recentRequests.filter(o => {
-            // Apply Period filter (Mostly for SS's)
-            if (selectedPeriod) {
-                if (o.parentId || o.statusId !== 1) return false;
-                const date = parseDateString(o.date || o.createdDate || '');
-                if (!date) return false;
-                if (selectedPeriod === 'Todas') return true;
-                if (selectedPeriod === 'Hoje') return date >= today;
-                if (selectedPeriod === 'Ontem') return date >= yesterday && date < today;
-                if (selectedPeriod === '2-7 dias') return date >= sevenDaysAgo && date < yesterday;
-                if (selectedPeriod === '8-15 dias') return date >= fifteenDaysAgo && date < sevenDaysAgo;
-                if (selectedPeriod === '16-30 dias') return date >= thirtyDaysAgo && date < fifteenDaysAgo;
-                if (selectedPeriod === '> 30 dias') return date < thirtyDaysAgo;
-                return true;
-            }
-            return true;
-        });
-    }, [recentRequests, selectedStatusId, selectedPeriod]);
+    // Período e setor das SS's filtram a lista já carregada: sem nova busca, e os números sempre batem.
+    const ssPeriodCounts = React.useMemo(
+        () => SS_PERIODS.map(p => ({ ...p, count: filterBySSPeriod(unscheduledSS, p.id).length })),
+        [unscheduledSS]
+    );
+    const periodSS = React.useMemo(() => filterBySSPeriod(unscheduledSS, selectedPeriod), [unscheduledSS, selectedPeriod]);
+    const ssSectorCounts = React.useMemo(() => countBySector(periodSS), [periodSS]);
 
     // Client-side filter for the unscheduled SS carousel by selected sector (assetTagId)
     const displayedUnscheduledSS = React.useMemo(() => {
-        const sorted = isV2 ? sortOrders(unscheduledSS, ssSort) : unscheduledSS;
+        const sorted = isV2 ? sortOrders(periodSS, ssSort) : periodSS;
         if (ssAssetTagId.length === 0) return sorted;
-        return sorted.filter(ss =>
-            ss.assetTagId != null && ssAssetTagId.includes(ss.assetTagId.toString())
-        );
-    }, [unscheduledSS, ssAssetTagId, ssSort, isV2]);
+        return sorted.filter(ss => ssAssetTagId.includes(String(ss.assetTagId ?? 'null')));
+    }, [periodSS, ssAssetTagId, ssSort, isV2]);
 
     // Filtro de setor do carrossel de OS's abertas feito no cliente: o clique num
     // card de setor não recarrega a página. Sem setor clicado, vale o filtro de
@@ -900,12 +849,11 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
         const filters: any = {
             ...appliedFilters,
             statusId: selectedStatusId || appliedFilters.statusId,
-            period: selectedPeriod || appliedFilters.period,
             causeReasonId: appliedFilters.causeReasonId,
             ...(providerCompanyId ? { providerCompanyId } : {}),
         };
         return filters;
-    }, [appliedFilters, selectedStatusId, selectedPeriod]);
+    }, [appliedFilters, selectedStatusId]);
 
     // Restricted filters specifically for Unscheduled SS's (to match dashboard widgets behavior)
     const ssEffectiveFilters = React.useMemo(() => {
@@ -919,12 +867,11 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
             orderTypeSubId: appliedFilters.orderTypeSubId,
             assetTagId: appliedFilters.assetTagId,
             assetTagSubId: appliedFilters.assetTagSubId,
-            period: selectedPeriod || appliedFilters.period,
             causeReasonId: appliedFilters.causeReasonId,
             ...(providerCompanyId ? { providerCompanyId } : {}),
         };
         return filters;
-    }, [appliedFilters, selectedPeriod]);
+    }, [appliedFilters]);
 
     const osEffectiveFilters = React.useMemo(() => {
         const filters: any = {
@@ -987,9 +934,6 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
         const statusIdFromOverride = overrideFilters?.statusId !== undefined
             ? overrideFilters.statusId
             : selectedStatusId;
-        const periodFromOverride = overrideFilters?.period !== undefined
-            ? overrideFilters.period
-            : selectedPeriod;
         const ssAssetTagFromOverride = overrideFilters?.assetTagId !== undefined
             ? overrideFilters.assetTagId
             : appliedFilters.assetTagId;
@@ -998,7 +942,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
             ...appliedFilters,
             ...overrideFilters,
             statusId: statusIdFromOverride ?? undefined,
-            period: statusIdFromOverride ? undefined : (periodFromOverride ?? undefined),
+            period: undefined,
             assetTagId: statusIdFromOverride ? undefined : ssAssetTagFromOverride,
             ...(providerCompanyId ? { providerCompanyId } : {}),
         };
@@ -1030,7 +974,6 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                 unitId: ordersListFilters.unitId,
                 orderTypeId: ordersListFilters.orderTypeId,
                 orderTypeSubId: ordersListFilters.orderTypeSubId,
-                period: periodFromOverride ?? undefined,
                 search: searchQuery || undefined,
                 ...(providerCompanyId ? { providerCompanyId } : {}),
             };
@@ -1134,23 +1077,13 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                 // 1. Update Stats
                 if (statsResult) {
                     setStats({
-                        unscheduled: [
-                            { label: 'Hoje', count: statsResult.ssCounts.today, icon: 'today', color: 'text-primary' },
-                            { label: 'Ontem', count: statsResult.ssCounts.yesterday, icon: 'history', color: 'text-primary' },
-                            { label: '2-7 dias', count: statsResult.ssCounts.sevenDays, icon: 'date_range', color: 'text-primary' },
-                            { label: '8-15 dias', count: statsResult.ssCounts.fifteenDays, icon: 'date_range', color: 'text-primary' },
-                            { label: '16-30 dias', count: statsResult.ssCounts.between16And30, icon: 'date_range', color: 'text-primary' },
-                            { label: '> 30 dias', count: statsResult.ssCounts.moreThan30, icon: 'calendar_month', color: 'text-primary' },
-                            { label: 'Todas', count: (statsResult.ssCounts.today || 0) + (statsResult.ssCounts.yesterday || 0) + (statsResult.ssCounts.sevenDays || 0) + (statsResult.ssCounts.fifteenDays || 0) + (statsResult.ssCounts.between16And30 || 0) + (statsResult.ssCounts.moreThan30 || 0), icon: 'select_all', color: 'text-slate-500' },
-                        ],
                         openOS: [
                             { id: 2, label: 'Avaliação', count: statsResult.osCounts[2] || 0, icon: 'assignment_late', color: 'text-yellow-500', bgColor: 'bg-yellow-500/10' },
                             { id: 3, label: 'Autorizadas', count: statsResult.osCounts[3] || 0, icon: 'check_circle', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
                             { id: 4, label: 'Agendadas', count: statsResult.osCounts[4] || 0, icon: 'calendar_month', color: 'text-indigo-500', bgColor: 'bg-indigo-500/10' },
                             { id: 5, label: 'Execução', count: statsResult.osCounts[5] || 0, icon: 'play_circle', color: 'text-green-500', bgColor: 'bg-green-500/10' },
-                            { id: 6, label: 'Suspensas', count: statsResult.osCounts[6] || 0, icon: 'pause_circle', color: 'text-red-500', bgColor: 'bg-red-500/10' },
+                            { id: 6, label: 'Suspensas', count: statsResult.osCounts[6] || 0, icon: 'pause_circle', color: 'text-warning', bgColor: 'bg-warning/10' },
                         ],
-                        ssSectorCounts: statsResult.ssSectorCounts || [],
                         osSectorCounts: statsResult.osSectorCounts || []
                     });
                 }
@@ -1176,7 +1109,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
             setIsFiltering(false);
             isLoadingMoreRef.current = false;
         }
-    }, [searchQuery, appliedFilters, selectedStatusId, selectedPeriod, hasAppliedFilters, recentRequests.length, providerCompanyId]);
+    }, [searchQuery, appliedFilters, selectedStatusId, hasAppliedFilters, recentRequests.length, providerCompanyId]);
 
     useEffect(() => {
         if (!isOsTab || !shouldInitialLoad || !scopeReady) return;
@@ -1364,7 +1297,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
     useEffect(() => {
         setCurrentPage(0);
         setHasMore(true);
-    }, [searchQuery, selectedPeriod, selectedStatusId, appliedFilters]);
+    }, [searchQuery, selectedStatusId, appliedFilters]);
 
     // Persist Advanced Filters
     useEffect(() => {
@@ -1867,7 +1800,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                         </div>
                     )}
 
-                    <div ref={scrollContainerRef} className="flex-1 overflow-y-auto no-scrollbar pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-6">
+                    <div ref={scrollContainerRef} className="flex-1 overflow-y-auto no-scrollbar pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-24">
                         {isLoading && recentRequests.length === 0 ? (
                             <div role="status" aria-label="Carregando ordens de serviço">
                                 <OrdersDashboardSkeleton />
@@ -1879,38 +1812,41 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                             <section className="pt-1 pb-0">
                                 <div className="flex items-center gap-2 mb-2 px-1">
                                     <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">SS's Não Programadas</h2>
-                                    {isV2 && isNaoProgramadasOpen && <SortSelect label="Ordem das SS's" value={ssSort} onChange={sort => changeSort('ss', sort, unscheduledSSScroll.ref.current)} />}
-                                    <ChevronButton
-                                        isOpen={isNaoProgramadasOpen}
-                                        onToggle={() => setIsNaoProgramadasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(next)); return next; })}
-                                        className={`shrink-0 ${isV2 && isNaoProgramadasOpen ? '' : 'ml-auto'}`}
-                                    />
+                                    <div className="ml-auto flex items-center gap-2">
+                                        {isV2 && isNaoProgramadasOpen && <SortSelect label="Ordem das SS's" value={ssSort} onChange={sort => changeSort('ss', sort, unscheduledSSScroll.ref.current)} />}
+                                        <ChevronButton
+                                            isOpen={isNaoProgramadasOpen}
+                                            onToggle={() => setIsNaoProgramadasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(next)); return next; })}
+                                            className="shrink-0"
+                                        />
+                                    </div>
                                 </div>
-                                <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pt-3 pb-3 px-1 cursor-grab active:cursor-grabbing touch-auto w-full">
-                                    <div className="flex gap-3 shrink-0">
-                                        {stats.unscheduled.map((item, idx) => (
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3">
+                                    <div className="flex max-w-full min-w-0 gap-3 overflow-x-auto no-scrollbar px-1 pt-2 pb-1 cursor-grab active:cursor-grabbing touch-auto"
+                                        ref={ssPeriodScroll.ref}
+                                        onMouseDown={ssPeriodScroll.onMouseDown}
+                                        onTouchStart={ssPeriodScroll.onTouchStart}
+                                        onClickCapture={ssPeriodScroll.onClickCapture}>
+                                        {ssPeriodCounts.map(item => (
                                             <CountFilterChip
-                                                key={idx}
+                                                key={item.id}
                                                 label={item.label}
-                                                count={Number(item.count) || 0}
-                                                isSelected={selectedPeriod === item.label}
+                                                count={item.count}
+                                                isSelected={selectedPeriod === item.id}
                                                 icon={item.icon}
-                                                iconClassName={item.color}
-                                                highlight={item.label === 'Hoje' ? 'danger' : undefined}
-                                                memoryKey={`os-painel:0:${item.label}`}
+                                                iconClassName="text-brand"
+                                                memoryKey={`os-painel:0:${item.id}`}
                                                 onClick={() => {
-                                                const clickedPeriod = item.label;
-                                                setSelectedPeriod(clickedPeriod);
-                                                setIsNaoProgramadasOpen(true);
-                                                localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(true));
-                                                setAdvancedOrdersFilters((prev: OrderFilters) => ({ ...prev, assetTagId: [] }));
-                                                setAppliedFilters((prev: OrderFilters) => ({ ...prev, assetTagId: [] }));
-                                                fetchData(false, true, { ...appliedFilters, period: clickedPeriod, assetTagId: [] });
-                                            }}
+                                                    setSelectedPeriod(item.id);
+                                                    setSsAssetTagId([]);
+                                                    setIsNaoProgramadasOpen(true);
+                                                    localStorage.setItem('ordersSection_naoProgramadasOpen', JSON.stringify(true));
+                                                }}
                                             />
                                         ))}
                                     </div>
-                                    <div className="flex items-center gap-2 shrink-0 ml-auto">
+                                    {isNaoProgramadasOpen && <SectorSelect label="Setores das SS's" sectors={ssSectorCounts} value={ssAssetTagId} onChange={setSsAssetTagId} />}
+                                    <div className="ml-auto flex shrink-0 items-center gap-2">
                                         <RequestsListPDFButton
                                             filters={ssEffectiveFilters}
                                             searchQuery={searchQuery}
@@ -1924,37 +1860,6 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                                         />
                                     </div>
                                 </div>
-
-                                {isNaoProgramadasOpen && stats.ssSectorCounts && stats.ssSectorCounts.length > 0 && (
-                                    <div className="flex items-center gap-3 pb-3 min-w-0">
-                                        <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest shrink-0">Setores</span>
-                                        <div className="flex gap-3 overflow-x-auto no-scrollbar px-1 py-1.5 cursor-grab active:cursor-grabbing touch-auto flex-1 min-w-0"
-                                            ref={ssSectorScroll.ref}
-                                            onMouseDown={ssSectorScroll.onMouseDown}
-                                            onTouchStart={ssSectorScroll.onTouchStart}
-                                            onClickCapture={ssSectorScroll.onClickCapture}>
-                                            {stats.ssSectorCounts.map((item, idx) => {
-                                                const isSelected = ssAssetTagId.includes(item.id);
-
-                                                return (
-                                                    <CountFilterChip
-                                                        key={idx}
-                                                        label={item.label}
-                                                        count={Number(item.count) || 0}
-                                                        isSelected={isSelected}
-                                                        memoryKey={`os-painel:1:${item.label}`}
-                                                        onClick={() => {
-                                                        const newAssetTagId = isSelected
-                                                            ? ssAssetTagId.filter((id) => id !== item.id)
-                                                            : [...ssAssetTagId, item.id];
-                                                        setSsAssetTagId(newAssetTagId);
-                                                    }}
-                                                    />
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
                             </section>
 
                             {isList && isNaoProgramadasOpen && displayedUnscheduledSS.length > 0 && (
@@ -1996,102 +1901,59 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
 
                         <div className="mx-4 mb-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-800/30 p-4">
                             <section className="py-0 mt-0">
-                                {(() => {
-                                    return (
-                                        <>
-                                            <div className="flex items-center gap-2 mb-2 px-1">
-                                                <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">OS's Abertas</h2>
-                                                {isV2 && isOsAbertasOpen && <SortSelect label="Ordem das OS's" value={osSort} onChange={sort => changeSort('os', sort, openOSCarouselScroll.ref.current)} />}
-                                                <ChevronButton
-                                                    isOpen={isOsAbertasOpen}
-                                                    onToggle={() => setIsOsAbertasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(next)); return next; })}
-                                                    className={`shrink-0 ${isV2 && isOsAbertasOpen ? '' : 'ml-auto'}`}
-                                                />
-                                            </div>
-                                            <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pt-3 pb-3 px-1 cursor-grab active:cursor-grabbing touch-auto w-full"
-                                                ref={openOSScroll.ref}
-                                                onMouseDown={openOSScroll.onMouseDown}
-                                                onTouchStart={openOSScroll.onTouchStart}
-                                                onClickCapture={openOSScroll.onClickCapture}>
-
-                                                <div className="flex gap-3 shrink-0">
-
-                                                    {stats.openOS.map((item, idx) => (
-                                                        <CountFilterChip
-                                                            key={idx}
-                                                            label={item.label}
-                                                            count={Number(item.count) || 0}
-                                                            isSelected={selectedStatusId === item.id}
-                                                            icon={item.icon}
-                                                            iconClassName={item.color}
-                                                            highlight={item.label === 'Execução' ? 'success' : undefined}
-                                                            memoryKey={`os-painel:2:${item.label}`}
-                                                            onClick={() => {
-                                                            const newStatusId = selectedStatusId === item.id ? null : item.id;
-                                                            setSelectedStatusId(newStatusId);
-                                                            setOsAssetTagId([]);
-                                                            setIsOsAbertasOpen(true);
-                                                            localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(true));
-                                                            fetchData(false, true, { ...appliedFilters, statusId: newStatusId, osAssetTagId: [] });
-                                                        }}
-                                                        />
-                                                    ))}
-                                                </div>
-
-                                                <div className="flex items-center gap-2 shrink-0 ml-auto">
-                                                    <OrdersListPDFButton
-                                                        filters={osEffectiveFilters}
-                                                        searchQuery={searchQuery}
-                                                        rows={displayedOpenOS}
-                                                    />
-                                                    <ExcelExportButton
-                                                        filters={osEffectiveFilters}
-                                                        searchQuery={searchQuery}
-                                                        filename="relatorio-os"
-                                                        rows={displayedOpenOS}
-                                                    />
-                                                </div>
-                                            </div>
-                                        </>
-                                    );
-                                })()}
-
-                                {isOsAbertasOpen && (
-                                    <>
-                                        {stats.osSectorCounts && stats.osSectorCounts.length > 0 && (
-                                            <div className="flex items-center gap-3 pb-3 min-w-0">
-                                                <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest shrink-0">Setores</span>
-                                                <div
-                                                    className="flex gap-3 overflow-x-auto no-scrollbar px-1 py-1.5 cursor-grab active:cursor-grabbing touch-auto flex-1 min-w-0"
-                                                    ref={osSectorScroll.ref}
-                                                    onMouseDown={osSectorScroll.onMouseDown}
-                                                    onTouchStart={osSectorScroll.onTouchStart}
-                                                    onClickCapture={osSectorScroll.onClickCapture}
-                                                >
-                                                    {stats.osSectorCounts.map((item, idx) => {
-                                                        const isSelected = osAssetTagId.includes(item.id);
-                                                        return (
-                                                            <CountFilterChip
-                                                                key={idx}
-                                                                label={item.label}
-                                                                count={Number(item.count) || 0}
-                                                                isSelected={isSelected}
-                                                                memoryKey={`os-painel:3:${item.label}`}
-                                                                onClick={() => {
-                                                                    const newOsAssetTagId = isSelected
-                                                                        ? osAssetTagId.filter((id) => id !== item.id)
-                                                                        : [...osAssetTagId, item.id];
-                                                                    // Só filtra o carrossel no cliente (displayedOpenOS); não recarrega a página.
-                                                                    setOsAssetTagId(newOsAssetTagId);
-                                                                }}
-                                                            />
-                                                        );
-                                                    })}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </>
-                                )}
+                                <div className="flex items-center gap-2 mb-2 px-1">
+                                    <h2 className="font-extrabold text-slate-900 dark:text-white text-lg shrink-0">OS's Abertas</h2>
+                                    <div className="ml-auto flex items-center gap-2">
+                                        {isV2 && isOsAbertasOpen && <SortSelect label="Ordem das OS's" value={osSort} onChange={sort => changeSort('os', sort, openOSCarouselScroll.ref.current)} />}
+                                        <ChevronButton
+                                            isOpen={isOsAbertasOpen}
+                                            onToggle={() => setIsOsAbertasOpen(prev => { const next = !prev; localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(next)); return next; })}
+                                            className="shrink-0"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3">
+                                    <div className="flex max-w-full min-w-0 gap-3 overflow-x-auto no-scrollbar px-1 pt-2 pb-1 cursor-grab active:cursor-grabbing touch-auto"
+                                        ref={openOSScroll.ref}
+                                        onMouseDown={openOSScroll.onMouseDown}
+                                        onTouchStart={openOSScroll.onTouchStart}
+                                        onClickCapture={openOSScroll.onClickCapture}>
+                                        {stats.openOS.map(item => (
+                                            <CountFilterChip
+                                                key={item.id}
+                                                label={item.label}
+                                                count={Number(item.count) || 0}
+                                                isSelected={selectedStatusId === item.id}
+                                                icon={item.icon}
+                                                iconClassName={item.color}
+                                                memoryKey={`os-painel:2:${item.label}`}
+                                                onClick={() => {
+                                                    const newStatusId = selectedStatusId === item.id ? null : item.id;
+                                                    setSelectedStatusId(newStatusId);
+                                                    setOsAssetTagId([]);
+                                                    setIsOsAbertasOpen(true);
+                                                    localStorage.setItem('ordersSection_osAbertasOpen', JSON.stringify(true));
+                                                    fetchData(false, true, { ...appliedFilters, statusId: newStatusId, osAssetTagId: [] });
+                                                }}
+                                            />
+                                        ))}
+                                    </div>
+                                    {/* Só filtra o carrossel no cliente (displayedOpenOS); não recarrega a página. */}
+                                    {isOsAbertasOpen && <SectorSelect label="Setores das OS's" sectors={stats.osSectorCounts ?? []} value={osAssetTagId} onChange={setOsAssetTagId} />}
+                                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                                        <OrdersListPDFButton
+                                            filters={osEffectiveFilters}
+                                            searchQuery={searchQuery}
+                                            rows={displayedOpenOS}
+                                        />
+                                        <ExcelExportButton
+                                            filters={osEffectiveFilters}
+                                            searchQuery={searchQuery}
+                                            filename="relatorio-os"
+                                            rows={displayedOpenOS}
+                                        />
+                                    </div>
+                                </div>
                             </section>
 
                             {isList && isOsAbertasOpen && displayedOpenOS.length > 0 && (
@@ -2287,13 +2149,7 @@ const OrdersRequestsDashboardTab: React.FC<OrdersRequestsDashboardAdminProps> = 
                     )}
 
                     {canCreate('services_requests_create') && !isProviderMode && (
-                        <button
-                            onClick={() => onCreateServiceRequest?.()}
-                            className="inline-flex items-center justify-center h-12 px-4 font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary hover:bg-blue-600 text-white shadow-lg shadow-primary/20 active:scale-[0.98]"
-                            title="Nova Solicitação de Serviço"
-                        >
-                            <span className="tracking-wide text-sm font-bold uppercase">Nova SS</span>
-                        </button>
+                        <Button className="shadow-lg" onClick={() => onCreateServiceRequest?.()} title="Nova Solicitação de Serviço">Nova SS</Button>
                     )}
                 </div>
             )}

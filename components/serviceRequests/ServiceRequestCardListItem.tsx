@@ -4,11 +4,12 @@ import { Card } from '../ui/Card';
 import { CompanyAvatar } from '../ui/CompanyAvatar';
 import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
-import { Avatar } from '../ui/Avatar';
 import { getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
 import { RECORD_CARD_HOVER, FollowButton, orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
 import { SyncStatusButton } from './SyncStatusButton';
 import { situationText } from '../../utils/orderAttention';
+import { CardPhotoThumb } from '../orderRequests/CardPhotoThumb';
+import { RequesterInfo } from '../orderRequests/RequesterInfo';
 import { OrderAge } from '../orderRequests/OrderAge';
 import { Button } from '../ui/Button';
 import { SuspendedReason } from '../orderRequests/SuspendedReason';
@@ -58,24 +59,6 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
         const hours = date.getHours().toString().padStart(2, '0');
         const minutes = date.getMinutes().toString().padStart(2, '0');
         return `${day}/${month}/${year} ${hours}:${minutes} h`;
-    };
-
-    // Calculate relative time (e.g. "Há 2 horas")
-    const getRelativeTime = (dateStr?: string) => {
-        if (!dateStr) return 'Sem data';
-        const date = new Date(dateStr);
-        if (isNaN(date.getTime())) return 'Data inv.';
-
-        const now = new Date();
-        const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-        if (diffInSeconds < 60) return 'Há instantes';
-        const diffInMinutes = Math.floor(diffInSeconds / 60);
-        if (diffInMinutes < 60) return `Há ${diffInMinutes}m`;
-        const diffInHours = Math.floor(diffInMinutes / 60);
-        if (diffInHours < 24) return `Há ${diffInHours}h`;
-        const diffInDays = Math.floor(diffInHours / 24);
-        return `Há ${diffInDays} dias`;
     };
 
     const { day, month, year } = parseDate(req.requestedAt);
@@ -133,22 +116,18 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
                 <div className="mb-3">
                     <RecordCardHeader
                         mask={req.orderMask}
+                        maskClassName="text-headline text-fg" priorityBelow
                         types={['SS', req.typeCode].filter(Boolean).join(' ')}
                         priorityCode={req.priorityCode}
                         priorityColor={req.priorityColor}
-                        actions={<>
-                            {imageUrls.length > 0 && (
-                                <span role="img" aria-label="Tem fotos" title="Tem fotos" className="material-symbols-outlined text-[24px] text-fg-muted">image</span>
-                            )}
-                            {onToggleFollow && <FollowButton isFollowed={isFollowed} onToggle={onToggleFollow} />}
-                        </>}
+                        actions={onToggleFollow && <FollowButton isFollowed={isFollowed} onToggle={onToggleFollow} />}
                     >
                         {situation && <SituationChip
                             subject="SS" isOwnSubject situation={situation}
                             description={situationText(req)}
                             detail={statusId === 6 ? req.suspendedReasonDescription?.trim() || undefined : undefined}
                         />}
-                        {statusId >= 2 && statusId <= 6 && <li><OrderAge date={req.requestedAt} prefix="Aberta" /></li>}
+                        {statusId >= 2 && statusId <= 6 && <li><OrderAge date={req.requestedAt} prefix="Aberta" hidePrefix /></li>}
                     </RecordCardHeader>
                 </div>
             ) : (
@@ -198,55 +177,40 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
 
             {/* Client Name */}
             {req.clientName && (
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0 leading-none">{req.clientName}</p>
+                <p className="text-caption text-fg-muted">{req.clientName}</p>
             )}
 
             {/* Title */}
-            <h3 className="font-black text-slate-900 dark:text-white text-lg leading-tight mb-0.5 mt-0.5">
+            <h3 className="text-title text-fg">
                 {req.unitDescription || req.typeDescription || 'Sem título'}
             </h3>
 
             {/* Category / Sector */}
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5 leading-none">
+            <p className="text-caption text-fg-muted mb-1">
                 {req.unitAssetTagDescription
                     ? `${req.unitAssetTagDescription}${req.unitAssetTagSubDescription ? ` / ${req.unitAssetTagSubDescription}` : ''}`
                     : req.typeDescription}
             </p>
 
             {/* Description */}
-            <div className="relative">
-                <p className="text-sm text-slate-600 dark:text-slate-400 mb-2 leading-tight line-clamp-3">
+            <div className="mb-2 flex items-start gap-3">
+                <p className="min-w-0 flex-1 text-label font-normal text-fg line-clamp-3">
                     {req.requestedServices || 'Sem descrição'}
                 </p>
-                {req.requestedServicesDoc && (
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2 truncate" title={req.requestedServicesDoc}>
-                        <span className="font-semibold">Documento:</span> {req.requestedServicesDoc}
-                    </p>
-                )}
+                <CardPhotoThumb images={imageUrls} onOpen={(e) => handleImageClick(e, 0)} />
             </div>
+            {req.requestedServicesDoc && (
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2 truncate" title={req.requestedServicesDoc}>
+                    <span className="font-semibold">Documento:</span> {req.requestedServicesDoc}
+                </p>
+            )}
 
-            {/* Contact Info Grid */}
-            <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 mb-2">
-                <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {req.requesterNameShort || req.requesterName || 'Solicitante não identificado'}
-                </div>
-                <div className="text-xs font-bold text-slate-700 dark:text-slate-300 text-right">
-                    {req.requesterTeamCode || (req as any).requester_team_code || ''}
-                </div>
-                <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    {req.requesterPhone || req.phone}
-                </div>
-                <div className="text-xs font-bold text-slate-500 dark:text-slate-400 text-right flex flex-col">
-                    <span>{formatGridDate(req.requestedAt)}</span>
-                    {!isV2 && <span className="text-[10px] uppercase text-slate-400 tracking-tight mt-0.5">
-                        {getRelativeTime(req.requestedAt)}
-                    </span>}
-                </div>
-            </div>
+            {/* mt-auto: solicitante e rodapé ficam na parte de baixo do cartão */}
+            <RequesterInfo order={req} className="mt-auto mb-2 pt-2" />
 
             {isUnscheduled && (
-                <div className="mt-auto flex min-h-11 items-center justify-between gap-2 pt-1">
-                    <OrderAge date={req.requestedAt} prefix="Aberta" />
+                <div className="flex min-h-11 items-center justify-between gap-2 pt-1">
+                    <OrderAge date={req.requestedAt} prefix="Aberta" hidePrefix />
                     {onGenerateOS && (
                         <Button size="sm" variant="secondary" className="ml-auto" onClick={(e) => { e.stopPropagation(); onGenerateOS(); }}>Gerar OS</Button>
                     )}
@@ -254,7 +218,7 @@ export const ServiceRequestCardListItem: React.FC<ServiceRequestCardListItemProp
             )}
 
             {/* Status Badge */}
-            {!isUnscheduled && <div className={`flex flex-col p-2.5 rounded-xl mt-auto ${isV2 ? 'bg-surface-2' : statusCfg.bgColor}`}>
+            {!isUnscheduled && <div className={`flex flex-col p-2.5 rounded-xl ${isV2 ? 'bg-surface-2' : statusCfg.bgColor}`}>
                 <div className="flex items-center gap-2">
                     {!isV2 && <span className={`material-symbols-outlined text-lg ${statusCfg.color}`}>{statusCfg.icon}</span>}
                     <div className="flex flex-col min-w-0 flex-1">

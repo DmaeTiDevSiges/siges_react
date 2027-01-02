@@ -2,13 +2,15 @@ import React, { useState, useMemo } from 'react';
 import { Order, User } from '../../types';
 import { Card } from '../ui/Card';
 import { CompanyAvatar } from '../ui/CompanyAvatar';
-import { Avatar } from '../ui/Avatar';
 import { formatDateTime, getPriorityColor, getStatusConfig, getTextColorForBg } from '../../utils/formatters';
 import { OrderActionManager } from './OrderActionManager';
 import { SuspendedReason } from './SuspendedReason';
 import { dataService } from '../../services/dataService';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { RECORD_CARD_HOVER, orderSituation, RecordCardHeader, SituationChip } from '../ui/RecordCardHeader';
+import { CardPhotoThumb } from './CardPhotoThumb';
+import { OrderCardFooter } from './OrderCardFooter';
+import { RequesterInfo } from './RequesterInfo';
 import { OrderAge } from './OrderAge';
 import { situationText } from '../../utils/orderAttention';
 import { useUiVersion } from '../../contexts/UiVersionContext';
@@ -92,18 +94,12 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                 <div className="mb-4">
                     <RecordCardHeader
                         mask={req.orderMask || (req as any).order_mask}
+                        maskClassName="text-headline text-fg" priorityBelow
                         types={[req.typeCode || (req as any).type_code, req.typeSubCode || (req as any).type_sub_code, req.objectCode || (req as any).object_code].filter(Boolean).join('/') || 'OS'}
                         priorityCode={req.priorityCode || (req as any).priority_code}
                         priorityColor={req.priorityColor || (req as any).priority_color}
                         actions={<CompanyAvatar src={req.providerLogo || (req as any).provider_logo || undefined} name={req.providerCompanyName || (req as any).provider_company_name || 'Provider'} size="md" />}
-                    >
-                        {situation && <SituationChip
-                            subject="OS" isOwnSubject situation={situation}
-                            description={situationText({ statusId, statusDescription: req.statusDescription || (req as any).status_description, statusAt: req.statusAt || (req as any).status_at })}
-                            detail={isSuspended ? req.suspendedReasonDescription?.trim() || undefined : undefined}
-                        />}
-                        {isOpen && <li><OrderAge date={req.requestedAt || (req as any).requested_at} prefix="Aberta" /></li>}
-                    </RecordCardHeader>
+                    />
                 </div>
             ) : (
             <div className="flex justify-between items-start mb-4">
@@ -123,17 +119,17 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
 
             <div className="flex-1 flex flex-col min-h-0">
                 {req.clientName && (
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0 leading-none">{req.clientName}</p>
+                    <p className="text-caption text-fg-muted">{req.clientName}</p>
                 )}
-                <h3 className="font-black text-slate-900 dark:text-white text-lg leading-tight mb-0.5 mt-0.5">{req.unitDescription || req.typeDescription}</h3>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5 leading-none">
+                <h3 className="text-title text-fg">{req.unitDescription || req.typeDescription}</h3>
+                <p className="text-caption text-fg-muted mb-1">
                     {(req.unitAssetTagDescription || (req as any).asset_tag_description)
                         ? `${req.unitAssetTagDescription || (req as any).asset_tag_description}${(req.assetTagSubDescription || req.unitAssetTagSubDescription || (req as any).asset_tag_sub_description) ? ` / ${req.assetTagSubDescription || req.unitAssetTagSubDescription || (req as any).asset_tag_sub_description}` : ''}`
                         : req.typeDescription}
                 </p>
-                <div className="relative mb-2 flex-1 min-h-0">
-                    <p className={`text-sm text-slate-600 dark:text-slate-400 leading-tight whitespace-pre-line pr-6 ${isV2 ? 'line-clamp-3' : ''}`} title={isV2 ? req.requestedServices : undefined}>{req.requestedServices}</p>
-                    <span className="material-symbols-outlined text-slate-300 dark:text-slate-600 absolute -right-2 top-0.5">chevron_right</span>
+                <div className="mb-2 flex min-h-0 flex-1 items-start gap-3">
+                    <p className={`min-w-0 flex-1 text-label font-normal text-fg whitespace-pre-line ${isV2 ? 'line-clamp-3' : ''}`} title={isV2 ? req.requestedServices : undefined}>{req.requestedServices}</p>
+                    <CardPhotoThumb images={imageUrls} onOpen={(e) => handleImageClick(e, 0)} />
                 </div>
                 {req.requestedServicesDoc && (
                     <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2 truncate" title={req.requestedServicesDoc}>
@@ -141,43 +137,30 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                     </p>
                 )}
 
-                {/* Image Gallery */}
-                {imageUrls.length > 0 && (
-                    <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2 items-center" onClick={(e) => e.stopPropagation()}>
-                        {imageUrls.map((url, index) => (
-                            <div
-                                key={index}
-                                onClick={(e) => handleImageClick(e, index)}
-                                className="shrink-0 w-[80px] h-[80px] rounded-lg overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm cursor-pointer hover:opacity-90 transition-opacity relative group"
-                            >
-                                <Avatar
-                                    src={url}
-                                    alt={`Imagem ${index + 1}`}
-                                    shape="rounded"
-                                    className="w-full! h-full! rounded-none!"
-                                    imageClassName="hover:scale-105 transition-transform duration-500 object-cover"
-                                />
-                                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 mb-2">
-                    <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                        {req.requesterName || (req as any).requester_name || 'Solicitante não identificado'}
-                    </div>
-                    <div className="text-xs font-bold text-slate-500 dark:text-slate-400 text-right">{req.requesterTeamCode || (req as any).requester_team_code}</div>
-                    <div className="text-xs font-bold text-slate-400 dark:text-slate-500">{req.requesterPhone || req.phone}</div>
-                    <div className="text-xs font-bold text-slate-400 dark:text-slate-500 text-right">{formatDateTime(req.requestedAt || (req as any).requested_at)}</div>
-                </div>
+                <RequesterInfo order={req} />
             </div>
 
+            {isV2 ? (
+                <OrderCardFooter
+                    order={req}
+                    progress={progressValue}
+                    progressClassName={isSuspended ? 'bg-warning' : statusCfg.barColor}
+                    situations={<>
+                        {situation && <SituationChip
+                            subject="OS" isOwnSubject situation={situation}
+                            description={situationText({ statusId, statusDescription: req.statusDescription || (req as any).status_description, statusAt: req.statusAt || (req as any).status_at })}
+                            detail={isSuspended ? req.suspendedReasonDescription?.trim() || undefined : undefined}
+                        />}
+                        {isOpen && <li><OrderAge date={req.requestedAt || (req as any).requested_at} prefix="Aberta" hidePrefix /></li>}
+                    </>}
+                    actions={<OrderActionManager order={req} currentUser={currentUser ?? null} onSuccess={onSuccess} onEdit={onEdit} />}
+                />
+            ) : (
             <div className="pt-1 mt-auto">
                 <div className="mt-3 mb-2 flex items-center gap-2">
                     <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                         <div
-                            className={`h-full transition-all duration-500 ${statusCfg.barColor}`}
+                            className={`h-full transition-all duration-500 ${isSuspended ? 'bg-warning' : statusCfg.barColor}`}
                             style={{ width: `${Math.min(100, Math.max(0, progressValue))}%` }}
                         />
                     </div>
@@ -228,6 +211,7 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
                     </div>
                 </div>
             </div>
+            )}
             {showViewer && (
                 <div onClick={(e) => e.stopPropagation()}>
                     <PhotoViewer
@@ -239,4 +223,4 @@ export const OrderRequestCardListItem: React.FC<OrderRequestCardListItemProps> =
             )}
         </Card>
     );
-};
+};
