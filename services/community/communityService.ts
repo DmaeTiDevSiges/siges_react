@@ -90,7 +90,6 @@ export const communityService = {
             p_photos: input.photos,
             p_praised_user_id: toId(input.praisedUserId),
             p_mention_ids: input.mentionIds.map(Number),
-            ...(input.hiddenUserIds?.length ? { p_hidden_user_ids: input.hiddenUserIds.map(Number) } : {}),
             ...(input.visibleUserIds?.length ? { p_visible_user_ids: input.visibleUserIds.map(Number) } : {}),
         }));
     },
@@ -137,11 +136,6 @@ export const communityService = {
             ...('audience' in target && target.visibleUserIds ? { p_visible_user_ids: target.visibleUserIds.map(Number) } : {}),
         });
         return (data ?? []).map(toPerson);
-    },
-
-    /** Minha equipe: quem tem acesso à Comunidade, menos eu e os bloqueios. */
-    async getCommunityTeam(): Promise<CommunityTeammate[]> {
-        return ((await call('fn_community_team')) ?? []).map(toTeammate);
     },
 
     /** Meus grupos, com quem ainda tem acesso à Comunidade e sem bloqueio comigo. */

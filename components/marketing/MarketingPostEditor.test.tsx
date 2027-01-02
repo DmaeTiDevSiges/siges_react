@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockData = {
     generateMarketingDraft: jest.fn(), saveMarketingPost: jest.fn(), getCompanyById: jest.fn(),
-    getCommunityRulesAccepted: jest.fn(), createCommunityPost: jest.fn(), publishMarketingPost: jest.fn(), getCommunityTeam: jest.fn(), getCommunityGroups: jest.fn(),
+    getCommunityRulesAccepted: jest.fn(), searchCommunityPeople: jest.fn(), createCommunityPost: jest.fn(), publishMarketingPost: jest.fn(), getCommunityGroups: jest.fn(),
 };
 let mockAllowed: string[] = [];
 const mockUpload = jest.fn();
@@ -58,7 +58,6 @@ beforeEach(() => {
     mockUpload.mockResolvedValue('community/7/foto.webp');
     mockData.getCommunityRulesAccepted.mockResolvedValue(true);
     mockData.createCommunityPost.mockResolvedValue('55');
-    mockData.getCommunityTeam.mockResolvedValue([{ id: '1', name: 'Ana', avatarUrl: null, alwaysSees: false }, { id: '2', name: 'Bia', avatarUrl: null, alwaysSees: false }]);
     mockData.getCommunityGroups.mockResolvedValue([{ id: '6', name: 'Obras', people: [{ id: '1', name: 'Ana', avatarUrl: null, alwaysSees: false }, { id: '2', name: 'Bia', avatarUrl: null, alwaysSees: false }] }]);
     mockData.publishMarketingPost.mockResolvedValue(undefined);
     mockData.generateMarketingDraft.mockResolvedValue({ body: 'Texto da IA', questions: ['Qual foi o prazo?'] });
@@ -248,29 +247,26 @@ describe('canal Comunidade do SIGES', () => {
 
     it('publica a imagem e o texto, registra em Divulgações e fecha', async () => {
         openPost();
-        click('Público');
         fireEvent.click(publishButton());
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(mockData.saveMarketingPost).toHaveBeenCalledWith(expect.objectContaining({ channel: 'community', body: 'Bomba recuperada' }), '3');
         expect(mockUpload).toHaveBeenCalledWith(expect.any(File), '7');
         expect(mockData.createCommunityPost).toHaveBeenCalledWith({
             clientUuid: '6d61726b-6574-4000-8000-000000000003', kind: 'POST', audience: 'ALL', body: 'Bomba recuperada',
-            photos: ['community/7/foto.webp'], praisedUserId: null, mentionIds: [], hiddenUserIds: [],
+            photos: ['community/7/foto.webp'], praisedUserId: null, mentionIds: [],
         });
         expect(mockData.publishMarketingPost).toHaveBeenCalledWith('3', '/community/post/55');
     });
 
-    it('o público começa na própria equipe', async () => {
+    it('Privado: exige as pessoas e publica só para elas', async () => {
+        mockData.searchCommunityPeople.mockResolvedValue([{ id: '2', name: 'Bia', avatarUrl: null, jobName: null, teamName: null, companyName: null }]);
         openPost();
+        click('Privado');
+        expect(publishButton().disabled).toBe(true);
+        fireEvent.change(screen.getByLabelText('Para quem'), { target: { value: 'bia' } });
+        fireEvent.click(await screen.findByRole('option', { name: /Bia/ }));
         fireEvent.click(publishButton());
-        await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'TEAM' })));
-    });
-
-    it('Minha equipe lista os integrantes e não mostra o post a quem foi desmarcado', async () => {
-        openPost();
-        fireEvent.click(await screen.findByRole('checkbox', { name: 'Bia' }));
-        fireEvent.click(publishButton());
-        await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'TEAM', hiddenUserIds: ['2'] })));
+        await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'PRIVATE', visibleUserIds: ['2'] })));
     });
 
     it('Grupo: exige a escolha e publica só para quem está marcado', async () => {
@@ -282,19 +278,7 @@ describe('canal Comunidade do SIGES', () => {
         fireEvent.click(screen.getByRole('checkbox', { name: 'Bia' }));
         fireEvent.click(publishButton());
         await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(
-            expect.objectContaining({ audience: 'GROUP', visibleUserIds: ['1'], hiddenUserIds: [] })));
-    });
-
-    it('desmarcar todos bloqueia; trocar o público descarta a seleção', async () => {
-        openPost();
-        click('Minha equipe');
-        fireEvent.click(await screen.findByRole('checkbox', { name: 'Ana' }));
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Bia' }));
-        expect(publishButton().disabled).toBe(true);
-        expect(screen.getByText('Escolha pelo menos uma pessoa da equipe.')).toBeTruthy();
-        click('Público');
-        fireEvent.click(publishButton());
-        await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'ALL', hiddenUserIds: [] })));
+            expect.objectContaining({ audience: 'GROUP', visibleUserIds: ['1'] })));
     });
 
     it('sem o aceite das regras não publica', async () => {

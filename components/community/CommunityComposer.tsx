@@ -6,13 +6,12 @@ import { useCommunityRules } from '../../hooks/useCommunityRules';
 import { dataService } from '../../services/dataService';
 import { newOfflineUuid } from '../../services/offline/offlineUuid';
 import type { User } from '../../types';
-import type { CommunityAudience, CommunityMention } from '../../types/community';
-import { countChars, getAudienceOptions, getMentionIds, getPostError, MAX_POST_LENGTH } from '../../utils/communityRules';
+import type { CommunityMention } from '../../types/community';
+import { countChars, getMentionIds, getPostError, MAX_POST_LENGTH } from '../../utils/communityRules';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { AudiencePicker, useAudienceChoice } from './AudiencePicker';
 import { AddPhotoButton, ChosenPhotos } from './ChosenPhotos';
-import { CommunityPills } from './CommunityPills';
-import { GroupPicker, useGroupAudience } from './GroupPicker';
 import { MentionTextarea } from './MentionTextarea';
 
 interface CommunityComposerProps {
@@ -24,8 +23,7 @@ interface CommunityComposerProps {
 
 export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUser, isOpen, onClose }) => {
     const client = useQueryClient();
-    const audienceOptions = getAudienceOptions(currentUser);
-    const [chosenAudience, setChosenAudience] = useState<CommunityAudience | null>(null);
+    const choice = useAudienceChoice(isOpen);
     const [body, setBody] = useState('');
     const [mentions, setMentions] = useState<CommunityMention[]>([]);
     const chosen = useChosenPhotos();
@@ -35,21 +33,11 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
     const clientUuid = useRef(newOfflineUuid());
     const rules = useCommunityRules();
 
-    const audience = chosenAudience ?? audienceOptions[0].value;
-    const isGroup = audience === 'GROUP';
-    const group = useGroupAudience(isOpen && isGroup);
-    const target = isGroup ? { audience, visibleUserIds: group.viewerIds } : { audience };
     const isSending = progress !== null;
-
-    const changeAudience = (next: CommunityAudience) => {
-        setChosenAudience(next);
-        setError(null);
-    };
 
     const reset = () => {
         clientUuid.current = newOfflineUuid();
-        setChosenAudience(null);
-        group.select('');
+        choice.reset();
         setBody('');
         setMentions([]);
         chosen.clear();
@@ -58,7 +46,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const problem = getPostError({ body, photosCount: photos.length, kind: 'POST', praisedUserId: null })
-            ?? (isGroup ? group.problem : null);
+            ?? choice.problem;
         setError(problem);
         if (!problem) rules.requireAcceptance(() => void publish());
     };
@@ -68,8 +56,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
             const paths = await chosen.upload(currentUser.id, setProgress);
             setProgress('Publicando…');
             await dataService.createCommunityPost({
-                clientUuid: clientUuid.current, kind: 'POST', audience, body, photos: paths, praisedUserId: null, mentionIds: getMentionIds(body, mentions),
-                ...(isGroup ? { visibleUserIds: group.viewerIds } : {}),
+                clientUuid: clientUuid.current, kind: 'POST', ...choice.target, body, photos: paths, praisedUserId: null, mentionIds: getMentionIds(body, mentions),
             });
             reset();
             toast.success('Postagem enviada.');
@@ -89,8 +76,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
             <form onSubmit={submit} className="flex flex-col gap-4 text-left">
                 <div className="flex flex-col gap-1">
                     <p className="text-label text-fg-muted">Quem pode ver</p>
-                    <CommunityPills label="Quem pode ver" options={audienceOptions} value={audience} disabled={isSending} onChange={changeAudience} />
-                    {isGroup && <GroupPicker choice={group} disabled={isSending} />}
+                    <AudiencePicker choice={choice} disabled={isSending} onChange={() => setError(null)} />
                 </div>
 
                 <div>
@@ -102,7 +88,7 @@ export const CommunityComposer: React.FC<CommunityComposerProps> = ({ currentUse
                         onChange={setBody}
                         mentions={mentions}
                         onMentionsChange={setMentions}
-                        target={target}
+                        target={choice.target}
                         disabled={isSending}
                     />
                     <p className={`mt-1 text-right text-caption tabular-nums ${length > MAX_POST_LENGTH ? 'text-danger-strong' : 'text-fg-muted'}`}>

@@ -1,5 +1,5 @@
 /** Regras puras da Comunidade. Os limites são os mesmos da migration 20261308. */
-import type { CommunityAudience, CommunityMention, CommunityPost, CommunityPostKind, CommunityReaction } from '../types/community';
+import type { CommunityMention, CommunityPost, CommunityPostKind, CommunityReaction } from '../types/community';
 
 export const MAX_POST_LENGTH = 3000;
 export const MAX_COMMENT_LENGTH = 1000;
@@ -26,13 +26,6 @@ export const getCommentError = (length: number, photosCount: number): string | n
 
 /** De quanto em quanto tempo o feed e a postagem aberta se atualizam, com o app visível. */
 export const COMMUNITY_REFRESH_MS = 60_000;
-
-/** Opções de "quem vê"; a primeira é a padrão. COMPANY não é mais oferecido: só existe em postagens antigas. */
-export const getAudienceOptions = (user: { teamId?: string | null }): { value: CommunityAudience; label: string }[] => [
-    ...(user.teamId ? [{ value: 'TEAM' as const, label: 'Minha equipe' }] : []),
-    { value: 'ALL' as const, label: 'Público' },
-    { value: 'GROUP' as const, label: 'Grupo' },
-];
 
 /** A postagem com a minha reação trocada, para a tela responder antes do banco. */
 export const applyReaction = (post: CommunityPost, next: CommunityReaction | null): CommunityPost => {

@@ -1,4 +1,4 @@
-import { applyReaction, getActiveMentionQuery, getAudienceOptions, getMentionIds, getNotificationPostId, getPostError, splitMentions, splitServicePlace } from './communityRules';
+import { applyReaction, getActiveMentionQuery, getMentionIds, getNotificationPostId, getPostError, splitMentions, splitServicePlace } from './communityRules';
 import type { CommunityPost } from '../types/community';
 
 describe('getPostError', () => {
@@ -14,13 +14,6 @@ describe('getPostError', () => {
         ['emoji conta como um caractere, igual ao banco', { body: '👏'.repeat(3000) }, null],
         ['elogio com pessoa', { kind: 'PRAISE' as const, praisedUserId: '2' }, null],
     ])('%s', (_n, change, expected) => expect(getPostError({ ...post, ...change })).toBe(expected));
-});
-
-describe('getAudienceOptions', () => {
-    const values = (user: Parameters<typeof getAudienceOptions>[0]) => getAudienceOptions(user).map(o => o.value);
-    it('a equipe vem primeiro', () => expect(values({ teamId: '2' })).toEqual(['TEAM', 'ALL', 'GROUP']));
-    it('sem equipe', () => expect(values({ teamId: null })).toEqual(['ALL', 'GROUP']));
-    it('sem empresa', () => expect(values({ teamId: undefined })).toEqual(['ALL', 'GROUP']));
 });
 
 describe('applyReaction', () => {

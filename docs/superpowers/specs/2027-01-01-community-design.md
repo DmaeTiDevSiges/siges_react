@@ -38,6 +38,15 @@ colegas. O motivo de negócio não foi informado; a primeira versão é geral, s
 - **Segurança:** as tabelas ficam fechadas ao app; tudo passa por funções que conferem o acesso no banco.
 - **Internet:** exige conexão; não entra na fila offline.
 
+## Quem pode ver
+
+Pedido em 01/01/2027 (migration `20261322`). As opções ao postar são **Público** (padrão), **Privado** e **Grupo**.
+"Minha empresa" e "Minha equipe" saíram do app; as postagens antigas continuam com a visibilidade que tinham.
+
+- **Privado:** quem posta pesquisa e escolhe de 1 a 200 pessoas, que recebem um aviso sem o texto. A lista é fixa.
+- Administradores só veem uma postagem privada depois de uma denúncia dela ou de um comentário dela, e abrem pelo
+  aviso da denúncia: ela não entra no feed deles. Sem vê-la, também não excluem. Não pode ser fixada.
+
 ## Grupos
 
 Pedido em 01/01/2027 (migration `20261314`). Em "Quem pode ver", a opção **Grupo** usa grupos de pessoas criados por

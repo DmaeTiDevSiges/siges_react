@@ -8,9 +8,8 @@ import { uploadCommunityPhoto } from '../../services/community/communityPhotos';
 import { dataService } from '../../services/dataService';
 import type { MarketingPost } from '../../services/marketing/marketingPostsService';
 import type { OrderVisitAssetView } from '../../types';
-import type { CommunityAudience } from '../../types/community';
 import { copyText } from '../../utils/clipboard';
-import { countChars, getAudienceOptions, MAX_POST_LENGTH, splitServicePlace } from '../../utils/communityRules';
+import { countChars, MAX_POST_LENGTH, splitServicePlace } from '../../utils/communityRules';
 import { FileUtils } from '../../utils/FileUtils';
 import { dataUrlToBlob } from '../../utils/imageClipboard';
 import { composeMarketingImage } from '../../utils/marketingImage';
@@ -18,15 +17,13 @@ import {
     buildBrief, canDismiss, findSensitive, getReleaseBlockers, getSensitiveTerms, getServicePlace, isReleasedCode, MARKETING_CHANNEL_LABEL,
     type MarketingChannel, type MarketingChecks,
 } from '../../utils/marketingRules';
-import { CommunityPills } from '../community/CommunityPills';
-import { GroupPicker, useGroupAudience } from '../community/GroupPicker';
+import { AudiencePicker, useAudienceChoice } from '../community/AudiencePicker';
 import { ServicePlace } from '../community/ServicePlace';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
 import { Textarea } from '../ui/Textarea';
 import { CommunityPublishButton } from './CommunityPublishButton';
-import { TeamMembersPicker, useCommunityTeam } from './TeamMembersPicker';
 
 interface Props {
     asset: OrderVisitAssetView;
@@ -132,14 +129,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     /** Rascunho antigo de outro canal continua podendo ser concluído nele. */
     const channelOptions = [...new Set([...CHANNELS, ...(post ? [post.channel] : [])])].map(value => ({ value, label: MARKETING_CHANNEL_LABEL[value] }));
     const isCommunity = form.channel === 'community';
-    const audienceOptions = getAudienceOptions(currentUser ?? {});
-    const [audience, setAudience] = useState<CommunityAudience>(audienceOptions[0].value);
-    const isTeamPost = isCommunity && audience === 'TEAM';
-    /** Integrantes desmarcados: não veem a publicação. */
-    const [hiddenUserIds, setHiddenUserIds] = useState<string[]>([]);
-    const { data: team } = useCommunityTeam(isTeamPost && canUseCommunity);
-    const isGroupPost = isCommunity && audience === 'GROUP';
-    const group = useGroupAudience(isGroupPost && canUseCommunity);
+    const choice = useAudienceChoice(isCommunity && canUseCommunity);
     /** Imagem já enviada à Comunidade: a nova tentativa não manda de novo. */
     const sentImage = useRef<{ photos: string; path: string } | null>(null);
 
@@ -165,8 +155,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
     const missingChecks = CHECKS.filter(({ key }) => !form.checks[key]).length;
     const blockers = [
         ...(isCommunity && !canUseCommunity ? ['Seu perfil não tem acesso à Comunidade.'] : []),
-        ...(isTeamPost && team?.length && team.every(p => hiddenUserIds.includes(p.id)) ? ['Escolha pelo menos uma pessoa da equipe.'] : []),
-        ...(isGroupPost && group.problem ? [group.problem] : []),
+        ...(isCommunity && choice.problem ? [choice.problem] : []),
         // Os itens da conferência já estão à vista: no rodapé basta a contagem.
         ...getReleaseBlockers({ ...form, body: fullBody, sensitive, checks: ALL_CHECKS }),
         ...(missingChecks ? [missingChecks === 1 ? 'Falta 1 item da conferência.' : `Faltam ${missingChecks} itens da conferência.`] : []),
@@ -235,9 +224,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
             sentImage.current = { photos, path: await uploadCommunityPhoto(image, currentUser!.id) };
         }
         const communityPostId = await dataService.createCommunityPost({
-            clientUuid: communityUuid(id), kind: 'POST', audience, body: fullBody, photos: [sentImage.current.path], praisedUserId: null, mentionIds: [],
-            hiddenUserIds: isTeamPost ? hiddenUserIds : [],
-            ...(isGroupPost ? { visibleUserIds: group.viewerIds } : {}),
+            clientUuid: communityUuid(id), kind: 'POST', ...choice.target, body: fullBody, photos: [sentImage.current.path], praisedUserId: null, mentionIds: [],
         });
         void queryClient.invalidateQueries({ queryKey: ['community', 'feed'] });
         try {
@@ -312,9 +299,7 @@ export const MarketingPostEditor: React.FC<Props> = ({ asset, post, onClose }) =
 
                             {isCommunity && (
                                 <Section title="Quem pode ver">
-                                    <CommunityPills<CommunityAudience> label="Quem pode ver" options={audienceOptions} value={audience} onChange={setAudience} />
-                                    {isTeamPost && canUseCommunity && <TeamMembersPicker hiddenIds={hiddenUserIds} onChange={setHiddenUserIds} />}
-                                    {isGroupPost && canUseCommunity && <GroupPicker choice={group} />}
+                                    <AudiencePicker choice={choice} />
                                 </Section>
                             )}
 

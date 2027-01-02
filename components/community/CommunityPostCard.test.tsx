@@ -236,7 +236,7 @@ describe('local do serviço', () => {
 });
 
 it.each([
-    ['ALL', 'Público'], ['COMPANY', 'Visível para a empresa'], ['TEAM', 'Visível para a equipe'], ['GROUP', 'Visível para um grupo'],
+    ['ALL', 'Público'], ['COMPANY', 'Visível para a empresa'], ['TEAM', 'Visível para a equipe'], ['GROUP', 'Visível para um grupo'], ['PRIVATE', 'Privado'],
 ] as const)('diz quem pode ver: %s', (audience, label) => {
     open({ audience });
     expect(screen.getByText(new RegExp(label))).toBeInTheDocument();

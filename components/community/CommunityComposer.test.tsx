@@ -58,21 +58,54 @@ beforeEach(() => {
     (URL as any).revokeObjectURL = jest.fn();
 });
 
-it('começa em "Minha equipe", sem oferecer a empresa, e publica', async () => {
+it('começa em Público, sem oferecer empresa nem equipe, e publica', async () => {
     open();
-    expect(button('Minha equipe')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('button', { name: 'Minha empresa' })).toBeNull();
+    const names = Array.from(screen.getByRole('group', { name: 'Quem pode ver' }).querySelectorAll('button')).map(b => b.textContent);
+    expect(names).toEqual(['Público', 'Privado', 'Grupo']);
+    expect(button('Público')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('button', { name: 'Elogio' })).toBeNull(); // tudo é postagem: sem escolha de tipo
     write('Olá');
     publish();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(lastInput()).toMatchObject({ kind: 'POST', audience: 'TEAM', body: 'Olá', photos: [], praisedUserId: null, mentionIds: [] });
+    expect(lastInput()).toMatchObject({ kind: 'POST', audience: 'ALL', body: 'Olá', photos: [], praisedUserId: null, mentionIds: [] });
+    expect(lastInput()).not.toHaveProperty('visibleUserIds');
 });
 
-it('sem equipe, começa em Público', () => {
-    open({ id: '7', companyId: '1' } as User);
-    expect(screen.queryByRole('button', { name: 'Minha equipe' })).toBeNull();
-    expect(button('Público')).toHaveAttribute('aria-pressed', 'true');
+it('privado: pesquisa as pessoas, só elas vão na lista e no @', async () => {
+    open();
+    fireEvent.click(button('Privado'));
+    expect(screen.queryByRole('option')).toBeNull(); // só procura depois de digitar
+    write('Olá ');
+    publish();
+    expect(screen.getByText('Escolha quem vai ver a postagem.')).toBeTruthy();
+    expect(mockData.createCommunityPost).not.toHaveBeenCalled();
+
+    mockData.searchCommunityPeople.mockResolvedValue([person('3', 'Bruno Lima'), person('4', 'Caio')]);
+    const search = (value: string) => fireEvent.change(screen.getByLabelText('Para quem'), { target: { value } });
+    search('a');
+    fireEvent.click(await screen.findByRole('option', { name: /Bruno Lima/ }));
+    expect(mockData.searchCommunityPeople).toHaveBeenLastCalledWith('a', { audience: 'ALL' });
+    expect(screen.queryByText('Escolha quem vai ver a postagem.')).toBeNull();
+    search('c');
+    fireEvent.click(await screen.findByRole('option', { name: /Caio/ }));
+    expect(screen.getByText('2 pessoas vão ver')).toBeTruthy();
+    fireEvent.click(button('Tirar Caio da postagem'));
+    expect(screen.getByText('1 pessoa vai ver')).toBeTruthy();
+
+    await mention('bru', /Bruno Lima/);
+    expect(mockData.searchCommunityPeople).toHaveBeenLastCalledWith('bru', { audience: 'PRIVATE', visibleUserIds: ['3'] });
+    publish();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(lastInput()).toMatchObject({ audience: 'PRIVATE', visibleUserIds: ['3'], mentionIds: ['3'] });
+});
+
+it('avisa o que os administradores veem', () => {
+    open();
+    expect(screen.queryByText(/Administradores/)).toBeNull();
+    fireEvent.click(button('Grupo'));
+    expect(screen.getByText('Administradores também podem ver esta postagem.')).toBeTruthy();
+    fireEvent.click(button('Privado'));
+    expect(screen.getByText(/Administradores só veem se alguém denunciar/)).toBeTruthy();
 });
 
 it('vazio não publica e explica', () => {
@@ -151,7 +184,7 @@ it('menção escolhida vai em mentionIds; apagada do texto, não vai', async () 
     open();
     await mention('bru', /Bruno Lima/);
     expect(body().value).toBe('@Bruno Lima ');
-    expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('bru', { audience: 'TEAM' });
+    expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('bru', { audience: 'ALL' });
     publish();
     await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledTimes(1));
     expect(lastInput().mentionIds).toEqual(['3']);

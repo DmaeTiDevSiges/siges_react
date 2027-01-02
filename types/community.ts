@@ -1,5 +1,5 @@
 /** Comunidade: rede social interna (docs/superpowers/specs/2027-01-01-community-design.md). */
-export type CommunityAudience = 'ALL' | 'COMPANY' | 'TEAM' | 'GROUP';
+export type CommunityAudience = 'ALL' | 'COMPANY' | 'TEAM' | 'GROUP' | 'PRIVATE';
 export type CommunityScope = 'all' | 'company' | 'team';
 export type CommunityReaction = 'CLAP' | 'LOVE' | 'IDEA';
 export type CommunityPostKind = 'POST' | 'PRAISE';
@@ -13,7 +13,7 @@ export interface CommunityPerson {
     companyName: string | null;
 }
 
-/** Integrante da minha equipe ou de um grupo meu. */
+/** Integrante de um grupo meu. */
 export interface CommunityTeammate extends CommunityPerson {
     /** Administra a Comunidade da empresa: vê mesmo se for desmarcado. */
     alwaysSees: boolean;
@@ -76,8 +76,6 @@ export interface CommunityPostInput {
     photos: string[];
     praisedUserId: string | null;
     mentionIds: string[];
-    /** Só com público TEAM: integrantes que não veem a postagem. */
-    hiddenUserIds?: string[];
-    /** Só com público GROUP: quem vê a postagem. A lista fica fixa, mesmo se o grupo mudar depois. */
+    /** Só com público GROUP ou PRIVATE: quem vê a postagem. A lista fica fixa, mesmo se o grupo mudar depois. */
     visibleUserIds?: string[];
 }
