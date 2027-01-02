@@ -6,7 +6,7 @@ import { COMMUNITY_REFRESH_MS } from '../utils/communityRules';
 /** Tamanho da página em fn_community_feed: página cheia = pode haver mais. */
 const PAGE_SIZE = 20;
 
-/** Publicações do feed ou, com `authorId`, as de uma pessoa. Busca de novo ao voltar para o app e a cada minuto. */
+/** Postagens do feed ou, com `authorId`, as de uma pessoa. Busca de novo ao voltar para o app e a cada minuto. */
 export const useCommunityFeed = ({ scope, authorId }: { scope: CommunityScope; authorId?: string }) => {
     const query = useInfiniteQuery({
         queryKey: ['community', 'feed', scope, authorId],

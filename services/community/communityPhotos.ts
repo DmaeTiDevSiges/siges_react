@@ -5,7 +5,7 @@ import { newOfflineUuid } from '../offline/offlineUuid';
 const EXTENSIONS: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
 /**
- * Regrava e envia uma foto da Comunidade ao armazenamento privado; devolve o caminho a gravar na publicação.
+ * Regrava e envia uma foto da Comunidade ao armazenamento privado; devolve o caminho a gravar na postagem.
  * A foto original nunca sobe: ela pode levar a localização (GPS) de onde foi tirada.
  */
 export const uploadCommunityPhoto = async (file: File, userId: string, onProgress?: (progress: number) => void): Promise<string> => {

@@ -71,7 +71,7 @@ export const GroupEditorModal: React.FC<GroupEditorModalProps> = ({ group, onClo
             <Modal isOpen onClose={busy ? () => {} : onClose} title={group ? 'Editar grupo' : 'Novo grupo'} maxWidth="md" compact closeOnBackdrop={false}>
                 <div className="flex flex-col gap-4 text-left">
                     <p className="text-label text-fg-muted">
-                        Só você vê este grupo.{group && ' As mudanças valem para as próximas publicações; as já feitas não mudam.'}
+                        Só você vê este grupo.{group && ' As mudanças valem para as próximas postagens; as já feitas não mudam.'}
                     </p>
                     <Input label="Nome do grupo" placeholder="Ex.: Obras" value={name} maxLength={MAX_GROUP_NAME} autoComplete="off" onChange={e => { setName(e.target.value); setError(null); }} />
                     <div className="flex flex-col gap-2">
@@ -101,9 +101,9 @@ export const GroupEditorModal: React.FC<GroupEditorModalProps> = ({ group, onClo
                         </div>
                     )}
                     {error && <p role="alert" className="text-label text-danger-strong">{error}</p>}
-                    <div className="flex flex-wrap justify-between gap-2">
-                        {group ? <Button type="button" variant="danger" disabled={busy !== null} onClick={() => setIsConfirming(true)}>Excluir grupo</Button> : <span />}
-                        <Button type="button" loading={busy === 'save'} disabled={busy !== null} onClick={save}>Salvar grupo</Button>
+                    <div className="flex justify-between gap-2">
+                        {group ? <Button type="button" variant="danger" disabled={busy !== null} onClick={() => setIsConfirming(true)}>Excluir</Button> : <span />}
+                        <Button type="button" loading={busy === 'save'} disabled={busy !== null} onClick={save}>Salvar</Button>
                     </div>
                 </div>
             </Modal>
@@ -113,7 +113,7 @@ export const GroupEditorModal: React.FC<GroupEditorModalProps> = ({ group, onClo
                 onConfirm={remove}
                 isLoading={busy === 'delete'}
                 title="Excluir grupo?"
-                description="As publicações já feitas para ele continuam visíveis para as mesmas pessoas."
+                description="As postagens já feitas para ele continuam visíveis para as mesmas pessoas."
             />
         </>
     );

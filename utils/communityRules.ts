@@ -24,18 +24,17 @@ export const getCommentError = (length: number, photosCount: number): string | n
     return length > MAX_COMMENT_LENGTH ? 'O comentário pode ter até 1.000 caracteres.' : null;
 };
 
-/** De quanto em quanto tempo o feed e a publicação aberta se atualizam, com o app visível. */
+/** De quanto em quanto tempo o feed e a postagem aberta se atualizam, com o app visível. */
 export const COMMUNITY_REFRESH_MS = 60_000;
 
-/** Opções de "quem vê"; a primeira é a padrão. */
-export const getAudienceOptions = (user: { companyId?: string | null; teamId?: string | null }): { value: CommunityAudience; label: string }[] => [
-    ...(user.companyId ? [{ value: 'COMPANY' as const, label: 'Minha empresa' }] : []),
+/** Opções de "quem vê"; a primeira é a padrão. COMPANY não é mais oferecido: só existe em postagens antigas. */
+export const getAudienceOptions = (user: { teamId?: string | null }): { value: CommunityAudience; label: string }[] => [
     ...(user.teamId ? [{ value: 'TEAM' as const, label: 'Minha equipe' }] : []),
-    { value: 'ALL' as const, label: 'Todos' },
+    { value: 'ALL' as const, label: 'Público' },
     { value: 'GROUP' as const, label: 'Grupo' },
 ];
 
-/** A publicação com a minha reação trocada, para a tela responder antes do banco. */
+/** A postagem com a minha reação trocada, para a tela responder antes do banco. */
 export const applyReaction = (post: CommunityPost, next: CommunityReaction | null): CommunityPost => {
     const reactions = { ...post.reactions };
     if (post.myReaction) reactions[post.myReaction] = Math.max(0, reactions[post.myReaction] - 1);
@@ -71,11 +70,11 @@ export const splitMentions = (body: string, mentions: CommunityMention[]): { tex
 export const getMentionIds = (body: string, mentions: CommunityMention[]): string[] =>
     [...new Set(splitMentions(body, mentions).flatMap(part => part.userId ?? []))];
 
-/** Publicação que o aviso abre, ou null. Denúncia de pessoa vem sem publicação. */
+/** Postagem que o aviso abre, ou null. Denúncia de pessoa vem sem postagem. */
 export const getNotificationPostId = (notification: { type: string; tableId?: string }): string | null =>
     (notification.type.startsWith('community_') && notification.tableId) || null;
 
-/** Publicação de serviço abre com "Unidade: …" e "Setor/Posição: …" (getServicePlace) e uma linha em branco. */
+/** Postagem de serviço abre com "Unidade: …" e "Setor/Posição: …" (getServicePlace) e uma linha em branco. */
 export const splitServicePlace = (body: string): { unit: string; position: string; text: string } => {
     const match = /^(?=Unidade: |Setor\/Posição: )(?:Unidade: (.+))?(?:\n?Setor\/Posição: (.+))?(?:\n\n([\s\S]*))?$/.exec(body);
     return match ? { unit: match[1] ?? '', position: match[2] ?? '', text: match[3] ?? '' } : { unit: '', position: '', text: body };

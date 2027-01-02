@@ -5,7 +5,7 @@ import { UserAvatar } from '../ui/UserAvatar';
 interface MembersChecklistProps {
     label: string;
     people: CommunityTeammate[];
-    /** Quem foi desmarcado: não vê a publicação. */
+    /** Quem foi desmarcado: não vê a postagem. */
     hiddenIds: string[];
     onChange: (hiddenIds: string[]) => void;
     disabled?: boolean;

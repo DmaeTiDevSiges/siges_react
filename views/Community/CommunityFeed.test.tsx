@@ -53,7 +53,7 @@ it('sem equipe, o filtro não aparece', async () => {
 it('vazio avisa', async () => {
     mockData.getCommunityFeed.mockResolvedValue({ pinned: [], posts: [] });
     open();
-    expect(await screen.findByText('Nenhuma publicação ainda')).toBeTruthy();
+    expect(await screen.findByText('Nenhuma postagem ainda')).toBeTruthy();
 });
 
 it('erro mostra a causa e tenta de novo', async () => {
@@ -71,20 +71,20 @@ it('fixadas primeiro', async () => {
     expect(bodies()).toEqual(['Fixo', 'Post 3', 'Post 2']);
 });
 
-it('página cheia oferece mais, a partir da última publicação', async () => {
+it('página cheia oferece mais, a partir da última postagem', async () => {
     mockData.getCommunityFeed.mockResolvedValueOnce({ pinned: [], posts: page(40, 20) }).mockResolvedValueOnce({ pinned: [], posts: page(20, 3) });
     open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver mais publicações' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver mais postagens' }));
     expect(await screen.findByText('Post 18')).toBeTruthy();
     expect(mockData.getCommunityFeed).toHaveBeenLastCalledWith({ scope: 'all', authorId: undefined, beforeId: '21' });
     expect(bodies()).toHaveLength(23);
-    expect(screen.queryByRole('button', { name: 'Ver mais publicações' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver mais postagens' })).toBeNull();
 });
 
-it('falha na página seguinte mantém as publicações e avisa', async () => {
+it('falha na página seguinte mantém as postagens e avisa', async () => {
     mockData.getCommunityFeed.mockResolvedValueOnce({ pinned: [], posts: page(40, 20) }).mockRejectedValueOnce(new Error('Sem conexão.'));
     open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver mais publicações' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver mais postagens' }));
     expect(await screen.findByText('Sem conexão.')).toBeTruthy();
     expect(bodies()).toHaveLength(20);
 });
@@ -95,26 +95,26 @@ it('Atualizar busca de novo; publicar atualiza o feed e fechar guarda o rascunho
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
     await waitFor(() => expect(mockData.getCommunityFeed).toHaveBeenCalledTimes(2));
 
-    const start = () => fireEvent.click(screen.getByRole('button', { name: /compartilhe algo/i }));
+    const start = () => fireEvent.click(screen.getByRole('button', { name: 'Nova postagem' }));
     start();
-    fireEvent.change(screen.getByLabelText('Texto da publicação'), { target: { value: 'Novidade' } });
+    fireEvent.change(screen.getByLabelText('Texto da postagem'), { target: { value: 'Novidade' } });
     fireEvent.click(screen.getByRole('button', { name: /fechar/i }));
-    expect(screen.queryByLabelText('Texto da publicação')).toBeNull();
+    expect(screen.queryByLabelText('Texto da postagem')).toBeNull();
     start();
-    expect(screen.getByLabelText('Texto da publicação')).toHaveValue('Novidade');
+    expect(screen.getByLabelText('Texto da postagem')).toHaveValue('Novidade');
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() => expect(mockData.getCommunityFeed).toHaveBeenCalledTimes(3));
-    expect(screen.queryByLabelText('Texto da publicação')).toBeNull();
+    expect(screen.queryByLabelText('Texto da postagem')).toBeNull();
 });
 
-it('bloquear tira do feed as publicações da pessoa', async () => {
+it('bloquear tira do feed as postagens da pessoa', async () => {
     mockData.getCommunityFeed.mockResolvedValueOnce({ pinned: [], posts: page(1, 1) }).mockResolvedValue({ pinned: [], posts: [] });
     open();
     await screen.findByText('Post 1');
-    fireEvent.click(screen.getByRole('button', { name: /mais opções da publicação/i }));
+    fireEvent.click(screen.getByRole('button', { name: /mais opções da postagem/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Bloquear Ana' }));
     fireEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
-    expect(await screen.findByText('Nenhuma publicação ainda')).toBeTruthy();
+    expect(await screen.findByText('Nenhuma postagem ainda')).toBeTruthy();
     expect(screen.queryByText('Post 1')).toBeNull();
 });
 

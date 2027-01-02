@@ -7,7 +7,7 @@ import { Select } from '../ui/Select';
 import { GroupEditorModal } from './GroupEditorModal';
 import { MembersChecklist } from './MembersChecklist';
 
-/** O grupo escolhido em "Quem pode ver" e quem dele vai ver esta publicação. */
+/** O grupo escolhido em "Quem pode ver" e quem dele vai ver esta postagem. */
 export const useGroupAudience = (enabled: boolean) => {
     const query = useQuery({ queryKey: ['community', 'groups'], queryFn: () => dataService.getCommunityGroups(), enabled });
     const [groupId, setGroupId] = useState('');

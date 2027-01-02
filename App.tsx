@@ -33,6 +33,7 @@ import { useAccessCheck } from './hooks/useAccessCheck';
 import { useSuspensionHold } from './hooks/useSuspensionHold';
 import { PendingOpsPanel } from './components/offline/PendingOpsPanel';
 import { armInvoiceReturn, armPendingsReturn, rememberInvoice } from './utils/invoiceReturn';
+import type { DashboardTab } from './views/Dashboards/DashboardOrdersUserScreen';
 import { fixedBackTarget, hasHeaderBack, isViewingOtherUser, profileBackTarget, userFormBackTarget, usersReviewBackTarget } from './app/screenBack';
 import { fromLocation, showIdsInUrl, toPath, toUrl, type Selection } from './app/screenRoutes';
 import { useRouteEntity } from './hooks/useRouteEntity';
@@ -433,7 +434,7 @@ const AppContent: React.FC = () => {
   }, [currentScreen]);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  /** Comunidade: publicação e perfil abertos. */
+  /** Comunidade: postagem e perfil abertos. */
   const [communityPostId, setCommunityPostId] = useState<string | null>(null);
   const [communityUserId, setCommunityUserId] = useState<string | null>(null);
   /** O lembrete da foto pediu para o Perfil abrir já com a câmera. */
@@ -660,8 +661,8 @@ const AppContent: React.FC = () => {
     visitActiveTabRef.current = visitActiveTab;
   }, [visitActiveTab]);
 
-  const [dashboardInitialTab, setDashboardInitialTab] = useState<'services' | 'visits' | 'fuel'>(() => {
-    return (localStorage.getItem('dashboardInitialTab') as 'services' | 'visits' | 'fuel') || 'services';
+  const [dashboardInitialTab, setDashboardInitialTab] = useState<DashboardTab>(() => {
+    return (localStorage.getItem('dashboardInitialTab') as DashboardTab) || 'services';
   });
 
   const toggleSidebarCollapse = () => {
@@ -1617,7 +1618,7 @@ const AppContent: React.FC = () => {
       const lastTab = localStorage.getItem('last_main_tab') || 'dashboard';
       handleMainTabChange(lastTab);
     } else if (currentScreen === 'community-post' || currentScreen === 'community-profile') {
-      // Publicação e perfil abrem um ao outro, o feed e os avisos: volta para de onde veio.
+      // Postagem e perfil abrem um ao outro, o feed e os avisos: volta para de onde veio.
       if (window.history.state?.idx > 0) window.history.back();
       else setCurrentScreen('community');
     } else if (currentScreen === 'extra-workers') {
@@ -2498,6 +2499,8 @@ const AppContent: React.FC = () => {
               if (screen === 'users-review') setReviewFromDashboard(true);
               setCurrentScreen(screen as any);
             }}
+            onOpenCommunityPost={openCommunityPost}
+            onOpenCommunityProfile={openCommunityProfile}
           />
         );
         return dashboardScreen;
@@ -3611,7 +3614,7 @@ const AppContent: React.FC = () => {
       case 'help': return 'Ajuda';
       case 'app-notices': return 'Avisos';
       case 'community': return 'Comunidade';
-      case 'community-post': return 'Publicação';
+      case 'community-post': return 'Postagem';
       case 'community-profile': return 'Perfil';
       case 'extra-workers': return 'MO Extra';
       case 'audit-log': return 'Auditoria';

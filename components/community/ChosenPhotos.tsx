@@ -42,9 +42,9 @@ export const AddPhotoButton: React.FC<{ count: number; disabled: boolean; onAdd(
         <>
             <input ref={galleryRef} type="file" accept="image/*" multiple hidden aria-label="Escolher fotos da galeria" onChange={pick} />
             <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden aria-label="Tirar foto" onChange={pick} />
-            <Button type="button" variant="secondary" disabled={disabled || count >= MAX_PHOTOS} onClick={() => setIsSheetOpen(true)}>
+            <Button type="button" variant="secondary" aria-label="Adicionar foto" disabled={disabled || count >= MAX_PHOTOS} onClick={() => setIsSheetOpen(true)}>
                 <span className="material-symbols-outlined mr-2 text-[20px]" aria-hidden="true">add_a_photo</span>
-                Adicionar foto
+                Foto
             </Button>
             <ImageUploadSheet
                 isOpen={isSheetOpen}

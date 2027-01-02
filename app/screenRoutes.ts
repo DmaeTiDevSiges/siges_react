@@ -41,7 +41,7 @@ export type Selection = {
     clientId?: string | null;
     departmentId?: string | null;
     teamId?: string | null;
-    /** Comunidade: publicação aberta e perfil de uma pessoa. */
+    /** Comunidade: postagem aberta e perfil de uma pessoa. */
     communityPostId?: string | null;
     communityUserId?: string | null;
 };

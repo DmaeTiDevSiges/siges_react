@@ -53,16 +53,13 @@ BEGIN
     INSERT INTO public.community_posts (client_uuid, author_id, audience, body)
     VALUES (gen_random_uuid(), v_ana, 'ALL', 'segredo-do-texto') RETURNING id INTO v_post;
 
-    PERFORM pg_temp.login(v_ana);
-    PERFORM public.fn_community_react(v_post, 'CLAP');
-    PERFORM pg_temp.check('reagir à própria publicação não avisa', pg_temp.notices(v_ana, v_post) = 0);
-
+    -- Reagir à própria publicação: recusado desde a 20261320 (ver o teste dela).
     PERFORM pg_temp.login(v_bia);
     PERFORM public.fn_community_react(v_post, 'CLAP');
     PERFORM pg_temp.check('reação avisa o autor', pg_temp.notices(v_ana, v_post) = 1);
     PERFORM pg_temp.check('aviso sem WhatsApp e sem trecho do texto', EXISTS (SELECT 1 FROM public.users_notifications
         WHERE type = 'community_reaction' AND table_id = v_post AND user_id_from = v_bia AND title = 'Nova reação'
-          AND body LIKE '% reagiu à sua publicação.' AND body NOT LIKE '%segredo%' AND user_to_whatsapp IS NULL AND NOT is_read));
+          AND body LIKE '% reagiu à sua p%.' AND body NOT LIKE '%segredo%' AND user_to_whatsapp IS NULL AND NOT is_read));
     PERFORM public.fn_community_react(v_post, 'LOVE');
     PERFORM pg_temp.check('trocar a reação não avisa de novo', pg_temp.notices(v_ana, v_post) = 1);
     PERFORM pg_temp.check('reação trocada', public.fn_community_post_get(v_post)->>'my_reaction' = 'LOVE');

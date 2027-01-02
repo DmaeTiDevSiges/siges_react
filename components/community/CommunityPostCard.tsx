@@ -28,7 +28,7 @@ const REACTIONS: { id: CommunityReaction; label: string; icon: string }[] = [
 ];
 
 const AUDIENCES: Record<CommunityAudience, { label: string; icon: string }> = {
-    ALL: { label: 'Visível para todos', icon: 'public' },
+    ALL: { label: 'Público', icon: 'public' },
     COMPANY: { label: 'Visível para a empresa', icon: 'apartment' },
     TEAM: { label: 'Visível para a equipe', icon: 'groups' },
     GROUP: { label: 'Visível para um grupo', icon: 'group' },
@@ -40,7 +40,7 @@ interface CommunityPostCardProps {
     post: CommunityPost;
     onOpenPost(id: string): void;
     onOpenProfile(userId: string): void;
-    /** A tela da publicação aberta sai dela depois de excluir ou de bloquear quem publicou. */
+    /** A tela da postagem aberta sai dela depois de excluir ou de bloquear quem publicou. */
     onRemoved?(): void;
 }
 
@@ -74,7 +74,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
 
     return (
         <Card>
-            <article aria-label={`Publicação de ${post.author.name}`} className="flex flex-col gap-3">
+            <article aria-label={`Postagem de ${post.author.name}`} className="flex flex-col gap-3">
                 {post.isPinned && (
                     <p className="flex items-center gap-1 text-caption font-semibold text-fg-muted">
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">keep</span>
@@ -102,7 +102,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                             </span>
                         </span>
                     </button>
-                    <IconButton icon="more_vert" ariaLabel={`Mais opções da publicação de ${post.author.name}`} onClick={() => setOpenWindow('menu')} />
+                    <IconButton icon="more_vert" ariaLabel={`Mais opções da postagem de ${post.author.name}`} onClick={() => setOpenWindow('menu')} />
                 </header>
 
                 {post.praised && (
@@ -125,6 +125,21 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
 
                 <footer className="flex flex-wrap items-center gap-2">
                     {REACTIONS.map(({ id, label, icon }) => {
+                        // Só o autor edita: ele vê o que recebeu, mas não reage (o banco também recusa, migration 20261320).
+                        if (post.canEdit) {
+                            return post.reactions[id] > 0 && (
+                                <span
+                                    key={id}
+                                    role="img"
+                                    title={label}
+                                    aria-label={`${label}, ${post.reactions[id]}`}
+                                    className="flex h-11 items-center justify-center gap-1 px-2 text-label tabular-nums text-fg-muted"
+                                >
+                                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{icon}</span>
+                                    {post.reactions[id]}
+                                </span>
+                            );
+                        }
                         const isMine = post.myReaction === id;
                         return (
                             <button
@@ -153,7 +168,7 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                     {!post.canEdit && ( // só o autor edita
                         <span className="ml-auto">
                             <ReportContentButton
-                                subject={`publicação de ${post.author.name}`}
+                                subject={`postagem de ${post.author.name}`}
                                 onReport={(reason, comments) => dataService.reportCommunityContent({ target: { postId: post.id }, reason, comments })}
                             />
                         </span>
@@ -161,14 +176,14 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                 </footer>
             </article>
 
-            <Modal isOpen={openWindow === 'menu'} onClose={close} title="Opções da publicação" compact>
+            <Modal isOpen={openWindow === 'menu'} onClose={close} title="Opções da postagem" compact>
                 <div className="flex flex-col gap-2">
                     {post.canPin && (
                         <Button
                             variant="secondary"
                             fullWidth
                             loading={isSaving}
-                            onClick={() => run(() => dataService.pinCommunityPost(post.id, !post.isPinned), post.isPinned ? 'Publicação desafixada.' : 'Publicação fixada.')}
+                            onClick={() => run(() => dataService.pinCommunityPost(post.id, !post.isPinned), post.isPinned ? 'Postagem desafixada.' : 'Postagem fixada.')}
                         >
                             {post.isPinned ? 'Desafixar' : 'Fixar no topo'}
                         </Button>
@@ -181,9 +196,9 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
                 </div>
             </Modal>
 
-            <Modal isOpen={openWindow === 'edit'} onClose={close} title="Editar publicação" maxWidth="lg" compact closeOnBackdrop={false}>
+            <Modal isOpen={openWindow === 'edit'} onClose={close} title="Editar postagem" maxWidth="lg" compact closeOnBackdrop={false}>
                 <CommunityTextForm
-                    label="Texto da publicação"
+                    label="Texto da postagem"
                     submitLabel="Salvar"
                     postId={post.id}
                     rows={5}
@@ -205,10 +220,10 @@ export const CommunityPostCard: React.FC<CommunityPostCardProps> = ({ post, onOp
             <ConfirmDeleteModal
                 isOpen={openWindow === 'delete'}
                 onClose={close}
-                onConfirm={() => run(() => dataService.deleteCommunityPost(post.id), 'Publicação excluída.', onRemoved)}
-                title="Excluir publicação?"
+                onConfirm={() => run(() => dataService.deleteCommunityPost(post.id), 'Postagem excluída.', onRemoved)}
+                title="Excluir postagem?"
                 description="As fotos e os comentários deixam de aparecer para todos. Não dá para desfazer."
-                confirmText="Excluir publicação"
+                confirmText="Excluir postagem"
                 cancelText="Cancelar"
                 isLoading={isSaving}
             />

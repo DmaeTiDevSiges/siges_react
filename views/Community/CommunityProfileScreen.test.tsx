@@ -36,7 +36,7 @@ beforeEach(() => {
     mockData.getCommunityFeed.mockReset().mockResolvedValue({ pinned: [], posts: [makePost()] });
 });
 
-it('mostra cargo, equipe, empresa, conquistas e as publicações da pessoa', async () => {
+it('mostra cargo, equipe, empresa, conquistas e as postagens da pessoa', async () => {
     const { onOpenPost } = open();
     expect(await screen.findByRole('heading', { name: 'Ana' })).toBeTruthy();
     expect(screen.getAllByText('Técnico · Equipe 1 · DMAE').length).toBeGreaterThan(0);
@@ -56,7 +56,7 @@ it('sem conquistas, a seção não aparece', async () => {
     expect(screen.queryByText('Conquistas')).toBeNull();
 });
 
-it('null: avisa e leva à Comunidade, sem buscar publicações', async () => {
+it('null: avisa e leva à Comunidade, sem buscar postagens', async () => {
     mockData.getCommunityProfile.mockResolvedValue(null);
     const { onOpenFeed } = open();
     expect(await screen.findByText('Perfil não disponível')).toBeTruthy();

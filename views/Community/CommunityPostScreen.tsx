@@ -14,7 +14,7 @@ interface CommunityPostScreenProps {
     onOpenFeed(): void;
 }
 
-/** Publicação aberta, com os comentários. */
+/** Postagem aberta, com os comentários. */
 export const CommunityPostScreen: React.FC<CommunityPostScreenProps> = ({ postId, currentUserId, onOpenProfile, onOpenFeed }) => {
     const commentsRef = useRef<HTMLDivElement>(null);
     const { data: post, isLoading, error, refetch } = useQuery({
@@ -29,7 +29,7 @@ export const CommunityPostScreen: React.FC<CommunityPostScreenProps> = ({ postId
             {isLoading && <Skeleton count={2} height={180} variant="rectangular" />}
             {error && !post && <EmptyState icon="cloud_off" message={error.message} action={{ label: 'Tentar de novo', onClick: () => void refetch() }} />}
             {post === null && !error && (
-                <EmptyState icon="forum" message="Publicação não disponível" action={{ label: 'Ir para a Comunidade', onClick: onOpenFeed }} />
+                <EmptyState icon="forum" message="Postagem não disponível" action={{ label: 'Ir para a Comunidade', onClick: onOpenFeed }} />
             )}
             {post && (
                 <>

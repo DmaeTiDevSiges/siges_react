@@ -44,7 +44,7 @@ export interface CommunityPost {
     canEdit: boolean;
     canDelete: boolean;
     canPin: boolean;
-    /** Foto da unidade atendida, na publicação feita pela divulgação de serviço. */
+    /** Foto da unidade atendida, na postagem feita pela divulgação de serviço. */
     unitPhotoUrl: string | null;
 }
 
@@ -52,7 +52,7 @@ export interface CommunityComment {
     id: string;
     postId: string;
     body: string;
-    /** Caminhos no bucket privado, como na publicação. */
+    /** Caminhos no bucket privado, como na postagem. */
     photos: string[];
     author: CommunityPerson;
     mentions: CommunityMention[];
@@ -68,7 +68,7 @@ export interface CommunityProfile {
 }
 
 export interface CommunityPostInput {
-    /** Gerado uma vez por formulário: reenviar com o mesmo não duplica a publicação. */
+    /** Gerado uma vez por formulário: reenviar com o mesmo não duplica a postagem. */
     clientUuid: string;
     kind: CommunityPostKind;
     audience: CommunityAudience;
@@ -76,8 +76,8 @@ export interface CommunityPostInput {
     photos: string[];
     praisedUserId: string | null;
     mentionIds: string[];
-    /** Só com público TEAM: integrantes que não veem a publicação. */
+    /** Só com público TEAM: integrantes que não veem a postagem. */
     hiddenUserIds?: string[];
-    /** Só com público GROUP: quem vê a publicação. A lista fica fixa, mesmo se o grupo mudar depois. */
+    /** Só com público GROUP: quem vê a postagem. A lista fica fixa, mesmo se o grupo mudar depois. */
     visibleUserIds?: string[];
 }

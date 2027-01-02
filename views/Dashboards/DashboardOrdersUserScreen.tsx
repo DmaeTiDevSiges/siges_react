@@ -23,9 +23,11 @@ import type { MyDayScheduleItem } from '../../services/orders/dailyScheduleServi
 import { usePermissions } from '../../contexts/PermissionsContext';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { MonthStepper } from '../../components/ui/MonthStepper';
+import { CommunityPersonPosts } from '../../components/community/CommunityPersonPosts';
 import { ReviewPendingNotice } from '../../components/users/review/ReviewPendingNotice';
 
-type DashboardTab = 'services' | 'visits' | 'fuel';
+export type DashboardTab = 'services' | 'visits' | 'fuel' | 'posts';
+const DASHBOARD_TABS: readonly string[] = ['services', 'visits', 'fuel', 'posts'] satisfies DashboardTab[];
 
 type LeaderDashboardData = {
     orders: Order[];
@@ -111,12 +113,15 @@ interface DashboardScreenProps {
     initialTab?: DashboardTab;
     onTabChange?: (tab: DashboardTab) => void;
     onNavigate?: (screen: string) => void;
+    onOpenCommunityPost?: (id: string) => void;
+    onOpenCommunityProfile?: (userId: string) => void;
     onGamificationChange?: (ranking: { position: number; positionChange?: number } | null) => void;
 }
 
-export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, onSelectOrder, onResumeVisit, onSelectVisit, onEdit, initialTab = 'services', onTabChange, onNavigate, onGamificationChange }) => {
+export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, onSelectOrder, onResumeVisit, onSelectVisit, onEdit, initialTab = 'services', onTabChange, onNavigate, onOpenCommunityPost, onOpenCommunityProfile, onGamificationChange }) => {
     const { canCreate, canView, loading: permissionsLoading } = usePermissions();
     const fuelTabAvailable = isVehicleRentalEnabled() && canView('dashboard_vehicles_costs_periods');
+    const postsTabAvailable = canView('community');
 
     // Persistence keys
     const STORAGE_KEYS = {
@@ -127,7 +132,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
 
     const [activeTab, setActiveTab] = useState<DashboardTab>(() => {
         const saved = localStorage.getItem(STORAGE_KEYS.TAB);
-        return (saved === 'services' || saved === 'visits' || saved === 'fuel') ? saved as DashboardTab : initialTab;
+        return saved && DASHBOARD_TABS.includes(saved) ? saved as DashboardTab : initialTab;
     });
 
     const queryClient = useQueryClient();
@@ -225,6 +230,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
             handleTabChange('visits');
         }
     }, [activeTab, permissionsLoading, fuelTabAvailable]);
+
+    useEffect(() => {
+        if (!permissionsLoading && activeTab === 'posts' && !postsTabAvailable) {
+            handleTabChange('services');
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleTabChange muda a cada render
+    }, [activeTab, permissionsLoading, postsTabAvailable]);
 
     const handleServiceSelect = (service: string) => {
         setSelectedService(service);
@@ -361,7 +373,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
                 tabs={[
                     { id: 'services', label: 'Serviços' },
                     { id: 'visits', label: 'Visitas' },
-                    ...(fuelTabAvailable ? [{ id: 'fuel', label: 'Abastecimentos' }] : [])
+                    ...(fuelTabAvailable ? [{ id: 'fuel', label: 'Abastecimentos' }] : []),
+                    ...(postsTabAvailable ? [{ id: 'posts', label: 'Postagens' }] : []),
                 ]}
                 activeTab={activeTab}
                 onTabChange={(tab) => handleTabChange(tab as DashboardTab)}
@@ -652,6 +665,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ currentUser, o
                                 )}
                             </>
                         )}
+                    </div>
+                ) : activeTab === 'posts' && postsTabAvailable && userId ? (
+                    /* ── Aba Postagens: o que a própria pessoa publicou na Comunidade ── */
+                    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
+                        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 pb-20">
+                            <CommunityPersonPosts
+                                userId={String(userId)}
+                                onOpenPost={id => onOpenCommunityPost?.(id)}
+                                onOpenProfile={id => onOpenCommunityProfile?.(id)}
+                            />
+                        </div>
                     </div>
                 ) : null}
             </div>

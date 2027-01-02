@@ -128,7 +128,7 @@ export const communityService = {
         await call('fn_community_comment_delete', { p_comment_id: Number(id) });
     },
 
-    /** Até 8 pessoas que podem ver a publicação (ou que a veriam, com o público escolhido). */
+    /** Até 8 pessoas que podem ver a postagem (ou que a veriam, com o público escolhido). */
     async searchCommunityPeople(query: string, target: { audience: CommunityAudience; visibleUserIds?: string[] } | { postId: string }): Promise<CommunityPerson[]> {
         const data = await call('fn_community_people', {
             p_query: query,
@@ -149,7 +149,7 @@ export const communityService = {
         return ((await call('fn_community_groups')) ?? []).map((row: any) => ({ id: String(row.id), name: row.name, people: row.people.map(toTeammate) }));
     },
 
-    /** Sem `id`, grupo novo. A lista substitui a anterior; as publicações já feitas não mudam. */
+    /** Sem `id`, grupo novo. A lista substitui a anterior; as postagens já feitas não mudam. */
     async saveCommunityGroup(p: { id?: string; name: string; userIds: string[] }): Promise<string> {
         return String(await call('fn_community_group_save', { p_group_id: toId(p.id), p_name: p.name.trim(), p_user_ids: p.userIds.map(Number) }));
     },

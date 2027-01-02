@@ -31,16 +31,7 @@ export const CommunityFeed: React.FC<CommunityFeedProps> = ({ currentUser, onOpe
     ];
 
     return (
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
-            <button
-                type="button"
-                onClick={() => setIsComposerOpen(true)}
-                className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 text-left text-body text-fg-muted active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-            >
-                <span className="material-symbols-outlined text-brand" aria-hidden="true">edit</span>
-                Compartilhe algo com os colegas
-            </button>
-
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 pb-24">
             <div className="flex items-start justify-between gap-2">
                 <CommunityPills label="Mostrar" options={scopes} value={scope} onChange={next => setScope(next)} />
                 <div className="flex shrink-0 gap-2">
@@ -50,6 +41,15 @@ export const CommunityFeed: React.FC<CommunityFeedProps> = ({ currentUser, onOpe
             </div>
 
             <CommunityPostList feed={feed} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} />
+
+            <button
+                type="button"
+                aria-label="Nova postagem"
+                onClick={() => setIsComposerOpen(true)}
+                className="fixed bottom-[calc(var(--bottom-nav-h,calc(4.5rem+env(safe-area-inset-bottom,0px)))+1rem)] md:bottom-6 right-6 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-primary/30 transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            >
+                <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+            </button>
 
             <CommunityComposer currentUser={currentUser} isOpen={isComposerOpen} onClose={() => setIsComposerOpen(false)} />
             <Modal isOpen={openWindow === 'menu'} onClose={closeWindow} title="Opções da Comunidade" compact>

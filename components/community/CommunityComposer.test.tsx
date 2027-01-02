@@ -31,7 +31,7 @@ const open = (user = USER) => render(
     </QueryClientProvider>,
 );
 const button = (name: RegExp | string) => screen.getByRole('button', { name });
-const body = () => screen.getByLabelText('Texto da publicação') as HTMLTextAreaElement;
+const body = () => screen.getByLabelText('Texto da postagem') as HTMLTextAreaElement;
 const write = (value: string) => fireEvent.change(body(), { target: { value, selectionStart: value.length, selectionEnd: value.length } });
 const pick = (...names: string[]) => fireEvent.change(screen.getByLabelText('Escolher fotos da galeria'), {
     target: { files: names.map(name => new File(['x'], name, { type: 'image/jpeg' })) },
@@ -58,20 +58,21 @@ beforeEach(() => {
     (URL as any).revokeObjectURL = jest.fn();
 });
 
-it('começa em "Minha empresa" e publica', async () => {
+it('começa em "Minha equipe", sem oferecer a empresa, e publica', async () => {
     open();
-    expect(button('Minha empresa')).toHaveAttribute('aria-pressed', 'true');
+    expect(button('Minha equipe')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Minha empresa' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Elogio' })).toBeNull(); // tudo é postagem: sem escolha de tipo
     write('Olá');
     publish();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(lastInput()).toMatchObject({ kind: 'POST', audience: 'COMPANY', body: 'Olá', photos: [], praisedUserId: null, mentionIds: [] });
+    expect(lastInput()).toMatchObject({ kind: 'POST', audience: 'TEAM', body: 'Olá', photos: [], praisedUserId: null, mentionIds: [] });
 });
 
-it('sem equipe e sem empresa, só oferece Todos', () => {
-    open({ id: '7' } as User);
-    expect(screen.queryByRole('button', { name: 'Minha empresa' })).toBeNull();
+it('sem equipe, começa em Público', () => {
+    open({ id: '7', companyId: '1' } as User);
     expect(screen.queryByRole('button', { name: 'Minha equipe' })).toBeNull();
-    expect(button('Todos')).toHaveAttribute('aria-pressed', 'true');
+    expect(button('Público')).toHaveAttribute('aria-pressed', 'true');
 });
 
 it('vazio não publica e explica', () => {
@@ -81,7 +82,7 @@ it('vazio não publica e explica', () => {
     expect(mockData.createCommunityPost).not.toHaveBeenCalled();
 });
 
-it('toque duplo cria uma só publicação', async () => {
+it('toque duplo cria uma só postagem', async () => {
     open();
     write('Olá');
     const publishButton = button('Publicar');
@@ -150,7 +151,7 @@ it('menção escolhida vai em mentionIds; apagada do texto, não vai', async () 
     open();
     await mention('bru', /Bruno Lima/);
     expect(body().value).toBe('@Bruno Lima ');
-    expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('bru', { audience: 'COMPANY' });
+    expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('bru', { audience: 'TEAM' });
     publish();
     await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledTimes(1));
     expect(lastInput().mentionIds).toEqual(['3']);
@@ -159,42 +160,6 @@ it('menção escolhida vai em mentionIds; apagada do texto, não vai', async () 
     publish();
     await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledTimes(2));
     expect(lastInput().mentionIds).toEqual([]);
-});
-
-const choosePraised = async () => {
-    fireEvent.click(button('Elogio'));
-    fireEvent.change(screen.getByLabelText('Quem você quer elogiar?'), { target: { value: 'bru' } });
-    fireEvent.click(await screen.findByRole('option', { name: /Bruno Lima/ }));
-};
-
-it('elogio exige a pessoa e envia quem foi escolhido', async () => {
-    open();
-    write('Mandou bem');
-    fireEvent.click(button('Elogio'));
-    publish();
-    expect(screen.getByText('Escolha quem você quer elogiar.')).toBeTruthy();
-    await choosePraised();
-    publish();
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(lastInput()).toMatchObject({ kind: 'PRAISE', praisedUserId: '3' });
-});
-
-it('trocar o público tira o elogiado que não pode ver', async () => {
-    open();
-    await choosePraised();
-    mockData.searchCommunityPeople.mockResolvedValue([]);
-    fireEvent.click(button('Minha equipe'));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Trocar Bruno Lima' })).toBeNull());
-    expect(screen.getByText(/Bruno Lima não vê publicações/)).toBeTruthy();
-});
-
-it('trocar o público mantém o elogiado que pode ver', async () => {
-    open();
-    await choosePraised();
-    mockData.searchCommunityPeople.mockClear();
-    fireEvent.click(button('Minha equipe'));
-    await waitFor(() => expect(mockData.searchCommunityPeople).toHaveBeenCalledWith('Bruno Lima', { audience: 'TEAM' }));
-    expect(button('Trocar Bruno Lima')).toBeTruthy();
 });
 
 it('sem aceite das regras: fechar mantém texto e fotos sem enviar; aceitar publica uma vez', async () => {
@@ -234,16 +199,4 @@ it('grupo: só quem está marcado vê, e a busca do @ usa a mesma lista', async 
     publish();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(lastInput()).toMatchObject({ audience: 'GROUP', visibleUserIds: ['3'], mentionIds: ['3'] });
-});
-
-it('grupo: elogio a quem foi desmarcado não é publicado', async () => {
-    open();
-    write('Mandou bem');
-    await choosePraised();
-    await chooseGroup();
-    expect(button('Trocar Bruno Lima')).toBeTruthy();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Bruno Lima' }));
-    publish();
-    expect(screen.getByText(/Bruno Lima não vê publicações para esse público/)).toBeTruthy();
-    expect(mockData.createCommunityPost).not.toHaveBeenCalled();
 });

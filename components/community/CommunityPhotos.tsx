@@ -5,11 +5,11 @@ import { PrivatePhoto } from './PrivatePhoto';
 interface CommunityPhotosProps {
     photos: string[];
     authorName: string;
-    /** No comentário: miniaturas em linha, e não a grade da publicação. */
+    /** No comentário: miniaturas em linha, e não a grade da postagem. */
     small?: boolean;
 }
 
-/** Fotos de uma publicação ou de um comentário; tocar amplia. */
+/** Fotos de uma postagem ou de um comentário; tocar amplia. */
 export const CommunityPhotos: React.FC<CommunityPhotosProps> = ({ photos, authorName, small = false }) => {
     const [urls, setUrls] = useState<Record<string, string | null>>({});
     const [openPhoto, setOpenPhoto] = useState<string | null>(null);

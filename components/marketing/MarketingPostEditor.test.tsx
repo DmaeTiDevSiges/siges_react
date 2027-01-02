@@ -248,7 +248,7 @@ describe('canal Comunidade do SIGES', () => {
 
     it('publica a imagem e o texto, registra em Divulgações e fecha', async () => {
         openPost();
-        click('Todos');
+        click('Público');
         fireEvent.click(publishButton());
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(mockData.saveMarketingPost).toHaveBeenCalledWith(expect.objectContaining({ channel: 'community', body: 'Bomba recuperada' }), '3');
@@ -260,16 +260,14 @@ describe('canal Comunidade do SIGES', () => {
         expect(mockData.publishMarketingPost).toHaveBeenCalledWith('3', '/community/post/55');
     });
 
-    it('o público começa na própria empresa', async () => {
+    it('o público começa na própria equipe', async () => {
         openPost();
         fireEvent.click(publishButton());
-        await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'COMPANY' })));
+        await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'TEAM' })));
     });
 
     it('Minha equipe lista os integrantes e não mostra o post a quem foi desmarcado', async () => {
         openPost();
-        expect(mockData.getCommunityTeam).not.toHaveBeenCalled();
-        click('Minha equipe');
         fireEvent.click(await screen.findByRole('checkbox', { name: 'Bia' }));
         fireEvent.click(publishButton());
         await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'TEAM', hiddenUserIds: ['2'] })));
@@ -294,7 +292,7 @@ describe('canal Comunidade do SIGES', () => {
         fireEvent.click(screen.getByRole('checkbox', { name: 'Bia' }));
         expect(publishButton().disabled).toBe(true);
         expect(screen.getByText('Escolha pelo menos uma pessoa da equipe.')).toBeTruthy();
-        click('Todos');
+        click('Público');
         fireEvent.click(publishButton());
         await waitFor(() => expect(mockData.createCommunityPost).toHaveBeenCalledWith(expect.objectContaining({ audience: 'ALL', hiddenUserIds: [] })));
     });

@@ -24,7 +24,7 @@ interface CommunityTextFormProps {
     photosUserId?: string;
 }
 
-/** Campo de texto com menções e envio: comentar, editar comentário e editar publicação. */
+/** Campo de texto com menções e envio: comentar, editar comentário e editar postagem. */
 export const CommunityTextForm: React.FC<CommunityTextFormProps> = ({
     label, submitLabel, postId, validate, onSubmit, onCancel, initialBody = '', initialMentions = [], placeholder, rows, photosUserId,
 }) => {

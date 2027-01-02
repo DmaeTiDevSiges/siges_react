@@ -12,7 +12,7 @@ export interface ChosenPhoto {
     path?: string;
 }
 
-/** Fotos escolhidas para uma publicação ou um comentário da Comunidade, antes e durante o envio. */
+/** Fotos escolhidas para uma postagem ou um comentário da Comunidade, antes e durante o envio. */
 export const useChosenPhotos = () => {
     const [photos, setPhotos] = useState<ChosenPhoto[]>([]);
 

@@ -60,16 +60,16 @@ it('cria o grupo e já o deixa escolhido, sem enviar o formulário de fora', asy
     open();
     expect(await screen.findByText('Você ainda não tem grupos.')).toBeInTheDocument();
     click('Novo grupo');
-    click('Salvar grupo');
+    click('Salvar');
     expect(screen.getByRole('alert')).toHaveTextContent('Dê um nome ao grupo.');
     fireEvent.change(screen.getByLabelText('Nome do grupo'), { target: { value: 'Obras' } });
-    click('Salvar grupo');
+    click('Salvar');
     expect(screen.getByRole('alert')).toHaveTextContent('Escolha pelo menos uma pessoa.');
     fireEvent.click(await screen.findByRole('option', { name: /Ana/ }));
     expect(screen.queryByRole('option', { name: /Ana/ })).toBeNull();
     fireEvent.click(screen.getByRole('option', { name: /Davi/ }));
     click('Tirar Davi do grupo');
-    click('Salvar grupo');
+    click('Salvar');
     await waitFor(() => expect(mockData.saveCommunityGroup).toHaveBeenCalledWith({ id: undefined, name: 'Obras', userIds: ['1'] }));
     await waitFor(() => expect(choice.groupId).toBe('6'));
     expect(screen.queryByLabelText('Nome do grupo')).toBeNull();
@@ -82,7 +82,7 @@ it('erro ao salvar mantém o que foi preenchido', async () => {
     await choose('Obras');
     click('Editar grupo');
     fireEvent.change(screen.getByLabelText('Nome do grupo'), { target: { value: 'Campo' } });
-    click('Salvar grupo');
+    click('Salvar');
     expect(await screen.findByText('Você já tem um grupo com esse nome.')).toBeInTheDocument();
     expect(screen.getByLabelText('Nome do grupo')).toHaveValue('Campo');
 });
@@ -91,7 +91,7 @@ it('excluir pede confirmação e desfaz a escolha', async () => {
     open();
     await choose('Obras');
     click('Editar grupo');
-    click('Excluir grupo');
+    click('Excluir');
     expect(mockData.deleteCommunityGroup).not.toHaveBeenCalled();
     mockData.getCommunityGroups.mockResolvedValue([]);
     click('EXCLUIR');

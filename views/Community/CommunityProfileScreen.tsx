@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BlockPersonModal } from '../../components/community/BlockPersonModal';
-import { CommunityPostList } from '../../components/community/CommunityPostList';
+import { CommunityPersonPosts } from '../../components/community/CommunityPersonPosts';
 import { getPersonDetails } from '../../components/community/PeopleSuggestions';
 import { ReportContentButton } from '../../components/moderation/ReportContentButton';
 import { Button } from '../../components/ui/Button';
@@ -9,7 +9,6 @@ import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { UserAvatar } from '../../components/ui/UserAvatar';
-import { useCommunityFeed } from '../../hooks/useCommunityFeed';
 import { dataService } from '../../services/dataService';
 import type { CommunityPerson, CommunityProfile } from '../../types/community';
 
@@ -31,7 +30,7 @@ interface CommunityProfileScreenProps {
     onOpenFeed(): void;
 }
 
-/** Perfil de uma pessoa na Comunidade, com as publicações que quem olha pode ver. */
+/** Perfil de uma pessoa na Comunidade, com as postagens que quem olha pode ver. */
 export const CommunityProfileScreen: React.FC<CommunityProfileScreenProps> = ({ userId, currentUserId, onOpenPost, onOpenProfile, onOpenFeed }) => {
     const { data: profile, isLoading, error, refetch } = useQuery({
         queryKey: ['community', 'profile', userId],
@@ -48,7 +47,7 @@ export const CommunityProfileScreen: React.FC<CommunityProfileScreenProps> = ({ 
             {profile && (
                 <>
                     <ProfileCard profile={profile} isOwn={userId === String(currentUserId)} onBlocked={onOpenFeed} />
-                    <ProfilePosts userId={userId} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} />
+                    <CommunityPersonPosts userId={userId} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} />
                 </>
             )}
         </div>
@@ -97,8 +96,3 @@ const ProfileModeration: React.FC<{ person: CommunityPerson; onBlocked(): void }
         </div>
     );
 };
-
-/** Só monta (e só busca) depois que o perfil abre. */
-const ProfilePosts: React.FC<Pick<CommunityProfileScreenProps, 'userId' | 'onOpenPost' | 'onOpenProfile'>> = ({ userId, onOpenPost, onOpenProfile }) => (
-    <CommunityPostList feed={useCommunityFeed({ scope: 'all', authorId: userId })} onOpenPost={onOpenPost} onOpenProfile={onOpenProfile} />
-);

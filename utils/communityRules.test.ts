@@ -18,8 +18,8 @@ describe('getPostError', () => {
 
 describe('getAudienceOptions', () => {
     const values = (user: Parameters<typeof getAudienceOptions>[0]) => getAudienceOptions(user).map(o => o.value);
-    it('a empresa vem primeiro', () => expect(values({ companyId: '1', teamId: '2' })).toEqual(['COMPANY', 'TEAM', 'ALL', 'GROUP']));
-    it('sem equipe', () => expect(values({ companyId: '1', teamId: null })).toEqual(['COMPANY', 'ALL', 'GROUP']));
+    it('a equipe vem primeiro', () => expect(values({ teamId: '2' })).toEqual(['TEAM', 'ALL', 'GROUP']));
+    it('sem equipe', () => expect(values({ teamId: null })).toEqual(['ALL', 'GROUP']));
     it('sem empresa', () => expect(values({ teamId: undefined })).toEqual(['ALL', 'GROUP']));
 });
 
@@ -31,7 +31,7 @@ describe('applyReaction', () => {
     it('repetir a mesma não soma', () => expect(applyReaction(post, 'CLAP').reactions).toEqual(post.reactions));
     it('nunca fica negativo', () =>
         expect(applyReaction({ ...post, reactions: { CLAP: 0, LOVE: 0, IDEA: 0 } }, null).reactions.CLAP).toBe(0));
-    it('não altera a publicação original', () => {
+    it('não altera a postagem original', () => {
         applyReaction(post, null);
         expect(post.reactions.CLAP).toBe(2);
     });
@@ -65,11 +65,11 @@ describe('getMentionIds', () => {
 });
 
 describe('getNotificationPostId', () => {
-    it.each(['community_mention', 'community_praise', 'community_comment', 'community_report'])('%s abre a publicação', type => {
+    it.each(['community_mention', 'community_praise', 'community_comment', 'community_report'])('%s abre a postagem', type => {
         expect(getNotificationPostId({ type, tableId: '10' })).toBe('10');
     });
 
-    it('denúncia de pessoa vem sem publicação: não abre tela', () => {
+    it('denúncia de pessoa vem sem postagem: não abre tela', () => {
         expect(getNotificationPostId({ type: 'community_report' })).toBeNull();
     });
 
