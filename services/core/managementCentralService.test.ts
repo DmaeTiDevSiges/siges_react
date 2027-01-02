@@ -32,6 +32,7 @@ it('toda leitura propaga o erro em vez de devolver vazio', async () => {
     await expect(service.getCentralVisitsToApprove(user)).rejects.toThrow('sem rede');
     await expect(service.getCentralVisitsToApprove(boss)).rejects.toThrow('sem rede');
     await expect(service.getCentralMaterialsBelowMin()).rejects.toThrow('sem rede');
+    await expect(service.getCentralMaterialMovements('2026-12-31')).rejects.toThrow('sem rede');
     await expect(service.getCentralBudgetsWaiting(boss)).rejects.toThrow('sem rede');
     await expect(service.getCentralSchedule('2026-12-31')).rejects.toThrow('sem rede');
     await expect(service.getCentralVisitsInProgress(boss)).rejects.toThrow('sem rede');
@@ -113,6 +114,22 @@ it('materiais: no mínimo ou abaixo, sem excluídos, lendo além da primeira pá
     const full = Array.from({ length: 1000 }, (_, i) => row(i + 1, 9));
     tables({ warehouses_materials: chain({ data: full }, { data: [row(1001, 5), row(1002, 6), row(1003, 0, true)] }) });
     expect((await service.getCentralMaterialsBelowMin()).map(m => m.id)).toEqual(['1001']);
+
+    const stock = (id: number, cost_avg: number) => ({ id, quantity: 0, min_stock: 5, cost_avg, materials: { description: 'x', price_unit: 7 } });
+    tables({ warehouses_materials: chain({ data: [stock(1, 3), stock(2, 0)] }) });
+    expect((await service.getCentralMaterialsBelowMin()).map(m => m.unitCost)).toEqual([3, 7]);
+});
+
+it('compras e entradas: cada situação com a sua data, e notas de compra direta entre as entradas', async () => {
+    const row = { material_description: 'Cabo', material_unit: 'M', quantity: 2, total_price: 100, requester_name: 'Ana', warehouse_description: 'Central', created_at: 'c', authorized_at: 'a', concluded_at: 'e' };
+    const purchases = chain({ data: [1, 2, 3].map(n => ({ ...row, id: n, status_id: n })) });
+    const invoices = chain({ data: [{ id: 1, quantity: 3, unit_price: 10, material: { description: 'Fita', unit: 'UN' }, invoice: { number: '77', finalized_at: 'f', supplier: { name: 'Loja' } } }] });
+    tables({ v_materials_purchases: purchases, materials_invoices_items: invoices });
+    expect((await service.getCentralMaterialMovements('2026-12-31')).map(m => [m.id, m.stage, m.date, m.detail, m.total])).toEqual([
+        ['compra-1', 'pending', 'c', 'Ana', 100], ['compra-2', 'authorized', 'a', 'Ana', 100], ['compra-3', 'entry', 'e', 'Central', 100], ['nota-1', 'entry', 'f', 'NF 77 · Loja', 30],
+    ]);
+    expect(purchases.or).toHaveBeenCalledWith('status_id.in.(1,2),and(status_id.eq.3,concluded_at.gte.2026-11-01)');
+    expect(invoices.gte).toHaveBeenCalledWith('invoice.finalized_at', '2026-11-01');
 });
 
 it('programação: OS repetida conta uma vez', async () => {

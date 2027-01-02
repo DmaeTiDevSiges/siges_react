@@ -425,6 +425,7 @@ export const dataService = {
     getCentralVisitsToApprove: (...args: Parameters<typeof managementCentralService.getCentralVisitsToApprove>): ReturnType<typeof managementCentralService.getCentralVisitsToApprove> => managementCentralService.getCentralVisitsToApprove(...args),
 
     getCentralMaterialsBelowMin: (...args: Parameters<typeof managementCentralService.getCentralMaterialsBelowMin>): ReturnType<typeof managementCentralService.getCentralMaterialsBelowMin> => managementCentralService.getCentralMaterialsBelowMin(...args),
+    getCentralMaterialMovements: (...args: Parameters<typeof managementCentralService.getCentralMaterialMovements>): ReturnType<typeof managementCentralService.getCentralMaterialMovements> => managementCentralService.getCentralMaterialMovements(...args),
 
     getCentralBudgetsWaiting: (...args: Parameters<typeof managementCentralService.getCentralBudgetsWaiting>): ReturnType<typeof managementCentralService.getCentralBudgetsWaiting> => managementCentralService.getCentralBudgetsWaiting(...args),
 

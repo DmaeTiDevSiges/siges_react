@@ -5,7 +5,7 @@ const ALL = ['dashboard_central', 'dashboard_orders', 'dashboard_orders_visits',
 let mockAllowed: string[] = ALL;
 let mockWide = true;
 const mockData = {
-    getCentralOverdueOrders: jest.fn(), getCentralMaintenanceAssets: jest.fn(), getCentralVisitsToApprove: jest.fn(), getCentralMaterialsBelowMin: jest.fn(),
+    getCentralOverdueOrders: jest.fn(), getCentralMaintenanceAssets: jest.fn(), getCentralVisitsToApprove: jest.fn(), getCentralMaterialsBelowMin: jest.fn(), getCentralMaterialMovements: jest.fn(),
     getCentralBudgetsWaiting: jest.fn(), getCentralSchedule: jest.fn(), getCentralVisitsInProgress: jest.fn(),
     getCentralOrdersMonth: jest.fn(), getCentralAvailabilityMonth: jest.fn(), getCentralVisitsMonth: jest.fn(), getCentralRequestsWaiting: jest.fn(),
     getCentralAuthorizedOrders: jest.fn(), getCentralTransportExpenses: jest.fn(), getCentralContractsExpiring: jest.fn(),
@@ -42,6 +42,7 @@ beforeEach(() => {
     mockData.getCentralMaintenanceAssets.mockResolvedValue({ total: 1, items: [{ id: '4', code: '31061', description: 'Bomba 02', place: 'Oficina', unit: 'Elevatória', since: null }] });
     mockData.getCentralVisitsToApprove.mockResolvedValue([{ id: '77', mask: 'V-77', unit: 'Reservatório', leader: 'Ana', company: { name: 'Alfa', logo: 'https://x/a.png' }, stage: 'technical', since: null }]);
     mockData.getCentralMaterialsBelowMin.mockResolvedValue([]);
+    mockData.getCentralMaterialMovements.mockResolvedValue([]);
     mockData.getCentralBudgetsWaiting.mockResolvedValue([{ id: '3', orderId: '90', orderMask: 'OS-90', description: 'Motor', total: 100 }]);
     mockData.getCentralSchedule.mockResolvedValue({ total: 4, done: 1, running: 1, suspended: 0, pending: 2 });
     mockData.getCentralVisitsInProgress.mockResolvedValue([{ id: '88', unit: 'Central', teamKey: 't1', startedAt: '2020-01-01T08:00:00' }]);
@@ -71,7 +72,7 @@ const clear = () => {
 it('soma os alertas, esconde o zerado e abre o primeiro ao lado', async () => {
     await open();
     expect(await screen.findByText('28 itens precisam de você')).toBeInTheDocument();
-    expect(screen.queryByText('Materiais no mínimo ou abaixo')).not.toBeInTheDocument();
+    expect(screen.queryByText(/no mínimo ou abaixo ·/)).not.toBeInTheDocument();
     expect(screen.getByText('31061 - Bomba 02')).toBeInTheDocument();
     expect(screen.getByText('2 OS abertas não têm data de autorização e não entram nesta conta.')).toBeInTheDocument();
     expect(mockData.getCentralOverdueOrders).toHaveBeenCalledWith(30);
@@ -126,11 +127,20 @@ it('ao voltar para a tela, o cartão escolhido continua aberto', async () => {
     expect(screen.getByText('Reservatório')).toBeInTheDocument();
 });
 
-it('materiais só listam os itens, sem botão de painel', async () => {
-    mockData.getCentralMaterialsBelowMin.mockResolvedValue([{ id: '9', description: 'Rolamento', unit: 'UN', warehouse: 'Central', quantity: 0, minStock: 2 }]);
+it('materiais: o cartão soma estoque baixo e compras; ao abrir, quatro cartões trocam a lista', async () => {
+    const move = (id: string, stage: string) => ({ id, stage, description: `Compra ${id}`, unit: 'UN', quantity: 2, total: 100, detail: 'Ana', date: '2026-12-20T08:00:00' });
+    mockData.getCentralMaterialsBelowMin.mockResolvedValue([{ id: '9', description: 'Rolamento', unit: 'UN', warehouse: 'Central', quantity: 0, minStock: 2, unitCost: 40 }]);
+    mockData.getCentralMaterialMovements.mockResolvedValue([move('p1', 'pending'), move('p2', 'pending'), move('a1', 'authorized'), move('e1', 'entry')]);
     await open();
-    fireEvent.click(await alert(/^Materiais no mínimo/));
+    fireEvent.click(await alert(/^Materiais\s*1 no mínimo ou abaixo · 2 compras pendentes · 1 autorizada\s*4$/));
+    const parts = within(screen.getByRole('group', { name: 'Partes de Materiais' }));
+    expect(parts.getAllByRole('button').map(b => b.textContent?.replace(/\s/g, ' '))).toEqual([
+        'Materiais no mínimo ou abaixo1R$ 80,00 para repor', 'Compras Pendentes2R$ 200,00', 'Compras Autorizadas1R$ 100,00', 'Entradas nos últimos 60 dias1R$ 100,00',
+    ]);
     expect(screen.getByText('Rolamento')).toBeInTheDocument();
+    fireEvent.click(parts.getByRole('button', { name: /^Compras Pendentes/ }));
+    expect(screen.getByText('Compra p1')).toBeInTheDocument();
+    expect(screen.queryByText('Rolamento')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Abrir/ })).not.toBeInTheDocument();
 });
 
@@ -234,7 +244,7 @@ it('sem a permissão do painel, o alerta não aparece nem consulta', async () =>
     await open();
     expect(await screen.findByText('Operação em dia')).toBeInTheDocument();
     // Contratos é sempre permitido ao admin super.
-    for (const [name, fn] of Object.entries(mockData)) expect([name, fn.mock.calls.length]).toEqual([name, ['getCentralMaterialsBelowMin', 'getCentralContractsExpiring'].includes(name) ? 1 : 0]);
+    for (const [name, fn] of Object.entries(mockData)) expect([name, fn.mock.calls.length]).toEqual([name, ['getCentralMaterialsBelowMin', 'getCentralMaterialMovements', 'getCentralContractsExpiring'].includes(name) ? 1 : 0]);
 });
 
 it('quem não é admin super não vê a Central, mesmo com a permissão', async () => {

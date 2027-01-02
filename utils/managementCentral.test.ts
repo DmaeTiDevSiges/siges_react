@@ -1,6 +1,6 @@
 import {
     budgetsBlock, centralTitle, companyCounts, daysText, fieldSummary, materialsBlock, overdueBlock, scheduleSummary, maintenanceBlock, visitsBlock,
-    type OverdueOrders, type VisitToApprove,
+    type MaterialMovement, type OverdueOrders, type VisitToApprove,
 } from './managementCentral';
 
 const nbsp = (s: string) => s.replace(/\s/g, ' ');
@@ -60,12 +60,34 @@ it('visitas: mais antiga primeiro, sem data por último, dia virando em São Pau
     expect(block.items[0].company).toEqual({ name: 'Alfa' });
 });
 
-it('materiais: o mais crítico primeiro', () => {
-    const m = (id: string, quantity: number, minStock: number) => ({ id, description: id, unit: 'UN', warehouse: 'Central', quantity, minStock });
-    const block = materialsBlock([m('no mínimo', 10, 10), m('metade', 2, 4), m('zerado', 0, 6)]);
-    expect(block.items.map(i => i.id)).toEqual(['zerado', 'metade', 'no mínimo']);
-    expect(block.hint).toBe('1 está com saldo zerado');
-    expect(block.items[0]).toMatchObject({ subtitle: 'Central · mínimo 6 UN', value: 'Saldo 0' });
+describe('materiais', () => {
+    const m = (id: string, quantity: number, minStock: number) => ({ id, description: id, unit: 'UN', warehouse: 'Central', quantity, minStock, unitCost: 10 });
+    const move = (id: string, stage: MaterialMovement['stage'], date: string | null): MaterialMovement =>
+        ({ id, stage, description: id, unit: 'UN', quantity: 2, total: 100, detail: 'Ana', date });
+    const now = new Date('2026-12-31T13:00:00Z');
+
+    it('soma estoque baixo e compras em andamento; entradas não entram no número', () => {
+        const block = materialsBlock({
+            belowMin: [m('no mínimo', 10, 10), m('metade', 2, 4), m('zerado', 0, 6)],
+            movements: [
+                move('nova', 'pending', '2026-12-30T08:00:00'), move('antiga', 'pending', '2026-12-20T08:00:00'), move('ok', 'authorized', '2026-12-31T08:00:00'),
+                move('e1', 'entry', '2026-12-01T08:00:00'), move('e2', 'entry', '2026-12-15T08:00:00'),
+            ],
+        }, now);
+        expect(block.total).toBe(6);
+        expect(block.hint).toBe('3 no mínimo ou abaixo · 2 compras pendentes · 1 autorizada');
+        expect(block.sections?.map(s => [s.label, s.items.map(i => i.id)])).toEqual([
+            ['Materiais no mínimo ou abaixo', ['zerado', 'metade', 'no mínimo']],
+            ['Compras Pendentes', ['antiga', 'nova']],
+            ['Compras Autorizadas', ['ok']],
+            ['Entradas nos últimos 60 dias', ['e2', 'e1']],
+        ]);
+        // Repor até o mínimo: 0 + 2 + 6 unidades a R$ 10.
+        expect(block.sections?.map(s => nbsp(s.amount))).toEqual(['R$ 80,00 para repor', 'R$ 200,00', 'R$ 100,00', 'R$ 200,00']);
+        expect(block.items[0]).toMatchObject({ subtitle: 'Central · mínimo 6 UN', value: 'Saldo 0' });
+        expect(nbsp(block.sections![1].items[0].subtitle)).toBe('2 UN · R$ 100,00 · Ana');
+        expect(block.sections![3].items[0].value).toBe('15/12/2026');
+    });
 });
 
 it('orçamentos: soma e tempo de espera', () => {

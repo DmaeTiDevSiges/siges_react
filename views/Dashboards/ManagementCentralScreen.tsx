@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { AlertCard, AlertCards, AlertError, AlertHeader, AlertItems, AlertLoading, type CentralTone } from '../../components/dashboards/central/CentralAlerts';
+import { AlertCard, AlertCards, AlertError, AlertHeader, AlertItems, AlertLoading, AlertSections, type CentralTone } from '../../components/dashboards/central/CentralAlerts';
 import { CentralToday } from '../../components/dashboards/central/CentralToday';
 import { CentralMonth } from '../../components/dashboards/central/CentralMonth';
 import { CentralPanels, type CentralPanel } from '../../components/dashboards/central/CentralPanels';
@@ -70,8 +70,9 @@ const ALERTS: AlertDefinition[] = [
         load: user => dataService.getCentralVisitsToApprove(user).then(rows => visitsBlock(rows)),
     },
     {
-        id: 'materials', area: 'Materiais', permission: 'dashboard_materials', title: 'Materiais no mínimo ou abaixo', icon: 'trolley', tone: 'warning',
-        load: () => dataService.getCentralMaterialsBelowMin().then(materialsBlock),
+        id: 'materials', area: 'Materiais', permission: 'dashboard_materials', title: 'Materiais', icon: 'trolley', tone: 'warning',
+        load: () => Promise.all([dataService.getCentralMaterialsBelowMin(), dataService.getCentralMaterialMovements(getBrazilDateInputValue())])
+            .then(([belowMin, movements]) => materialsBlock({ belowMin, movements })),
     },
     {
         id: 'budgets', area: 'Contratos', permission: 'dashboard_orders_budgets', title: 'Orçamentos em análise', icon: 'request_quote', tone: 'warning', showZero: true,
@@ -113,6 +114,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     const isWide = useMediaQuery('(min-width: 1024px)');
     const [area, setArea] = useState<Area | null>(null);
     const [selectedId, setSelectedId] = useState(() => readSession(SELECTED_KEY));
+    const [sectionId, setSectionId] = useState<string | null>(null);
     const [savedCompany, setSavedCompany] = useState(() => readSession(COMPANY_KEY));
     const select = (id: string | null, companyName: string | null = null) => {
         setSelectedId(id);
@@ -169,7 +171,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     function blockPanel(id: string): Pick<CentralPanel, 'value' | 'hint'> {
         const alert = id === 'materials' || id === 'budgets' ? alerts.find(a => a.id === id) : undefined;
         if (!alert) return metrics.panels[id] ?? { value: null, hint: '' };
-        return { value: alert.query.isError ? null : alert.block && String(alert.block.total), hint: id === 'materials' ? 'no mínimo ou abaixo' : 'em análise' };
+        return { value: alert.query.isError ? null : alert.block && String(alert.block.total), hint: id === 'materials' ? 'em compras, no mínimo ou abaixo' : 'em análise' };
     }
 
     const openItem = (item: CentralItem) => {
@@ -180,13 +182,17 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
     const panel = open?.panel;
     // Empresa sem mais nenhum item (a lista atualizou): o filtro deixa de valer.
     const company = open?.block.items.some(i => companyNameOf(i) === savedCompany) ? savedCompany : null;
-    const openBlock = open && (company ? { ...open.block, items: open.block.items.filter(i => companyNameOf(i) === company) } : open.block);
+    const section = open?.block.sections && (open.block.sections.find(s => s.id === sectionId) ?? open.block.sections[0]);
+    const openBlock = open && (section ? { ...open.block, items: section.items } : company ? { ...open.block, items: open.block.items.filter(i => companyNameOf(i) === company) } : open.block);
     const header = open && (
         <AlertHeader title={open.title} items={open.block.items} company={company} onSelectCompany={name => select(open.id, name)} />
     );
+    const sections = open?.block.sections && section && (
+        <AlertSections title={open.title} sections={open.block.sections} selectedId={section.id} onSelect={setSectionId} />
+    );
     const items = open && openBlock && (
         // A chave volta a lista ao começo ao trocar de alerta ou de empresa.
-        <AlertItems key={`${open.id}:${company ?? ''}`} block={openBlock} tone={open.tone} panelLabel={panel?.label} onOpenItem={openItem} onOpenPanel={() => { if (panel) onOpenPanel(panel.id); }} />
+        <AlertItems key={`${open.id}:${section?.id ?? company ?? ''}`} block={openBlock} tone={section?.tone ?? open.tone} emptyText={section?.empty} panelLabel={panel?.label} onOpenItem={openItem} onOpenPanel={() => { if (panel) onOpenPanel(panel.id); }} />
     );
 
     return (
@@ -224,7 +230,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
                                 // Altura fixa pelo espaço da tela: muitos itens rolam aqui dentro, sem esticar a página.
                                 <Card className="relative flex-1">
                                     <div className="absolute inset-0 flex flex-col gap-3 p-6">
-                                        {open ? <>{header}{items}</>
+                                        {open ? <>{header}{sections}{items}</>
                                             : loading ? <Skeleton count={6} />
                                                 : <p className="text-body text-fg-muted">Os itens aparecem aqui quando os alertas carregarem.</p>}
                                     </div>
@@ -271,7 +277,7 @@ const Central: React.FC<ManagementCentralScreenProps & { currentUser: User }> = 
                     ariaLabel={open?.title}
                     title={header}
                 >
-                    <div className="bg-bg px-5 pb-6">{items}</div>
+                    <div className="flex flex-col gap-4 bg-bg px-5 pb-6">{sections}{items}</div>
                 </BottomSheet>
             )}
         </div>
